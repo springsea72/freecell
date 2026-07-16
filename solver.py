@@ -25,18 +25,19 @@ class _SearchNode:
     depth: int
 
 
-def solve(game: FreeCellGame, max_nodes=50000, max_depth=200) -> SolveResult:
+def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> SolveResult:
     start = game.clone()
+    start_key = start.state_key()
+    _notify(observer, "on_start", start_key, max_nodes, max_depth)
 
     if start.is_won():
-        return SolveResult(True, [], 0, 0, 0, "won")
+        return _finish(SolveResult(True, [], 0, 0, 0, "won"), observer)
 
     if max_nodes <= 0:
-        return SolveResult(False, [], 0, 0, 0, "max_nodes_exceeded")
+        return _finish(SolveResult(False, [], 0, 0, 0, "max_nodes_exceeded"), observer)
 
     frontier = []
     sequence = count()
-    start_key = start.state_key()
     seen = {start_key}
     nodes = [_SearchNode(start, start_key, None, None, 0)]
     heapq.heappush(frontier, (_state_score(start_key, 0), 0, next(sequence), 0))
@@ -54,14 +55,14 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200) -> SolveResult:
         explored_nodes += 1
 
         if current.is_won():
-            return SolveResult(
+            return _finish(SolveResult(
                 True,
                 _rebuild_path(nodes, node_idx),
                 explored_nodes,
                 generated_nodes,
                 max_frontier,
                 "won",
-            )
+            ), observer)
 
         if node.depth >= max_depth:
             reached_depth_limit = True
@@ -71,34 +72,40 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200) -> SolveResult:
             reached_node_limit = True
             continue
 
-        for move in _ordered_moves(current.generate_legal_moves(), node.state_key, node.move):
+        legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
+        _notify(observer, "on_expand", node_idx, node.state_key, node.depth, legal_moves)
+
+        for move in legal_moves:
             if len(nodes) >= max_nodes:
                 reached_node_limit = True
                 break
 
             child = current.clone()
+            child_depth = node.depth + 1
             if not child.apply_move(move):
+                _notify(observer, "on_child", node_idx, move, None, child_depth, False, False)
                 continue
 
             key = child.state_key()
             if key in seen:
+                _notify(observer, "on_child", node_idx, move, key, child_depth, True, True)
                 continue
 
+            _notify(observer, "on_child", node_idx, move, key, child_depth, False, True)
             seen.add(key)
             generated_nodes += 1
             child_idx = len(nodes)
-            child_depth = node.depth + 1
             nodes.append(_SearchNode(child, key, node_idx, move, child_depth))
 
             if child.is_won():
-                return SolveResult(
+                return _finish(SolveResult(
                     True,
                     _rebuild_path(nodes, child_idx),
                     explored_nodes,
                     generated_nodes,
                     max_frontier,
                     "won",
-                )
+                ), observer)
 
             heapq.heappush(
                 frontier,
@@ -112,7 +119,25 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200) -> SolveResult:
         reason = "max_depth_exceeded"
     else:
         reason = "frontier_exhausted"
-    return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason)
+    return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason), observer)
+
+
+def _notify(observer, method_name: str, *args) -> None:
+    if observer is None:
+        return
+    callback = getattr(observer, method_name, None)
+    if callback is None and isinstance(observer, dict):
+        callback = observer.get(method_name)
+    if callback is None:
+        return
+    callback(*args)
+
+
+def _finish(result: SolveResult, observer=None) -> SolveResult:
+    if result.solved:
+        _notify(observer, "on_solution", list(result.moves))
+    _notify(observer, "on_finish", result)
+    return result
 
 
 def _rebuild_path(nodes: List[_SearchNode], node_idx: int) -> List[Move]:
