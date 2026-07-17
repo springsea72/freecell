@@ -73,7 +73,7 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> 
             continue
 
         legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
-        _notify(observer, "on_expand", node_idx, node.state_key, node.depth, legal_moves)
+        _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
 
         for move in legal_moves:
             if len(nodes) >= max_nodes:
@@ -125,12 +125,27 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> 
 def _notify(observer, method_name: str, *args) -> None:
     if observer is None:
         return
-    callback = getattr(observer, method_name, None)
-    if callback is None and isinstance(observer, dict):
-        callback = observer.get(method_name)
+    callback = _observer_callback(observer, method_name)
     if callback is None:
         return
     callback(*args)
+
+
+def _notify_expand(observer, node_id: int, game: FreeCellGame, state_key: tuple, depth: int, legal_moves: List[Move]) -> None:
+    callback = _observer_callback(observer, "on_expand_state")
+    if callback is not None:
+        callback(node_id, game.clone(), depth, list(legal_moves))
+        return
+    _notify(observer, "on_expand", node_id, state_key, depth, legal_moves)
+
+
+def _observer_callback(observer, method_name: str):
+    if observer is None:
+        return None
+    callback = getattr(observer, method_name, None)
+    if callback is None and isinstance(observer, dict):
+        callback = observer.get(method_name)
+    return callback
 
 
 def _finish(result: SolveResult, observer=None) -> SolveResult:

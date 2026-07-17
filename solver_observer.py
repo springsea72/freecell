@@ -5,8 +5,9 @@ from trace_io import move_to_dict
 
 
 class JsonlSolverObserver:
-    def __init__(self, path):
+    def __init__(self, path, include_state=False):
         self.path = Path(path)
+        self.include_state = include_state
         if self.path.parent != Path("."):
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self._file = self.path.open("w", encoding="utf-8")
@@ -29,6 +30,24 @@ class JsonlSolverObserver:
                 depth=depth,
                 state_key=state_key,
                 legal_moves=[move_to_dict(move) for move in legal_moves],
+            )
+        )
+
+    def on_expand_state(self, node_id, game, depth, legal_moves):
+        if not self.include_state:
+            self.on_expand(node_id, game.state_key(), depth, legal_moves)
+            return
+
+        from dataset_builder import state_to_dict
+
+        self._write(
+            _event(
+                "expand",
+                node_id=node_id,
+                depth=depth,
+                state_key=game.state_key(),
+                legal_moves=[move_to_dict(move) for move in legal_moves],
+                state=state_to_dict(game),
             )
         )
 

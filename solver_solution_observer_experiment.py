@@ -23,6 +23,7 @@ def parse_args(argv=None):
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--stop-after-solved", type=int, default=0)
     parser.add_argument("--keep-unsolved-events", action="store_true")
+    parser.add_argument("--include-state", action="store_true")
     args = parser.parse_args(argv)
 
     if args.seeds is not None and args.seed_count is not None:
@@ -57,6 +58,7 @@ def run_experiment(
     output_dir,
     stop_after_solved: int = 0,
     keep_unsolved_events: bool = False,
+    include_state: bool = False,
 ) -> dict:
     output_path = Path(output_dir)
     events_dir = output_path / "events"
@@ -71,7 +73,7 @@ def run_experiment(
 
     for seed in seeds_requested:
         event_file = events_dir / seed_event_filename(seed)
-        with JsonlSolverObserver(event_file) as observer:
+        with JsonlSolverObserver(event_file, include_state=include_state) as observer:
             result = solve(
                 FreeCellGame(seed=seed),
                 max_nodes=max_nodes,
@@ -116,6 +118,7 @@ def run_experiment(
         "max_depth": max_depth,
         "stop_after_solved": stop_after_solved,
         "keep_unsolved_events": keep_unsolved_events,
+        "include_state": include_state,
         "results": results,
         "totals": {
             "solved": solved_count,
@@ -162,6 +165,7 @@ def main(argv=None):
             output_dir=args.output_dir,
             stop_after_solved=args.stop_after_solved,
             keep_unsolved_events=args.keep_unsolved_events,
+            include_state=args.include_state,
         )
     except Exception as exc:
         print(f"error: {exc}", file=sys.stderr)

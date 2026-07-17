@@ -81,6 +81,14 @@ class SolverObserverTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "observer failed"):
             solve(two_step_home_game(), max_nodes=20, max_depth=5, observer=FailingObserver())
 
+    def test_expand_state_hook_exception_propagates(self):
+        class FailingObserver:
+            def on_expand_state(self, node_id, game, depth, legal_moves):
+                raise RuntimeError("state observer failed")
+
+        with self.assertRaisesRegex(RuntimeError, "state observer failed"):
+            solve(two_step_home_game(), max_nodes=20, max_depth=5, observer=FailingObserver())
+
     def test_dict_observer_callbacks_are_supported(self):
         events = []
 
@@ -110,10 +118,32 @@ class SolverObserverTests(unittest.TestCase):
         self.assertIn("expand", {row["event"] for row in rows})
         self.assertIn("child", {row["event"] for row in rows})
         self.assertEqual("finish", rows[-1]["event"])
+        expand = next(row for row in rows if row["event"] == "expand")
+        self.assertNotIn("state", expand)
         child = next(row for row in rows if row["event"] == "child")
         self.assertIn("move", child)
         self.assertIn("duplicate", child)
         self.assertIn("applied", child)
+
+    def test_jsonl_solver_observer_can_include_state_on_expand(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "solver_events.jsonl"
+            observer = JsonlSolverObserver(path, include_state=True)
+            try:
+                solve(two_step_home_game(), max_nodes=20, max_depth=5, observer=observer)
+            finally:
+                observer.close()
+
+            rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+        expand = next(row for row in rows if row["event"] == "expand")
+        state = expand["state"]
+        self.assertIn("columns", state)
+        self.assertIn("free_cells", state)
+        self.assertIn("home_cells", state)
+        self.assertEqual(8, len(state["columns"]))
+        self.assertEqual(4, len(state["free_cells"]))
+        self.assertEqual({"SPADES", "HEARTS", "CLUBS", "DIAMONDS"}, set(state["home_cells"]))
 
 
 if __name__ == "__main__":

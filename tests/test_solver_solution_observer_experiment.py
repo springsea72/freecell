@@ -26,6 +26,24 @@ class SolverSolutionObserverExperimentTests(unittest.TestCase):
         )
 
         self.assertEqual([1, 2], experiment.seeds_from_args(args))
+        self.assertFalse(args.include_state)
+
+    def test_parse_args_supports_include_state(self):
+        args = experiment.parse_args(
+            [
+                "--seeds",
+                "1",
+                "--max-nodes",
+                "10",
+                "--max-depth",
+                "2",
+                "--output-dir",
+                "out",
+                "--include-state",
+            ]
+        )
+
+        self.assertTrue(args.include_state)
 
     def test_parse_args_supports_seed_range(self):
         args = experiment.parse_args(
@@ -81,6 +99,8 @@ class SolverSolutionObserverExperimentTests(unittest.TestCase):
                 self.assertTrue(second_event_file.exists())
 
         self.assertEqual([1, 2, 3], manifest["seeds_requested"])
+        self.assertFalse(manifest["include_state"])
+        self.assertFalse(loaded["include_state"])
         self.assertEqual([1, 2], manifest["seeds_run"])
         self.assertEqual(1, manifest["totals"]["solved"])
         self.assertEqual(1, manifest["totals"]["events_retained"])
@@ -102,6 +122,21 @@ class SolverSolutionObserverExperimentTests(unittest.TestCase):
 
                 self.assertTrue(event_file.exists())
                 self.assertTrue(manifest["results"][0]["retained_events"])
+
+    def test_run_manifest_records_include_state_true(self):
+        with patched_solve({1: True}):
+            with tempfile.TemporaryDirectory() as tmpdir:
+                manifest = experiment.run_experiment(
+                    seeds=[1],
+                    max_nodes=10,
+                    max_depth=2,
+                    output_dir=tmpdir,
+                    include_state=True,
+                )
+                loaded = json.loads((Path(tmpdir) / "manifest.json").read_text(encoding="utf-8"))
+
+        self.assertTrue(manifest["include_state"])
+        self.assertTrue(loaded["include_state"])
 
 
 class patched_solve:
