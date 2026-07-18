@@ -74,7 +74,7 @@ If collecting hundreds or thousands of seeds, prepare scripts and fixed summary 
 - Do not keep sweeping comparison loss weights for the current datasets.
 - Do not keep sweeping solver winning-path sibling preference weights.
 - Do not keep repeating a single learned win trace as augmentation.
-- Prefer a stronger state-value or downstream search-outcome target next, rather than more terminal-failure or winning-path-sibling heuristics.
+- Prefer a stronger state-value or downstream search-outcome target next, rather than more terminal-failure or winning-path-sibling heuristics. See [solver_outcome_label_plan.md](solver_outcome_label_plan.md).
 - If a GPU environment is available, expand the seed dataset before increasing model complexity.
 - Keep the model small until the training target is more predictive of direct-play progress.
 
