@@ -39,12 +39,14 @@ def convert_row(row):
     if _move_key(row["preferred_action"]) == _move_key(row["rejected_action"]):
         return None
 
+    state = row["state"] if isinstance(row.get("state"), dict) else row["state_key"]
+
     return {
         "version": COMPARISON_VERSION,
         "source": COMPARISON_SOURCE,
         "reason": row["reason"],
         "seed": row["seed"],
-        "state": row["state"] if "state" in row else row["state_key"],
+        "state": state,
         "state_key": row["state_key"],
         "preferred_action": row["preferred_action"],
         "preferred_action_index": row["preferred_action_index"],
@@ -66,6 +68,8 @@ def convert_preferences(input_path, output_path) -> dict:
         "preferences_read": len(rows),
         "comparisons_written": 0,
         "skipped_invalid": 0,
+        "state_rows": 0,
+        "fallback_state_rows": 0,
         "seeds": [],
         "solution_steps_covered": 0,
         "reason_counts": {},
@@ -82,6 +86,10 @@ def convert_preferences(input_path, output_path) -> dict:
                 continue
             handle.write(json.dumps(converted, ensure_ascii=False, sort_keys=True) + "\n")
             summary["comparisons_written"] += 1
+            if isinstance(row.get("state"), dict):
+                summary["state_rows"] += 1
+            else:
+                summary["fallback_state_rows"] += 1
             seeds.add(converted["seed"])
             steps.add(converted["solution_step"])
             reasons[converted["reason"]] += 1
@@ -97,6 +105,8 @@ def render_summary(summary: dict) -> str:
         f"preferences_read: {summary['preferences_read']}",
         f"comparisons_written: {summary['comparisons_written']}",
         f"skipped_invalid: {summary['skipped_invalid']}",
+        f"state_rows: {summary['state_rows']}",
+        f"fallback_state_rows: {summary['fallback_state_rows']}",
         f"seeds: {summary['seeds']}",
         f"solution_steps_covered: {summary['solution_steps_covered']}",
         "reason_counts:",

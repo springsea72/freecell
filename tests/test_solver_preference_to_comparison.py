@@ -30,12 +30,22 @@ class SolverPreferenceToComparisonTests(unittest.TestCase):
         self.assertEqual(5000, converted["max_nodes"])
         self.assertEqual(200, converted["max_depth"])
 
+    def test_convert_row_uses_real_state_dict_when_present(self):
+        row = self._valid_row(include_state=True)
+
+        converted = convert_row(row)
+
+        self.assertIsInstance(converted["state"], dict)
+        self.assertEqual(row["state"], converted["state"])
+        self.assertEqual(row["state_key"], converted["state_key"])
+
     def test_convert_preferences_writes_only_valid_distinct_pairs(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             input_path = Path(tmpdir) / "prefs.jsonl"
             output_path = Path(tmpdir) / "out.jsonl"
             rows = [
                 self._valid_row(),
+                {**self._valid_row(include_state=True), "solution_step": 1},
                 {**self._valid_row(), "preferred_action": move("COL_TO_FREE", 0, 0)},
                 {"seed": 1, "preferred_action": move("COL_TO_HOME", 0)},
             ]
@@ -44,13 +54,34 @@ class SolverPreferenceToComparisonTests(unittest.TestCase):
             summary = convert_preferences(input_path, output_path)
             converted = self._read_rows(output_path)
 
-        self.assertEqual(3, summary["preferences_read"])
-        self.assertEqual(1, summary["comparisons_written"])
+        self.assertEqual(4, summary["preferences_read"])
+        self.assertEqual(2, summary["comparisons_written"])
         self.assertEqual(2, summary["skipped_invalid"])
+        self.assertEqual(1, summary["state_rows"])
+        self.assertEqual(1, summary["fallback_state_rows"])
         self.assertEqual([1], summary["seeds"])
-        self.assertEqual(1, summary["solution_steps_covered"])
-        self.assertEqual({"solver_winning_path_preference": 1}, summary["reason_counts"])
-        self.assertEqual(1, len(converted))
+        self.assertEqual(2, summary["solution_steps_covered"])
+        self.assertEqual({"solver_winning_path_preference": 2}, summary["reason_counts"])
+        self.assertEqual(2, len(converted))
+
+    def test_real_state_output_is_accepted_by_comparison_feature_loader(self):
+        from train_policy import comparison_features_from_pair
+
+        pair = convert_row(self._valid_row(include_state=True))
+
+        state_features, preferred_features, rejected_features = comparison_features_from_pair(pair)
+
+        self.assertEqual(272, len(state_features))
+        self.assertEqual(46, len(preferred_features))
+        self.assertEqual(46, len(rejected_features))
+
+    def test_fallback_state_key_output_is_not_training_feature_compatible(self):
+        from train_policy import comparison_features_from_pair
+
+        pair = convert_row(self._valid_row())
+
+        with self.assertRaises((AttributeError, ValueError)):
+            comparison_features_from_pair(pair)
 
     def test_output_directory_is_created(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -82,8 +113,8 @@ class SolverPreferenceToComparisonTests(unittest.TestCase):
         self.assertNotIn("learned_policy", source)
         self.assertNotIn("torch", source)
 
-    def _valid_row(self):
-        return {
+    def _valid_row(self, include_state=False):
+        row = {
             "version": 1,
             "source": "solver_observer",
             "seed": 1,
@@ -96,6 +127,16 @@ class SolverPreferenceToComparisonTests(unittest.TestCase):
             "reason": "solver_winning_path_preference",
             "max_nodes": 5000,
             "max_depth": 200,
+        }
+        if include_state:
+            row["state"] = self._valid_state()
+        return row
+
+    def _valid_state(self):
+        return {
+            "columns": [[{"suit": "SPADES", "value": 1}]] + [[] for _ in range(7)],
+            "free_cells": [None, None, None, None],
+            "home_cells": {"SPADES": [], "HEARTS": [], "CLUBS": [], "DIAMONDS": []},
         }
 
     def _read_rows(self, path):
