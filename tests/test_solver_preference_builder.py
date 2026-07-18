@@ -7,6 +7,7 @@ from pathlib import Path
 
 import solver_preference_builder
 from solver_preference_builder import build_preference_candidates, main
+from solver_preference_report import summarize_preferences
 
 
 def move(move_type, from_idx, to_idx=None, count=1):
@@ -44,6 +45,43 @@ class SolverPreferenceBuilderTests(unittest.TestCase):
         self.assertEqual(0, first["preferred_action_index"])
         self.assertEqual(1, first["rejected_action_index"])
         self.assertNotEqual(first["preferred_action"], first["rejected_action"])
+
+    def test_expand_state_is_preserved_in_preference_rows(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            manifest_path = self._write_fixture(tmpdir, include_state=True)
+            output = Path(tmpdir) / "pairs.jsonl"
+
+            build_preference_candidates(manifest_path, output, max_rejected_per_state=1)
+            rows = self._read_rows(output)
+
+        self.assertIn("state", rows[0])
+        self.assertEqual(self._state("root"), rows[0]["state"])
+        self.assertIn("state_key", rows[0])
+        self.assertEqual([["root"]], rows[0]["state_key"])
+
+    def test_old_expand_without_state_still_generates_pairs(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            manifest_path = self._write_fixture(tmpdir)
+            output = Path(tmpdir) / "pairs.jsonl"
+
+            summary = build_preference_candidates(manifest_path, output, max_rejected_per_state=1)
+            rows = self._read_rows(output)
+
+        self.assertEqual(2, summary["pairs_written"])
+        self.assertNotIn("state", rows[0])
+        self.assertIn("state_key", rows[0])
+
+    def test_preference_report_accepts_rows_with_state(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            manifest_path = self._write_fixture(tmpdir, include_state=True)
+            output = Path(tmpdir) / "pairs.jsonl"
+
+            build_preference_candidates(manifest_path, output, max_rejected_per_state=1)
+            summary = summarize_preferences(self._read_rows(output))
+
+        self.assertEqual(2, summary["rows"])
+        self.assertEqual(2, summary["solution_steps_covered"])
+        self.assertEqual(0, summary["same_preferred_rejected_count"])
 
     def test_max_rejected_per_state_is_enforced(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -114,8 +152,10 @@ class SolverPreferenceBuilderTests(unittest.TestCase):
         self.assertNotIn("from solver", source)
         self.assertNotIn("game_model", source)
         self.assertNotIn("train_policy", source)
+        self.assertNotIn("learned_policy", source)
+        self.assertNotIn("torch", source)
 
-    def _write_fixture(self, tmpdir, unmatched=False, no_solution=False):
+    def _write_fixture(self, tmpdir, unmatched=False, no_solution=False, include_state=False):
         root = Path(tmpdir)
         events_dir = root / "events"
         events_dir.mkdir()
@@ -159,6 +199,9 @@ class SolverPreferenceBuilderTests(unittest.TestCase):
                 "applied": True,
             },
         ]
+        if include_state:
+            event_rows[0]["state"] = self._state("root")
+            event_rows[2]["state"] = self._state("after_first")
         if not no_solution:
             solution_moves = [first_preferred] if unmatched else [first_preferred, second_preferred]
             event_rows.append({"event": "solution", "moves": solution_moves})
@@ -186,6 +229,13 @@ class SolverPreferenceBuilderTests(unittest.TestCase):
 
     def _read_rows(self, path):
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    def _state(self, marker):
+        return {
+            "columns": [[{"suit": "SPADES", "value": 1, "marker": marker}]] + [[] for _ in range(7)],
+            "free_cells": [None, None, None, None],
+            "home_cells": {"SPADES": [], "HEARTS": [], "CLUBS": [], "DIAMONDS": []},
+        }
 
 
 if __name__ == "__main__":

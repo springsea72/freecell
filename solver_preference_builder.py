@@ -108,6 +108,7 @@ def _read_solved_run_events(event_file: Path) -> dict:
                 expansion = {
                     "node_id": node_id,
                     "state_key": row.get("state_key"),
+                    "state": row.get("state"),
                     "legal_moves": row.get("legal_moves", []),
                 }
                 expansions_by_node[node_id] = expansion
@@ -167,6 +168,8 @@ def _write_seed_pairs(
                     "max_nodes": max_nodes,
                     "max_depth": max_depth,
                 }
+                if expansion.get("state") is not None:
+                    row["state"] = expansion["state"]
                 handle.write(json.dumps(row, ensure_ascii=False) + "\n")
                 pairs_written += 1
 
