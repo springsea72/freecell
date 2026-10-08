@@ -6,6 +6,7 @@ This document freezes the minimum data contract for the next learned-policy data
 
 - The current best direct-play learned-policy result remains `experiments/5_19_bad_w010_n1_h128_b4_e5_s50`: 1 win out of 50 seeds, average home cards 5.44, and seed 32 won in 155 steps.
 - The 5.46 solver winning-path sibling preference experiment did not improve direct play. It reached 0 wins out of 50 seeds, average home cards 5.08, and lost seed 32 quickly.
+- 5.54 的保守 outcome comparison 初步实验仍未超过 5.19：direct play 为 0/50，平均归堆牌数为 5.14。
 - Continuing to add more winning-path sibling comparison data is unlikely to fix the core issue by itself.
 - The next dataset should describe downstream search outcome and state/action value, not only whether an action resembles a move on one winning path.
 
