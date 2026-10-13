@@ -12,10 +12,11 @@ from policy_features import (
 from trace_io import move_to_dict
 
 
-MODEL_TYPE = "candidate_mlp_v2"
+MODEL_TYPE = "candidate_mlp_v3"
+LEGACY_MODEL_TYPE = "candidate_mlp_v2"
 DEFAULT_HIDDEN_SIZE = 64
 DEFAULT_PROGRESS_LOSS_WEIGHT = 0.1
-AUXILIARY_TARGETS = ("progress_value",)
+AUXILIARY_TARGETS = ("progress_value", "solver_outcome_state_value")
 
 
 @dataclass
@@ -35,6 +36,7 @@ def load_model(path, device=None) -> ModelBundle:
     model = create_model(
         hidden_size=metadata.get("hidden_size", DEFAULT_HIDDEN_SIZE),
         torch=torch,
+        model_type=metadata["model_type"],
     ).to(resolved_device)
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
@@ -60,15 +62,39 @@ def create_model_bundle(seed=None, device=None, hidden_size=DEFAULT_HIDDEN_SIZE)
     return ModelBundle(model=model, metadata=metadata, device=resolved_device)
 
 
-def create_model(hidden_size=DEFAULT_HIDDEN_SIZE, torch=None):
+def create_model(hidden_size=DEFAULT_HIDDEN_SIZE, torch=None, model_type=MODEL_TYPE):
     if torch is None:
         torch = _import_torch()
     input_size = STATE_FEATURE_SIZE + MOVE_FEATURE_SIZE
-    return torch.nn.Sequential(
-        torch.nn.Linear(input_size, hidden_size),
-        torch.nn.ReLU(),
-        torch.nn.Linear(hidden_size, 2),
-    )
+    if model_type == LEGACY_MODEL_TYPE:
+        return torch.nn.Sequential(
+            torch.nn.Linear(input_size, hidden_size),
+            torch.nn.ReLU(),
+            torch.nn.Linear(hidden_size, 2),
+        )
+    if model_type != MODEL_TYPE:
+        raise ValueError(f"unsupported model type: {model_type}")
+
+    class CandidateValueModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.action_progress = torch.nn.Sequential(
+                torch.nn.Linear(input_size, hidden_size),
+                torch.nn.ReLU(),
+                torch.nn.Linear(hidden_size, 2),
+            )
+            self.state_value = torch.nn.Sequential(
+                torch.nn.Linear(STATE_FEATURE_SIZE, hidden_size),
+                torch.nn.ReLU(),
+                torch.nn.Linear(hidden_size, 1),
+            )
+
+        def forward(self, inputs):
+            action_progress = self.action_progress(inputs)
+            state_value = self.state_value(inputs[:, :STATE_FEATURE_SIZE])
+            return torch.cat((action_progress, state_value), dim=1)
+
+    return CandidateValueModel()
 
 
 def base_metadata(
@@ -76,14 +102,15 @@ def base_metadata(
     hidden_size=DEFAULT_HIDDEN_SIZE,
     training_args=None,
     progress_loss_weight=DEFAULT_PROGRESS_LOSS_WEIGHT,
+    model_type=MODEL_TYPE,
 ) -> dict:
     return {
         "feature_version": FEATURE_VERSION,
         "state_feature_size": STATE_FEATURE_SIZE,
         "move_feature_size": MOVE_FEATURE_SIZE,
-        "model_type": MODEL_TYPE,
+        "model_type": model_type,
         "hidden_size": hidden_size,
-        "auxiliary_targets": list(AUXILIARY_TARGETS),
+        "auxiliary_targets": ["progress_value"] if model_type == LEGACY_MODEL_TYPE else list(AUXILIARY_TARGETS),
         "progress_loss_weight": progress_loss_weight,
         "seed": seed,
         "training_args": training_args or {},
@@ -128,6 +155,12 @@ def progress_scores_from_output(outputs):
     return outputs[:, 1]
 
 
+def state_value_scores_from_output(outputs):
+    if outputs.dim() == 1 or outputs.size(-1) < 3:
+        return None
+    return outputs[:, 2]
+
+
 def choose_action(game, model_bundle: ModelBundle, device=None) -> Move:
     scored_moves = score_legal_moves(game, model_bundle, device=device)
     if not scored_moves:
@@ -155,7 +188,7 @@ def _validate_metadata(metadata: dict) -> None:
         raise ValueError("model state feature size does not match current features")
     if metadata.get("move_feature_size") != MOVE_FEATURE_SIZE:
         raise ValueError("model move feature size does not match current features")
-    if metadata.get("model_type") != MODEL_TYPE:
+    if metadata.get("model_type") not in (MODEL_TYPE, LEGACY_MODEL_TYPE):
         raise ValueError(f"unsupported model type: {metadata.get('model_type')}")
 
 

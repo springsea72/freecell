@@ -64,6 +64,26 @@ def comparison_pair():
     }
 
 
+def value_sample(state_value=0.75):
+    sample = tiny_sample()
+    return {
+        "version": 1,
+        "source": "solver_outcome_value",
+        "seed": 1,
+        "state": sample["state"],
+        "state_key": ["tiny"],
+        "legal_moves": sample["legal_moves"],
+        "action": sample["action"],
+        "action_index": sample["action_index"],
+        "child_search_status": "solution_path",
+        "child_eventual_solution": True,
+        "child_distance_to_solution": 0,
+        "child_min_remaining_solution_steps": 0,
+        "state_value": state_value,
+        "generator_version": "solver_value_dataset_v1",
+    }
+
+
 def write_jsonl_file(path, rows):
     path.write_text("".join(json_line(row) for row in rows), encoding="utf-8")
 
@@ -163,13 +183,14 @@ class TrainPolicyTests(unittest.TestCase):
 
             bundle = learned_policy.load_model(output, device="cpu")
             self.assertEqual(learned_policy.MODEL_TYPE, bundle.metadata["model_type"])
-            self.assertEqual(["progress_value"], bundle.metadata["auxiliary_targets"])
+            self.assertEqual(["progress_value", "solver_outcome_state_value"], bundle.metadata["auxiliary_targets"])
             self.assertEqual(0.1, bundle.metadata["progress_loss_weight"])
             self.assertEqual(32, bundle.metadata["hidden_size"])
             self.assertEqual(32, bundle.metadata["training_args"]["hidden_size"])
             self.assertEqual(0.1, bundle.metadata["training_args"]["progress_loss_weight"])
-            self.assertEqual(32, bundle.model[0].out_features)
-            self.assertEqual(2, bundle.model[-1].out_features)
+            self.assertEqual(32, bundle.model.action_progress[0].out_features)
+            self.assertEqual(2, bundle.model.action_progress[-1].out_features)
+            self.assertEqual(1, bundle.model.state_value[-1].out_features)
             game = FreeCellGame(deal=empty_deal())
             game.columns[0] = [card(Suit.SPADES, 1)]
             self.assertIn(learned_policy.choose_action(game, bundle, device="cpu"), game.generate_legal_moves())
@@ -301,6 +322,147 @@ class TrainPolicyTests(unittest.TestCase):
         self.assertEqual(0.0, summary["comparison_accuracy"])
 
     @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_no_value_dataset_keeps_value_metrics_zero(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "tiny.jsonl"
+            output = Path(tmpdir) / "policy.pt"
+            write_jsonl(dataset, [tiny_sample()])
+            args = train_policy.parse_args([
+                "--dataset", str(dataset), "--output", str(output),
+                "--epochs", "1", "--device", "cpu", "--validation-split", "0",
+            ])
+
+            summary = train_policy.train(args)
+            bundle = learned_policy.load_model(output, device="cpu")
+
+        self.assertEqual(0, summary["value_datasets"])
+        self.assertEqual(0, summary["value_samples"])
+        self.assertEqual(0.0, summary["value_loss"])
+        self.assertEqual(0.0, summary["value_loss_weight"])
+        self.assertEqual([], bundle.metadata["value_datasets"])
+        self.assertIsNone(bundle.metadata["training_args"]["value_dataset"])
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_value_dataset_trains_and_records_metadata(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "tiny.jsonl"
+            value_dataset = Path(tmpdir) / "values.jsonl"
+            output = Path(tmpdir) / "policy.pt"
+            write_jsonl(dataset, [tiny_sample()])
+            write_jsonl_file(value_dataset, [value_sample()])
+            args = train_policy.parse_args([
+                "--dataset", str(dataset), "--output", str(output),
+                "--epochs", "1", "--device", "cpu", "--validation-split", "0",
+                "--value-dataset", str(value_dataset), "--value-loss-weight", "0.1",
+            ])
+
+            summary = train_policy.train(args)
+            bundle = learned_policy.load_model(output, device="cpu")
+
+        self.assertEqual(1, summary["value_datasets"])
+        self.assertEqual(1, summary["value_samples"])
+        self.assertGreater(summary["value_loss"], 0.0)
+        self.assertEqual(0.1, summary["value_loss_weight"])
+        self.assertEqual([str(value_dataset)], bundle.metadata["value_datasets"])
+        self.assertEqual(0.1, bundle.metadata["value_loss_weight"])
+        self.assertEqual(["solver_outcome_state_value"], bundle.metadata["value_targets"])
+        self.assertEqual(str(value_dataset), bundle.metadata["training_args"]["value_dataset"])
+        self.assertEqual([str(value_dataset)], bundle.metadata["training_args"]["value_datasets"])
+        self.assertEqual(0.1, bundle.metadata["training_args"]["value_loss_weight"])
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_multiple_value_datasets_are_merged(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "tiny.jsonl"
+            first = Path(tmpdir) / "first.jsonl"
+            second = Path(tmpdir) / "second.jsonl"
+            output = Path(tmpdir) / "policy.pt"
+            write_jsonl(dataset, [tiny_sample(), tiny_sample()])
+            write_jsonl_file(first, [value_sample(0.25)])
+            write_jsonl_file(second, [value_sample(0.75)])
+            args = train_policy.parse_args([
+                "--dataset", str(dataset), "--output", str(output),
+                "--epochs", "1", "--device", "cpu", "--validation-split", "0",
+                "--value-dataset", str(first), "--value-dataset", str(second),
+                "--value-loss-weight", "0.1",
+            ])
+
+            summary = train_policy.train(args)
+            bundle = learned_policy.load_model(output, device="cpu")
+
+        self.assertEqual(2, summary["value_datasets"])
+        self.assertEqual(2, summary["value_samples"])
+        self.assertEqual([str(first), str(second)], bundle.metadata["value_datasets"])
+        self.assertEqual(str(first), bundle.metadata["training_args"]["value_dataset"])
+
+    def test_value_loader_reports_file_and_line_for_invalid_rows(self):
+        bad_rows = [
+            {**value_sample(), "state": None},
+            {**value_sample(), "state_value": None},
+            {**value_sample(), "state_value": 1.1},
+            {**value_sample(), "state_value": True},
+            {**value_sample(), "state_value": 10 ** 1000},
+            {**value_sample(), "action": None},
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "values.jsonl"
+            for bad in bad_rows:
+                with self.subTest(bad=bad):
+                    write_jsonl_file(path, [value_sample(), bad])
+                    with self.assertRaisesRegex(ValueError, r"values\.jsonl at line 2"):
+                        train_policy.load_value_samples(path)
+
+    def test_cli_rejects_missing_value_dataset(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "tiny.jsonl"
+            output = Path(tmpdir) / "policy.pt"
+            write_jsonl(dataset, [tiny_sample()])
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                code = train_policy.main([
+                    "--dataset", str(dataset), "--output", str(output),
+                    "--value-dataset", str(Path(tmpdir) / "missing.jsonl"),
+                ])
+            self.assertEqual(1, code)
+            self.assertIn("value dataset does not exist", stderr.getvalue())
+            self.assertFalse(output.exists())
+
+    def test_cli_rejects_negative_value_weight(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "tiny.jsonl"
+            output = Path(tmpdir) / "policy.pt"
+            write_jsonl(dataset, [tiny_sample()])
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                code = train_policy.main([
+                    "--dataset", str(dataset), "--output", str(output),
+                    "--value-loss-weight", "-0.1",
+                ])
+            self.assertEqual(1, code)
+            self.assertIn("value-loss-weight", stderr.getvalue())
+            self.assertFalse(output.exists())
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_value_loss_uses_third_output_only(self):
+        class FixedOutputModel:
+            def __call__(self, model_input):
+                return torch.tensor([[100.0, 0.99, 0.25]], dtype=torch.float32, device=model_input.device)
+
+        loss = train_policy._value_loss(FixedOutputModel(), value_sample(0.75), torch.device("cpu"), torch)
+
+        self.assertAlmostEqual(0.25, float(loss.detach().cpu()))
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_progress_loss_uses_second_output_only(self):
+        sample = tiny_sample()
+        target = train_policy._progress_target(sample)
+        outputs = torch.tensor([[100.0, 0.25, 0.99]], dtype=torch.float32)
+
+        loss = train_policy._progress_loss(outputs, sample, 0, torch.device("cpu"), torch)
+
+        self.assertAlmostEqual((0.25 - target) ** 2, float(loss.detach().cpu()))
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
     def test_comparison_dataset_computes_loss_and_metadata(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             dataset = Path(tmpdir) / "tiny.jsonl"
@@ -392,8 +554,8 @@ class TrainPolicyTests(unittest.TestCase):
             def __call__(self, model_input):
                 return torch.tensor(
                     [
-                        [0.0, 100.0],
-                        [1.0, -100.0],
+                        [0.0, 100.0, -1000.0],
+                        [1.0, -100.0, 1000.0],
                     ],
                     dtype=torch.float32,
                     device=model_input.device,
@@ -418,8 +580,8 @@ class TrainPolicyTests(unittest.TestCase):
             def __call__(self, model_input):
                 return torch.tensor(
                     [
-                        [2.0, -100.0],
-                        [1.0, 100.0],
+                        [2.0, -100.0, 1000.0],
+                        [1.0, 100.0, -1000.0],
                     ],
                     dtype=torch.float32,
                     device=model_input.device,
@@ -502,7 +664,7 @@ class TrainPolicyTests(unittest.TestCase):
         optimizer = CountingOptimizer(model)
         samples = [tiny_sample(), tiny_sample(), tiny_sample(), tiny_sample()]
 
-        loss, accuracy, progress_loss = train_policy._run_epoch(
+        loss, accuracy, progress_loss, value_loss = train_policy._run_epoch(
             model,
             samples,
             optimizer,
@@ -515,6 +677,7 @@ class TrainPolicyTests(unittest.TestCase):
         self.assertGreaterEqual(loss, 0.0)
         self.assertGreaterEqual(accuracy, 0.0)
         self.assertGreaterEqual(progress_loss, 0.0)
+        self.assertEqual(0.0, value_loss)
         self.assertEqual(2, optimizer.steps)
         self.assertEqual(3, optimizer.zeroes)
 

@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -9,6 +10,7 @@ from policy_features import features_from_sample, features_from_state_and_moves
 
 
 COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
+VALUE_TARGETS = ("solver_outcome_state_value",)
 
 
 def load_samples(path) -> list[dict]:
@@ -57,6 +59,35 @@ def load_comparison_samples(path_or_paths) -> list[dict]:
     return samples
 
 
+def load_value_samples(path_or_paths) -> list[dict]:
+    paths = comparison_dataset_paths(path_or_paths)
+    samples = []
+    for path in paths:
+        with Path(path).open("r", encoding="utf-8") as handle:
+            for line_number, line in enumerate(handle, start=1):
+                if not line.strip():
+                    continue
+                try:
+                    sample = json.loads(line)
+                    value_features_from_sample(sample)
+                except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
+                    raise ValueError(f"invalid value sample in {path} at line {line_number}: {exc}") from exc
+                samples.append(sample)
+    return samples
+
+
+def value_features_from_sample(sample):
+    if not isinstance(sample, dict) or not isinstance(sample.get("state"), dict):
+        raise ValueError("state must be a dict")
+    if not isinstance(sample.get("action"), dict):
+        raise ValueError("action must be a dict")
+    value = sample.get("state_value")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
+        raise ValueError("state_value must be a number in [0, 1]")
+    state_features, move_features = features_from_state_and_moves(sample["state"], [sample["action"]])
+    return state_features, move_features[0]
+
+
 def split_samples(samples, validation_split: float, seed: int):
     if validation_split < 0.0 or validation_split >= 1.0:
         raise ValueError("validation_split must be >= 0 and < 1")
@@ -99,6 +130,11 @@ def train(args) -> dict:
     if comparison_loss_weight < 0:
         raise ValueError("comparison_loss_weight must be >= 0")
     comparison_samples = load_comparison_samples(comparison_datasets)
+    value_datasets = comparison_dataset_paths(getattr(args, "value_dataset", None))
+    value_loss_weight = getattr(args, "value_loss_weight", 0.0)
+    if value_loss_weight < 0:
+        raise ValueError("value_loss_weight must be >= 0")
+    value_samples = load_value_samples(value_datasets)
 
     model = learned_policy.create_model(hidden_size=hidden_size, torch=torch).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -108,11 +144,14 @@ def train(args) -> dict:
     progress_loss = 0.0
     comparison_loss = 0.0
     comparison_accuracy = 0.0
+    value_loss = 0.0
     for epoch in range(args.epochs):
         random.Random(args.seed + epoch).shuffle(train_samples)
         if comparison_samples:
             random.Random(args.seed + epoch).shuffle(comparison_samples)
-        train_loss, train_accuracy, progress_loss = _run_epoch(
+        if value_samples:
+            random.Random(args.seed + epoch).shuffle(value_samples)
+        train_loss, train_accuracy, progress_loss, value_loss = _run_epoch(
             model,
             train_samples,
             optimizer,
@@ -122,6 +161,8 @@ def train(args) -> dict:
             progress_loss_weight=progress_loss_weight,
             comparison_samples=comparison_samples,
             comparison_loss_weight=comparison_loss_weight,
+            value_samples=value_samples,
+            value_loss_weight=value_loss_weight,
         )
 
     validation_accuracy = _evaluate(model, validation_samples, device, torch) if validation_samples else 0.0
@@ -142,6 +183,9 @@ def train(args) -> dict:
             "comparison_datasets": [str(path) for path in comparison_datasets],
             "comparison_loss_weight": comparison_loss_weight,
             "comparison_targets": list(COMPARISON_TARGETS),
+            "value_dataset": None if not value_datasets else str(value_datasets[0]),
+            "value_datasets": [str(path) for path in value_datasets],
+            "value_loss_weight": value_loss_weight,
             "validation_split": args.validation_split,
             "device": str(device),
             "batch_accumulation": True,
@@ -150,6 +194,9 @@ def train(args) -> dict:
     metadata["comparison_loss_weight"] = comparison_loss_weight
     metadata["comparison_targets"] = list(COMPARISON_TARGETS)
     metadata["comparison_datasets"] = [str(path) for path in comparison_datasets]
+    metadata["value_datasets"] = [str(path) for path in value_datasets]
+    metadata["value_loss_weight"] = value_loss_weight
+    metadata["value_targets"] = list(VALUE_TARGETS)
     learned_policy.save_model(args.output, model, metadata)
 
     return {
@@ -169,6 +216,10 @@ def train(args) -> dict:
         "comparison_loss": comparison_loss,
         "comparison_accuracy": comparison_accuracy,
         "comparison_loss_weight": comparison_loss_weight,
+        "value_datasets": len(value_datasets),
+        "value_samples": len(value_samples),
+        "value_loss": value_loss,
+        "value_loss_weight": value_loss_weight,
         "train_accuracy": train_accuracy,
         "validation_accuracy": validation_accuracy,
         "model_path": str(args.output),
@@ -185,11 +236,15 @@ def _run_epoch(
     progress_loss_weight=0.0,
     comparison_samples=None,
     comparison_loss_weight=0.0,
+    value_samples=None,
+    value_loss_weight=0.0,
 ):
     model.train()
     total_loss = 0.0
     total_progress_loss = 0.0
     progress_count = 0
+    total_value_loss = 0.0
+    value_count = 0
     correct = 0
     batch_size = max(1, int(batch_size))
     optimizer.zero_grad()
@@ -207,6 +262,12 @@ def _run_epoch(
             pair = comparison_samples[(sample_index - 1) % len(comparison_samples)]
             pair_loss, _ = _comparison_loss(model, pair, device, torch)
             loss = loss + comparison_loss_weight * pair_loss
+        if value_samples and value_loss_weight > 0:
+            value_sample = value_samples[(sample_index - 1) % len(value_samples)]
+            sample_value_loss = _value_loss(model, value_sample, device, torch)
+            loss = loss + value_loss_weight * sample_value_loss
+            total_value_loss += float(sample_value_loss.detach().cpu())
+            value_count += 1
         pending_losses.append(loss)
         total_loss += float(loss.detach().cpu())
         if progress_loss is not None:
@@ -221,7 +282,8 @@ def _run_epoch(
             optimizer.zero_grad()
             pending_losses = []
     average_progress_loss = total_progress_loss / progress_count if progress_count else 0.0
-    return total_loss / len(samples), correct / len(samples), average_progress_loss
+    average_value_loss = total_value_loss / value_count if value_count else 0.0
+    return total_loss / len(samples), correct / len(samples), average_progress_loss, average_value_loss
 
 
 def _evaluate(model, samples, device, torch) -> float:
@@ -294,6 +356,17 @@ def comparison_features_from_pair(pair):
     return state_features, move_features[0], move_features[1]
 
 
+def _value_loss(model, sample, device, torch):
+    state_features, move_features = value_features_from_sample(sample)
+    model_input = torch.tensor([state_features + move_features], dtype=torch.float32, device=device)
+    outputs = model(model_input)
+    value_scores = learned_policy.state_value_scores_from_output(outputs)
+    if value_scores is None:
+        raise ValueError("model has no value output")
+    target = torch.tensor([sample["state_value"]], dtype=torch.float32, device=device)
+    return torch.nn.functional.mse_loss(value_scores.view(1), target)
+
+
 def _progress_loss(outputs, sample, action_index, device, torch):
     target_value = _progress_target(sample)
     if target_value is None:
@@ -344,6 +417,8 @@ def parse_args(argv=None):
     parser.add_argument("--progress-loss-weight", type=float, default=learned_policy.DEFAULT_PROGRESS_LOSS_WEIGHT)
     parser.add_argument("--comparison-dataset", action="append")
     parser.add_argument("--comparison-loss-weight", type=float, default=0.0)
+    parser.add_argument("--value-dataset", action="append")
+    parser.add_argument("--value-loss-weight", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--validation-split", type=float, default=0.2)
@@ -371,9 +446,16 @@ def main(argv=None):
     if args.comparison_loss_weight < 0:
         print("comparison-loss-weight must be >= 0", file=sys.stderr)
         return 1
+    if args.value_loss_weight < 0:
+        print("value-loss-weight must be >= 0", file=sys.stderr)
+        return 1
     for comparison_dataset in comparison_dataset_paths(args.comparison_dataset):
         if not Path(comparison_dataset).exists():
             print(f"comparison dataset does not exist: {comparison_dataset}", file=sys.stderr)
+            return 1
+    for value_dataset in comparison_dataset_paths(args.value_dataset):
+        if not Path(value_dataset).exists():
+            print(f"value dataset does not exist: {value_dataset}", file=sys.stderr)
             return 1
 
     try:
@@ -399,6 +481,10 @@ def main(argv=None):
         "comparison_loss",
         "comparison_accuracy",
         "comparison_loss_weight",
+        "value_datasets",
+        "value_samples",
+        "value_loss",
+        "value_loss_weight",
         "train_accuracy",
         "validation_accuracy",
         "model_path",
