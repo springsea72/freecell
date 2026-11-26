@@ -13,6 +13,7 @@ from policy_features import SUITS, features_from_sample, features_from_state_and
 
 COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
 VALUE_TARGETS = ("solver_outcome_state_value",)
+DEFAULT_WINNING_SET_LOSS_WEIGHT = 1.0
 
 
 def load_samples(path) -> list[dict]:
@@ -148,6 +149,9 @@ def _deal_seeds(samples):
 
 
 def train(args) -> dict:
+    winning_set_loss_weight = getattr(args, "winning_set_loss_weight", DEFAULT_WINNING_SET_LOSS_WEIGHT)
+    if not 0 <= winning_set_loss_weight <= 1:
+        raise ValueError("winning-set-loss-weight must be between 0 and 1")
     torch = learned_policy._import_torch()
     device = learned_policy.resolve_device(args.device, torch=torch)
     _set_seed(args.seed, torch)
@@ -223,6 +227,7 @@ def train(args) -> dict:
             value_samples=value_samples,
             value_loss_weight=value_loss_weight,
             value_offset=epoch * len(train_samples),
+            winning_set_loss_weight=winning_set_loss_weight,
         )
 
     value_draws_per_epoch = len(train_samples) if value_samples and value_loss_weight > 0 else 0
@@ -248,6 +253,7 @@ def train(args) -> dict:
             "hidden_size": hidden_size,
             "lr": args.lr,
             "progress_loss_weight": progress_loss_weight,
+            "winning_set_loss_weight": winning_set_loss_weight,
             "comparison_dataset": None if not comparison_datasets else str(comparison_datasets[0]),
             "comparison_datasets": [str(path) for path in comparison_datasets],
             "comparison_loss_weight": comparison_loss_weight,
@@ -289,6 +295,7 @@ def train(args) -> dict:
         "train_loss": train_loss,
         "progress_loss": progress_loss,
         "progress_loss_weight": progress_loss_weight,
+        "winning_set_loss_weight": winning_set_loss_weight,
         "comparison_datasets": len(comparison_datasets),
         "comparison_samples": len(comparison_samples),
         "comparison_loss": comparison_loss,
@@ -320,6 +327,7 @@ def _run_epoch(
     value_samples=None,
     value_loss_weight=0.0,
     value_offset=0,
+    winning_set_loss_weight=DEFAULT_WINNING_SET_LOSS_WEIGHT,
 ):
     model.train()
     total_loss = 0.0
@@ -339,6 +347,7 @@ def _run_epoch(
             device,
             torch,
             progress_loss_weight=progress_loss_weight,
+            winning_set_loss_weight=winning_set_loss_weight,
         )
         if comparison_samples and comparison_loss_weight > 0:
             pair = comparison_samples[(sample_index - 1) % len(comparison_samples)]
@@ -394,7 +403,10 @@ def _evaluate_comparison_samples(model, samples, device, torch) -> tuple[float, 
     return total_loss / len(samples), correct / len(samples)
 
 
-def _sample_loss(model, sample, device, torch, compute_loss=True, progress_loss_weight=0.0):
+def _sample_loss(
+    model, sample, device, torch, compute_loss=True, progress_loss_weight=0.0, *,
+    winning_set_loss_weight=DEFAULT_WINNING_SET_LOSS_WEIGHT,
+):
     state_features, move_features, action_index = features_from_sample(sample)
     targets = winning_action_indices(sample)
     state_tensor = torch.tensor(state_features, dtype=torch.float32, device=device)
@@ -406,18 +418,28 @@ def _sample_loss(model, sample, device, torch, compute_loss=True, progress_loss_
     predicted = int(action_scores.argmax(dim=1).item())
     progress_loss = _progress_loss(outputs, sample, action_index, device, torch)
     if compute_loss:
-        if len(targets) == 1:
-            target = torch.tensor([action_index], dtype=torch.long, device=device)
-            loss = torch.nn.functional.cross_entropy(action_scores, target)
-        else:
-            winning_scores = action_scores[:, list(targets)]
-            loss = (torch.logsumexp(action_scores, dim=1) - torch.logsumexp(winning_scores, dim=1)).mean()
+        loss = _action_supervision_loss(action_scores, targets, winning_set_loss_weight, torch)
         if progress_loss is not None and progress_loss_weight > 0:
             loss = loss + progress_loss_weight * progress_loss
     else:
         loss = torch.tensor(0.0, device=device)
     progress_loss_value = None if progress_loss is None else float(progress_loss.detach().cpu())
     return loss, predicted, targets, progress_loss_value
+
+
+def _action_supervision_loss(scores, targets, set_weight, torch):
+    use_set = len(targets) > 1 and set_weight > 0
+    if use_set:
+        winning_scores = scores[:, list(targets)]
+        set_loss = (torch.logsumexp(scores, dim=1) - torch.logsumexp(winning_scores, dim=1)).mean()
+        if set_weight == 1:
+            return set_loss
+
+    reference = torch.tensor([targets[0]], dtype=torch.long, device=scores.device)
+    reference_loss = torch.nn.functional.cross_entropy(scores, reference)
+    if not use_set:
+        return reference_loss
+    return (1 - set_weight) * reference_loss + set_weight * set_loss
 
 
 def _comparison_loss(model, pair, device, torch):
@@ -547,6 +569,10 @@ def parse_args(argv=None):
     parser.add_argument("--lr", type=float, default=0.001)
     parser.add_argument("--hidden-size", type=int, default=learned_policy.DEFAULT_HIDDEN_SIZE)
     parser.add_argument("--progress-loss-weight", type=float, default=learned_policy.DEFAULT_PROGRESS_LOSS_WEIGHT)
+    parser.add_argument(
+        "--winning-set-loss-weight", type=float, default=DEFAULT_WINNING_SET_LOSS_WEIGHT,
+        help="Weight from 0 to 1 for the winning-set loss on multi-action rows. The remaining weight uses the reference action.",
+    )
     parser.add_argument("--comparison-dataset", action="append")
     parser.add_argument("--comparison-loss-weight", type=float, default=0.0)
     parser.add_argument("--value-dataset", action="append")
@@ -609,6 +635,7 @@ def main(argv=None):
         "train_loss",
         "progress_loss",
         "progress_loss_weight",
+        "winning_set_loss_weight",
         "comparison_datasets",
         "comparison_samples",
         "comparison_loss",

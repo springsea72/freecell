@@ -119,8 +119,12 @@ class TrainPolicyTests(unittest.TestCase):
         model = FixedScores()
         single, _, _, _ = train_policy._sample_loss(model, sample, device, torch)
         multiple, predicted, targets, _ = train_policy._sample_loss(model, annotated, device, torch)
+        reference, _, _, _ = train_policy._sample_loss(model, annotated, device, torch, winning_set_loss_weight=0.0)
+        mixed, _, _, _ = train_policy._sample_loss(model, annotated, device, torch, winning_set_loss_weight=0.5)
         expected_mass = torch.softmax(model.scores, dim=0)[list(targets)].sum().item()
         self.assertAlmostEqual(-torch.log(torch.tensor(expected_mass)).item(), multiple.item(), places=6)
+        self.assertTrue(torch.equal(single, reference))
+        self.assertTrue(torch.equal((single + multiple) * 0.5, mixed))
         self.assertLess(multiple.item(), single.item())
         self.assertEqual(alternate, predicted)
         self.assertEqual((primary, alternate), targets)
@@ -129,6 +133,16 @@ class TrainPolicyTests(unittest.TestCase):
         multiple.backward()
         self.assertLess(model.scores.grad[primary].item(), 0)
         self.assertLess(model.scores.grad[alternate].item(), 0)
+
+    def test_rejects_invalid_winning_set_weight_before_training(self):
+        for value in ("-0.1", "1.1", "nan", "inf"):
+            with self.subTest(value=value), patch("learned_policy._import_torch") as import_torch:
+                args = train_policy.parse_args([
+                    "--dataset", "data.jsonl", "--output", "model.pt", "--winning-set-loss-weight", value,
+                ])
+                with self.assertRaisesRegex(ValueError, "winning-set-loss-weight must be between 0 and 1"):
+                    train_policy.train(args)
+                import_torch.assert_not_called()
 
     def test_seed_split_groups_samples_and_holds_out_at_least_one_deal(self):
         samples = [{"seed": seed} for seed in (1, 1, 2, 3, 2, 3)]

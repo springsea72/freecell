@@ -739,3 +739,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 在同一批发牌 seed 1701–1800 用六份原 checkpoint 重跑，将回退上限固定为 64。固定档下单动作组和多动作组分别胜 25/300 和 17/300 局，平均归堆为 9.59 和 8.97。两组均保留原选择性回退的胜局及完整动作路径，分别新解出 2 局和 3 局。额外落子分别为 14,294 和 14,444 次，固定档下仍有 8 局胜局差距。42 条固定档胜局均通过回放与模型摘要核对。逐局预算对照见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/backtrack_gate_comparison_1701_1800.json`。
 
 下一轮将保留参考动作损失，在多动作行上与获胜动作总概率损失各用一半权重。用同样数据、训练随机 seed 和超参数训练后，在未使用的发牌 seed 1801–1850 同时与两个原组比较。采用原组合评分、500 次落子与 32 到 64 步选择性回退。
+
+### 多动作行支持参考动作与获胜集合的混合损失
+
+`train_policy.py --winning-set-loss-weight` 控制多动作行上获胜动作总概率损失所占比例，剩余权重用于参考动作的交叉熵。默认 1 对应原多动作训练，设置 0 对应原参考动作训练。离线正确率仍按给定标注判断，局面进度仍用参考轨迹。
+
+用含 124 条标注的 156 行数据在 CPU 训练两轮。以提交 `79a54ad` 为基线，权重 0 与原单动作训练的全部参数张量一致，权重 1 与原多动作训练的全部参数张量一致，等权混合得到不同的参数。权重记录在训练摘要和 checkpoint 中。验证见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/loss_weight_smoke/verification.json`。
