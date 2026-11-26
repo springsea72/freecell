@@ -841,3 +841,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 组合评分和纯模型评分在一局第一次评分时准备模型，当局后续评分复用模型设备和推理模式。纯启发式和零步游玩跳过模型准备。
 
 相对提交 `683c6aa`，用六份固定 checkpoint 在发牌 seed 1951–2000 进行 300 对 CPU 游玩。完整动作、结束结果和回退次数逐局一致，9 条胜局通过回放。模型设备设置和推理模式设置各由 34,660 次减至 300 次，前向计算仍为 34,660 次。带调用计数的本机累计用时由 22.85 秒降至 18.67 秒。另有 30 对用来覆盖零步、零回退、固定回退、评分模式和等价牌面配置，并在 1,609 个牌面逐一核对 8,896 个候选分数，覆盖本机 CPU 下的默认设备、`auto` 和显式 `cpu`。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/inference_reuse_1951_2000/comparison.json`。
+
+### 离线评估复用推理准备和候选特征
+
+离线评估在首条有效样本上准备模型，随后复用同一评分器。每条样本仍经验证，牌面和候选动作特征各构建一次。
+
+相对提交 `344cf5a`，用六份固定 checkpoint 评分 4,865 条监督样本，其中 124 条含多个已验证获胜动作。448,098 个候选分数与六份评估摘要逐项一致。特征构建由 58,380 次减至 29,190 次，设备和推理模式设置各由 29,190 次减至 6 次。带调用计数的本机 CPU 累计用时由 22.80 秒降至 14.46 秒。另核对 v2、v3 结构在各 64 条样本上的一致性，并通过命令行复核真实模型的 3,073/4,865 条判对结果。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/dataset_inference_reuse/comparison.json`。

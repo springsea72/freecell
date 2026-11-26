@@ -62,9 +62,12 @@ def _backtrack_settings(max_backtracks, extension):
 
 def evaluate_samples(samples, model_bundle, device=None) -> dict:
     correct = 0
+    score_candidates = None
     for sample in samples:
-        features_from_sample(sample)
-        scores = score_sample_moves(sample, model_bundle, device=device)
+        state_features, move_features, _ = features_from_sample(sample)
+        if score_candidates is None:
+            score_candidates = learned_policy.prepare_candidate_scorer(model_bundle, device)
+        scores = score_candidates(state_features, move_features)
         predicted_index = max(range(len(scores)), key=lambda idx: scores[idx])
         correct += int(predicted_index in winning_action_indices(sample))
 
@@ -86,20 +89,9 @@ def evaluate_file(dataset_path, model_path, device="auto") -> dict:
 
 
 def score_sample_moves(sample, model_bundle, device=None) -> list[float]:
-    torch = learned_policy._import_torch()
-    resolved_device = _bundle_device(model_bundle, device)
+    score_candidates = learned_policy.prepare_candidate_scorer(model_bundle, device)
     state_features, move_features, _ = features_from_sample(sample)
-    if not move_features:
-        return []
-
-    model_input = learned_policy.candidate_model_input(state_features, move_features, device=resolved_device, torch=torch)
-
-    model = model_bundle.model.to(resolved_device)
-    model.eval()
-    with torch.no_grad():
-        outputs = model(model_input)
-        scores = learned_policy.action_scores_from_output(outputs).view(-1).detach().cpu().tolist()
-        return [float(score) for score in scores]
+    return score_candidates(state_features, move_features)
 
 
 def play_game(

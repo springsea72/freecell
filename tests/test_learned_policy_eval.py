@@ -5,7 +5,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import learned_policy_eval
 import solver
@@ -135,10 +135,15 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_dataset_accuracy_calculation(self):
         samples = [sample(action_index=1), sample(action_index=1)]
         bundle = type("Bundle", (), {"device": "cpu"})()
-
-        with patch("learned_policy_eval.score_sample_moves", side_effect=[[0.1, 0.9], [0.2, 0.1]]):
+        score = Mock(side_effect=[[0.1, 0.9], [0.2, 0.1]])
+        with patch("learned_policy.prepare_candidate_scorer", return_value=score) as prepare, patch(
+            "learned_policy_eval.features_from_sample", wraps=learned_policy_eval.features_from_sample,
+        ) as encode:
             summary = learned_policy_eval.evaluate_samples(samples, model_bundle=bundle)
 
+        prepare.assert_called_once_with(bundle, None)
+        self.assertEqual(2, score.call_count)
+        self.assertEqual(2, encode.call_count)
         self.assertEqual("dataset", summary["mode"])
         self.assertEqual(2, summary["samples"])
         self.assertEqual(1, summary["correct"])
@@ -149,7 +154,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             {"action_index": 0, "step_index": 0, "trace_provenance": {"id": "alternate"}},
         ]
         bundle = type("Bundle", (), {"device": "cpu"})()
-        with patch("learned_policy_eval.score_sample_moves", return_value=[1.0, 0.0]):
+        with patch("learned_policy.prepare_candidate_scorer", return_value=lambda state, moves: [1.0, 0.0]):
             summary = learned_policy_eval.evaluate_samples([sample(action_index=1), annotated], bundle)
         self.assertEqual(1, summary["correct"])
         self.assertEqual(0.5, summary["accuracy"])
@@ -158,13 +163,23 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         samples = [sample(action_index=1)]
         bundle = type("Bundle", (), {"device": "cpu"})()
 
-        with patch("learned_policy_eval.score_sample_moves", return_value=[0.9, 0.1]), patch(
+        with patch("learned_policy.prepare_candidate_scorer", return_value=lambda state, moves: [0.9, 0.1]), patch(
             "learned_policy_eval._reranked_score",
             side_effect=AssertionError("dataset evaluation must not use rerank"),
         ):
             summary = learned_policy_eval.evaluate_samples(samples, model_bundle=bundle)
 
         self.assertEqual(0.0, summary["accuracy"])
+
+    def test_dataset_skips_model_preparation_until_first_valid_sample(self):
+        bundle = type("Bundle", (), {"device": "cpu"})()
+        invalid = dict(sample(), legal_moves=[])
+        with patch("learned_policy.prepare_candidate_scorer") as prepare:
+            self.assertEqual(0, learned_policy_eval.evaluate_samples([], bundle)["samples"])
+            with self.assertRaisesRegex(ValueError, "sample has no legal moves"):
+                learned_policy_eval.evaluate_samples([invalid], bundle)
+
+        prepare.assert_not_called()
 
     def test_play_uses_generate_legal_moves_and_apply_move(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
@@ -501,7 +516,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_evaluate_file_loads_model_and_reports_accuracy(self):
         with patch("learned_policy_eval.load_jsonl", return_value=[sample(action_index=1)]), patch(
             "learned_policy.load_model", return_value=type("Bundle", (), {"device": "cpu"})()
-        ), patch("learned_policy_eval.score_sample_moves", return_value=[0.1, 0.9]):
+        ), patch("learned_policy.prepare_candidate_scorer", return_value=lambda state, moves: [0.1, 0.9]):
             summary = learned_policy_eval.evaluate_file("dataset.jsonl", "model.pt", device="cpu")
 
         self.assertEqual("model.pt", summary["model_path"])
