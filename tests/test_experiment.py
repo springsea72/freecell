@@ -93,7 +93,7 @@ class ExperimentTests(unittest.TestCase):
                 ]
             )
 
-    def test_value_inputs_are_passed_to_training_and_recorded_in_manifest(self):
+    def test_value_inputs_and_search_mode_are_used_and_recorded_in_manifest(self):
         solved = SolveResult(True, [], 1, 0, 0, "won")
         train_summary = {
             "device": "cpu", "train_accuracy": 0.25, "validation_accuracy": 0.5,
@@ -107,15 +107,15 @@ class ExperimentTests(unittest.TestCase):
                 path.touch()
             parsed = experiment.parse_args([
                 "--seed-start", "1", "--seed-count", "2", "--output-dir", str(root / "experiment"),
-                "--report-format", "json",
+                "--report-format", "json", "--collapse-symmetries",
                 "--value-dataset", str(inputs[0]), "--value-dataset", str(inputs[1]),
                 "--value-loss-weight", "0.1",
             ])
-            with patch("experiment.solve", return_value=solved), patch("experiment.save_trace"), patch(
+            with patch("experiment.solve", return_value=solved) as solve, patch("experiment.save_trace"), patch(
                 "experiment.build_dataset", return_value={"samples_written": 3}
             ), patch("experiment.train_policy.train", return_value=train_summary) as train, patch(
                 "experiment.report.build_report", return_value={}
-            ):
+            ) as build_report:
                 summary = experiment.run_experiment(parsed)
             train_args = train.call_args.args[0]
             manifest = json.loads(Path(summary["manifest_path"]).read_text(encoding="utf-8"))
@@ -124,6 +124,9 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(0.1, train_args.value_loss_weight)
         self.assertEqual([str(path) for path in inputs], manifest["paths"]["value_datasets"])
         self.assertEqual(0.1, manifest["parameters"]["value_loss_weight"])
+        self.assertTrue(manifest["parameters"]["collapse_symmetries"])
+        self.assertTrue(all(call.kwargs["collapse_symmetries"] for call in solve.call_args_list))
+        self.assertTrue(build_report.call_args.kwargs["collapse_symmetries"])
         self.assertEqual(7, manifest["summary"]["value_draws"])
         self.assertEqual(train_summary, manifest["train_summary"])
 

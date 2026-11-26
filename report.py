@@ -20,9 +20,13 @@ def build_report(
     model_path=None,
     model_device="auto",
     model_max_steps=500,
+    *,
+    collapse_symmetries=False,
 ) -> dict:
     seeds = list(seeds)
-    solver_records = benchmark.run_benchmark(seeds, max_nodes=max_nodes, max_depth=max_depth)
+    solver_records = benchmark.run_benchmark(
+        seeds, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries,
+    )
     solver_summary = benchmark.summarize(solver_records)
     player_summary = policy_player.evaluate_seeds(seeds, policy=player_policy, max_steps=max_steps)
 
@@ -36,7 +40,7 @@ def build_report(
         baseline_summary["skipped"] = False
 
     result = {
-        "solver": _solver_summary_to_dict(solver_summary),
+        "solver": {**_solver_summary_to_dict(solver_summary), "collapse_symmetries": collapse_symmetries},
         "policy_baseline": baseline_summary,
         "policy_player": _player_summary_to_dict(player_summary),
     }
@@ -56,6 +60,7 @@ def build_report(
 def render_text(report) -> str:
     lines = [
         "solver",
+        f"collapse_symmetries: {report['solver'].get('collapse_symmetries', False)}",
         f"games: {report['solver']['games']}",
         f"solved: {report['solver']['solved']}",
         f"solve_rate: {report['solver']['solve_rate']:.6f}",
@@ -141,6 +146,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--max-nodes", type=int, default=5000)
     parser.add_argument("--max-depth", type=int, default=200)
+    parser.add_argument("--collapse-symmetries", action="store_true")
     parser.add_argument("--dataset")
     parser.add_argument("--baseline-policy", choices=sorted(policy_baseline.POLICIES), default="heuristic")
     parser.add_argument("--player-policy", choices=sorted(policy_baseline.POLICIES), default="heuristic")
@@ -188,6 +194,7 @@ def main(argv=None):
             seeds_from_args(args),
             max_nodes=args.max_nodes,
             max_depth=args.max_depth,
+            collapse_symmetries=args.collapse_symmetries,
             dataset=args.dataset,
             baseline_policy=args.baseline_policy,
             player_policy=args.player_policy,

@@ -24,6 +24,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed-count", type=int, required=True)
     parser.add_argument("--max-nodes", type=int, default=5000)
     parser.add_argument("--max-depth", type=int, default=200)
+    parser.add_argument("--collapse-symmetries", action="store_true")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--hidden-size", type=int, default=train_policy.learned_policy.DEFAULT_HIDDEN_SIZE)
@@ -117,11 +118,13 @@ def run_experiment(args) -> dict:
     )
 
     seeds = list(range(args.seed_start, args.seed_start + args.seed_count))
+    collapse_symmetries = getattr(args, "collapse_symmetries", False)
     solved_trace_paths = _solve_and_save_traces(
         seeds,
         trace_dir,
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
+        collapse_symmetries=collapse_symmetries,
     )
     if not solved_trace_paths:
         raise RuntimeError("solve stage failed: no solved traces")
@@ -172,6 +175,7 @@ def run_experiment(args) -> dict:
         seeds,
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
+        collapse_symmetries=collapse_symmetries,
         dataset=dataset_path,
         baseline_policy="heuristic",
         player_policy="heuristic",
@@ -224,10 +228,15 @@ def run_experiment(args) -> dict:
     return summary
 
 
-def _solve_and_save_traces(seeds, trace_dir: Path, max_nodes: int, max_depth: int) -> list[Path]:
+def _solve_and_save_traces(
+    seeds, trace_dir: Path, max_nodes: int, max_depth: int, *, collapse_symmetries: bool,
+) -> list[Path]:
     paths = []
     for seed in seeds:
-        result = solve(FreeCellGame(seed=seed), max_nodes=max_nodes, max_depth=max_depth)
+        result = solve(
+            FreeCellGame(seed=seed), max_nodes=max_nodes, max_depth=max_depth,
+            collapse_symmetries=collapse_symmetries,
+        )
         if not result.solved:
             continue
         path = trace_dir / f"seed_{seed:06d}.json"
@@ -268,6 +277,7 @@ def _write_manifest(
         "parameters": {
             "max_nodes": args.max_nodes,
             "max_depth": args.max_depth,
+            "collapse_symmetries": getattr(args, "collapse_symmetries", False),
             "epochs": args.epochs,
             "batch_size": args.batch_size,
             "hidden_size": args.hidden_size,

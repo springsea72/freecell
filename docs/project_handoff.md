@@ -48,6 +48,7 @@
 | `experiments/solver_value_s50/` | 57,698 行 value 原型 JSONL 和质量报告 |
 | `reports/5_58_value_ablation_s50/` | v4 有无 value loss 的两组模型、manifest、每局结果和获胜 trace |
 | `reports/solver_symmetry_s51_100/` | 两组求解 benchmark 的 CSV 和可回放 trace |
+| `reports/solver_trace_expansion/` | 37 局与 42 局的策略数据对照、数据哈希和逐局结果 |
 
 数据重建入口是 `solver_preference_pipeline.py`、`solver_outcome_label_builder.py`、`solver_value_dataset_builder.py`；各工具可用 `--help` 查看参数。小规模检查可从 seed 1 开始：
 
@@ -58,12 +59,12 @@ python replay.py traces/seed_000001.json
 python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed_000001.jsonl
 ~~~
 
-`experiment.py` 可以编排 trace、监督数据、comparison、训练和报告，支持重复传入 `--value-dataset`。其 manifest 记录输入路径、权重、训练和验证 seed、value 取样次数和唯一状态覆盖数。所有生成文件放在 Git 忽略目录下；提交只包含源码、测试和文档。
+`experiment.py` 可以编排 trace、监督数据、comparison、训练和报告，支持重复传入 `--value-dataset`。使用 `--collapse-symmetries` 时，轨迹生成和报告统计共用搜索模式。manifest 记录搜索模式、输入路径、权重、训练和验证 seed、value 取样次数和唯一状态覆盖数。所有生成文件放在 Git 忽略目录下；提交只包含源码、测试和文档。
 
 ## 已知问题与下一步
 
 - 备用区和列交换的等价去重已作为可选参数接入单局和批量求解。固定预算下的独立 50 局对照从解出 34 局提升到 41 局。搜索树复制开销也已降低，本机 20 组配对运行的动作和节点计数完全一致。
-- 对称搜索在独立的 seed 101–150 上进一步把求解覆盖从 33/50 提高到 37/50。训练区间内两种模式合计解出 42 局。下一步把新增的 5 局加入原有 37 局做数据扩展对照，直接游玩使用独立区间。
+- 对称搜索在独立的 seed 101–150 上进一步把求解覆盖从 33/50 提高到 37/50。训练区间内两种模式合计解出 42 局。追加 5 局轨迹后，三组独立对照只有一场模型胜局。下一阶段比较模型辅助合法动作排序在固定节点预算下的覆盖、用时和回放正确性。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付

@@ -64,7 +64,7 @@ class ReportTests(unittest.TestCase):
         records = [benchmark.BenchmarkRecord(1, True, "won", 4, 5, 2, 3, 0.1)]
         summary = benchmark.BenchmarkSummary(1, 1, 1.0, 0.1, 4.0, 3.0)
 
-        with patch("report.benchmark.run_benchmark", return_value=records), patch(
+        with patch("report.benchmark.run_benchmark", return_value=records) as run_benchmark, patch(
             "report.benchmark.summarize", return_value=summary
         ) as summarize, patch(
             "report.policy_player.evaluate_seeds",
@@ -78,9 +78,11 @@ class ReportTests(unittest.TestCase):
                 "results": [],
             },
         ):
-            result = report.build_report([1], 1000, 100)
+            result = report.build_report([1], 1000, 100, collapse_symmetries=True)
 
+        run_benchmark.assert_called_once_with([1], max_nodes=1000, max_depth=100, collapse_symmetries=True)
         summarize.assert_called_once_with(records)
+        self.assertTrue(result["solver"]["collapse_symmetries"])
         self.assertEqual(1, result["solver"]["games"])
         self.assertEqual(1, result["solver"]["solved"])
         self.assertEqual(4.0, result["solver"]["average_explored_nodes"])
