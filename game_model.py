@@ -250,22 +250,25 @@ class FreeCellGame:
         return False
 
     def auto_move_to_home(self) -> bool:
-        changed = False
+        return bool(self.move_available_home_cards())
+
+    def move_available_home_cards(self) -> tuple[Move, ...]:
+        moves = []
         while True:
-            moved_this_round = False
+            round_start = len(moves)
 
             for col_idx in range(len(self.columns)):
-                if self.apply_move(Move(MoveType.COL_TO_HOME, col_idx)):
-                    changed = True
-                    moved_this_round = True
+                move = Move(MoveType.COL_TO_HOME, col_idx)
+                if self.apply_move(move):
+                    moves.append(move)
 
             for free_idx in range(len(self.free_cells)):
-                if self.apply_move(Move(MoveType.FREE_TO_HOME, free_idx)):
-                    changed = True
-                    moved_this_round = True
+                move = Move(MoveType.FREE_TO_HOME, free_idx)
+                if self.apply_move(move):
+                    moves.append(move)
 
-            if not moved_this_round:
-                return changed
+            if len(moves) == round_start:
+                return tuple(moves)
 
     def generate_legal_moves(self) -> List[Move]:
         moves = []

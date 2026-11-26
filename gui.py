@@ -4,6 +4,7 @@ import threading
 import tkinter as tk
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
+from session_io import Turn, load_session, save_session
 from solver import solve
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
@@ -86,6 +87,10 @@ class GameGUI:
         self.save_trace_button.pack(side=tk.LEFT, padx=4)
         self.load_trace_button = tk.Button(self.playback_controls_frame, text="加载 trace 播放", command=self.load_trace_and_play)
         self.load_trace_button.pack(side=tk.LEFT, padx=4)
+        self.save_session_button = tk.Button(self.playback_controls_frame, text="保存牌局", command=self.save_current_session)
+        self.save_session_button.pack(side=tk.LEFT, padx=4)
+        self.load_session_button = tk.Button(self.playback_controls_frame, text="恢复牌局", command=self.open_session)
+        self.load_session_button.pack(side=tk.LEFT, padx=4)
         self.status_label = tk.Label(self.root, textvariable=self.status_var)
         self.status_label.pack()
         self.params_label = tk.Label(
@@ -188,6 +193,47 @@ class GameGUI:
             return False
         return self.load_trace_file(path)
 
+    def save_current_session(self):
+        if self.is_autoplay_active():
+            return False
+        path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="保存牌局",
+            defaultextension=".json",
+            initialfile=f"freecell-{self.current_seed}.json",
+            filetypes=[("FreeCell 牌局", "*.json"), ("所有文件", "*.*")],
+        )
+        if not path:
+            return False
+        try:
+            save_session(path, self.current_seed, self.history)
+        except OSError as exc:
+            self.set_status("保存牌局失败")
+            messagebox.showerror("保存牌局失败", str(exc), parent=self.root)
+            return False
+        self.set_status("牌局已保存")
+        return True
+
+    def open_session(self):
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="恢复牌局",
+            filetypes=[("FreeCell 牌局", "*.json"), ("所有文件", "*.*")],
+        )
+        return self.load_session_file(path) if path else False
+
+    def load_session_file(self, path):
+        try:
+            seed, game, history = load_session(path)
+        except (OSError, ValueError) as exc:
+            self.set_status("恢复牌局失败")
+            messagebox.showerror("恢复牌局失败", str(exc), parent=self.root)
+            return False
+        self._reset_game(seed, game=game, history=history)
+        self.check_victory()
+        self.set_status("牌局已恢复")
+        return True
+
     def load_trace_file(self, path):
         try:
             trace = load_trace(path)
@@ -266,6 +312,10 @@ class GameGUI:
             self.save_trace_button.config(state=tk.NORMAL if self.can_save_current_trace() else tk.DISABLED)
         if hasattr(self, "load_trace_button"):
             self.load_trace_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
+        if hasattr(self, "save_session_button"):
+            self.save_session_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
+        if hasattr(self, "load_session_button"):
+            self.load_session_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
 
     def solve_and_play(self):
         self._start_solve()
@@ -452,15 +502,13 @@ class GameGUI:
             return
 
         move = self.playback_moves[self.playback_index]
-        snapshot = self.game.clone()
-        if not self.game.apply_move(move):
+        if not self.apply_gui_move(move):
             self.playback_running = False
             self.playback_paused = False
             self.set_status(f"播放失败：{self.playback_index + 1}/{total}")
             self.update_playback_controls()
             return
 
-        self.history.append(snapshot)
         self.playback_index += 1
         self.render()
         self.check_victory()
@@ -639,7 +687,7 @@ class GameGUI:
     def apply_gui_move(self, move: Move) -> bool:
         snapshot = self.game.clone()
         if self.game.apply_move(move):
-            self.history.append(snapshot)
+            self.history.append(Turn(snapshot, (move,)))
             self._clear_hint()
             return True
         return False
@@ -722,19 +770,18 @@ class GameGUI:
         return None
 
     def auto_move_to_home(self):
-        self.game.auto_move_to_home()
+        snapshot = self.game.clone()
+        moves = self.game.move_available_home_cards()
+        if moves:
+            self.history.append(Turn(snapshot, moves))
+            self._clear_hint()
         self.render()
 
     def on_right_click(self, event):
         if self.block_manual_input_if_autoplay_active():
             return
 
-        # 判断是否真的会发生归堆再记录历史
-        snapshot = self.game.clone()
         self.auto_move_to_home()
-        if snapshot != self.game:
-            self.history.append(snapshot)
-            self._clear_hint()
         self.check_victory()
 
 
@@ -766,16 +813,17 @@ class GameGUI:
         if seed is not None:
             self._reset_game(seed)
 
-    def _reset_game(self, seed):
+    def _reset_game(self, seed, *, game=None, history=()):
         self.stop_playback()
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
-        self.history.clear()
+        self.history[:] = history
         self.clear_saved_solve()
         self.current_seed = seed
-        self.game = FreeCellGame(seed=seed)
+        initial_game = FreeCellGame(seed=seed)
+        self.game = game if game is not None else initial_game
         self.seed_var.set(str(seed))
-        self.initial_state_key = self.game.state_key()
+        self.initial_state_key = initial_game.state_key()
         self.selected_card = None
         self.selected_sequence = None
         self.selected_col_idx = None
@@ -790,7 +838,7 @@ class GameGUI:
             self.stop_playback()
 
         if self.history:
-            self.game = self.history.pop()
+            self.game = self.history.pop().before
             self.selected_card = None
             self._clear_hint()
             self.render()

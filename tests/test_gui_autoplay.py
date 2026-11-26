@@ -1,6 +1,9 @@
 import io
+import json
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import gui
@@ -457,7 +460,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
     def test_open_seed_zero_resets_deal_and_cancels_scheduled_playback(self):
         app = make_app(one_move_game())
-        app.history.append(app.game.clone())
+        app.history.append(gui.Turn(app.game.clone(), (Move(MoveType.COL_TO_HOME, 0),)))
         app.start_playback([Move(MoveType.COL_TO_HOME, 0)])
         old_callback = app.playback_after_id
 
@@ -505,6 +508,56 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertFalse(app.game.is_won())
         app.on_right_click(FakeEvent())
         self.assertTrue(app.game.is_won())
+
+    def test_save_and_resume_preserves_undo_groups_from_manual_play(self):
+        app = make_app(FreeCellGame(seed=56))
+        app._reset_game(56)
+        initial = app.game.state_key()
+        app.on_right_click(FakeEvent())
+        self.assertEqual(2, len(app.history[0].moves))
+        after_home = app.game.state_key()
+        self.assertTrue(app.apply_gui_move(app.game.generate_legal_moves()[0]))
+        saved = app.game.state_key()
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "game.json"
+            with patch("gui.filedialog.asksaveasfilename", return_value=str(path)):
+                self.assertTrue(app.save_current_session())
+            app._reset_game(0)
+            with patch("gui.filedialog.askopenfilename", return_value=str(path)):
+                self.assertTrue(app.open_session())
+
+        self.assertEqual("56", app.seed_var.get())
+        self.assertEqual(saved, app.game.state_key())
+        self.assertEqual(initial, app.initial_state_key)
+        app.undo()
+        self.assertEqual(after_home, app.game.state_key())
+        app.undo()
+        self.assertEqual(initial, app.game.state_key())
+        self.assertEqual([], app.history)
+
+    def test_illegal_turn_in_session_leaves_open_game_and_history_untouched(self):
+        app = make_app(FreeCellGame(seed=1))
+        self.assertTrue(app.apply_gui_move(app.game.generate_legal_moves()[0]))
+        open_game = app.game
+        open_history = app.history[:]
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "bad.json"
+            data = {
+                "format": "freecell_session",
+                "version": 1,
+                "seed": 56,
+                "turns": [[{"move_type": "COL_TO_HOME", "from_idx": 2}],
+                          [{"move_type": "COL_TO_HOME", "from_idx": 8}]],
+            }
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with patch("gui.messagebox.showerror") as error:
+                self.assertFalse(app.load_session_file(path))
+
+        self.assertIn("第 2 次操作包含非法动作", error.call_args.args[1])
+        self.assertIs(open_game, app.game)
+        self.assertEqual(open_history, app.history)
+        self.assertEqual("1", app.seed_var.get())
 
     def test_loading_trace_does_not_apply_moves_directly(self):
         app = make_app(one_move_game())
