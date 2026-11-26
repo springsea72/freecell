@@ -559,3 +559,14 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 新正例中有一条来自原监督数据未覆盖的发牌 seed 2，两组都加入这一条，共有 4,714 条相同监督行。实验组追加剩余 27 条新标签，对照组按相同的追加顺序从各自发牌的已知监督行中抽取重复样本，固定抽样随机 seed 123，同一发牌内无放回。两组各 4,741 行，逐发牌行数完全相等。检查 4,281 条旧对比样本的负标签后，两组继续使用同一份对比数据。13,763 条监督和对比记录全部通过来源审计。数据、配平记录与校验见 `reports/training_successor_positive_deeper_matched_1_50/verification.json` 和 `reports/training_successor_positives_deeper_1_50/verification.json`。
 
 下一轮训练固定随机 seed 17、123、321，各训练一对五轮 v4 模型。首批实战固定独立发牌 seed 1351–1400、组合评分、实际坐标、500 次落子上限和 32 步回退。监督与辅助数据的发牌都在 seed 1–50。
+
+### 扩展正例对模型排序的影响
+
+三对 v4 模型已完成训练。每份训练五轮，隐藏层 128、batch 4、学习率 0.001，progress 和 comparison 权重各 0.1，价值损失及内部验证抽样设为 0。已核对六份 checkpoint 的 SHA-256、训练划分与所用数据。三组模型各自用组合评分重评原 24 个和新增 27 个决策牌面。
+
+| 决策集合 | 正例排第一（对照 / 新增） | 正例分数高于原选步（对照 / 新增） | 正例平均名次（对照 / 新增） |
+| --- | ---: | ---: | ---: |
+| 27 条新增正例 | 9/81 / 13/81 | 13/81 / 18/81 | 5.62 / 5.41 |
+| 原 24 条两组共有正例 | 19/72 / 16/72 | 22/72 / 19/72 | 4.49 / 4.67 |
+
+这些是训练内的排序诊断。逐样本的模型原始分数差、组合分数差和名次见 `reports/training_successor_positive_deeper_matched_1_50/training_state_diagnostics.json`，每组训练配置和 checkpoint 摘要见 `runs/`。

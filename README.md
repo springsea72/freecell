@@ -82,6 +82,8 @@ python compare_successors.py --seed-start 751 --seed-count 50 --selection-seed 7
 
 给 `compare_successors.py` 加上 `--model models/policy.pt` 可从模型未获胜的游玩轨迹取样，优先选临近结束的决策牌面。来源策略固定为 CPU 组合评分、零回退，可用 `--source-max-steps` 限制落子数。报告保留源轨迹和 checkpoint 的 SHA-256。
 
+`--max-pairs` 设置单份报告的决策对数上限，默认为 50。采样在有候选的发牌之间轮换。固定模型、发牌范围和 `--selection-seed` 后，可提高 `--max-pairs`，继续检查同一批轨迹中更早的决策。
+
 `build_successor_positives.py --report <对照报告> --max-nodes 5000 --output-dir <新目录>` 可把同一预算下只有备选动作找到解的决策导出为监督正例。可多次传入 `--report`，并以 `--known-dataset` 排除已知胜局动作。输出包含去重后的 `positives.jsonl` 和每条样本的完整胜局轨迹。
 
 批量评估求解器并构建监督样本：
