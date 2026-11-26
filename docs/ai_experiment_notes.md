@@ -183,3 +183,21 @@ python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth
 | 路径深度优先 | 5/10 | 424 | 399 |
 
 以低牌压埋优先进入扩大验证。统计按发牌 seed 和保留列、空当位置的实际牌面进行。完整排序分量顺序与逐局结果见 `reports/solver_order_pilot/pilot.json`。
+
+### 低牌压埋优先的 50 局配对验证
+
+两种排序都用对称搜索、5,000 节点和深度 200，每个发牌 seed 交替先跑的排序。训练区间包含十局预试所用的牌局，另用固定的 seed 251–300 验证求解覆盖。两组默认排序的胜局与历史记录逐条匹配，全部 134 份胜局轨迹均通过回放。
+
+| 发牌 seed | 默认解出 | 低牌压埋优先解出 | 仅低牌压埋优先解出 | 新增不同牌面 | 两种排序都解出的牌局内新增牌面 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1–50 | 40/50 | 34/50 | 2 | 3,428 | 3,166 |
+| 251–300 | 40/50 | 20/50 | 2 | 2,035 | 1,815 |
+
+seed 1–50 中，两种排序共解出 42 局；32 局两种排序都能解出，32 条胜局路径均不同。训练集共 7,757 条样本，按实际牌面去重后有 7,511 个不同牌面，两个来源都见过的 246 个牌面中有 35 个出现不同的获胜动作。默认负采样在这组数据中产生 9 条已知获胜动作的负例。低牌压埋优先用于补充监督轨迹，桌面版和 CLI 默认继续使用原排序。
+
+~~~powershell
+python benchmark.py --seed-start 1 --seed-count 50 --max-nodes 5000 --max-depth 200 --collapse-symmetries --save-solved-traces reports/solver_priority_reproduced/default
+python benchmark.py --seed-start 1 --seed-count 50 --max-nodes 5000 --max-depth 200 --collapse-symmetries --search-priority buried-first --save-solved-traces reports/solver_priority_reproduced/buried-first
+~~~
+
+逐局结果见 `reports/solver_priority_train_s50/comparison.json` 与 `reports/solver_priority_holdout_s50/comparison.json`。两个训练子集都通过来源审计，动作差异见 `reports/solver_priority_train_s50/label_overlap.json`。下一轮可在每个发牌 seed 样本量相同的前提下比较单路重复与两种排序混合的训练效果。

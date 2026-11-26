@@ -42,7 +42,7 @@ python replay.py traces/seed_000001.json
 
 Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,000 节点、深度 200。对称搜索合并只交换了牌列或空当位置的局面。`autoplay.py`、`benchmark.py`、`report.py` 和 `experiment.py` 可以通过 `--collapse-symmetries` 启用相同搜索。trace 中的动作仍使用原牌局坐标。
 
-采集替代求解轨迹时，可在 `autoplay.py` 或 `benchmark.py` 加上 `--search-priority buried-first`，把低牌压埋分数提前。生成的 trace 会记录该优先级，重跑求解时会使用同一设置。
+采集替代求解轨迹时，可在 `autoplay.py` 或 `benchmark.py` 加上 `--search-priority buried-first`，把低牌压埋分数提前。生成的 trace 会记录该优先级，重跑求解时会使用同一设置。固定 50 局中的求解覆盖和新增牌面见 [排序对照](docs/ai_experiment_notes.md#低牌压埋优先的-50-局配对验证)。
 
 节点预算耗尽时，可用「加大预算重试」为当前牌面重新搜索，预算增至 10,000 节点。重试会延续先前选择的走牌提示或求解播放。
 
