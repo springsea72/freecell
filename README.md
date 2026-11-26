@@ -133,6 +133,14 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 
+用生成该胜局时的 checkpoint，可以按 trace 中的设置重新运行策略。
+
+~~~powershell
+python replay.py traces/seed_001504.json --reproduce-policy --model models/policy.pt
+~~~
+
+命令核对完整动作序列、实际落子和回退数。`same_path: True` 和 `same_policy_counts: True` 同时出现表示复现成功。纯启发式轨迹直接使用 `--reproduce-policy` 即可。重跑默认使用 CPU，也可用 `--device` 指定设备。
+
 对照两个 checkpoint 时，可以用相同的发牌、评分方式和回退预算运行配对评估。
 
 ~~~powershell

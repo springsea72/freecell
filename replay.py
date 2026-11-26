@@ -5,6 +5,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from game_model import FreeCellGame
+from learned_policy import load_model
+from learned_policy_eval import BacktrackExtension, SCORING_MODES, _backtrack_settings, _play_game_with_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
 
@@ -43,15 +45,66 @@ def reproduce_search(trace):
     return result
 
 
+def reproduce_policy(trace, model_path=None, *, device="cpu"):
+    play = trace.get("policy_play")
+    if not isinstance(play, dict):
+        raise ValueError("trace does not record policy play settings")
+    max_steps, max_backtracks = play.get("max_steps"), play.get("max_backtracks")
+    played_steps, backtracks = play.get("played_steps"), play.get("backtracks")
+    if any(type(value) is not int or value < 0 for value in (max_steps, max_backtracks, played_steps, backtracks)):
+        raise ValueError("trace does not record valid policy budgets and counts")
+    if played_steps > max_steps or backtracks > max_backtracks or played_steps - backtracks != len(trace.get("moves", [])):
+        raise ValueError("trace policy counts do not match its budgets and path length")
+    identity = play.get("visited_identity")
+    if identity not in ("exact", "symmetric"):
+        raise ValueError("trace does not record a valid visited-state identity")
+    scoring = play.get("scoring", "combined")
+    if scoring not in SCORING_MODES:
+        raise ValueError(f"invalid recorded scoring mode: {scoring}")
+
+    initial_backtracks = max_backtracks
+    extension = None
+    if "backtrack_extension" in play:
+        rules = play["backtrack_extension"]
+        if not isinstance(rules, dict):
+            raise ValueError("trace does not record valid backtrack extension settings")
+        initial_backtracks = rules.get("initial_max_backtracks")
+        extension = BacktrackExtension(max_backtracks, rules.get("min_home_cards"))
+        _backtrack_settings(initial_backtracks, extension)
+
+    if scoring == "heuristic":
+        if model_path is not None:
+            raise ValueError("heuristic policy play does not use a checkpoint")
+        model_bundle = None
+    else:
+        if model_path is None:
+            raise ValueError("--model is required to reproduce play with a learned policy")
+        model_bundle = load_model(model_path, device=device)
+
+    return _play_game_with_moves(
+        trace["seed"], model_bundle, max_steps=max_steps, max_backtracks=initial_backtracks,
+        collapse_symmetries=identity == "symmetric", scoring=scoring, backtrack_extension=extension,
+    )
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description="Replay and verify a saved FreeCell trace.")
     parser.add_argument("trace_path")
-    parser.add_argument(
+    reproduce = parser.add_mutually_exclusive_group()
+    reproduce.add_argument(
         "--reproduce-search", action="store_true",
         help="Run the recorded search and compare the resulting move sequence with the trace.",
     )
+    reproduce.add_argument(
+        "--reproduce-policy", action="store_true",
+        help="Run the recorded policy settings and compare the move sequence and counts.",
+    )
+    parser.add_argument("--model", type=Path, help="Checkpoint for --reproduce-policy with learned scoring.")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for policy reproduction, default CPU.")
     args = parser.parse_args(argv)
+    if not args.reproduce_policy and (args.model is not None or args.device is not None):
+        parser.error("--model and --device are only valid with --reproduce-policy")
 
     trace_path = Path(args.trace_path)
     if not trace_path.exists():
@@ -84,6 +137,23 @@ def main(argv=None):
     print(f"verified: {verified}")
     if not verified:
         return 1
+    if args.reproduce_policy:
+        try:
+            result, moves = reproduce_policy(trace, args.model, device=args.device or "cpu")
+        except (OSError, ValueError, RuntimeError, ModuleNotFoundError) as exc:
+            print(f"cannot reproduce policy: {exc}", file=sys.stderr)
+            return 1
+        backtracks = result.steps - len(moves)
+        same_path = result.won and moves == moves_from_trace(trace)
+        policy_play = trace["policy_play"]
+        same_counts = result.steps == policy_play["played_steps"] and backtracks == policy_play["backtracks"]
+        print(f"policy_won: {result.won}")
+        print(f"policy_reason: {result.reason}")
+        print(f"policy_played_steps: {result.steps}")
+        print(f"policy_backtracks: {backtracks}")
+        print(f"same_path: {same_path}")
+        print(f"same_policy_counts: {same_counts}")
+        return 0 if same_path and same_counts else 1
     if not args.reproduce_search:
         return 0
 

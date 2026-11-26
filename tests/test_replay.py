@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import replay
 from game_model import Move, MoveType
+from learned_policy_eval import BacktrackExtension, PlayResult
 from solver import SolveResult
 from trace_io import move_to_dict
 
@@ -111,6 +112,55 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual([suffix], result.moves)
         self.assertIn("search_start_step: 1", output.getvalue())
         self.assertIn("same_path: True", output.getvalue())
+
+    def test_reproduce_policy_restores_extension_and_checks_path_and_counts(self):
+        moves = [Move(MoveType.COL_TO_HOME, 1)]
+        play = dict(
+            max_steps=500, max_backtracks=64, visited_identity="symmetric", scoring="model",
+            played_steps=38, backtracks=37,
+            backtrack_extension=dict(initial_max_backtracks=32, min_home_cards=8),
+        )
+        trace = {"version": 1, "seed": 56, "moves": [move_to_dict(moves[0])], "policy_play": play}
+        bundle = object()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            path.write_text(json.dumps(trace), encoding="utf-8")
+            model = Path(tmpdir) / "model.pt"
+            for steps, played_moves, same_path, same_counts in (
+                (38, moves, True, True),
+                (39, moves, True, False),
+                (38, [Move(MoveType.COL_TO_HOME, 2)], False, True),
+            ):
+                result = PlayResult(56, "learned", True, steps, "won", 52, steps + 1)
+                with self.subTest(steps=steps, played_moves=played_moves), patch(
+                    "replay.verify_trace", return_value=True,
+                ), patch("replay.load_model", return_value=bundle) as load, patch(
+                    "replay._play_game_with_moves", return_value=(result, played_moves),
+                ) as run, redirect_stdout(StringIO()) as output:
+                    exit_code = replay.main([str(path), "--reproduce-policy", "--model", str(model)])
+                self.assertEqual(0 if same_path and same_counts else 1, exit_code)
+                self.assertIn(f"same_path: {same_path}", output.getvalue())
+                self.assertIn(f"same_policy_counts: {same_counts}", output.getvalue())
+                load.assert_called_once_with(model, device="cpu")
+                run.assert_called_once_with(
+                    56, bundle, max_steps=500, max_backtracks=32, collapse_symmetries=True,
+                    scoring="model", backtrack_extension=BacktrackExtension(64, 8),
+                )
+
+    def test_reproduce_policy_rejects_inconsistent_recorded_settings_before_play(self):
+        play = dict(max_steps=500, max_backtracks=16, visited_identity="exact", played_steps=1, backtracks=0)
+        trace = {"seed": 1, "moves": [move_to_dict(Move(MoveType.COL_TO_HOME, 0))]}
+        cases = (
+            ({"played_steps": 2}, "counts do not match"),
+            ({"visited_identity": "unknown"}, "valid visited-state identity"),
+            ({"backtrack_extension": {"initial_max_backtracks": 32, "min_home_cards": 8}}, "extended backtrack limit"),
+            ({}, "--model is required"),
+        )
+        for changes, message in cases:
+            with self.subTest(changes=changes), patch("replay._play_game_with_moves") as run:
+                with self.assertRaisesRegex(ValueError, message):
+                    replay.reproduce_policy({**trace, "policy_play": {**play, **changes}})
+                run.assert_not_called()
 
 
 if __name__ == "__main__":
