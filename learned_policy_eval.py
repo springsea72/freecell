@@ -134,7 +134,7 @@ def _play_game_with_moves(
 
         if remaining_backtracks:
             # Visited only grows, so candidates already passed cannot become available again.
-            history.append((game.clone(), candidates))
+            history.append((game._clone_search_layout(), candidates))
         if not game.apply_move(selected_move):
             return _result(seed, policy, False, steps, "invalid_action", game, visited), moves
 
@@ -284,7 +284,7 @@ def _choose_non_looping_move(
     if candidates is None:
         candidates = _ranked_moves(game, model_bundle, device, scoring)
     for move in candidates:
-        probe = game.clone()
+        probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
         if _state_identity(probe, collapse_symmetries) not in visited:

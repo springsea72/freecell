@@ -625,3 +625,11 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 64 | 13 / 18 | 182.99 / 192.10 | 11.03 / 12.22 |
 
 各档共 68 条胜局通过从原发牌回放。提高预算保留了低预算中全部成功路径，对照组两次提高预算各额外得到 1 和 5 胜，新增组各额外得到 8 和 3 胜。新增组从 32 提到 64 时，每局平均多走 61.55 步。逐局结果和模型摘要见 `reports/training_successor_positive_deeper_matched_1_50/backtrack_ladder_summary_1451_1500.json`。
+
+### 策略游玩复用轻量牌面复制
+
+对六份 checkpoint 在三个发牌上进行性能采样。18 次游玩中，通用深复制及其内部调用累计占受测游玩时间的约 63%。候选防循环检查和回退点现在复用 `game_model.py` 的搜索布局复制，只复制牌堆容器。`apply_move()` 仍负责合法性检查和移动。性能采样见 `reports/training_successor_positive_deeper_matched_1_50/rollout_move_features_profile/baseline.json`。
+
+在发牌 seed 1451–1500 上固定六份模型、组合评分和 32 步回退，与提交 `d644df5` 在同一进程交替运行。300 对游玩的动作序列、结束原因、落子、回退和访问状态数逐局一致，23 条胜局与既有记录一致。96,334 次牌面复制采用较轻量的方式，本机累计游玩用时由 58.23 秒降到 27.80 秒。另以 36 对游玩核对三种评分、三档额外回退预算和两种牌面判定。详见 `reports/training_successor_positive_deeper_matched_1_50/rollout_state_copy_1451_1500/comparison.json`。
+
+下一轮检验按局面分配额外回退的效果。用 seed 1451–1500 作校准，在用完 32 步回退且仍可落子的失败结果中，以当前归堆至少 8 张作为延长到 64 步的条件。这项筛选在新增组中保留 3 个额外胜局和 2,746 次额外落子，全量延长时为 3 个胜局和 9,233 次额外落子。对照组筛选后保留 2 个额外胜局，全量延长时为 5 个。固定同一阈值在新发牌 seed 1501–1550 检查。校准明细见 `reports/training_successor_positive_deeper_matched_1_50/selective_extension_calibration_1451_1500.json`。

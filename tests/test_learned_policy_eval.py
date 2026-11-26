@@ -78,6 +78,9 @@ class RecordingGame:
     def clone(self):
         return RecordingGame(self.seed, self.steps)
 
+    def _clone_search_layout(self):
+        return self.clone()
+
     def apply_move(self, move):
         self.apply_calls += 1
         type(self).total_apply_calls += 1
@@ -273,9 +276,11 @@ class LearnedPolicyEvalTests(unittest.TestCase):
                 return [(Move(MoveType.FREE_TO_COL, 0, 0), 1.0)]
             return [(move, 1.0) for move in winning_moves if move in legal_moves]
 
-        with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game.clone()), patch(
+        with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game._clone_search_layout()), patch(
             "learned_policy.score_legal_moves", side_effect=score,
-        ), patch.object(FreeCellGame, "generate_legal_moves", generate):
+        ), patch.object(FreeCellGame, "generate_legal_moves", generate), patch.object(
+            FreeCellGame, "clone", side_effect=AssertionError("rollout should copy only the search layout"),
+        ):
             greedy, greedy_path = learned_policy_eval._play_game_with_moves(1, object(), max_steps=4)
             scored_positions.clear()
             generated_positions.clear()

@@ -20,7 +20,7 @@
 | 搜索 | `solver.py`、`autoplay.py`、`benchmark.py` | 有预算的启发式搜索、解法验证、批量评估 |
 | 数据基础 | `trace_io.py`、`replay.py`、`dataset_builder.py` | 可复现 seed trace 与执行前状态的监督 JSONL |
 | 基线和报告 | `policy_baseline.py`、`policy_player.py`、`report.py` | 离线 action accuracy、直接游玩和汇总 |
-| 训练与推理 | `policy_features.py`、`learned_policy.py`、`train_policy.py`、`learned_policy_eval.py`、`experiment.py` | 特征、可选 PyTorch 模型、训练、评估和实验编排 |
+| 训练与推理 | `policy_features.py`、`learned_policy.py`、`train_policy.py`、`learned_policy_eval.py`、`compare_policy.py`、`experiment.py` | 特征、可选 PyTorch 模型、训练、评估和实验编排 |
 | 搜索数据 | `solver_observer.py`、`solver_preference_pipeline.py`、`solver_outcome_label_builder.py`、`solver_value_dataset_builder.py` | 观察搜索、派生 preference/outcome/value；相应转换与报告工具在同目录 |
 | 测试 | `tests/` | 标准库 `unittest`；PyTorch 测试在未安装时可跳过 |
 
@@ -149,7 +149,9 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 三对五轮训练已完成。27 个新增决策牌面上，正确备选的首选次数由 9/81 增至 13/81。原 24 条共有正例的首选次数由 19/72 降至 16/72。
 - 32 步回退下，发牌 seed 1351–1400 的两组胜局为 6/150 和 8/150，seed 1401–1450 为 5/150 和 9/150。同样六份模型关闭回退后，两组胜局合计为 1/300 和 0/300。两档共 29 条胜局通过回放。
 - `compare_policy.py` 已统一配对游玩、逐局报告和胜局存档，支持按 checkpoint 记录严格检查与评估发牌的重叠。已用已有 checkpoint 复现 600 对游玩和 29 条胜局轨迹。
-- 发牌 seed 1451–1500 在 16、32、64 步回退下，两组分别获胜 7 和 7 局、8 和 15 局、13 和 18 局。提高预算保留低预算全部胜局。下一步复用求解器的牌堆复制逻辑，降低策略查重和保存回退点的开销。
+- 发牌 seed 1451–1500 在 16、32、64 步回退下，两组分别获胜 7 和 7 局、8 和 15 局、13 和 18 局。提高预算保留低预算全部胜局。
+- 策略查重和回退点已复用求解器的牌堆复制逻辑。300 对游玩的动作和逐局结果一致，本机累计用时由 58.23 秒降到 27.80 秒。
+- 下一轮用现有六份模型在新发牌 seed 1501–1550 上固定 500 次落子上限，对比 32、64 步回退及按局面延长回退的方案。延长条件固定为失败时已回退 32 步、尚未用完落子预算且至少归堆 8 张。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -158,4 +160,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上次维护已复核 README、更新实验记录与交接文档，并检查 Python 字节码、临时文件和中断输出。本轮已完成配对命令和三档回退预算对照，进度为 2/3 步。
+本轮完成配对命令、三档回退预算对照和轻量牌面复制。已复核 README，更新实验记录与交接文档，临时文件检查未发现待清理项。新一轮从 0/3 步开始。
