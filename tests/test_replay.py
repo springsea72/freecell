@@ -76,6 +76,7 @@ class ReplayTests(unittest.TestCase):
             for metadata, message in (
                 ({}, "does not record the search mode"),
                 ({"collapse_symmetries": False}, "does not record valid search limits"),
+                ({"policy_play": {"max_backtracks": 16}}, "records learned policy play"),
             ):
                 path.write_text(json.dumps({**trace, **metadata}), encoding="utf-8")
                 with patch("replay.verify_trace", return_value=True), patch("replay.solve") as solve, redirect_stdout(

@@ -26,7 +26,9 @@ def move_from_dict(data) -> Move:
     )
 
 
-def save_trace(path, seed, max_nodes, max_depth, result, *, collapse_symmetries=None, search_priority=None) -> None:
+def save_trace(
+    path, seed, max_nodes, max_depth, result, *, collapse_symmetries=None, search_priority=None, policy_play=None,
+) -> None:
     if not result.solved:
         raise ValueError("only solved traces can be saved")
 
@@ -49,6 +51,8 @@ def save_trace(path, seed, max_nodes, max_depth, result, *, collapse_symmetries=
         trace["collapse_symmetries"] = collapse_symmetries
     if search_priority is not None and search_priority != "default":
         trace["search_priority"] = search_priority
+    if policy_play is not None:
+        trace["policy_play"] = policy_play
 
     target = Path(path)
     if target.parent != Path("."):
@@ -76,6 +80,8 @@ def trace_provenance(trace, moves) -> dict:
     priority = trace.get("search_priority")
     if isinstance(priority, str) and priority != "default":
         settings["search_priority"] = priority
+    if isinstance(trace.get("policy_play"), dict):
+        settings["policy_play"] = dict(trace["policy_play"])
 
     identity = {"seed": trace["seed"], "moves": [move_to_dict(move) for move in moves], "search": settings}
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")

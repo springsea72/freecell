@@ -300,7 +300,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
     def test_save_won_traces_saves_verified_trace_for_won_seed(self):
         move = Move(MoveType.COL_TO_HOME, 0)
-        result = learned_policy_eval.PlayResult(7, "learned", True, 1, "won", 52, 2)
+        result = learned_policy_eval.PlayResult(7, "learned", True, 4, "won", 52, 5)
 
         bundle = type("Bundle", (), {"device": "cpu"})()
 
@@ -317,6 +317,8 @@ class LearnedPolicyEvalTests(unittest.TestCase):
                 max_steps=5,
                 device="cpu",
                 save_won_traces=tmpdir,
+                collapse_symmetries=True,
+                max_backtracks=3,
             )
             trace_path = Path(tmpdir) / "seed_000007.json"
             trace = trace_io.load_trace(trace_path)
@@ -328,6 +330,13 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             self.assertEqual(tmpdir, summary["won_trace_dir"])
             self.assertTrue(trace_path.exists())
             self.assertTrue(verified)
+            details = {
+                "max_steps": 5, "max_backtracks": 3, "played_steps": 4,
+                "backtracks": 3, "visited_identity": "symmetric",
+            }
+            self.assertEqual(details, trace["policy_play"])
+            self.assertEqual(1, trace["stats"]["path_length"])
+            self.assertEqual(details, trace_io.trace_provenance(trace, [move])["policy_play"])
 
     def test_save_won_traces_skips_non_winning_seed(self):
         result = learned_policy_eval.PlayResult(7, "learned", False, 1, "loop_detected", 3, 2)

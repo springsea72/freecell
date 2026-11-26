@@ -145,6 +145,7 @@ def evaluate_seeds(
     won_traces_saved = 0
     total_backtracks = 0
     trace_dir = Path(save_won_traces) if save_won_traces is not None else None
+    visited_identity = "symmetric" if collapse_symmetries else "exact"
 
     for seed in seeds:
         result, moves = _play_game_with_moves(
@@ -152,16 +153,23 @@ def evaluate_seeds(
             collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks,
         )
         results.append(result)
-        total_backtracks += result.steps - len(moves)
+        backtracks = result.steps - len(moves)
+        total_backtracks += backtracks
         if trace_dir is not None and result.won:
-            _save_won_trace(trace_dir, seed, moves, max_steps=max_steps)
+            _save_won_trace(trace_dir, seed, moves, policy_play={
+                "max_steps": max_steps,
+                "max_backtracks": max_backtracks,
+                "visited_identity": visited_identity,
+                "played_steps": result.steps,
+                "backtracks": backtracks,
+            })
             won_traces_saved += 1
 
     games = len(results)
     won = sum(1 for result in results if result.won)
     summary = {
         "mode": "play",
-        "visited_identity": "symmetric" if collapse_symmetries else "exact",
+        "visited_identity": visited_identity,
         "max_backtracks": max_backtracks,
         "total_backtracks": total_backtracks,
         "games": games,
@@ -179,7 +187,7 @@ def evaluate_seeds(
     return summary
 
 
-def _save_won_trace(trace_dir: Path, seed: int, moves: list, max_steps: int) -> None:
+def _save_won_trace(trace_dir: Path, seed: int, moves: list, policy_play: dict) -> None:
     if not _moves_replay_to_win(seed, moves):
         raise RuntimeError(f"won path failed replay verification for seed {seed}")
 
@@ -196,8 +204,9 @@ def _save_won_trace(trace_dir: Path, seed: int, moves: list, max_steps: int) -> 
         trace_dir / f"seed_{seed:06d}.json",
         seed=seed,
         max_nodes=0,
-        max_depth=max_steps,
+        max_depth=policy_play["max_steps"],
         result=result,
+        policy_play=policy_play,
     )
 
 

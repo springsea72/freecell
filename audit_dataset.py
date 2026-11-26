@@ -23,7 +23,10 @@ def load_trace_index(trace_paths):
 
 
 def _same_fields(actual, expected):
-    return actual == expected and all(type(actual[key]) is type(value) for key, value in expected.items())
+    return actual == expected and all(
+        type(actual[key]) is type(value) and (not isinstance(value, dict) or _same_fields(actual[key], value))
+        for key, value in expected.items()
+    )
 
 
 def check_row(row, index):

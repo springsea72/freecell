@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -14,6 +15,8 @@ def configure_console_encoding():
 
 
 def reproduce_search(trace):
+    if "policy_play" in trace:
+        raise ValueError("trace records learned policy play")
     collapse_symmetries = trace.get("collapse_symmetries")
     if type(collapse_symmetries) is not bool:
         raise ValueError("trace does not record the search mode")
@@ -63,6 +66,8 @@ def main(argv=None):
         print(f"search_mode: {'symmetry' if collapse_symmetries else 'original'}")
     if "search_priority" in trace:
         print(f"search_priority: {trace['search_priority']}")
+    if "policy_play" in trace:
+        print(f"policy_play: {json.dumps(trace['policy_play'], sort_keys=True)}")
     print(f"path_length: {path_length}")
     print(f"verified: {verified}")
     if not verified:
