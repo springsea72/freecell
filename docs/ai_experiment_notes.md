@@ -745,3 +745,15 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 `train_policy.py --winning-set-loss-weight` 控制多动作行上获胜动作总概率损失所占比例，剩余权重用于参考动作的交叉熵。默认 1 对应原多动作训练，设置 0 对应原参考动作训练。离线正确率仍按给定标注判断，局面进度仍用参考轨迹。
 
 用含 124 条标注的 156 行数据在 CPU 训练两轮。以提交 `79a54ad` 为基线，权重 0 与原单动作训练的全部参数张量一致，权重 1 与原多动作训练的全部参数张量一致，等权混合得到不同的参数。权重记录在训练摘要和 checkpoint 中。验证见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/loss_weight_smoke/verification.json`。
+
+### 参考动作与获胜集合等权训练的诊断
+
+沿用 4,865 条监督数据、4,281 条对比数据和原三组随机 seed，完成权重 0.5 的三份五轮 v4 训练。每份 checkpoint 均核对了实际权重、输入摘要和发牌划分。三组评估使用相同的 124 个多动作训练牌面。
+
+| 训练目标 | 首选参考动作 | 首选任一获胜动作 | 已验证动作平均总概率 |
+| --- | ---: | ---: | ---: |
+| 参考动作 | 206/372 | 285/372 | 60.85% |
+| 获胜动作集合 | 200/372 | 289/372 | 60.38% |
+| 等权混合 | 208/372 | 285/372 | 60.77% |
+
+等权组的参考动作首选次数回到单动作组附近。在固定的新发牌 seed 1801–1850 上对照三组。训练摘要和诊断见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/mixed_loss/`。
