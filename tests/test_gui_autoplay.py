@@ -34,6 +34,7 @@ class FakeRoot:
         self.delays = {}
         self.cancelled = set()
         self.next_id = 0
+        self.destroyed = False
 
     def after(self, delay, callback):
         self.next_id += 1
@@ -48,6 +49,9 @@ class FakeRoot:
     def run(self, after_id):
         if after_id not in self.cancelled:
             self.callbacks[after_id]()
+
+    def destroy(self):
+        self.destroyed = True
 
 
 class FakeVar:
@@ -94,6 +98,8 @@ def make_app(game):
     app.playback_running = False
     app.playback_paused = False
     app.solve_running = False
+    app.solve_cancel_event = None
+    app.solve_poll_id = None
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -311,17 +317,21 @@ class GuiAutoplayTests(unittest.TestCase):
 
         with patch("gui.threading.Thread") as thread:
             app.request_hint()
-        game_snapshot, token, hint = thread.call_args.kwargs["args"]
+        game_snapshot, hint, cancel_event, results = thread.call_args.kwargs["args"]
         self.assertIsNot(game_snapshot, app.game)
         self.assertEqual(before, game_snapshot.state_key())
         self.assertTrue(hint)
         self.assertEqual(gui.tk.DISABLED, app.hint_button.kwargs["state"])
 
+        first_poll = app.solve_poll_id
+        app.root.run(first_poll)
+        self.assertNotEqual(first_poll, app.solve_poll_id)
         with patch("gui.solve", return_value=result) as solve:
-            app._solve_worker(game_snapshot, token, hint)
-        app.root.run(next(iter(app.root.callbacks)))
+            app._solve_worker(game_snapshot, hint, cancel_event, results)
+        app.root.run(app.solve_poll_id)
 
         self.assertTrue(solve.call_args.kwargs["collapse_symmetries"])
+        self.assertEqual(cancel_event.is_set, solve.call_args.kwargs["cancel_requested"])
         self.assertIn("将 A♠ 从第 1 列移到♠ 归堆", app.status_var.get())
         self.assertFalse(app.is_autoplay_active())
         self.assertEqual(before, app.game.state_key())
@@ -335,12 +345,30 @@ class GuiAutoplayTests(unittest.TestCase):
         with patch("gui.threading.Thread"):
             app.request_hint()
         token = app.playback_generation
+        cancel_event = app.solve_cancel_event
+        poll = app.solve_poll_id
 
         app.stop_playback()
+        app.root.run(poll)
         app.on_hint_finished(SolveResult(True, [Move(MoveType.COL_TO_HOME, 0)], 1, 1, 1, "won"), token)
 
+        self.assertTrue(cancel_event.is_set())
+        self.assertIn(poll, app.root.cancelled)
         self.assertEqual("空闲", app.status_var.get())
         self.assertFalse(app.hint_visible)
+
+    def test_close_window_cancels_pending_search(self):
+        app = make_app(one_move_game())
+        with patch("gui.threading.Thread"):
+            app.solve_and_play()
+        cancel_event = app.solve_cancel_event
+        poll = app.solve_poll_id
+
+        app.close_window()
+
+        self.assertTrue(cancel_event.is_set())
+        self.assertIn(poll, app.root.cancelled)
+        self.assertTrue(app.root.destroyed)
 
     def test_manual_input_allowed_after_stop_or_finish(self):
         stopped = make_app(one_move_game())

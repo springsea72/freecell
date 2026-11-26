@@ -25,11 +25,16 @@ class _SearchNode:
     depth: int
 
 
-def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *, collapse_symmetries=False) -> SolveResult:
+def solve(
+    game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *,
+    collapse_symmetries=False, cancel_requested=None,
+) -> SolveResult:
     start = game.clone()
     start_key = start.state_key()
     _notify(observer, "on_start", start_key, max_nodes, max_depth)
 
+    if cancel_requested is not None and cancel_requested():
+        return _finish(SolveResult(False, [], 0, 0, 0, "cancelled"), observer)
     if start.is_won():
         return _finish(SolveResult(True, [], 0, 0, 0, "won"), observer)
 
@@ -50,6 +55,10 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *, 
     reached_depth_limit = False
 
     while frontier:
+        if cancel_requested is not None and cancel_requested():
+            return _finish(SolveResult(
+                False, [], explored_nodes, generated_nodes, max_frontier, "cancelled",
+            ), observer)
         _, _, _, node_idx = heapq.heappop(frontier)
         node = nodes[node_idx]
         if collapse_symmetries and node.depth > seen[_symmetry_key(node.state_key)]:

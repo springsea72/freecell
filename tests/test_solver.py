@@ -78,6 +78,21 @@ class SolverTests(unittest.TestCase):
         self.assertEqual("max_nodes_exceeded", result.reason)
         self.assertLessEqual(result.generated_nodes + 1, 1)
 
+    def test_solver_cancels_before_expanding_the_next_node(self):
+        expanded = []
+        observer = {"on_expand": lambda node_id, *args: expanded.append(node_id)}
+        game = FreeCellGame(seed=1)
+        before = game.state_key()
+
+        result = solve(game, observer=observer, cancel_requested=lambda: bool(expanded))
+
+        self.assertEqual([0], expanded)
+        self.assertEqual(1, result.explored_nodes)
+        self.assertEqual("cancelled", result.reason)
+        self.assertFalse(result.solved)
+        self.assertEqual([], result.moves)
+        self.assertEqual(before, game.state_key())
+
     def test_symmetry_key_ignores_column_and_free_cell_positions_but_keeps_card_order(self):
         game = FreeCellGame(seed=1)
         game.free_cells[0] = game.columns[1].pop()

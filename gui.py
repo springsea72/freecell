@@ -2,6 +2,7 @@
 import random
 import threading
 import tkinter as tk
+from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
 from solver import solve
 from tkinter import filedialog, messagebox, simpledialog
@@ -16,6 +17,7 @@ START_Y = 100
 BG_COLOR = "#357960"
 GUI_SOLVE_MAX_NODES = 5000
 GUI_SOLVE_MAX_DEPTH = 200
+SOLVE_POLL_INTERVAL_MS = 25
 PLAYBACK_INTERVAL_MS = 200
 
 class GameGUI:
@@ -54,6 +56,8 @@ class GameGUI:
         self.playback_running = False
         self.playback_paused = False
         self.solve_running = False
+        self.solve_cancel_event = None
+        self.solve_poll_id = None
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
@@ -77,7 +81,7 @@ class GameGUI:
         self.hint_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
         self.pause_button.pack(side=tk.LEFT, padx=4)
-        self.stop_button = tk.Button(self.playback_controls_frame, text="停止播放", command=self.stop_playback)
+        self.stop_button = tk.Button(self.playback_controls_frame, text="停止", command=self.stop_playback)
         self.stop_button.pack(side=tk.LEFT, padx=4)
         self.save_trace_button = tk.Button(self.playback_controls_frame, text="保存 trace", command=self.save_current_trace)
         self.save_trace_button.pack(side=tk.LEFT, padx=4)
@@ -108,6 +112,7 @@ class GameGUI:
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
         self.root.bind_all("<Control-z>", self.undo)
+        self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
         self.render()
 
@@ -287,28 +292,50 @@ class GameGUI:
         self.set_status("正在查找走牌提示…" if hint else "求解中...")
         self.update_playback_controls()
 
+        results = SimpleQueue()
+        self.solve_cancel_event = threading.Event()
         thread = threading.Thread(
             target=self._solve_worker,
-            args=(game_snapshot, token, hint),
+            args=(game_snapshot, hint, self.solve_cancel_event, results),
             daemon=True,
         )
         thread.start()
+        self.solve_poll_id = self.root.after(
+            SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint),
+        )
 
-    def _solve_worker(self, game_snapshot, token, hint):
+    @staticmethod
+    def _solve_worker(game_snapshot, hint, cancel_event, results):
         try:
             result = solve(
                 game_snapshot,
                 max_nodes=GUI_SOLVE_MAX_NODES,
                 max_depth=GUI_SOLVE_MAX_DEPTH,
                 collapse_symmetries=hint,
+                cancel_requested=cancel_event.is_set,
             )
         except Exception as exc:
-            message = str(exc)
-            self.root.after(0, lambda: self.on_solve_error(message, token))
-            return
+            results.put((None, str(exc)))
+        else:
+            results.put((result, None))
 
+    def _poll_solve_result(self, results, token, hint):
+        if token != self.playback_generation:
+            return
+        self.solve_poll_id = None
+        try:
+            result, error = results.get_nowait()
+        except Empty:
+            self.solve_poll_id = self.root.after(
+                SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint),
+            )
+            return
+        self.solve_cancel_event = None
+        if error is not None:
+            self.on_solve_error(error, token)
+            return
         on_finished = self.on_hint_finished if hint else self.on_solve_finished
-        self.root.after(0, lambda: on_finished(result, token))
+        on_finished(result, token)
 
     def on_solve_error(self, message, token):
         if token != self.playback_generation:
@@ -466,6 +493,12 @@ class GameGUI:
         self.update_playback_controls()
 
     def stop_playback(self):
+        if self.solve_cancel_event is not None:
+            self.solve_cancel_event.set()
+            self.solve_cancel_event = None
+        if self.solve_poll_id is not None:
+            self.root.after_cancel(self.solve_poll_id)
+            self.solve_poll_id = None
         if self.playback_after_id is not None:
             self.cancel_playback_after()
         self.playback_generation += 1
@@ -476,6 +509,10 @@ class GameGUI:
         self.playback_index = 0
         self.set_status("空闲")
         self.update_playback_controls()
+
+    def close_window(self):
+        self.stop_playback()
+        self.root.destroy()
 
 
     def render(self):
