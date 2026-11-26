@@ -34,10 +34,35 @@ def sample_state_key(sample: dict) -> tuple:
     return sample["seed"], state
 
 
+def winning_action_indices(sample: dict) -> tuple[int, ...]:
+    primary = sample["action_index"]
+    if "winning_alternatives" not in sample:
+        return (primary,)
+    alternatives = sample["winning_alternatives"]
+    if not isinstance(alternatives, list) or not alternatives:
+        raise ValueError("winning_alternatives must be a non-empty list")
+    indices = [primary]
+    for proof in alternatives:
+        if not isinstance(proof, dict):
+            raise ValueError("winning alternative must include an action index and trace evidence")
+        index, step = proof.get("action_index"), proof.get("step_index")
+        provenance = proof.get("trace_provenance")
+        if type(index) is not int or not 0 <= index < len(sample["legal_moves"]) or index in indices:
+            raise ValueError("winning alternative action index must be distinct and legal")
+        if (type(step) is not int or step < 0 or not isinstance(provenance, dict)
+                or not isinstance(provenance.get("id"), str) or not provenance["id"]):
+            raise ValueError("winning alternative must include a trace step and provenance ID")
+        indices.append(index)
+    return tuple(indices)
+
+
 def observed_actions_by_state(samples):
     actions = {}
     for sample in samples:
-        actions.setdefault(sample_state_key(sample), set()).add(move_from_dict(sample["action"]))
+        observed = actions.setdefault(sample_state_key(sample), set())
+        observed.add(move_from_dict(sample["action"]))
+        if "winning_alternatives" in sample:
+            observed.update(move_from_dict(sample["legal_moves"][index]) for index in winning_action_indices(sample)[1:])
     return actions
 
 

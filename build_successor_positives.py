@@ -13,7 +13,7 @@ from solver import SolveResult
 from trace_io import load_trace, move_from_dict, save_trace, trace_provenance
 
 
-def _verified_candidate(pair, source, outcome):
+def _verified_candidate(pair, source, outcome, *, branch="alternative"):
     seed, step = pair["seed"], pair["step_index"]
     prefix = pair["prefix"]
     if type(step) is not int or step != len(prefix):
@@ -30,17 +30,42 @@ def _verified_candidate(pair, source, outcome):
             raise ValueError(f"illegal decision prefix for seed {seed}")
     if alternate == original or not parent.can_apply_move(original):
         raise ValueError(f"invalid model move for seed {seed} at step {step}")
-    if not verify_solution(parent, [alternate, *suffix]):
-        raise ValueError(f"alternative does not replay to a win for seed {seed} at step {step}")
+    action = alternate if branch == "alternative" else original
+    if not verify_solution(parent, [action, *suffix]):
+        raise ValueError(f"{branch} does not replay to a win for seed {seed} at step {step}")
 
     sample = sample_from_state(
-        parent, alternate, seed, source_trace=None, step_index=step, remaining_moves=len(suffix) + 1,
+        parent, action, seed, source_trace=None, step_index=step, remaining_moves=len(suffix) + 1,
     )
     result = SolveResult(
-        True, [*prefix_moves, alternate, *suffix], outcome["explored_nodes"],
+        True, [*prefix_moves, action, *suffix], outcome["explored_nodes"],
         outcome["generated_nodes"], outcome["max_frontier"], outcome["reason"],
     )
-    return sample, result, alternate
+    return sample, result, action
+
+
+def load_successor_report(path, max_nodes):
+    path = Path(path)
+    payload = path.read_bytes()
+    report = json.loads(payload)
+    if report.get("version") != 1 or report.get("source_type") != "policy":
+        raise ValueError(f"expected a policy successor comparison: {path}")
+    max_depth = report.get("probe_max_depth")
+    symmetry = report.get("probe_collapse_symmetries")
+    if type(max_depth) is not int or max_depth < 0 or type(symmetry) is not bool:
+        raise ValueError(f"invalid search settings: {path}")
+    if str(max_nodes) not in report["budgets"]:
+        raise ValueError(f"report does not contain the requested node budget: {path}")
+    return report, {"path": str(path), "sha256": sha256(payload).hexdigest()}
+
+
+def save_candidate_trace(path, sample, result, max_nodes, max_depth, symmetry):
+    save_trace(
+        path, sample["seed"], max_nodes, max_depth, result, collapse_symmetries=symmetry,
+        search_start_step=sample["step_index"] + 1,
+    )
+    sample["source_trace"] = path.name
+    sample["trace_provenance"] = trace_provenance(load_trace(path), result.moves)
 
 
 def build_dataset(report_paths, output_dir, max_nodes, *, known_dataset=None):
@@ -51,20 +76,13 @@ def build_dataset(report_paths, output_dir, max_nodes, *, known_dataset=None):
     accepted = []
     source_reports = []
     excluded = Counter()
-    for path in map(Path, report_paths):
-        payload = path.read_bytes()
-        report = json.loads(payload)
-        if report.get("version") != 1 or report.get("source_type") != "policy":
-            raise ValueError(f"expected a policy successor comparison: {path}")
-        max_depth = report.get("probe_max_depth")
-        symmetry = report.get("probe_collapse_symmetries")
-        if type(max_depth) is not int or max_depth < 0 or type(symmetry) is not bool:
-            raise ValueError(f"invalid search settings: {path}")
-        if str(max_nodes) not in report["budgets"]:
-            raise ValueError(f"report does not contain the requested node budget: {path}")
+    for path in report_paths:
+        report, report_ref = load_successor_report(path, max_nodes)
+        max_depth = report["probe_max_depth"]
+        symmetry = report["probe_collapse_symmetries"]
         sources = {row["seed"]: row for row in report["source_records"]}
         source_index = len(source_reports)
-        source_reports.append({"path": str(path), "sha256": sha256(payload).hexdigest()})
+        source_reports.append(report_ref)
         for pair in report["pairs"]:
             outcomes = pair["outcomes"][str(max_nodes)]
             alternative, model = outcomes["alternative"], outcomes["trace_move"]
@@ -90,9 +108,7 @@ def build_dataset(report_paths, output_dir, max_nodes, *, known_dataset=None):
         seed, step = sample["seed"], sample["step_index"]
         trace_name = f"seed_{seed:06d}_step_{step:03d}_{index:04d}.json"
         path = root / "traces" / trace_name
-        save_trace(path, seed, max_nodes, max_depth, result, collapse_symmetries=symmetry, search_start_step=step + 1)
-        sample["source_trace"] = trace_name
-        sample["trace_provenance"] = trace_provenance(load_trace(path), result.moves)
+        save_candidate_trace(path, sample, result, max_nodes, max_depth, symmetry)
         rows.append(sample)
         traces.append({"path": str(path), "seed": seed, "step_index": step, "source_report_index": source_index})
     dataset = root / "positives.jsonl"

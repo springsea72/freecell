@@ -3,8 +3,9 @@ import json
 import sys
 from pathlib import Path
 
-from dataset_builder import trace_paths_from_args
-from trace_io import load_trace, move_to_dict, moves_from_trace, trace_provenance, verify_trace
+from dataset_builder import state_to_dict, trace_paths_from_args, winning_action_indices
+from game_model import FreeCellGame
+from trace_io import load_trace, move_from_dict, move_to_dict, moves_from_trace, trace_provenance, verify_trace
 
 
 def load_trace_index(trace_paths):
@@ -29,11 +30,41 @@ def _same_fields(actual, expected):
     )
 
 
+def _parent_state(seed, actions, step):
+    game = FreeCellGame(seed=seed)
+    for action in actions[:step]:
+        if not game.apply_move(move_from_dict(action)):
+            raise ValueError("verified trace has an illegal prefix")
+    return game
+
+
+def _check_alternatives(row, canonical_actions, index):
+    try:
+        primary, *alternatives = winning_action_indices(row)
+    except (KeyError, TypeError, ValueError):
+        return "invalid_winning_alternatives"
+    legal_moves = row.get("legal_moves")
+    game = _parent_state(row["seed"], canonical_actions, row["step_index"])
+    if (state_to_dict(game) != row.get("state") or legal_moves != [move_to_dict(move) for move in game.generate_legal_moves()]
+            or type(primary) is not int or not 0 <= primary < len(legal_moves) or legal_moves[primary] != row["action"]):
+        return "winning_state_mismatch"
+    for action_index, proof in zip(alternatives, row["winning_alternatives"], strict=True):
+        evidence = {"seed": row["seed"], "action": legal_moves[action_index],
+                    "step_index": proof["step_index"], "trace_provenance": proof["trace_provenance"]}
+        status = check_row(evidence, index)
+        if status != "verified":
+            return f"winning_alternative_{status}"
+        _, _, proof_actions = index[proof["trace_provenance"]["id"]]
+        if state_to_dict(_parent_state(row["seed"], proof_actions, proof["step_index"])) != row["state"]:
+            return "winning_alternative_state_mismatch"
+    return "verified"
+
+
 def check_row(row, index):
     if not isinstance(row, dict):
         return "row_is_not_an_object"
     if "trace_provenance" not in row:
-        return "untracked"
+        return "invalid_winning_alternatives" if "winning_alternatives" in row else "untracked"
     provenance = row["trace_provenance"]
     if not isinstance(provenance, dict) or not isinstance(provenance.get("id"), str):
         return "invalid_provenance"
@@ -53,6 +84,8 @@ def check_row(row, index):
         return "action_mismatch"
     if is_pair and row.get("source_sample") != f"{trace_id}:{step}":
         return "source_sample_mismatch"
+    if "winning_alternatives" in row:
+        return "invalid_winning_alternatives" if is_pair else _check_alternatives(row, actions, index)
     return "verified"
 
 
