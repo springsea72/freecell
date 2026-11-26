@@ -942,3 +942,7 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 固定六份 checkpoint，在发牌 seed 2151、2175、2200 上采样 18 次失败窗口采集，逐局核对胜负、退出原因和落子数与零回退策略游玩一致。采集累计 4.15 秒，包含采样开销。980 次完整牌局复制合计约 2.39 秒，其中 534 次用于查找可接受的后继，446 次用于判断候选是否减少空当和空列。评分与样本记录还合计执行 892 次牌面转字典。
 
 优先让两处探查沿用规则层的搜索牌堆复制。用真实 checkpoint 比对生成的失败窗口、终止原因和诊断字段。明细见 `reports/policy_failure_collection_profile_2151_2200/summary.json`。
+
+### 失败窗口采集复用轻量牌堆复制
+
+候选查重和缓冲区诊断复用求解器的牌堆布局复制，然后继续执行正常合法性检查。固定六份模型，在发牌 seed 2151–2200 比较 300 对失败窗口，终止数据和 3,397 条样本的全部字段一致。21,628 次完整复制改为轻量复制，本机 CPU 累计用时由 28.92 秒降至 16.70 秒。真实命令行在三局上生成 30 条记录，输出与旧实现逐字节一致。明细见 `reports/policy_failure_collection_light_clone_2151_2200/comparison.json`。

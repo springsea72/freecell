@@ -34,7 +34,7 @@ class FakeGameBase:
     def is_won(self):
         return False
 
-    def clone(self):
+    def _clone_search_layout(self):
         return type(self)(self.seed, self.steps)
 
     def apply_move(self, move):

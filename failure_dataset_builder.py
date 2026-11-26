@@ -124,7 +124,7 @@ def _select_non_looping_move(game, scored_moves, visited):
         reverse=True,
     )
     for index, (move, score) in ranked:
-        probe = game.clone()
+        probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
         if probe.state_key() not in visited:
@@ -213,7 +213,7 @@ def _can_move_card_home(game, card) -> bool:
 
 def _chosen_reduces_buffer(game, chosen_action) -> bool:
     before = _buffer_slots(game)
-    probe = game.clone()
+    probe = game._clone_search_layout()
     if not probe.apply_move(chosen_action):
         return False
     return _buffer_slots(probe) < before
