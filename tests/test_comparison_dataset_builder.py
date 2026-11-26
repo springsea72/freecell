@@ -61,6 +61,19 @@ class ComparisonDatasetBuilderTests(unittest.TestCase):
         self.assertNotEqual(pair["preferred_action_index"], pair["rejected_action_index"])
         self.assertNotEqual(pair["preferred_action"], pair["rejected_action"])
 
+    def test_pairs_reference_distinct_trace_ids_for_same_filename_and_step(self):
+        samples = [
+            {**sample(), "trace_provenance": {"id": "a" * 64, "max_nodes": 5000}},
+            {**sample(), "trace_provenance": {"id": "b" * 64, "max_nodes": 10000}},
+        ]
+        pairs, _ = comparison_dataset_builder.build_comparison_samples(samples)
+
+        self.assertEqual(["a" * 64 + ":12", "b" * 64 + ":12"], [pair["source_sample"] for pair in pairs])
+        for row, pair in zip(samples, pairs):
+            self.assertEqual(row["trace_provenance"], pair["trace_provenance"])
+            self.assertEqual(row["source_trace"], pair["source_trace"])
+            self.assertEqual(row["action"], pair["preferred_action"])
+
     def test_sample_with_one_legal_move_is_skipped(self):
         pairs, summary = comparison_dataset_builder.build_comparison_samples([sample(action_index=0, legal_count=1)])
 

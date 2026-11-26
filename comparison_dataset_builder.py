@@ -96,7 +96,7 @@ def comparison_from_sample(
 ) -> dict:
     legal_moves = sample["legal_moves"]
     source_sample = f"{sample.get('source_trace', '')}:{sample.get('step_index', '')}"
-    return {
+    pair = {
         "version": COMPARISON_DATASET_VERSION,
         "source_sample": source_sample,
         "seed": sample.get("seed"),
@@ -111,6 +111,12 @@ def comparison_from_sample(
         "reason": "trace_action_vs_non_trace",
         "progress": sample.get("progress"),
     }
+    provenance = sample.get("trace_provenance")
+    if isinstance(provenance, dict) and isinstance(provenance.get("id"), str) and provenance["id"]:
+        pair["source_sample"] = f"{provenance['id']}:{sample.get('step_index', '')}"
+        pair["source_trace"] = sample.get("source_trace")
+        pair["trace_provenance"] = dict(provenance)
+    return pair
 
 
 def write_jsonl(path, rows) -> None:
