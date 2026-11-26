@@ -471,3 +471,14 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 合计 | 20/300 / 19/300 | 8.94 / 8.64 | 123.48 / 113.35 |
 
 这个对照中，补齐两个训练发牌 seed 没有提高总胜局或平均归堆。新增组每局平均少落子约 10 步，但平均回退从 30.18 增至 30.57。两组各有 266 和 277 局用完 32 步回退预算。结果见 `reports/training_coverage_matched_1_50/combined_holdout_results.json`。下一步把采样重点移到训练区间的模型失败牌面，收集能回放到胜局的备选动作。
+
+### 从训练牌局的失败前缀找胜局备选
+
+用三个重复组 checkpoint 在发牌 seed 1–50 上运行 `compare_successors.py --selection-seed 150 --probe-max-nodes 2000 5000`。每份模型比较 50 对末段等归堆后继，两种预算均使用对称搜索及深度 200。每个决策前缀都与模型未获胜的原轨迹一致，119 条分支解法均从原始发牌完整回放。
+
+| 每个后继的节点上限 | 两侧找到解 | 仅模型选步找到解 | 仅备选找到解 | 两侧未知 |
+| ---: | ---: | ---: | ---: | ---: |
+| 2,000 | 16 | 2 | 21 | 111 |
+| 5,000 | 18 | 4 | 24 | 104 |
+
+这批候选只来自训练区间。逐局前缀、解法、节点计数、来源 checkpoint 摘要和独立回放校验在 `reports/training_failure_successors_1_50/`。标为未知的搜索结果保留原结束原因。
