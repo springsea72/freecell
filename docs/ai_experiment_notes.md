@@ -570,3 +570,16 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 原 24 条两组共有正例 | 19/72 / 16/72 | 22/72 / 19/72 | 4.49 / 4.67 |
 
 这些是训练内的排序诊断。逐样本的模型原始分数差、组合分数差和名次见 `reports/training_successor_positive_deeper_matched_1_50/training_state_diagnostics.json`，每组训练配置和 checkpoint 摘要见 `runs/`。
+
+### 扩展正例的首批独立实战
+
+在发牌 seed 1351–1400 上用六份最终 checkpoint 配对游玩，固定组合评分、实际坐标、500 次落子和 32 步回退上限。训练和辅助数据均来自发牌 seed 1–50。
+
+| 训练随机 seed | 对照组 / 新增组胜局 | 对照组 / 新增组平均归堆 |
+| ---: | ---: | ---: |
+| 17 | 3 / 2 | 8.68 / 9.32 |
+| 123 | 2 / 4 | 9.26 / 10.06 |
+| 321 | 1 / 2 | 6.74 / 8.12 |
+| 合计 | 6/150 / 8/150 | 8.23 / 9.17 |
+
+150 对中，两组同胜 3 对，仅对照组获胜 3 对，仅新增组获胜 5 对。两组平均落子分别为 127.42 和 141.45，平均回退为 30.39 和 30.10。14 条胜局均完成回放。逐局结果以及模型和报告摘要见 `reports/training_successor_positive_deeper_matched_1_50/holdout_summary_1351_1400.json`。下一批固定六份模型和游玩配置，在未使用的发牌 seed 1401–1450 复核。
