@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，364 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，365 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -60,7 +60,7 @@ python replay.py traces/seed_000001.json
 python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed_000001.jsonl
 ~~~
 
-`experiment.py` 可以编排 trace、监督数据、comparison、训练和报告，支持重复传入 `--value-dataset`。使用 `--collapse-symmetries` 时，轨迹生成和报告统计共用搜索模式。manifest 记录搜索模式、输入路径、权重、训练和验证 seed、value 取样次数和唯一状态覆盖数。所有生成文件放在 Git 忽略目录下；提交只包含源码、测试和文档。
+`experiment.py` 可以编排 trace、监督数据、comparison、训练和报告，支持重复传入 `--value-dataset`。程序为每个 seed 求解一次，保存并校验胜局 trace，再用同一次运行的计数生成报告。manifest 记录搜索模式、输入路径、权重、训练和验证 seed、value 取样次数和唯一状态覆盖数。所有生成文件放在 Git 忽略目录下；提交只包含源码、测试和文档。
 
 ## 已知问题与下一步
 
@@ -68,7 +68,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 对称搜索在独立的 seed 101–150 上进一步把求解覆盖从 33/50 提高到 37/50。追加 5 局轨迹后，三组独立对照只有一场模型胜局。模型辅助排序在 201–250 解出与启发式相同的 40 局，累计用时约两倍。
 - Tkinter 的单步提示已通过真实窗口测试，seed 56 会建议把第 3 列的 A♠ 归堆，牌面和撤销记录保持原样。停止、换局或关闭窗口都会取消后台计算。
 - 牌局存档通过模型逐步重放校验，已验证 CLI 与真实 Tkinter 双向交换，并保留批量归堆的一次撤销。
-- 下一步让离线实验复用生成 trace 时的求解运行，避免报告阶段对同一批牌局再次搜索，并核对报告、manifest 与保存结果的计数一致。
+- 下一步为后续求解实验固定一组独立牌局和可复用的配对评估流程。每种策略按相同节点预算记录覆盖、节点数、用时和可回放路径，避免为每次对比临时汇总。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付

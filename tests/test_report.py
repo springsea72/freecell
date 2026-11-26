@@ -108,6 +108,15 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(2, result["policy_player"]["games"])
         self.assertEqual(0.5, result["policy_player"]["win_rate"])
 
+    def test_precomputed_solver_records_skip_another_benchmark_run(self):
+        records = [benchmark.BenchmarkRecord(1, True, "won", 4, 5, 2, 3, 0.1)]
+        with patch("report.benchmark.run_benchmark") as run_benchmark:
+            result = report.build_report([1], 1000, 100, max_steps=0, solver_records=records)
+
+        run_benchmark.assert_not_called()
+        self.assertEqual(1, result["solver"]["solved"])
+        self.assertEqual(4.0, result["solver"]["average_explored_nodes"])
+
     def test_json_output_is_parseable(self):
         rendered = report.render_json(
             {

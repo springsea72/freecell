@@ -4,13 +4,11 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import benchmark
 import comparison_dataset_builder
 from dataset_builder import build_dataset
-from game_model import FreeCellGame
 import report
-from solver import solve
 import train_policy
-from trace_io import save_trace
 
 
 DEFAULT_TRAINING_SEED = 123
@@ -119,13 +117,18 @@ def run_experiment(args) -> dict:
 
     seeds = list(range(args.seed_start, args.seed_start + args.seed_count))
     collapse_symmetries = getattr(args, "collapse_symmetries", False)
-    solved_trace_paths = _solve_and_save_traces(
+    solver_records = benchmark.run_benchmark(
         seeds,
-        trace_dir,
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
+        save_solved_traces=trace_dir,
         collapse_symmetries=collapse_symmetries,
     )
+    solved_trace_paths = [
+        trace_dir / benchmark.trace_filename(record.seed)
+        for record in solver_records
+        if record.solved
+    ]
     if not solved_trace_paths:
         raise RuntimeError("solve stage failed: no solved traces")
 
@@ -176,6 +179,7 @@ def run_experiment(args) -> dict:
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
         collapse_symmetries=collapse_symmetries,
+        solver_records=solver_records,
         dataset=dataset_path,
         baseline_policy="heuristic",
         player_policy="heuristic",
@@ -226,23 +230,6 @@ def run_experiment(args) -> dict:
         summary=summary,
     )
     return summary
-
-
-def _solve_and_save_traces(
-    seeds, trace_dir: Path, max_nodes: int, max_depth: int, *, collapse_symmetries: bool,
-) -> list[Path]:
-    paths = []
-    for seed in seeds:
-        result = solve(
-            FreeCellGame(seed=seed), max_nodes=max_nodes, max_depth=max_depth,
-            collapse_symmetries=collapse_symmetries,
-        )
-        if not result.solved:
-            continue
-        path = trace_dir / f"seed_{seed:06d}.json"
-        save_trace(path, seed=seed, max_nodes=max_nodes, max_depth=max_depth, result=result)
-        paths.append(path)
-    return paths
 
 
 def _write_reports(report_data, report_format, text_path: Path, json_path: Path) -> list[Path]:

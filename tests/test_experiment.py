@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import experiment
 import train_policy
-from solver import SolveResult
+from benchmark import BenchmarkRecord
 
 
 def args(output_dir, **overrides):
@@ -36,6 +36,10 @@ def args(output_dir, **overrides):
     }
     values.update(overrides)
     return type("Args", (), values)()
+
+
+def solved_record(seed):
+    return BenchmarkRecord(seed, True, "won", 1, 2, 1, 2, 0.05)
 
 
 class ExperimentTests(unittest.TestCase):
@@ -94,7 +98,7 @@ class ExperimentTests(unittest.TestCase):
             )
 
     def test_value_inputs_and_search_mode_are_used_and_recorded_in_manifest(self):
-        solved = SolveResult(True, [], 1, 0, 0, "won")
+        records = [solved_record(1), solved_record(2)]
         train_summary = {
             "device": "cpu", "train_accuracy": 0.25, "validation_accuracy": 0.5,
             "value_samples": 3, "value_draws": 7, "value_unique_states_seen": 3,
@@ -111,7 +115,7 @@ class ExperimentTests(unittest.TestCase):
                 "--value-dataset", str(inputs[0]), "--value-dataset", str(inputs[1]),
                 "--value-loss-weight", "0.1",
             ])
-            with patch("experiment.solve", return_value=solved) as solve, patch("experiment.save_trace"), patch(
+            with patch("experiment.benchmark.run_benchmark", return_value=records) as run_benchmark, patch(
                 "experiment.build_dataset", return_value={"samples_written": 3}
             ), patch("experiment.train_policy.train", return_value=train_summary) as train, patch(
                 "experiment.report.build_report", return_value={}
@@ -125,8 +129,10 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual([str(path) for path in inputs], manifest["paths"]["value_datasets"])
         self.assertEqual(0.1, manifest["parameters"]["value_loss_weight"])
         self.assertTrue(manifest["parameters"]["collapse_symmetries"])
-        self.assertTrue(all(call.kwargs["collapse_symmetries"] for call in solve.call_args_list))
+        run_benchmark.assert_called_once()
+        self.assertTrue(run_benchmark.call_args.kwargs["collapse_symmetries"])
         self.assertTrue(build_report.call_args.kwargs["collapse_symmetries"])
+        self.assertIs(records, build_report.call_args.kwargs["solver_records"])
         self.assertEqual(7, manifest["summary"]["value_draws"])
         self.assertEqual(train_summary, manifest["train_summary"])
 
@@ -199,7 +205,8 @@ class ExperimentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             output_dir = Path(tmpdir) / "experiment"
             with patch(
-                "experiment.solve", return_value=SolveResult(False, [], 1, 0, 0, "max_nodes_exceeded")
+                "experiment.benchmark.run_benchmark",
+                return_value=[BenchmarkRecord(1, False, "max_nodes_exceeded", 1, 0, 0, 0, 0.02)],
             ), patch("experiment.train_policy.train") as train:
                 with self.assertRaisesRegex(RuntimeError, "no solved traces"):
                     experiment.run_experiment(args(output_dir))
@@ -210,15 +217,17 @@ class ExperimentTests(unittest.TestCase):
 
     def test_solved_trace_flow_calls_stages_in_order_and_paths_stay_under_output(self):
         calls = []
-        solved = SolveResult(True, [], 1, 0, 0, "won")
+        records = [solved_record(1), solved_record(2)]
 
-        def fake_save_trace(path, **kwargs):
-            calls.append("trace")
-            self.assert_path_under(path, output_dir)
+        def fake_run_benchmark(seeds, **kwargs):
+            calls.append("solve")
+            self.assertEqual([1, 2], seeds)
+            self.assert_path_under(kwargs["save_solved_traces"], output_dir)
+            return records
 
         def fake_build_dataset(trace_paths, output_path, skip_invalid=False):
             calls.append("dataset")
-            self.assertTrue(trace_paths)
+            self.assertEqual(["seed_000001.json", "seed_000002.json"], [path.name for path in trace_paths])
             self.assert_path_under(output_path, output_dir)
             return {"samples_written": 3}
 
@@ -255,14 +264,15 @@ class ExperimentTests(unittest.TestCase):
         def fake_build_report(seeds, **kwargs):
             calls.append("report")
             self.assertEqual([1, 2], seeds)
+            self.assertIs(records, kwargs["solver_records"])
             self.assert_path_under(kwargs["dataset"], output_dir)
             self.assert_path_under(kwargs["model_path"], output_dir)
             return {"ok": True}
 
         with tempfile.TemporaryDirectory() as tmpdir:
             output_dir = Path(tmpdir) / "experiment"
-            with patch("experiment.solve", return_value=solved), patch(
-                "experiment.save_trace", side_effect=fake_save_trace
+            with patch(
+                "experiment.benchmark.run_benchmark", side_effect=fake_run_benchmark
             ), patch("experiment.build_dataset", side_effect=fake_build_dataset), patch(
                 "experiment.train_policy.train", side_effect=fake_train
             ), patch(
@@ -272,7 +282,7 @@ class ExperimentTests(unittest.TestCase):
             ), patch("experiment.comparison_dataset_builder.build_comparison_dataset") as build_comparison:
                 summary = experiment.run_experiment(args(output_dir))
 
-            self.assertEqual(["trace", "trace", "dataset", "train", "report"], calls)
+            self.assertEqual(["solve", "dataset", "train", "report"], calls)
             build_comparison.assert_not_called()
             self.assertEqual(2, summary["seeds"])
             self.assertEqual(2, summary["solved_traces"])
@@ -317,7 +327,7 @@ class ExperimentTests(unittest.TestCase):
                 self.assert_path_under(trace_path, output_dir)
 
     def test_comparison_dataset_is_generated_and_passed_to_train(self):
-        solved = SolveResult(True, [], 1, 0, 0, "won")
+        records = [solved_record(1), solved_record(2)]
 
         def fake_train(train_args):
             self.assert_path_under(train_args.comparison_dataset, output_dir)
@@ -332,7 +342,7 @@ class ExperimentTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             output_dir = Path(tmpdir) / "experiment"
-            with patch("experiment.solve", return_value=solved), patch("experiment.save_trace"), patch(
+            with patch("experiment.benchmark.run_benchmark", return_value=records), patch(
                 "experiment.build_dataset", return_value={"samples_written": 3}
             ), patch(
                 "experiment.comparison_dataset_builder.build_comparison_dataset",
@@ -370,7 +380,7 @@ class ExperimentTests(unittest.TestCase):
         self.assert_path_under(manifest["paths"]["comparison_dataset"], output_dir)
 
     def test_extra_comparison_dataset_is_passed_to_train_and_recorded(self):
-        solved = SolveResult(True, [], 1, 0, 0, "won")
+        records = [solved_record(1), solved_record(2)]
 
         def fake_train(train_args):
             self.assertIsInstance(train_args.comparison_dataset, list)
@@ -390,7 +400,7 @@ class ExperimentTests(unittest.TestCase):
             output_dir = Path(tmpdir) / "experiment"
             extra_dataset = Path(tmpdir) / "extra_pairs.jsonl"
             extra_dataset.write_text("{}\n", encoding="utf-8")
-            with patch("experiment.solve", return_value=solved), patch("experiment.save_trace"), patch(
+            with patch("experiment.benchmark.run_benchmark", return_value=records), patch(
                 "experiment.build_dataset", return_value={"samples_written": 3}
             ), patch(
                 "experiment.comparison_dataset_builder.build_comparison_dataset",

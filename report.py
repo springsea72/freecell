@@ -22,11 +22,13 @@ def build_report(
     model_max_steps=500,
     *,
     collapse_symmetries=False,
+    solver_records=None,
 ) -> dict:
     seeds = list(seeds)
-    solver_records = benchmark.run_benchmark(
-        seeds, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries,
-    )
+    if solver_records is None:
+        solver_records = benchmark.run_benchmark(
+            seeds, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries,
+        )
     solver_summary = benchmark.summarize(solver_records)
     player_summary = policy_player.evaluate_seeds(seeds, policy=player_policy, max_steps=max_steps)
 
