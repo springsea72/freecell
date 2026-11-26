@@ -342,6 +342,25 @@ class FreeCellGame:
             tuple(tuple(self._card_key(card) for card in self.home_cells[suit]) for suit in Suit),
         )
 
+    def _state_key_after_search_move(self, previous_key: tuple) -> tuple:
+        """Build the key after one successful move from the previous search position."""
+        if type(self) is not FreeCellGame:
+            return self.state_key()
+        columns, _, home_cells = previous_key
+        home_piles = (self.home_cells[suit] for suit in Suit)
+        # A move transfers cards between piles, so only piles whose size changed need new keys.
+        return (
+            tuple(
+                key if len(column) == len(key) else tuple(map(self._card_key, column))
+                for column, key in zip(self.columns, columns)
+            ),
+            tuple(None if card is None else self._card_key(card) for card in self.free_cells),
+            tuple(
+                key if len(pile) == len(key) else tuple(map(self._card_key, pile))
+                for pile, key in zip(home_piles, home_cells)
+            ),
+        )
+
     def is_won(self) -> bool:
         return all(len(self.home_cells[suit]) == 13 for suit in Suit)
 

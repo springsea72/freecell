@@ -109,7 +109,7 @@ def solve(
                 _notify(observer, "on_child", node_idx, move, None, child_depth, False, False)
                 continue
 
-            key = child.state_key()
+            key = child._state_key_after_search_move(node.state_key)
             identity = symmetric_state_key(key) if collapse_symmetries else key
             previous_depth = seen.get(identity)
             # A shorter route to the same position has more depth budget left.
