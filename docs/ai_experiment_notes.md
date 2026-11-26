@@ -775,3 +775,15 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 固定九份 checkpoint 和选择性回退配置，在发牌 seed 1851–1900 上，单动作、获胜动作集合、等权混合三组分别胜 5/150、9/150、6/150 局，平均归堆为 6.73、8.60、7.65。20 条胜局均通过回放和模型摘要核对。
 
 两批合计分别胜 14/300、17/300、16/300 局。两批胜局数最高的组分别是等权混合和获胜动作集合。本次继续保留已有训练默认，随后在同一批发牌用固定 64 步回退核对预算对差异的影响。逐局结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/mixed_loss/holdout_summary_1851_1900.json`。
+
+### 等权混合和原两组的固定回退对照
+
+固定发牌 seed 1801–1900、九份 checkpoint、组合评分和 500 次落子，将回退上限固定为 64。固定档的 58 条胜局均通过回放和 checkpoint 核对，选择性回退已有的 47 条胜局保留相同路径和计数。
+
+| 训练目标 | 选择性回退胜局 | 固定回退胜局 | 固定档额外落子 |
+| --- | ---: | ---: | ---: |
+| 参考动作 | 14/300 | 19/300 | 13,882 |
+| 获胜动作集合 | 17/300 | 21/300 | 13,503 |
+| 等权混合 | 16/300 | 18/300 | 13,709 |
+
+等权组在固定回退档多解 2 局，仍与另外两组接近，延续保留现有训练权重默认。逐局预算对照见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/mixed_loss/backtrack_comparison_1801_1900.json`。
