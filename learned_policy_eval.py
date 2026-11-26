@@ -98,6 +98,7 @@ def _play_game_with_moves(
     steps = 0
     history = deque(maxlen=max_backtracks)
     remaining_backtracks = max_backtracks
+    candidates = None
 
     if game.is_won():
         return _result(seed, True, steps, "won", game, visited), moves
@@ -105,8 +106,11 @@ def _play_game_with_moves(
     while steps < max_steps:
         legal_moves = game.generate_legal_moves()
         if legal_moves:
+            if candidates is None and remaining_backtracks:
+                candidates = _ranked_moves(game, model_bundle, device)
             selected_move = _choose_non_looping_move(
                 game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
+                candidates=candidates,
             )
             reason = "loop_detected"
         else:
@@ -115,20 +119,22 @@ def _play_game_with_moves(
         if selected_move is None:
             if remaining_backtracks and history and reason != "won":
                 # Keep the abandoned positions in visited so the next branch must differ.
-                game = history.pop()
+                game, candidates = history.pop()
                 moves.pop()
                 remaining_backtracks -= 1
                 continue
             return _result(seed, reason == "won", steps, reason, game, visited), moves
 
         if remaining_backtracks:
-            history.append(game.clone())
+            # Visited only grows, so candidates already passed cannot become available again.
+            history.append((game.clone(), candidates))
         if not game.apply_move(selected_move):
             return _result(seed, False, steps, "invalid_action", game, visited), moves
 
         moves.append(selected_move)
         steps += 1
         visited.add(_state_identity(game, collapse_symmetries))
+        candidates = None
 
         if game.is_won():
             return _result(seed, True, steps, "won", game, visited), moves
@@ -223,13 +229,22 @@ def _state_identity(game, collapse_symmetries):
     return symmetric_state_key(key) if collapse_symmetries else key
 
 
-def _choose_non_looping_move(game, model_bundle, visited, device=None, *, collapse_symmetries=False):
+def _ranked_moves(game, model_bundle, device):
     scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device)
-    for move, _ in sorted(
+    ranked_moves = sorted(
         scored_moves,
         key=lambda item: _reranked_score(game, item[0], item[1]),
         reverse=True,
-    ):
+    )
+    return (move for move, _ in ranked_moves)
+
+
+def _choose_non_looping_move(
+    game, model_bundle, visited, device=None, *, collapse_symmetries=False, candidates=None,
+):
+    if candidates is None:
+        candidates = _ranked_moves(game, model_bundle, device)
+    for move in candidates:
         probe = game.clone()
         if not probe.apply_move(move):
             continue

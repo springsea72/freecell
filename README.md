@@ -101,7 +101,7 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 直接游玩评估可加 `--collapse-symmetries`，将只交换了列或空当的位置视为同一个已访问牌面。输出的 `visited_identity` 会记录所用方式。
 
-直接游玩可用 `--max-backtracks 16` 在走到死路后尝试之前跳过的分支。已经撤回的落子仍计入 `--max-steps`，保存的胜局只包含可从初始牌面回放的动作。
+直接游玩可用 `--max-backtracks 16` 做有限回退。遇到死路时，评估器回到前一个牌面，按已有的候选动作排序继续尝试。已经撤回的落子仍计入 `--max-steps`，保存的胜局只包含可从初始牌面回放的动作。
 
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 

@@ -270,3 +270,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 32 | 19/300 | 13 | 9.36 | 110.81 |
 
 对每个模型，较低预算下获胜的发牌 seed 在较高预算下也获胜。四档共 48 份胜局轨迹通过回放，其中包括不同档位在同一牌局的重复胜局。逐局记录和汇总位于 `reports/learned_backtrack_budget_s50/`。
+
+### 回退时复用候选动作排序
+
+评估器回到先前的牌面时，接着检查该牌面尚未尝试的候选动作，并按当前的已访问记录过滤。以提交 `ad981a3` 为基线，固定上节的六个 checkpoint、seed 501–550、32 步回退上限和 500 次落子上限，在 CPU 上交替运行新旧实现。300 对游玩的结束原因、归堆、步数、访问状态数和返回的动作序列逐局一致，19 条胜局路径均再次通过回放。
+
+模型评分调用从 41,185 次降到 32,105 次，减少 9,080 次（22.0%）。累计游玩用时从 83.01 秒降到 67.52 秒，为本机这一次测量。逐局调用次数与 checkpoint SHA-256 见 `reports/learned_backtrack_score_reuse_s50/comparison.json`。

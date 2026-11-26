@@ -251,9 +251,12 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         dead_move = Move(MoveType.COL_TO_FREE, 0, 0)
         winning_moves = [Move(MoveType.COL_TO_HOME, index) for index in (0, 0, 1)]
         initial_key = game.state_key()
+        scored_positions = []
 
         def score(position, bundle, device=None):
-            if position.state_key() == initial_key:
+            key = position.state_key()
+            scored_positions.append(key)
+            if key == initial_key:
                 return [(dead_move, 2.0), (winning_moves[0], 1.0)]
             if position.free_cells[0] is not None:
                 return [(Move(MoveType.FREE_TO_COL, 0, 0), 1.0)]
@@ -263,14 +266,17 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             "learned_policy.score_legal_moves", side_effect=score,
         ):
             greedy, greedy_path = learned_policy_eval._play_game_with_moves(1, object(), max_steps=4)
+            scored_positions.clear()
             recovered, path = learned_policy_eval._play_game_with_moves(
                 1, object(), max_steps=4, max_backtracks=1,
             )
+            root_scores = scored_positions.count(initial_key)
             limited, _ = learned_policy_eval._play_game_with_moves(1, object(), max_steps=3, max_backtracks=1)
 
         self.assertEqual("loop_detected", greedy.reason)
         self.assertEqual([dead_move], greedy_path)
         self.assertTrue(recovered.won)
+        self.assertEqual(1, root_scores)
         self.assertEqual(4, recovered.steps)
         self.assertEqual(winning_moves, path)
         self.assertEqual("max_steps", limited.reason)
