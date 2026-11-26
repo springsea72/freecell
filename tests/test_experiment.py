@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import experiment
+from learned_policy_eval import BacktrackExtension
 import train_policy
 from benchmark import BenchmarkRecord
 
@@ -112,7 +113,7 @@ class ExperimentTests(unittest.TestCase):
             parsed = experiment.parse_args([
                 "--seed-start", "1", "--seed-count", "2", "--output-dir", str(root / "experiment"),
                 "--report-format", "json", "--collapse-symmetries",
-                "--model-max-backtracks", "16", "--model-collapse-symmetries",
+                "--model-max-backtracks", "16", "--model-extend-backtracks", "64", "8", "--model-collapse-symmetries",
                 "--value-dataset", str(inputs[0]), "--value-dataset", str(inputs[1]),
                 "--value-loss-weight", "0.1",
             ])
@@ -132,11 +133,13 @@ class ExperimentTests(unittest.TestCase):
         self.assertTrue(manifest["parameters"]["collapse_symmetries"])
         self.assertTrue(manifest["parameters"]["model_collapse_symmetries"])
         self.assertEqual(16, manifest["parameters"]["model_max_backtracks"])
+        self.assertEqual({"max_backtracks": 64, "min_home_cards": 8}, manifest["parameters"]["model_backtrack_extension"])
         run_benchmark.assert_called_once()
         self.assertTrue(run_benchmark.call_args.kwargs["collapse_symmetries"])
         self.assertTrue(build_report.call_args.kwargs["collapse_symmetries"])
         self.assertTrue(build_report.call_args.kwargs["model_collapse_symmetries"])
         self.assertEqual(16, build_report.call_args.kwargs["model_max_backtracks"])
+        self.assertEqual(BacktrackExtension(64, 8), build_report.call_args.kwargs["model_backtrack_extension"])
         self.assertIs(records, build_report.call_args.kwargs["solver_records"])
         self.assertEqual(7, manifest["summary"]["value_draws"])
         self.assertEqual(train_summary, manifest["train_summary"])

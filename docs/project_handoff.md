@@ -153,7 +153,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 策略查重和回退点已复用求解器的牌堆复制逻辑。300 对游玩的动作和逐局结果一致，本机累计用时由 58.23 秒降到 27.80 秒。
 - `learned_policy_eval.py` 和 `compare_policy.py` 已支持按归堆数一次性延长回退上限。发牌 seed 1501–1550 上，300 次实际游玩与离线选择的完整路径一致。两批独立发牌上阈值方案保留 19 个额外胜局中的 16 个，额外落子由 36,276 降到 11,905 次。
 - `replay.py --reproduce-policy` 已可按记录设置和指定 checkpoint 重新运行策略游玩，分别验证动作和计数。新模型胜局记录 checkpoint SHA-256，重跑会在加载模型前核对。已用真实 checkpoint 验证匹配、拒绝不匹配和旧轨迹重跑，并核验了 311 条监督样本的来源。
-- 下一步把选择性回退选项接入 `report.py` 与 `experiment.py`，使文本、JSON 报告及实验 manifest 都能记录实际使用的预算和阈值。
+- `report.py` 与 `experiment.py` 已接入模型选择性回退，文本、JSON 和 manifest 记录预算与阈值。已用真实 checkpoint 与一局端到端训练验证。
+- 下一轮在新发牌 seed 1601–1650 上固定六份 checkpoint、500 次落子与 32 到 64 步选择性回退，比较组合评分与仅模型评分的胜局、落子和回退消耗。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -162,4 +163,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上次维护完成选择性回退的独立对照、游玩入口和新发牌实盘复核后的文档更新与临时文件检查。本轮已完成策略胜局重跑入口及 checkpoint 摘要核对，进度为 2/3 步。
+本轮完成策略胜局重跑、checkpoint 摘要核对及选择性回退的报告接入。已更新 README、实验记录和交接文档。临时文件检查未发现待清理项。新一轮从 0/3 步开始。

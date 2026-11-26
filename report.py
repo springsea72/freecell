@@ -5,6 +5,7 @@ from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
 import benchmark
+import learned_policy_eval
 import policy_baseline
 import policy_player
 
@@ -25,7 +26,12 @@ def build_report(
     solver_records=None,
     model_collapse_symmetries=False,
     model_max_backtracks=0,
+    model_backtrack_extension: learned_policy_eval.BacktrackExtension | None = None,
 ) -> dict:
+    if model_backtrack_extension is not None:
+        if model_path is None:
+            raise ValueError("model backtrack extension requires a model")
+        learned_policy_eval._backtrack_settings(model_max_backtracks, model_backtrack_extension)
     seeds = list(seeds)
     if solver_records is None:
         solver_records = benchmark.run_benchmark(
@@ -58,6 +64,7 @@ def build_report(
             max_steps=model_max_steps,
             collapse_symmetries=model_collapse_symmetries,
             max_backtracks=model_max_backtracks,
+            backtrack_extension=model_backtrack_extension,
         )
 
     return result
@@ -133,6 +140,8 @@ def render_text(report) -> str:
             for field in ("visited_identity", "max_steps", "max_backtracks", "total_backtracks")
             if field in play
         )
+        if "backtrack_extension" in play:
+            lines.append(f"backtrack_extension: {json.dumps(play['backtrack_extension'])}")
         lines.extend(
             [
                 f"games: {play['games']}",
@@ -166,6 +175,7 @@ def parse_args(argv=None):
     parser.add_argument("--model-device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--model-max-backtracks", type=int, default=0, help="backtrack budget for learned-policy play")
+    learned_policy_eval.add_backtrack_extension_argument(parser, option="--model-extend-backtracks")
     parser.add_argument("--model-collapse-symmetries", action="store_true", help="merge equivalent states in learned-policy play")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
@@ -186,6 +196,8 @@ def parse_args(argv=None):
         parser.error("--model-max-steps must be non-negative")
     if args.model_max_backtracks < 0:
         parser.error("--model-max-backtracks must be non-negative")
+    if args.model_extend_backtracks is not None and args.model is None:
+        parser.error("--model-extend-backtracks requires --model")
     return args
 
 
@@ -204,6 +216,7 @@ def main(argv=None):
         print(f"model does not exist: {args.model}", file=sys.stderr)
         return 1
 
+    extension = learned_policy_eval.BacktrackExtension(*args.model_extend_backtracks) if args.model_extend_backtracks else None
     try:
         report = build_report(
             seeds_from_args(args),
@@ -219,6 +232,7 @@ def main(argv=None):
             model_max_steps=args.model_max_steps,
             model_collapse_symmetries=args.model_collapse_symmetries,
             model_max_backtracks=args.model_max_backtracks,
+            model_backtrack_extension=extension,
         )
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"failed to build report: {exc}", file=sys.stderr)
@@ -256,9 +270,8 @@ def _player_summary_to_dict(summary) -> dict:
 
 def _build_learned_policy_summary(
     seeds, model_path, dataset=None, device="auto", max_steps=500, *, collapse_symmetries=False, max_backtracks=0,
+    backtrack_extension: learned_policy_eval.BacktrackExtension | None = None,
 ) -> dict:
-    import learned_policy_eval
-
     play_summary = learned_policy_eval.evaluate_seeds(
         seeds,
         model_path=model_path,
@@ -266,6 +279,7 @@ def _build_learned_policy_summary(
         device=device,
         collapse_symmetries=collapse_symmetries,
         max_backtracks=max_backtracks,
+        backtrack_extension=backtrack_extension,
     )
 
     if dataset is None:
@@ -284,23 +298,21 @@ def _build_learned_policy_summary(
         }
         model_device = dataset_result["device"]
 
-    return {
-        "model_path": str(model_path),
-        "device": model_device,
-        "dataset": dataset_summary,
-        "play": {
-            "visited_identity": play_summary["visited_identity"],
-            "max_steps": max_steps,
-            "max_backtracks": play_summary["max_backtracks"],
-            "total_backtracks": play_summary["total_backtracks"],
-            "games": play_summary["games"],
-            "won": play_summary["won"],
-            "win_rate": play_summary["win_rate"],
-            "average_steps": play_summary["average_steps"],
-            "average_home_cards": play_summary["average_home_cards"],
-            "results": [_to_plain_dict(result) for result in play_summary.get("results", [])],
-        },
+    play = {
+        "visited_identity": play_summary["visited_identity"],
+        "max_steps": max_steps,
+        "max_backtracks": play_summary["max_backtracks"],
+        "total_backtracks": play_summary["total_backtracks"],
+        "games": play_summary["games"],
+        "won": play_summary["won"],
+        "win_rate": play_summary["win_rate"],
+        "average_steps": play_summary["average_steps"],
+        "average_home_cards": play_summary["average_home_cards"],
+        "results": [_to_plain_dict(result) for result in play_summary.get("results", [])],
     }
+    if "backtrack_extension" in play_summary:
+        play["backtrack_extension"] = play_summary["backtrack_extension"]
+    return {"model_path": str(model_path), "device": model_device, "dataset": dataset_summary, "play": play}
 
 
 def _to_plain_dict(value):

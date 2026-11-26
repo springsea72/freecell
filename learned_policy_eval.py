@@ -473,9 +473,9 @@ def _bundle_device(model_bundle, device=None):
     return learned_policy.resolve_device(device)
 
 
-def add_backtrack_extension_argument(parser):
+def add_backtrack_extension_argument(parser, *, option="--extend-backtracks"):
     parser.add_argument(
-        "--extend-backtracks", nargs=2, type=int, metavar=("LIMIT", "MIN_HOME_CARDS"),
+        option, nargs=2, type=int, metavar=("LIMIT", "MIN_HOME_CARDS"),
         help="Raise the backtrack limit at a dead end after the initial budget is used and enough cards are home.",
     )
 

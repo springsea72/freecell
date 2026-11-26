@@ -671,3 +671,7 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 ### 策略胜局保存实际加载的 checkpoint 摘要
 
 单模型和配对命令保存的模型胜局现在记录实际加载的 checkpoint 的 SHA-256。给定摘要时，重跑先比较同一份待加载文件内容，再进入模型加载和游玩。用训练随机 seed 321 的模型验证了 7 条配对胜局与各自的报告和 checkpoint 摘要一致。发牌 seed 1504 从两个入口生成的轨迹内容相同，正确 checkpoint 重跑成功，另一份 checkpoint 在加载前被拒绝。旧轨迹仍可重跑。由新轨迹生成的 311 条监督样本保留了该摘要，全部通过来源审计。明细见 `reports/training_successor_positive_deeper_matched_1_50/checkpoint_digest_validation/`。
+
+### 统一报告和一体化实验记录选择性回退
+
+`report.py` 与 `experiment.py` 支持 `--model-max-backtracks 32 --model-extend-backtracks 64 8`。报告记录总上限、初始上限、归堆阈值和实际回退。实验 manifest 同时保留原始参数，便于重跑。用真实 checkpoint 对发牌 seed 1504 生成统一报告，复现单模型命令的 348 次落子和 37 次回退。另以发牌 seed 1 从求解、生成 89 条监督样本、训练到文本和 JSON 报告，验证同一组参数贯穿完整实验。延长上限低于初始值时，实验在创建输出目录前拒绝运行。实测文件见 `reports/training_successor_positive_deeper_matched_1_50/report_extension_validation/`。

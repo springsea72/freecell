@@ -1,11 +1,13 @@
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
 import benchmark
 import comparison_dataset_builder
+import learned_policy_eval
 from dataset_builder import build_dataset
 import report
 import train_policy
@@ -49,6 +51,7 @@ def parse_args(argv=None):
     parser.add_argument("--player-max-steps", type=int, default=500)
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--model-max-backtracks", type=int, default=0, help="backtrack budget for learned-policy play")
+    learned_policy_eval.add_backtrack_extension_argument(parser, option="--model-extend-backtracks")
     parser.add_argument("--model-collapse-symmetries", action="store_true", help="merge equivalent states in learned-policy play")
     parser.add_argument("--training-seed", type=int, default=DEFAULT_TRAINING_SEED)
     args = parser.parse_args(argv)
@@ -87,6 +90,10 @@ def parse_args(argv=None):
 
 
 def run_experiment(args) -> dict:
+    model_max_backtracks = getattr(args, "model_max_backtracks", 0)
+    extension_values = getattr(args, "model_extend_backtracks", None)
+    extension = learned_policy_eval.BacktrackExtension(*extension_values) if extension_values is not None else None
+    learned_policy_eval._backtrack_settings(model_max_backtracks, extension)
     value_datasets = [Path(path) for path in train_policy.comparison_dataset_paths(getattr(args, "value_dataset", None))]
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
     for path in value_datasets:
@@ -192,7 +199,8 @@ def run_experiment(args) -> dict:
         model_device=args.device,
         model_max_steps=args.model_max_steps,
         model_collapse_symmetries=getattr(args, "model_collapse_symmetries", False),
-        model_max_backtracks=getattr(args, "model_max_backtracks", 0),
+        model_max_backtracks=model_max_backtracks,
+        model_backtrack_extension=extension,
     )
 
     report_paths = _write_reports(report_data, args.report_format, report_text_path, report_json_path)
@@ -234,6 +242,7 @@ def run_experiment(args) -> dict:
         report_paths=report_paths,
         train_summary=train_summary,
         summary=summary,
+        model_backtrack_extension=extension,
     )
     return summary
 
@@ -263,6 +272,7 @@ def _write_manifest(
     report_paths: list[Path],
     train_summary: dict,
     summary: dict,
+    model_backtrack_extension: learned_policy_eval.BacktrackExtension | None,
 ) -> None:
     manifest = {
         "version": MANIFEST_VERSION,
@@ -346,6 +356,8 @@ def _write_manifest(
         "train_summary": train_summary,
         "comparison_summary": comparison_summary,
     }
+    if model_backtrack_extension is not None:
+        manifest["parameters"]["model_backtrack_extension"] = asdict(model_backtrack_extension)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 

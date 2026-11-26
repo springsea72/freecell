@@ -231,11 +231,13 @@ class ReportTests(unittest.TestCase):
             max_steps=200,
             collapse_symmetries=True,
             max_backtracks=16,
+            backtrack_extension=None,
         )
         self.assertEqual(0.5, result["learned_policy"]["dataset"]["accuracy"])
         self.assertEqual(0.5, result["learned_policy"]["play"]["win_rate"])
 
     def test_build_report_with_model_preserves_learned_play_results(self):
+        extension = learned_policy_eval.BacktrackExtension(64, 8)
         play_result = learned_policy_eval.PlayResult(
             seed=1,
             policy="learned",
@@ -265,7 +267,8 @@ class ReportTests(unittest.TestCase):
             return_value={
                 "mode": "play",
                 "visited_identity": "symmetric",
-                "max_backtracks": 16,
+                "max_backtracks": 64,
+                "backtrack_extension": {"initial_max_backtracks": 16, "min_home_cards": 8},
                 "total_backtracks": 3,
                 "games": 1,
                 "won": 0,
@@ -279,19 +282,22 @@ class ReportTests(unittest.TestCase):
         ) as evaluate:
             result = report.build_report(
                 [1], 1000, 100, model_path="model.pt", model_device="cpu", model_max_steps=200,
-                model_collapse_symmetries=True, model_max_backtracks=16,
+                model_collapse_symmetries=True, model_max_backtracks=16, model_backtrack_extension=extension,
             )
 
         evaluate.assert_called_once_with(
             [1], model_path="model.pt", device="cpu", max_steps=200, collapse_symmetries=True, max_backtracks=16,
+            backtrack_extension=extension,
         )
         self.assertFalse(result["solver"]["collapse_symmetries"])
         play = result["learned_policy"]["play"]
         self.assertEqual("symmetric", play["visited_identity"])
         self.assertEqual(200, play["max_steps"])
-        self.assertEqual(16, play["max_backtracks"])
+        self.assertEqual(64, play["max_backtracks"])
+        self.assertEqual({"initial_max_backtracks": 16, "min_home_cards": 8}, play["backtrack_extension"])
         self.assertEqual(3, play["total_backtracks"])
         self.assertIn("total_backtracks: 3", report.render_text(result))
+        self.assertIn('backtrack_extension: {"initial_max_backtracks": 16, "min_home_cards": 8}', report.render_text(result))
         learned_results = play["results"]
         self.assertEqual(1, len(learned_results))
         self.assertEqual(
@@ -465,6 +471,9 @@ class ReportTests(unittest.TestCase):
                             "cpu",
                             "--model-max-backtracks",
                             "16",
+                            "--model-extend-backtracks",
+                            "64",
+                            "8",
                             "--model-collapse-symmetries",
                             "--format",
                             "json",
@@ -473,6 +482,7 @@ class ReportTests(unittest.TestCase):
 
         self.assertEqual(0, exit_code)
         self.assertEqual(16, build_report.call_args.kwargs["model_max_backtracks"])
+        self.assertEqual(learned_policy_eval.BacktrackExtension(64, 8), build_report.call_args.kwargs["model_backtrack_extension"])
         self.assertTrue(build_report.call_args.kwargs["model_collapse_symmetries"])
         self.assertFalse(build_report.call_args.kwargs["collapse_symmetries"])
         rendered = json.loads(stdout.getvalue())
