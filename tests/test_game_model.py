@@ -1,3 +1,4 @@
+import random
 import unittest
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
@@ -34,6 +35,22 @@ class FreeCellGameTests(unittest.TestCase):
             with self.subTest(move=move):
                 clone = game.clone()
                 self.assertTrue(clone.apply_move(move))
+
+    def test_generated_move_order_matches_individual_validation_along_seeded_plays(self):
+        class ValidatingGame(FreeCellGame):
+            pass
+
+        rng = random.Random(21)
+        for seed in (1, 21, 1017):
+            game, reference = FreeCellGame(seed=seed), ValidatingGame(seed=seed)
+            for step in range(60):
+                moves = game.generate_legal_moves()
+                self.assertEqual(reference.generate_legal_moves(), moves, (seed, step))
+                if not moves:
+                    break
+                move = rng.choice(moves)
+                self.assertTrue(game.apply_move(move))
+                self.assertTrue(reference.apply_move(move))
 
     def test_illegal_move_does_not_change_state(self):
         game = FreeCellGame(seed=1)

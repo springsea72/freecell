@@ -273,6 +273,11 @@ class FreeCellGame:
     def generate_legal_moves(self) -> List[Move]:
         moves = []
         max_count = self.max_movable_sequence_length()
+        standard_game = type(self) is FreeCellGame
+        if standard_game:
+            empty_column = next((index for index, column in enumerate(self.columns) if not column), None)
+            empty_capacity = self.max_movable_sequence_length(empty_column) if empty_column is not None else max_count
+            capacities = [max_count if column else empty_capacity for column in self.columns]
 
         for from_idx, from_col in enumerate(self.columns):
             if not from_col:
@@ -282,9 +287,16 @@ class FreeCellGame:
                 sequence = from_col[-count:]
                 if not self.is_valid_sequence(sequence):
                     break
-                for to_idx in range(len(self.columns)):
+                for to_idx, to_col in enumerate(self.columns):
+                    # Each suffix and destination capacity has already been checked for this board.
+                    if standard_game and (
+                        from_idx == to_idx
+                        or count > capacities[to_idx]
+                        or not self.can_move_to_column(sequence[0], to_col)
+                    ):
+                        continue
                     move = Move(MoveType.COL_TO_COL, from_idx, to_idx, count=count)
-                    if self.can_apply_move(move):
+                    if standard_game or self.can_apply_move(move):
                         moves.append(move)
 
             for free_idx, cell in enumerate(self.free_cells):
@@ -297,9 +309,11 @@ class FreeCellGame:
         for free_idx, card in enumerate(self.free_cells):
             if card is None:
                 continue
-            for to_idx in range(len(self.columns)):
+            for to_idx, to_col in enumerate(self.columns):
+                if standard_game and not self.can_move_to_column(card, to_col):
+                    continue
                 move = Move(MoveType.FREE_TO_COL, free_idx, to_idx)
-                if self.can_apply_move(move):
+                if standard_game or self.can_apply_move(move):
                     moves.append(move)
             if self.can_move_to_home(card):
                 moves.append(Move(MoveType.FREE_TO_HOME, free_idx))
