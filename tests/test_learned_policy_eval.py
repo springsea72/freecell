@@ -241,6 +241,43 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
         self.assertEqual(col_move, selected)
 
+    def test_bounded_backtracking_abandons_a_branch_and_returns_only_the_winning_path(self):
+        game = FreeCellGame(deal=empty_deal())
+        for suit in Suit:
+            home_top = {Suit.SPADES: 12, Suit.HEARTS: 11}.get(suit, 13)
+            game.home_cells[suit] = [card(suit, rank) for rank in range(1, home_top + 1)]
+        game.columns[0] = [card(Suit.SPADES, 13), card(Suit.HEARTS, 12)]
+        game.columns[1] = [card(Suit.HEARTS, 13)]
+        dead_move = Move(MoveType.COL_TO_FREE, 0, 0)
+        winning_moves = [Move(MoveType.COL_TO_HOME, index) for index in (0, 0, 1)]
+        initial_key = game.state_key()
+
+        def score(position, bundle, device=None):
+            if position.state_key() == initial_key:
+                return [(dead_move, 2.0), (winning_moves[0], 1.0)]
+            if position.free_cells[0] is not None:
+                return [(Move(MoveType.FREE_TO_COL, 0, 0), 1.0)]
+            return [(move, 1.0) for move in winning_moves if position.can_apply_move(move)]
+
+        with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game.clone()), patch(
+            "learned_policy.score_legal_moves", side_effect=score,
+        ):
+            greedy, greedy_path = learned_policy_eval._play_game_with_moves(1, object(), max_steps=4)
+            recovered, path = learned_policy_eval._play_game_with_moves(
+                1, object(), max_steps=4, max_backtracks=1,
+            )
+            limited, _ = learned_policy_eval._play_game_with_moves(1, object(), max_steps=3, max_backtracks=1)
+
+        self.assertEqual("loop_detected", greedy.reason)
+        self.assertEqual([dead_move], greedy_path)
+        self.assertTrue(recovered.won)
+        self.assertEqual(4, recovered.steps)
+        self.assertEqual(winning_moves, path)
+        self.assertEqual("max_steps", limited.reason)
+        for move in path:
+            self.assertTrue(game.apply_move(move))
+        self.assertTrue(game.is_won())
+
     def test_choose_non_looping_respects_clear_model_score_lead(self):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [card(Suit.DIAMONDS, 9), card(Suit.SPADES, 5)]

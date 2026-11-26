@@ -101,6 +101,8 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 直接游玩评估可加 `--collapse-symmetries`，将只交换了列或空当的位置视为同一个已访问牌面。输出的 `visited_identity` 会记录所用方式。
 
+直接游玩可用 `--max-backtracks 16` 在走到死路后尝试之前跳过的分支。已经撤回的落子仍计入 `--max-steps`，保存的胜局只包含可从初始牌面回放的动作。
+
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 
 ## 代码入口

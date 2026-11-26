@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -78,34 +79,50 @@ def score_sample_moves(sample, model_bundle, device=None) -> list[float]:
         return [float(score) for score in scores]
 
 
-def play_game(seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False) -> PlayResult:
+def play_game(seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0) -> PlayResult:
     result, _ = _play_game_with_moves(
-        seed, model_bundle, max_steps=max_steps, device=device, collapse_symmetries=collapse_symmetries,
+        seed, model_bundle, max_steps=max_steps, device=device,
+        collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks,
     )
     return result
 
 
-def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False) -> tuple[PlayResult, list]:
+def _play_game_with_moves(
+    seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0,
+) -> tuple[PlayResult, list]:
+    if type(max_backtracks) is not int or max_backtracks < 0:
+        raise ValueError("max_backtracks must be a non-negative integer")
     game = FreeCellGame(seed=seed)
     visited = {_state_identity(game, collapse_symmetries)}
     moves = []
     steps = 0
+    history = deque(maxlen=max_backtracks)
+    remaining_backtracks = max_backtracks
 
     if game.is_won():
         return _result(seed, True, steps, "won", game, visited), moves
 
     while steps < max_steps:
         legal_moves = game.generate_legal_moves()
-        if not legal_moves:
+        if legal_moves:
+            selected_move = _choose_non_looping_move(
+                game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
+            )
+            reason = "loop_detected"
+        else:
+            selected_move = None
             reason = "won" if game.is_won() else "no_legal_moves"
-            return _result(seed, game.is_won(), steps, reason, game, visited), moves
-
-        selected_move = _choose_non_looping_move(
-            game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
-        )
         if selected_move is None:
-            return _result(seed, False, steps, "loop_detected", game, visited), moves
+            if remaining_backtracks and history and reason != "won":
+                # Keep the abandoned positions in visited so the next branch must differ.
+                game = history.pop()
+                moves.pop()
+                remaining_backtracks -= 1
+                continue
+            return _result(seed, reason == "won", steps, reason, game, visited), moves
 
+        if remaining_backtracks:
+            history.append(game.clone())
         if not game.apply_move(selected_move):
             return _result(seed, False, steps, "invalid_action", game, visited), moves
 
@@ -120,18 +137,22 @@ def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None, *, col
 
 
 def evaluate_seeds(
-    seeds, model_path, max_steps=500, device="auto", save_won_traces=None, *, collapse_symmetries=False,
+    seeds, model_path, max_steps=500, device="auto", save_won_traces=None, *,
+    collapse_symmetries=False, max_backtracks=0,
 ) -> dict:
     model_bundle = learned_policy.load_model(model_path, device=device)
     results = []
     won_traces_saved = 0
+    total_backtracks = 0
     trace_dir = Path(save_won_traces) if save_won_traces is not None else None
 
     for seed in seeds:
         result, moves = _play_game_with_moves(
-            seed, model_bundle, max_steps=max_steps, device=device, collapse_symmetries=collapse_symmetries,
+            seed, model_bundle, max_steps=max_steps, device=device,
+            collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks,
         )
         results.append(result)
+        total_backtracks += result.steps - len(moves)
         if trace_dir is not None and result.won:
             _save_won_trace(trace_dir, seed, moves, max_steps=max_steps)
             won_traces_saved += 1
@@ -141,6 +162,8 @@ def evaluate_seeds(
     summary = {
         "mode": "play",
         "visited_identity": "symmetric" if collapse_symmetries else "exact",
+        "max_backtracks": max_backtracks,
+        "total_backtracks": total_backtracks,
         "games": games,
         "won": won,
         "win_rate": won / games if games else 0.0,
@@ -349,6 +372,10 @@ def parse_args(argv=None):
     mode_group.add_argument("--seed-start", type=int)
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--max-steps", type=int, default=500)
+    parser.add_argument(
+        "--max-backtracks", type=int, default=0,
+        help="Maximum number of moves to roll back per game when no unvisited successor remains.",
+    )
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--save-won-traces")
     parser.add_argument(
@@ -361,6 +388,10 @@ def parse_args(argv=None):
         parser.error("--save-won-traces is only valid in play mode")
     if args.dataset is not None and args.collapse_symmetries:
         parser.error("--collapse-symmetries is only valid in play mode")
+    if args.dataset is not None and args.max_backtracks:
+        parser.error("--max-backtracks is only valid in play mode")
+    if args.max_backtracks < 0:
+        parser.error("--max-backtracks must be non-negative")
     if args.seed_start is not None and args.seed_count is None:
         parser.error("--seed-count is required with --seed-start")
     if args.seed_count is not None and args.seed_count <= 0:
@@ -401,6 +432,7 @@ def main(argv=None):
                 device=args.device,
                 save_won_traces=args.save_won_traces,
                 collapse_symmetries=args.collapse_symmetries,
+                max_backtracks=args.max_backtracks,
             )
             print_play_summary(summary)
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
@@ -428,6 +460,8 @@ def print_play_summary(summary):
     print()
     print(f"mode: {summary['mode']}")
     print(f"visited_identity: {summary['visited_identity']}")
+    print(f"max_backtracks: {summary['max_backtracks']}")
+    print(f"total_backtracks: {summary['total_backtracks']}")
     print(f"games: {summary['games']}")
     print(f"won: {summary['won']}")
     print(f"win_rate: {summary['win_rate']:.6f}")
