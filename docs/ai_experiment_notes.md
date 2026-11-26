@@ -211,3 +211,15 @@ python benchmark.py --seed-start 1 --seed-count 50 --max-nodes 5000 --max-depth 
 ~~~powershell
 python match_trace_datasets.py --primary reports/solver_priority_train_s50/default.jsonl --alternative reports/solver_priority_train_s50/buried-first.jsonl --output-dir reports/solver_priority_matched_s50
 ~~~
+
+### 差异更大的多轨迹训练
+
+使用上面的等量数据，训练 seed 17、123、321 的三对模型。每对共用 34 个训练 seed 和 8 个验证 seed，训练、验证与可用对比行数均相等。模型用 CPU、128 隐藏维度、batch 4、5 轮和学习率 0.001，对比损失权重 0.1，进展与 value 损失权重均为 0。两组都在全新的发牌 seed 351–400 直接游玩，每局上限 500 步。
+
+| 训练随机 seed | 重复单路径胜局 / 平均归堆 | 多轨迹胜局 / 平均归堆 |
+| ---: | ---: | ---: |
+| 17 | 2/50 · 6.22 | 0/50 · 4.54 |
+| 123 | 0/50 · 4.02 | 0/50 · 3.76 |
+| 321 | 0/50 · 4.06 | 0/50 · 4.42 |
+
+重复单路径组的两场胜利来自 seed 390、393，轨迹均已回放。多轨迹组在这一批牌局上没有增加胜局，三组平均归堆的变化方向不一致。数据清单、训练参数、逐局结果和模型在 `reports/solver_priority_matched_s50/`。
