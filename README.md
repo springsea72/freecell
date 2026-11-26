@@ -64,6 +64,14 @@ python compare_solver.py --output-dir reports/solver_paired
 
 默认使用 `benchmarks/paired_seeds.txt`，每局预算为 5,000 节点、深度 200。每次运行使用新的输出目录，避免把上一轮的轨迹混入结果。
 
+要在同一批决策牌面比较两个等归堆的合法后继，可运行：
+
+~~~powershell
+python compare_successors.py --seed-start 751 --seed-count 50 --selection-seed 751800 --probe-max-nodes 500 2000 5000 --output-dir reports/successors_reproduced
+~~~
+
+各档预算使用同样的候选动作。报告记录起始发牌、到达决策牌面的动作前缀、两侧求解结果和可完整回放的续走路径。预算内未找到解的后继标为 `unknown`。
+
 批量评估求解器并构建监督样本：
 
 ~~~powershell
@@ -118,7 +126,7 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 | 范围 | 主要文件 |
 | --- | --- |
 | 规则与交互 | game_model.py、main.py、gui.py |
-| 搜索与回放 | solver.py、autoplay.py、trace_io.py、replay.py、benchmark.py |
+| 搜索与回放 | solver.py、autoplay.py、trace_io.py、replay.py、benchmark.py、compare_successors.py |
 | 监督数据与基线 | dataset_builder.py、comparison_dataset_builder.py、policy_baseline.py、policy_player.py |
 | 模型与实验 | policy_features.py、learned_policy.py、train_policy.py、learned_policy_eval.py、experiment.py、report.py |
 | 搜索观察与标签 | solver_observer.py、solver_preference_pipeline.py、solver_outcome_label_builder.py、solver_value_dataset_builder.py 及对应转换和报告工具 |
