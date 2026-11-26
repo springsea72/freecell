@@ -819,3 +819,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 用同样六份模型和选择性回退配置，在发牌 seed 1951–2000 上，原参考组胜 3/150 局，较短参考组胜 6/150 局。9 条胜局均通过回放和模型摘要核对。150 对中有 1 对同胜、2 对仅原参考组胜、5 对仅较短参考组胜。
 
 两批合计分别胜 18/300 和 17/300 局，平均落子 137.74 和 136.38，平均归堆 8.09 和 8.32。较短参考的训练内排序变化已确认，两批实战的胜局差方向相反，保留默认参考选择。逐局记录见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/holdout_summary_1951_2000.json`。
+
+### 策略游玩复用已经通过查重的后继
+
+候选动作仍先通过 `apply_move()` 检查，再核对是否到达已访问牌面。选中时直接保留已经构建的后继和牌面键，回退历史保留原牌面与未尝试的候选。
+
+与提交 `23e8bc2` 比较，发牌 seed 1951–2000 的六份固定模型共 300 对游玩，完整动作序列、实际回退、归堆数和结束结果逐局一致，9 条胜局通过回放。规则层的动作执行检查和牌面键计算各少 36,306 次，牌面复制少 36,202 次。本机累计用时由 10.94 秒降至 10.20 秒。另有 27 对覆盖零回退、固定回退、不同评分和等价牌面判定。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/reuse_successor_1951_2000/comparison.json`。

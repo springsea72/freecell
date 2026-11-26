@@ -139,15 +139,15 @@ def _play_game_with_moves(
             if legal_moves:
                 candidates = _ranked_moves(game, model_bundle, device, scoring, legal_moves=legal_moves)
         if candidates is not None:
-            selected_move = _choose_non_looping_move(
+            successor = _choose_non_looping_successor(
                 game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
                 candidates=candidates, scoring=scoring,
             )
             reason = "loop_detected"
         else:
-            selected_move = None
+            successor = None
             reason = "won" if game.is_won() else "no_legal_moves"
-        if selected_move is None:
+        if successor is None:
             if history and reason != "won":
                 if (
                     not remaining_backtracks and backtrack_extension is not None
@@ -164,14 +164,13 @@ def _play_game_with_moves(
             return _result(seed, policy, reason == "won", steps, reason, game, visited), moves
 
         if remaining_backtracks or backtrack_extension is not None:
-            # Visited only grows, so candidates already passed cannot become available again.
-            history.append((game._clone_search_layout(), candidates))
-        if not game.apply_move(selected_move):
-            return _result(seed, policy, False, steps, "invalid_action", game, visited), moves
+            # Moves are applied to successors, so the parent can be kept for backtracking.
+            history.append((game, candidates))
 
+        selected_move, game, state_identity = successor
         moves.append(selected_move)
         steps += 1
-        visited.add(_state_identity(game, collapse_symmetries))
+        visited.add(state_identity)
         candidates = None
 
         if game.is_won():
@@ -320,7 +319,7 @@ def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None):
     return (move for move, _ in ranked_moves)
 
 
-def _choose_non_looping_move(
+def _choose_non_looping_successor(
     game, model_bundle, visited, device=None, *, collapse_symmetries=False, candidates=None, scoring="combined",
 ):
     if candidates is None:
@@ -329,8 +328,9 @@ def _choose_non_looping_move(
         probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
-        if _state_identity(probe, collapse_symmetries) not in visited:
-            return move
+        identity = _state_identity(probe, collapse_symmetries)
+        if identity not in visited:
+            return move, probe, identity
     return None
 
 

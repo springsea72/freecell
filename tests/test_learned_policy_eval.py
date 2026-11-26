@@ -172,7 +172,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
         self.assertTrue(result.won)
         self.assertEqual(1, RecordingGame.total_generate_calls)
-        self.assertGreaterEqual(RecordingGame.total_apply_calls, 1)
+        self.assertEqual(1, RecordingGame.total_apply_calls)
 
     def test_loop_detection(self):
         with patch("learned_policy_eval.FreeCellGame", LoopGame), patch(
@@ -207,13 +207,18 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_non_looping_selection_does_not_mutate_game(self):
         game = FreeCellGame(seed=1)
         legal_move = game.generate_legal_moves()[0]
+        invalid_move = Move(MoveType.COL_TO_HOME, 8)
         before = game.state_key()
 
-        with patch("learned_policy.score_legal_moves", return_value=[(legal_move, 1.0)]):
-            selected = learned_policy_eval._choose_non_looping_move(game, object(), visited={before})
+        with patch("learned_policy.score_legal_moves", return_value=[(invalid_move, 2.0), (legal_move, 1.0)]):
+            selected, after, identity = learned_policy_eval._choose_non_looping_successor(game, object(), visited={before})
 
         self.assertEqual(legal_move, selected)
         self.assertEqual(before, game.state_key())
+        expected = game.clone()
+        self.assertTrue(expected.apply_move(legal_move))
+        self.assertEqual(expected, after)
+        self.assertEqual(expected.state_key(), identity)
 
     def test_choose_non_looping_prefers_home_move_when_scores_are_close(self):
         game = FreeCellGame(deal=empty_deal())
@@ -222,7 +227,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         free_move = Move(MoveType.COL_TO_FREE, 0, 0)
 
         with patch("learned_policy.score_legal_moves", return_value=[(free_move, 1.0), (home_move, 0.95)]):
-            selected = learned_policy_eval._choose_non_looping_move(game, object(), visited={game.state_key()})
+            selected, _, _ = learned_policy_eval._choose_non_looping_successor(game, object(), visited={game.state_key()})
 
         self.assertEqual(home_move, selected)
 
@@ -252,8 +257,8 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         col_move = Move(MoveType.COL_TO_COL, 0, 1)
 
         with patch("learned_policy.score_legal_moves", return_value=[(free_move, 1.0), (col_move, 0.95)]):
-            selected = learned_policy_eval._choose_non_looping_move(game, object(), visited={game.state_key()})
-            model_only = learned_policy_eval._choose_non_looping_move(
+            selected, _, _ = learned_policy_eval._choose_non_looping_successor(game, object(), visited={game.state_key()})
+            model_only, _, _ = learned_policy_eval._choose_non_looping_successor(
                 game, object(), visited={game.state_key()}, scoring="model",
             )
 
@@ -338,7 +343,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         col_move = Move(MoveType.COL_TO_COL, 0, 1)
 
         with patch("learned_policy.score_legal_moves", return_value=[(free_move, 1.5), (col_move, 0.95)]):
-            selected = learned_policy_eval._choose_non_looping_move(game, object(), visited={game.state_key()})
+            selected, _, _ = learned_policy_eval._choose_non_looping_successor(game, object(), visited={game.state_key()})
 
         self.assertEqual(free_move, selected)
 
