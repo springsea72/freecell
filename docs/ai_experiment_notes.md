@@ -813,3 +813,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 发牌 seed 1901–1950 固定组合评分、实际坐标、500 次落子和 32 到 64 步选择性回退。原参考组和较短参考组分别胜 15/150 和 11/150 局，平均归堆 10.18 和 9.53，平均落子 153.77 和 152.41。150 对中有 6 对同胜、9 对仅原参考组胜、5 对仅较短参考组胜。较短参考组三个训练随机 seed 的胜局变化分别为 0、少 6、多 2。
 
 26 条胜局均通过回放、计数和 checkpoint 核对。下一批沿用六份模型和同一配置，在 seed 1951–2000 复核。逐局记录见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/holdout_summary_1901_1950.json`。
+
+### 在第二批发牌复核较短参考动作
+
+用同样六份模型和选择性回退配置，在发牌 seed 1951–2000 上，原参考组胜 3/150 局，较短参考组胜 6/150 局。9 条胜局均通过回放和模型摘要核对。150 对中有 1 对同胜、2 对仅原参考组胜、5 对仅较短参考组胜。
+
+两批合计分别胜 18/300 和 17/300 局，平均落子 137.74 和 136.38，平均归堆 8.09 和 8.32。较短参考的训练内排序变化已确认，两批实战的胜局差方向相反，保留默认参考选择。逐局记录见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/holdout_summary_1951_2000.json`。
