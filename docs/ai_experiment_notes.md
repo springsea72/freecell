@@ -607,3 +607,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 32 | 11 / 17 | 8.29 / 9.57 |
 
 开启回退后，对照组新增 10 个胜局，保留原来的一胜。新增组获得 17 个胜局。两档合计 29 条胜局均通过回放，新增正例组的胜局增量出现在有限回退配置。逐模型和逐局配对结果见 `reports/training_successor_positive_deeper_matched_1_50/backtrack_budget_summary_1351_1450.json`。
+
+### 用配对命令复现实战报告
+
+`compare_policy.py` 使用相同配置在每个发牌上运行两份模型，交替调整先运行的组。对照输出包含 checkpoint 摘要、已记录的发牌重叠、逐局落子和回退数，以及能从原发牌回放的胜局。启用 `--require-holdout` 后，发牌 seed 2 因出现在训练列表中被拒绝，错误发生在创建输出目录前。
+
+用三对训练 checkpoint 分别复现发牌 seed 1351–1400、1401–1450 的 32 步回退对照，以及 seed 1351–1450 的零回退对照。600 对游玩的逐局胜负、结束原因、落子、回退、归堆数和访问状态数一致，29 条胜局文件内容一致。报告摘要和逐个运行的 SHA-256 见 `reports/training_successor_positive_deeper_matched_1_50/paired_cli_verification_1351_1450.json`。

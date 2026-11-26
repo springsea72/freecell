@@ -131,6 +131,14 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 
+对照两个 checkpoint 时，可以用相同的发牌、评分方式和回退预算运行配对评估。
+
+~~~powershell
+python compare_policy.py --control-model models/control.pt --candidate-model models/candidate.pt --seed-start 1351 --seed-count 50 --max-backtracks 32 --require-holdout --output-dir reports/policy_compare_1351_1400
+~~~
+
+也可用 `--seed-file <文件>` 按文件中的发牌顺序评估。`comparison.json` 记录两份模型的 SHA-256、设置、逐局结果、配对胜局数和已验证胜局的相对路径。`--require-holdout` 要求两份 checkpoint 都记录监督训练、验证、对比和价值数据的发牌列表，任何列表与评估发牌重叠都会在开局前报错。使用旧 checkpoint 时，可以按需省略这个参数，报告仍会列出已知重叠和缺少的字段。
+
 `report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。文本和 JSON 报告都会记录所用预算、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。
 
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
@@ -144,7 +152,7 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 | 规则与交互 | game_model.py、main.py、gui.py |
 | 搜索与回放 | solver.py、autoplay.py、trace_io.py、replay.py、benchmark.py、compare_solver_retries.py、compare_successors.py |
 | 监督数据与基线 | dataset_builder.py、comparison_dataset_builder.py、policy_baseline.py、policy_player.py |
-| 模型与实验 | policy_features.py、learned_policy.py、train_policy.py、learned_policy_eval.py、experiment.py、report.py |
+| 模型与实验 | policy_features.py、learned_policy.py、train_policy.py、learned_policy_eval.py、compare_policy.py、experiment.py、report.py |
 | 搜索观察与标签 | solver_observer.py、solver_preference_pipeline.py、solver_outcome_label_builder.py、solver_value_dataset_builder.py 及对应转换和报告工具 |
 | 测试 | tests/，使用标准库 unittest |
 

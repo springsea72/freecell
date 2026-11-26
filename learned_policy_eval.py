@@ -178,16 +178,10 @@ def evaluate_seeds(
         backtracks = result.steps - len(moves)
         total_backtracks += backtracks
         if trace_dir is not None and result.won:
-            policy_play = {
-                "max_steps": max_steps,
-                "max_backtracks": max_backtracks,
-                "visited_identity": visited_identity,
-                "played_steps": result.steps,
-                "backtracks": backtracks,
-            }
-            if scoring != "combined":
-                policy_play["scoring"] = scoring
-            _save_won_trace(trace_dir, seed, moves, policy_play=policy_play)
+            _save_won_play_trace(
+                trace_dir, result, moves, max_steps=max_steps, max_backtracks=max_backtracks,
+                visited_identity=visited_identity, scoring=scoring,
+            )
             won_traces_saved += 1
 
     games = len(results)
@@ -214,7 +208,23 @@ def evaluate_seeds(
     return summary
 
 
-def _save_won_trace(trace_dir: Path, seed: int, moves: list, policy_play: dict) -> None:
+def _save_won_play_trace(
+    trace_dir: Path, result: PlayResult, moves: list, *, max_steps: int, max_backtracks: int,
+    visited_identity: str, scoring: str,
+) -> Path:
+    policy_play = {
+        "max_steps": max_steps,
+        "max_backtracks": max_backtracks,
+        "visited_identity": visited_identity,
+        "played_steps": result.steps,
+        "backtracks": result.steps - len(moves),
+    }
+    if scoring != "combined":
+        policy_play["scoring"] = scoring
+    return _save_won_trace(trace_dir, result.seed, moves, policy_play=policy_play)
+
+
+def _save_won_trace(trace_dir: Path, seed: int, moves: list, policy_play: dict) -> Path:
     if not _moves_replay_to_win(seed, moves):
         raise RuntimeError(f"won path failed replay verification for seed {seed}")
 
@@ -227,14 +237,16 @@ def _save_won_trace(trace_dir: Path, seed: int, moves: list, policy_play: dict) 
         max_frontier=0,
         reason="won",
     )
+    path = trace_dir / f"seed_{seed:06d}.json"
     save_trace(
-        trace_dir / f"seed_{seed:06d}.json",
+        path,
         seed=seed,
         max_nodes=0,
         max_depth=policy_play["max_steps"],
         result=result,
         policy_play=policy_play,
     )
+    return path
 
 
 def _moves_replay_to_win(seed: int, moves: list) -> bool:
