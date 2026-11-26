@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import patch
 
-from game_model import Card, FreeCellGame, Move, MoveType, Suit
-from solver import SolveResult, _symmetry_key, solve
+from game_model import Card, FreeCellGame, Move, MoveType, Suit, symmetric_state_key
+from solver import SolveResult, solve
 
 
 def card(suit, value):
@@ -102,9 +102,9 @@ class SolverTests(unittest.TestCase):
         permuted.free_cells.reverse()
 
         self.assertNotEqual(game.state_key(), permuted.state_key())
-        self.assertEqual(_symmetry_key(game.state_key()), _symmetry_key(permuted.state_key()))
+        self.assertEqual(symmetric_state_key(game.state_key()), symmetric_state_key(permuted.state_key()))
         permuted.columns[1].reverse()
-        self.assertNotEqual(_symmetry_key(game.state_key()), _symmetry_key(permuted.state_key()))
+        self.assertNotEqual(symmetric_state_key(game.state_key()), symmetric_state_key(permuted.state_key()))
 
     def test_symmetry_search_conserves_budget_and_preserves_trace_coordinates(self):
         game = two_step_home_game()

@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import learned_policy
-from game_model import FreeCellGame, MoveType
+from game_model import FreeCellGame, MoveType, symmetric_state_key
 from policy_baseline import load_jsonl
 from policy_features import features_from_sample
 from trace_io import save_trace
@@ -78,14 +78,16 @@ def score_sample_moves(sample, model_bundle, device=None) -> list[float]:
         return [float(score) for score in scores]
 
 
-def play_game(seed, model_bundle, max_steps=500, device=None) -> PlayResult:
-    result, _ = _play_game_with_moves(seed, model_bundle, max_steps=max_steps, device=device)
+def play_game(seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False) -> PlayResult:
+    result, _ = _play_game_with_moves(
+        seed, model_bundle, max_steps=max_steps, device=device, collapse_symmetries=collapse_symmetries,
+    )
     return result
 
 
-def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None) -> tuple[PlayResult, list]:
+def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False) -> tuple[PlayResult, list]:
     game = FreeCellGame(seed=seed)
-    visited = {game.state_key()}
+    visited = {_state_identity(game, collapse_symmetries)}
     moves = []
     steps = 0
 
@@ -98,7 +100,9 @@ def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None) -> tup
             reason = "won" if game.is_won() else "no_legal_moves"
             return _result(seed, game.is_won(), steps, reason, game, visited), moves
 
-        selected_move = _choose_non_looping_move(game, model_bundle, visited, device=device)
+        selected_move = _choose_non_looping_move(
+            game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
+        )
         if selected_move is None:
             return _result(seed, False, steps, "loop_detected", game, visited), moves
 
@@ -107,7 +111,7 @@ def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None) -> tup
 
         moves.append(selected_move)
         steps += 1
-        visited.add(game.state_key())
+        visited.add(_state_identity(game, collapse_symmetries))
 
         if game.is_won():
             return _result(seed, True, steps, "won", game, visited), moves
@@ -115,14 +119,18 @@ def _play_game_with_moves(seed, model_bundle, max_steps=500, device=None) -> tup
     return _result(seed, game.is_won(), steps, "max_steps", game, visited), moves
 
 
-def evaluate_seeds(seeds, model_path, max_steps=500, device="auto", save_won_traces=None) -> dict:
+def evaluate_seeds(
+    seeds, model_path, max_steps=500, device="auto", save_won_traces=None, *, collapse_symmetries=False,
+) -> dict:
     model_bundle = learned_policy.load_model(model_path, device=device)
     results = []
     won_traces_saved = 0
     trace_dir = Path(save_won_traces) if save_won_traces is not None else None
 
     for seed in seeds:
-        result, moves = _play_game_with_moves(seed, model_bundle, max_steps=max_steps, device=device)
+        result, moves = _play_game_with_moves(
+            seed, model_bundle, max_steps=max_steps, device=device, collapse_symmetries=collapse_symmetries,
+        )
         results.append(result)
         if trace_dir is not None and result.won:
             _save_won_trace(trace_dir, seed, moves, max_steps=max_steps)
@@ -132,6 +140,7 @@ def evaluate_seeds(seeds, model_path, max_steps=500, device="auto", save_won_tra
     won = sum(1 for result in results if result.won)
     summary = {
         "mode": "play",
+        "visited_identity": "symmetric" if collapse_symmetries else "exact",
         "games": games,
         "won": won,
         "win_rate": won / games if games else 0.0,
@@ -177,7 +186,12 @@ def _moves_replay_to_win(seed: int, moves: list) -> bool:
     return game.is_won()
 
 
-def _choose_non_looping_move(game, model_bundle, visited, device=None):
+def _state_identity(game, collapse_symmetries):
+    key = game.state_key()
+    return symmetric_state_key(key) if collapse_symmetries else key
+
+
+def _choose_non_looping_move(game, model_bundle, visited, device=None, *, collapse_symmetries=False):
     scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device)
     for move, _ in sorted(
         scored_moves,
@@ -187,7 +201,7 @@ def _choose_non_looping_move(game, model_bundle, visited, device=None):
         probe = game.clone()
         if not probe.apply_move(move):
             continue
-        if probe.state_key() not in visited:
+        if _state_identity(probe, collapse_symmetries) not in visited:
             return move
     return None
 
@@ -337,10 +351,16 @@ def parse_args(argv=None):
     parser.add_argument("--max-steps", type=int, default=500)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--save-won-traces")
+    parser.add_argument(
+        "--collapse-symmetries", action="store_true",
+        help="Treat permuted columns and free cells as the same visited position during play.",
+    )
     args = parser.parse_args(argv)
 
     if args.dataset is not None and args.save_won_traces is not None:
         parser.error("--save-won-traces is only valid in play mode")
+    if args.dataset is not None and args.collapse_symmetries:
+        parser.error("--collapse-symmetries is only valid in play mode")
     if args.seed_start is not None and args.seed_count is None:
         parser.error("--seed-count is required with --seed-start")
     if args.seed_count is not None and args.seed_count <= 0:
@@ -380,6 +400,7 @@ def main(argv=None):
                 max_steps=args.max_steps,
                 device=args.device,
                 save_won_traces=args.save_won_traces,
+                collapse_symmetries=args.collapse_symmetries,
             )
             print_play_summary(summary)
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
@@ -406,6 +427,7 @@ def print_play_summary(summary):
         )
     print()
     print(f"mode: {summary['mode']}")
+    print(f"visited_identity: {summary['visited_identity']}")
     print(f"games: {summary['games']}")
     print(f"won: {summary['won']}")
     print(f"win_rate: {summary['win_rate']:.6f}")

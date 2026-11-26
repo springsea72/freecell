@@ -211,6 +211,24 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
         self.assertEqual(home_move, selected)
 
+    def test_symmetric_play_skips_relocating_an_entire_column(self):
+        game = FreeCellGame(deal=empty_deal())
+        game.columns[0] = [card(Suit.SPADES, 13)]
+        relocation = Move(MoveType.COL_TO_COL, 0, 1)
+        free_move = Move(MoveType.COL_TO_FREE, 0, 0)
+        with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game.clone()), patch(
+            "learned_policy.score_legal_moves", return_value=[(relocation, 2.0), (free_move, 1.0)],
+        ):
+            exact, exact_moves = learned_policy_eval._play_game_with_moves(1, object(), max_steps=1)
+            symmetric, symmetric_moves = learned_policy_eval._play_game_with_moves(
+                1, object(), max_steps=1, collapse_symmetries=True,
+            )
+
+        self.assertEqual([relocation], exact_moves)
+        self.assertEqual([free_move], symmetric_moves)
+        self.assertEqual(2, exact.visited_states)
+        self.assertEqual(2, symmetric.visited_states)
+
     def test_choose_non_looping_avoids_ordinary_col_to_free_when_scores_are_close(self):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [card(Suit.DIAMONDS, 9), card(Suit.SPADES, 5)]

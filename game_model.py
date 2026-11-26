@@ -361,3 +361,12 @@ class FreeCellGame:
     @staticmethod
     def _valid_free_index(idx: int) -> bool:
         return isinstance(idx, int) and 0 <= idx < 4
+
+
+def symmetric_state_key(state_key: tuple) -> tuple:
+    columns, free_cells, home_cells = state_key
+    return (
+        tuple(sorted(columns)),
+        tuple(sorted(card for card in free_cells if card is not None)),
+        home_cells,
+    )

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from itertools import count
 from typing import List, Optional
 
-from game_model import FreeCellGame, Move, MoveType
+from game_model import FreeCellGame, Move, MoveType, symmetric_state_key
 
 
 DEFAULT_SEARCH_PRIORITY = "default"
@@ -50,7 +50,7 @@ def solve(
 
     frontier = []
     sequence = count()
-    start_identity = _symmetry_key(start_key) if collapse_symmetries else start_key
+    start_identity = symmetric_state_key(start_key) if collapse_symmetries else start_key
     seen = {start_identity: 0}
     nodes = [_SearchNode(start, start_key, None, None, 0)]
     heapq.heappush(frontier, (score_state(start_key, 0), 0, next(sequence), 0))
@@ -68,7 +68,7 @@ def solve(
             ), observer)
         _, _, _, node_idx = heapq.heappop(frontier)
         node = nodes[node_idx]
-        if collapse_symmetries and node.depth > seen[_symmetry_key(node.state_key)]:
+        if collapse_symmetries and node.depth > seen[symmetric_state_key(node.state_key)]:
             continue
         current = node.game
         explored_nodes += 1
@@ -110,7 +110,7 @@ def solve(
                 continue
 
             key = child.state_key()
-            identity = _symmetry_key(key) if collapse_symmetries else key
+            identity = symmetric_state_key(key) if collapse_symmetries else key
             previous_depth = seen.get(identity)
             # A shorter route to the same position has more depth budget left.
             if previous_depth is not None and (not collapse_symmetries or previous_depth <= child_depth):
@@ -164,15 +164,6 @@ def _is_redundant_destination(move: Move, columns: tuple, representatives: set) 
         return True
     representatives.add(key)
     return False
-
-
-def _symmetry_key(state_key: tuple) -> tuple:
-    columns, free_cells, home_cells = state_key
-    return (
-        tuple(sorted(columns)),
-        tuple(sorted(card for card in free_cells if card is not None)),
-        home_cells,
-    )
 
 
 def _notify(observer, method_name: str, *args) -> None:
