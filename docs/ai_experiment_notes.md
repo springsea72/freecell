@@ -667,3 +667,7 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 ### 用记录设置重跑策略胜局
 
 `replay.py --reproduce-policy --model <checkpoint>` 从原发牌读取轨迹中的评分、牌面判定、落子上限和回退配置，再独立核对完整动作、落子和回退数。用正确 checkpoint 复现了选择性回退的 seed 1504（348 次落子、37 次回退）、固定回退的 seed 1522（87 次落子、1 次回退）及旧零回退的 seed 1375（108 次落子）。给 seed 1504 的轨迹传入另一份模型时，命令返回失败并报告重跑的结束原因。已同时验证原有的直接回放和求解重跑入口。
+
+### 策略胜局保存实际加载的 checkpoint 摘要
+
+单模型和配对命令保存的模型胜局现在记录实际加载的 checkpoint 的 SHA-256。给定摘要时，重跑先比较同一份待加载文件内容，再进入模型加载和游玩。用训练随机 seed 321 的模型验证了 7 条配对胜局与各自的报告和 checkpoint 摘要一致。发牌 seed 1504 从两个入口生成的轨迹内容相同，正确 checkpoint 重跑成功，另一份 checkpoint 在加载前被拒绝。旧轨迹仍可重跑。由新轨迹生成的 311 条监督样本保留了该摘要，全部通过来源审计。明细见 `reports/training_successor_positive_deeper_matched_1_50/checkpoint_digest_validation/`。

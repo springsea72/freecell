@@ -34,7 +34,7 @@ class ComparePolicyTests(unittest.TestCase):
             control.write_bytes(b"control")
             candidate.write_bytes(b"candidate")
             output = root / "output"
-            with patch("compare_policy.load_model", side_effect=load), patch(
+            with patch("learned_policy.load_model", side_effect=load), patch(
                 "compare_policy._play_game_with_moves", side_effect=play,
             ), patch("compare_policy._save_won_play_trace", side_effect=save):
                 result = compare_policy.compare_policies(
@@ -55,7 +55,11 @@ class ComparePolicyTests(unittest.TestCase):
         self.assertEqual(sha256(b"control").hexdigest(), result["checkpoints"]["control"]["sha256"])
         self.assertEqual(list(compare_policy.SPLIT_FIELDS), result["checkpoints"]["candidate"]["missing_split_fields"])
         trace_options = dict(max_steps=10, max_backtracks=4, visited_identity="symmetric", scoring="model", backtrack_extension=extension)
-        self.assertEqual([("control", 21, trace_options), ("candidate", 22, trace_options)], saved_traces)
+        expected_traces = [
+            (arm, seed, {**trace_options, "checkpoint_sha256": sha256(arm.encode()).hexdigest()})
+            for arm, seed in (("control", 21), ("candidate", 22))
+        ]
+        self.assertEqual(expected_traces, saved_traces)
 
     def test_strict_holdout_rejects_unknown_or_overlapping_split_before_play(self):
         complete = dict.fromkeys(compare_policy.SPLIT_FIELDS, [])
@@ -69,7 +73,7 @@ class ComparePolicyTests(unittest.TestCase):
                 ({**complete, "comparison_train_seeds": [321]}, r"comparison_train_seeds overlaps \[321\]"),
             ):
                 with self.subTest(split=split), patch(
-                    "compare_policy.load_model", return_value=SimpleNamespace(metadata={"data_split": split}, device="cpu"),
+                    "learned_policy.load_model", return_value=SimpleNamespace(metadata={"data_split": split}, device="cpu"),
                 ), patch("compare_policy._play_game_with_moves") as play:
                     with self.assertRaisesRegex(ValueError, message):
                         compare_policy.compare_policies([321], checkpoint, checkpoint, output, require_holdout=True)

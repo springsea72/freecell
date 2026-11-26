@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -154,6 +155,7 @@ class ReplayTests(unittest.TestCase):
             ({"played_steps": 2}, "counts do not match"),
             ({"visited_identity": "unknown"}, "valid visited-state identity"),
             ({"backtrack_extension": {"initial_max_backtracks": 32, "min_home_cards": 8}}, "extended backtrack limit"),
+            ({"checkpoint_sha256": None}, "valid checkpoint SHA-256"),
             ({}, "--model is required"),
         )
         for changes, message in cases:
@@ -161,6 +163,36 @@ class ReplayTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     replay.reproduce_policy({**trace, "policy_play": {**play, **changes}})
                 run.assert_not_called()
+
+    def test_reproduce_policy_checks_checkpoint_bytes_before_loading_or_playing(self):
+        payload = b"checkpoint used for the trace"
+        move = Move(MoveType.COL_TO_HOME, 0)
+        trace = {
+            "seed": 1, "moves": [move_to_dict(move)],
+            "policy_play": dict(max_steps=500, max_backtracks=0, visited_identity="exact", played_steps=1,
+                                backtracks=0, checkpoint_sha256=sha256(payload).hexdigest()),
+        }
+        match = PlayResult(1, "learned", True, 1, "won", 52, 2), [move]
+
+        def deserialize(checkpoint, device):
+            self.assertEqual(payload, checkpoint.read())
+            self.assertEqual("cpu", device)
+            return object()
+
+        with tempfile.TemporaryDirectory() as tmpdir, patch(
+            "learned_policy.load_model", side_effect=deserialize,
+        ) as load, patch("replay._play_game_with_moves", return_value=match) as run:
+            path = Path(tmpdir) / "model.pt"
+            path.write_bytes(b"another checkpoint")
+            with self.assertRaisesRegex(ValueError, "checkpoint SHA-256 mismatch"):
+                replay.reproduce_policy(trace, path)
+            load.assert_not_called()
+            run.assert_not_called()
+
+            path.write_bytes(payload)
+            self.assertEqual(match, replay.reproduce_policy(trace, path))
+            load.assert_called_once()
+            run.assert_called_once()
 
 
 if __name__ == "__main__":

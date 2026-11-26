@@ -1,11 +1,12 @@
 import argparse
 import json
+import re
 import sys
 from dataclasses import replace
 from pathlib import Path
 
 from game_model import FreeCellGame
-from learned_policy import load_model
+from learned_policy import load_checkpoint, load_model
 from learned_policy_eval import BacktrackExtension, SCORING_MODES, _backtrack_settings, _play_game_with_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
@@ -72,14 +73,25 @@ def reproduce_policy(trace, model_path=None, *, device="cpu"):
         extension = BacktrackExtension(max_backtracks, rules.get("min_home_cards"))
         _backtrack_settings(initial_backtracks, extension)
 
+    checkpoint_sha256 = play.get("checkpoint_sha256")
+    if "checkpoint_sha256" in play and (
+        not isinstance(checkpoint_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", checkpoint_sha256) is None
+    ):
+        raise ValueError("trace does not record a valid checkpoint SHA-256")
+
     if scoring == "heuristic":
         if model_path is not None:
             raise ValueError("heuristic policy play does not use a checkpoint")
+        if checkpoint_sha256 is not None:
+            raise ValueError("heuristic trace cannot record a checkpoint SHA-256")
         model_bundle = None
     else:
         if model_path is None:
             raise ValueError("--model is required to reproduce play with a learned policy")
-        model_bundle = load_model(model_path, device=device)
+        if checkpoint_sha256 is None:
+            model_bundle = load_model(model_path, device=device)
+        else:
+            model_bundle, _ = load_checkpoint(model_path, device=device, expected_sha256=checkpoint_sha256)
 
     return _play_game_with_moves(
         trace["seed"], model_bundle, max_steps=max_steps, max_backtracks=initial_backtracks,

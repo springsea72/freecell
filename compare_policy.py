@@ -3,13 +3,11 @@ import json
 import sys
 from collections import Counter
 from dataclasses import asdict
-from hashlib import sha256
-from io import BytesIO
 from pathlib import Path
 from statistics import mean
 
 from compare_solver import load_seeds
-from learned_policy import load_model
+from learned_policy import load_checkpoint
 from learned_policy_eval import (
     BacktrackExtension,
     _backtrack_settings,
@@ -30,9 +28,7 @@ WIN_OUTCOMES = {
 
 def _load_checkpoint(path, device, seeds, require_holdout):
     path = Path(path)
-    payload = path.read_bytes()
-    checksum = sha256(payload).hexdigest()
-    model = load_model(BytesIO(payload), device=device)
+    model, checksum = load_checkpoint(path, device=device)
     split = model.metadata.get("data_split")
     seed_lists = {}
     if isinstance(split, dict):
@@ -100,6 +96,7 @@ def compare_policies(
                 path = _save_won_play_trace(
                     output_dir / arm, result, moves, max_steps=max_steps, max_backtracks=max_backtracks,
                     visited_identity=visited_identity, scoring=scoring, backtrack_extension=backtrack_extension,
+                    checkpoint_sha256=checkpoints[arm]["sha256"],
                 )
                 trace_path = path.relative_to(output_dir).as_posix()
             row[arm] = {**asdict(result), "backtracks": result.steps - len(moves), "won_trace": trace_path}

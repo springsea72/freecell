@@ -188,6 +188,8 @@ def evaluate_seeds(
     backtrack_extension: BacktrackExtension | None = None,
 ) -> dict:
     backtrack_settings = _backtrack_settings(max_backtracks, backtrack_extension)
+    trace_dir = Path(save_won_traces) if save_won_traces is not None else None
+    checkpoint_sha256 = None
     if scoring not in SCORING_MODES:
         raise ValueError(f"unknown scoring mode: {scoring}")
     if scoring == "heuristic":
@@ -197,11 +199,13 @@ def evaluate_seeds(
     else:
         if model_path is None:
             raise ValueError("model scoring requires a model")
-        model_bundle = learned_policy.load_model(model_path, device=device)
+        if trace_dir is None:
+            model_bundle = learned_policy.load_model(model_path, device=device)
+        else:
+            model_bundle, checkpoint_sha256 = learned_policy.load_checkpoint(model_path, device=device)
     results = []
     won_traces_saved = 0
     total_backtracks = 0
-    trace_dir = Path(save_won_traces) if save_won_traces is not None else None
     visited_identity = "symmetric" if collapse_symmetries else "exact"
 
     for seed in seeds:
@@ -217,6 +221,7 @@ def evaluate_seeds(
             _save_won_play_trace(
                 trace_dir, result, moves, max_steps=max_steps, max_backtracks=max_backtracks,
                 visited_identity=visited_identity, scoring=scoring, backtrack_extension=backtrack_extension,
+                checkpoint_sha256=checkpoint_sha256,
             )
             won_traces_saved += 1
 
@@ -247,6 +252,7 @@ def evaluate_seeds(
 def _save_won_play_trace(
     trace_dir: Path, result: PlayResult, moves: list, *, max_steps: int, max_backtracks: int,
     visited_identity: str, scoring: str, backtrack_extension: BacktrackExtension | None = None,
+    checkpoint_sha256: str | None = None,
 ) -> Path:
     policy_play = {
         "max_steps": max_steps,
@@ -257,6 +263,8 @@ def _save_won_play_trace(
     }
     if scoring != "combined":
         policy_play["scoring"] = scoring
+    if checkpoint_sha256 is not None:
+        policy_play["checkpoint_sha256"] = checkpoint_sha256
     return _save_won_trace(trace_dir, result.seed, moves, policy_play=policy_play)
 
 

@@ -141,6 +141,8 @@ python replay.py traces/seed_001504.json --reproduce-policy --model models/polic
 
 命令核对完整动作序列、实际落子和回退数。`same_path: True` 和 `same_policy_counts: True` 同时出现表示复现成功。纯启发式轨迹直接使用 `--reproduce-policy` 即可。重跑默认使用 CPU，也可用 `--device` 指定设备。
 
+新保存的模型胜局会记录 `policy_play.checkpoint_sha256`，重跑会在加载模型前核对它。旧轨迹仍按记录的动作和计数核对结果。
+
 对照两个 checkpoint 时，可以用相同的发牌、评分方式和回退预算运行配对评估。
 
 ~~~powershell

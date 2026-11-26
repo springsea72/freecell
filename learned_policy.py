@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 from dataset_builder import state_to_dict
@@ -44,6 +46,15 @@ def load_model(path, device=None) -> ModelBundle:
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
     return ModelBundle(model=model, metadata=metadata, device=resolved_device)
+
+
+def load_checkpoint(path, device=None, *, expected_sha256=None) -> tuple[ModelBundle, str]:
+    path = Path(path)
+    payload = path.read_bytes()
+    checksum = sha256(payload).hexdigest()
+    if expected_sha256 is not None and checksum != expected_sha256:
+        raise ValueError(f"checkpoint SHA-256 mismatch for {path}")
+    return load_model(BytesIO(payload), device=device), checksum
 
 
 def save_model(path, model, metadata: dict) -> None:

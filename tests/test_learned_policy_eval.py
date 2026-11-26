@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -369,9 +370,11 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         ), patch(
             "learned_policy_eval._moves_replay_to_win", return_value=True
         ):
+            model_path = Path(tmpdir) / "model.pt"
+            model_path.write_bytes(b"checkpoint")
             summary = learned_policy_eval.evaluate_seeds(
                 [7],
-                "model.pt",
+                model_path,
                 max_steps=5,
                 device="cpu",
                 save_won_traces=tmpdir,
@@ -391,6 +394,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             details = {
                 "max_steps": 5, "max_backtracks": 3, "played_steps": 4,
                 "backtracks": 3, "visited_identity": "symmetric",
+                "checkpoint_sha256": sha256(b"checkpoint").hexdigest(),
             }
             self.assertEqual(details, trace["policy_play"])
             self.assertEqual(1, trace["stats"]["path_length"])
@@ -404,9 +408,11 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir, patch(
             "learned_policy.load_model", return_value=bundle
         ), patch("learned_policy_eval._play_game_with_moves", return_value=(result, [])):
+            model_path = Path(tmpdir) / "model.pt"
+            model_path.write_bytes(b"checkpoint")
             summary = learned_policy_eval.evaluate_seeds(
                 [7],
-                "model.pt",
+                model_path,
                 max_steps=5,
                 device="cpu",
                 save_won_traces=tmpdir,
