@@ -47,7 +47,7 @@ python learned_policy_eval.py --model models/policy.pt --dataset datasets/policy
 python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-count 10 --device cpu
 ~~~
 
-train_policy.py 还支持可选的 comparison 和 value JSONL。当前 value 训练路径仍有数据划分和模型作用方式待解决的问题，详见交接文档。请勿用上述示例训练结果宣称策略效果提升。
+`train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 
 ## 代码入口
 
@@ -62,4 +62,4 @@ train_policy.py 还支持可选的 comparison 和 value JSONL。当前 value 训
 
 模型只在当前合法动作中选择，实际移动仍由 FreeCellGame.apply_move() 执行。求解器有节点与深度上限，不能保证每局解出。
 
-experiments/、models/、traces/、datasets/ 和生成的 JSONL 等文件已被 Git 忽略。它们可能存在于本机，但不会随仓库推送；接手者需要按交接文档重新生成所需实验数据。当前未接入强化学习、自对弈或 GUI 模型播放。
+`experiments/`、`reports/`、`models/`、`traces/`、`datasets/` 和生成的 JSONL 等文件已被 Git 忽略。它们可能存在于本机，但不会随仓库推送；接手者需要按交接文档重新生成所需实验数据。当前未接入强化学习、自对弈或 GUI 模型播放。

@@ -7,6 +7,7 @@ from policy_features import (
     FEATURE_VERSION,
     MOVE_FEATURE_SIZE,
     STATE_FEATURE_SIZE,
+    STATE_REMAINING_MOVES_IDX,
     features_from_state_and_moves,
 )
 from trace_io import move_to_dict
@@ -114,7 +115,10 @@ def create_model(hidden_size=DEFAULT_HIDDEN_SIZE, torch=None, model_type=MODEL_T
             self.state_value = torch.nn.Linear(hidden_size, 1)
 
         def forward(self, inputs):
-            state_encoding = self.state_encoder(inputs[:, :STATE_FEATURE_SIZE])
+            state_inputs = inputs[:, :STATE_FEATURE_SIZE].clone()
+            # Remaining steps in a solved trace are unavailable during live play.
+            state_inputs[:, STATE_REMAINING_MOVES_IDX] = 0
+            state_encoding = self.state_encoder(state_inputs)
             action_inputs = torch.cat((state_encoding, inputs[:, STATE_FEATURE_SIZE:]), dim=1)
             return torch.cat((self.action_progress(action_inputs), self.state_value(state_encoding)), dim=1)
 

@@ -40,6 +40,8 @@ def parse_args(argv=None):
     )
     parser.add_argument("--comparison-loss-weight", type=float, default=0.0)
     parser.add_argument("--extra-comparison-dataset", action="append")
+    parser.add_argument("--value-dataset", action="append")
+    parser.add_argument("--value-loss-weight", type=float, default=0.0)
     parser.add_argument("--lr", type=float, default=0.001)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--validation-split", type=float, default=0.2)
@@ -68,6 +70,8 @@ def parse_args(argv=None):
         parser.error("--comparison-negatives-per-sample must be non-negative")
     if args.comparison_loss_weight < 0:
         parser.error("--comparison-loss-weight must be non-negative")
+    if args.value_loss_weight < 0:
+        parser.error("--value-loss-weight must be non-negative")
     if args.lr <= 0:
         parser.error("--lr must be positive")
     if args.validation_split < 0 or args.validation_split >= 1:
@@ -80,6 +84,12 @@ def parse_args(argv=None):
 
 
 def run_experiment(args) -> dict:
+    value_datasets = [Path(path) for path in train_policy.comparison_dataset_paths(getattr(args, "value_dataset", None))]
+    value_loss_weight = getattr(args, "value_loss_weight", 0.0)
+    for path in value_datasets:
+        if not path.is_file():
+            raise ValueError(f"value dataset does not exist: {path}")
+
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -149,6 +159,8 @@ def run_experiment(args) -> dict:
             hidden_size=args.hidden_size,
             progress_loss_weight=args.progress_loss_weight,
             comparison_loss_weight=args.comparison_loss_weight,
+            value_dataset=value_datasets,
+            value_loss_weight=value_loss_weight,
             lr=args.lr,
             seed=args.training_seed,
             device=args.device,
@@ -186,6 +198,11 @@ def run_experiment(args) -> dict:
         "comparison_accuracy": train_summary.get("comparison_accuracy", 0.0),
         "comparison_dataset_path": None if not train_comparison_datasets else str(train_comparison_datasets[0]),
         "comparison_dataset_paths": [str(path) for path in train_comparison_datasets],
+        "value_dataset_paths": [str(path) for path in value_datasets],
+        "value_loss_weight": value_loss_weight,
+        "value_samples": train_summary.get("value_samples", 0),
+        "value_draws": train_summary.get("value_draws", 0),
+        "value_unique_states_seen": train_summary.get("value_unique_states_seen", 0),
         "trace_dir": str(trace_dir),
         "dataset_path": str(dataset_path),
         "output_dir": str(output_dir),
@@ -259,6 +276,8 @@ def _write_manifest(
             "comparison_negative_strategy": args.comparison_negative_strategy,
             "extra_comparison_datasets": [str(path) for path in (args.extra_comparison_dataset or [])],
             "comparison_loss_weight": args.comparison_loss_weight,
+            "value_datasets": summary["value_dataset_paths"],
+            "value_loss_weight": summary["value_loss_weight"],
             "lr": args.lr,
             "device": args.device,
             "validation_split": args.validation_split,
@@ -285,12 +304,16 @@ def _write_manifest(
             "comparison_samples": summary["comparison_samples"],
             "comparison_loss": summary["comparison_loss"],
             "comparison_accuracy": summary["comparison_accuracy"],
+            "value_samples": summary["value_samples"],
+            "value_draws": summary["value_draws"],
+            "value_unique_states_seen": summary["value_unique_states_seen"],
         },
         "paths": {
             "dataset": str(dataset_path),
             "comparison_dataset": None if comparison_dataset_path is None else str(comparison_dataset_path),
             "comparison_datasets": [str(path) for path in comparison_dataset_paths],
             "extra_comparison_datasets": [str(path) for path in (args.extra_comparison_dataset or [])],
+            "value_datasets": summary["value_dataset_paths"],
             "model": str(model_path),
             "reports": [str(path) for path in report_paths],
             "traces": [str(path) for path in solved_trace_paths],
@@ -307,6 +330,8 @@ def _write_manifest(
             "comparison_dataset": None if comparison_dataset_path is None else str(comparison_dataset_path),
             "comparison_datasets": [str(path) for path in comparison_dataset_paths],
             "comparison_samples": summary["comparison_samples"],
+            "value_datasets": summary["value_dataset_paths"],
+            "value_loss_weight": summary["value_loss_weight"],
             "lr": args.lr,
             "validation_split": args.validation_split,
             "device": summary["device"],
@@ -355,6 +380,9 @@ def print_summary(summary) -> None:
         "comparison_samples",
         "comparison_loss",
         "comparison_accuracy",
+        "value_samples",
+        "value_draws",
+        "value_unique_states_seen",
     ):
         value = summary[key]
         if isinstance(value, float):

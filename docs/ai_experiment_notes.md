@@ -1,6 +1,6 @@
 # AI 实验记录
 
-本页只保留影响后续决策的实验结果。完整的模型、数据集、报告和 manifest 位于本机被 Git 忽略的 `experiments/`；远端仓库不包含这些产物。当前工程状态和待办见[项目交接文档](project_handoff.md)。
+本页只保留影响后续决策的实验结果。完整的模型、数据集、报告和 manifest 位于本机被 Git 忽略的 `experiments/` 和 `reports/`。当前工程状态和待办见[项目交接文档](project_handoff.md)。
 
 ## 主要结果
 
@@ -18,15 +18,40 @@
 
 - 5.44：从带状态快照的 solver observer 事件构建 winning-path preference。1..50 seed 中 solver 解出 37 局，得到 9,566 条 preference 和 9,566 条带真实状态的 comparison。
 - 5.53：从已有 observer 事件构建 98,821 条 outcome label；只把有明确证据的 `solution_path` 对 `duplicate` / `unapplied` 转成 1,597 条保守 comparison。`outcome_labels.jsonl` 约 470 MB。
-- 5.56：从 outcome label 构建 57,698 行 value 原型数据。它来自已解出的 37 个 seed，只有约 3,707 个唯一状态；多行会重复同一状态的价值。大量行属于 `generated_unexpanded`，其下游胜负仍未知。
-- 5.57/5.57.1：训练器可选加载 value JSONL；模型改为 `candidate_mlp_v3`，将动作评分、trace 进度和状态价值分为三个输出。v2 checkpoint 仍可加载。尚无 v3/value 的 50 seed 效果实验。
+- 5.56：从 outcome label 构建 57,698 行 value 原型数据，按 `(seed, state_key)` 统计有 3,720 个唯一状态，来自已解出的 37 个 seed。大量行属于 `generated_unexpanded`，其下游胜负仍未知。
+- 5.57/5.57.1：训练器支持加载 value JSONL。v3 把动作评分、trace 进度和状态价值分成三个输出，状态价值分支的梯度独立于动作评分。
+- 5.57.2/5.58：验证集按 seed 隔离，重复状态的 value 标签平均为单个目标。v4 让动作评分和 value loss 共享状态编码器，同时屏蔽实时游玩时无法获得的剩余解法步数。
 
 ## 已知限制
 
 - 5.19 仍是效果参照。继续只调整现有 comparison 权重、重复回灌单条 learned 胜局 trace，或堆叠终局附近的负样本，都没有得到稳定收益。
-- 当前 `train_policy.py` 按 imitation 样本逐步取 value 样本。以 3,720 条 imitation 与 57,698 行 value 为例，默认划分后每轮约 2,976 次 value 取样，覆盖率低。
-- 当前随机按样本划分 imitation 训练/验证集；value 数据和 comparison 数据可能包含验证集的同一 seed、同一状态。启用这些辅助数据时，`validation_accuracy` 不能作为独立泛化指标。
-- v3 的状态价值分支与动作评分分支没有共享参数。已用梯度检查确认：只反传 value loss 时，动作评分分支的参数没有梯度。因此目前 value loss 不会直接改变动作选择；要检验价值信号的策略收益，需先设计它如何作用于动作评分或推理。
+- 历史 5.57 随机按行切分，验证状态也会出现在辅助训练数据里。当前训练器将验证 seed 从所有训练来源排除，并记录实际 value 取样次数与覆盖数。完整 1..50 的游玩汇总仍包含训练 seed，应结合留出牌局或后续独立测试解读。
 - 求解器的 outcome/value 标签受搜索预算和搜索启发式影响；`unresolved`、`generated_unexpanded` 不能当作已证明的失败。当前数据主要来自 solver 能解出的局面，存在选择偏差。
 
-下一阶段应先处理模型作用方式与按 seed 隔离的数据划分，再做固定 50 seed 对照实验。几百或上千 seed 的采集先准备可复现脚本和摘要，由用户手动启动。
+## 5.58 对照复现
+
+| 模型 | seed 1–50 胜局 | 平均归堆 | 独立 seed 51–100 胜局 | 平均归堆 |
+| --- | ---: | ---: | ---: | ---: |
+| 5.19 历史模型 | 1/50 | 5.44 | 0/50 | 3.26 |
+| v4，value loss 0 | 1/50 | 5.22 | 0/50 | 3.50 |
+| v4，value loss 0.1 | 0/50 | 4.64 | 2/50 | 5.06 |
+
+两组 v4 的监督和 comparison 文件逐字节相同。30 个 seed 用于训练，7 个 seed 留作验证：13、22、24、25、30、31、50。两组各排除 687 行验证 seed 的 comparison 数据。value 组从 57,698 行中排除 11,263 行验证数据，剩余数据合并为 3,012 个唯一训练状态。5 轮共取样 15,060 次，覆盖全部唯一训练状态。
+
+seed 1–50 上，关闭 value 时有 28 局循环、21 局无合法动作，seed 23 在 172 步获胜。启用 value 后有 28 局循环、22 局无合法动作。只看 7 个留出 seed 时，两组都为 0 胜，平均归堆分别是 4.71 和 5.14 张。独立 seed 51–100 上，value 组在 seed 90、96 各获一胜，分别走了 138 和 187 步。两组的表现随牌局集合变化，需要跨训练随机 seed 复核。
+
+两组共用 1..50 seed、求解预算、训练随机 seed 123、`heuristic_bad` comparison 和 v4 模型。在项目目录执行：
+
+~~~powershell
+$ablationArgs = @('--seed-start', '1', '--seed-count', '50', '--max-nodes', '5000',
+    '--max-depth', '200', '--hidden-size', '128', '--batch-size', '4', '--epochs', '5',
+    '--progress-loss-weight', '0.1', '--comparison-negatives-per-sample', '1',
+    '--comparison-negative-strategy', 'heuristic_bad', '--comparison-loss-weight', '0.1',
+    '--training-seed', '123', '--validation-split', '0.2', '--device', 'cpu', '--report-format', 'json')
+python experiment.py @ablationArgs --output-dir reports/5_58_value_ablation_s50/control
+python experiment.py @ablationArgs --value-dataset experiments/solver_value_s50/value_dataset.jsonl --value-loss-weight 0.1 --output-dir reports/5_58_value_ablation_s50/value
+~~~
+
+报告中的每局结果和 manifest 中的 seed 划分可用于分别统计训练牌局、留出的验证牌局，以及没有进入监督数据的牌局。
+
+独立牌局可用 `python learned_policy_eval.py --model <checkpoint> --seed-start 51 --seed-count 50 --device cpu --save-won-traces <目录>` 复核。本机结果保存在 `reports/5_58_value_ablation_s50/holdout_s51_100.json`，各胜局 trace 可用 `replay.py` 验证。

@@ -65,6 +65,19 @@ class LearnedPolicyTests(unittest.TestCase):
 
         self.assertEqual((1, 0), (before, after))
 
+    def test_shared_model_uses_the_same_inputs_for_trace_and_live_play(self):
+        model = learned_policy.create_model(hidden_size=2, torch=torch)
+        with torch.no_grad():
+            for parameter in model.parameters():
+                parameter.fill_(1.0)
+        input_size = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE
+        live_inputs = torch.zeros((1, input_size))
+        trace_inputs = live_inputs.clone()
+        trace_inputs[:, learned_policy.STATE_REMAINING_MOVES_IDX] = 1.0
+
+        self.assertTrue(torch.equal(model(live_inputs), model(trace_inputs)))
+        self.assertEqual(1.0, trace_inputs[0, learned_policy.STATE_REMAINING_MOVES_IDX].item())
+
     def test_previous_checkpoints_preserve_scores_and_choose_legal_moves(self):
         game = FreeCellGame(seed=1)
         for model_type in (learned_policy.LEGACY_MODEL_TYPE, learned_policy.INDEPENDENT_VALUE_MODEL_TYPE):

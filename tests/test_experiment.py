@@ -93,6 +93,40 @@ class ExperimentTests(unittest.TestCase):
                 ]
             )
 
+    def test_value_inputs_are_passed_to_training_and_recorded_in_manifest(self):
+        solved = SolveResult(True, [], 1, 0, 0, "won")
+        train_summary = {
+            "device": "cpu", "train_accuracy": 0.25, "validation_accuracy": 0.5,
+            "value_samples": 3, "value_draws": 7, "value_unique_states_seen": 3,
+            "data_split": {"train_seeds": [1], "validation_seeds": [2]},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            inputs = [root / name for name in ("first.jsonl", "second.jsonl")]
+            for path in inputs:
+                path.touch()
+            parsed = experiment.parse_args([
+                "--seed-start", "1", "--seed-count", "2", "--output-dir", str(root / "experiment"),
+                "--report-format", "json",
+                "--value-dataset", str(inputs[0]), "--value-dataset", str(inputs[1]),
+                "--value-loss-weight", "0.1",
+            ])
+            with patch("experiment.solve", return_value=solved), patch("experiment.save_trace"), patch(
+                "experiment.build_dataset", return_value={"samples_written": 3}
+            ), patch("experiment.train_policy.train", return_value=train_summary) as train, patch(
+                "experiment.report.build_report", return_value={}
+            ):
+                summary = experiment.run_experiment(parsed)
+            train_args = train.call_args.args[0]
+            manifest = json.loads(Path(summary["manifest_path"]).read_text(encoding="utf-8"))
+
+        self.assertEqual(inputs, train_args.value_dataset)
+        self.assertEqual(0.1, train_args.value_loss_weight)
+        self.assertEqual([str(path) for path in inputs], manifest["paths"]["value_datasets"])
+        self.assertEqual(0.1, manifest["parameters"]["value_loss_weight"])
+        self.assertEqual(7, manifest["summary"]["value_draws"])
+        self.assertEqual(train_summary, manifest["train_summary"])
+
     def test_parse_rejects_negative_comparison_negatives(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             experiment.parse_args(

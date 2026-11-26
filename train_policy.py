@@ -59,9 +59,11 @@ def load_comparison_samples(path_or_paths) -> list[dict]:
     return samples
 
 
-def load_value_samples(path_or_paths) -> list[dict]:
+def load_value_samples(path_or_paths, validation_seeds=()) -> tuple[list[dict], int, int]:
     paths = comparison_dataset_paths(path_or_paths)
-    samples = []
+    states = {}
+    rows_read = 0
+    validation_rows = 0
     for path in paths:
         with Path(path).open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
@@ -70,10 +72,24 @@ def load_value_samples(path_or_paths) -> list[dict]:
                 try:
                     sample = json.loads(line)
                     value_features_from_sample(sample)
+                    seed = _sample_seed(sample, required=bool(validation_seeds))
+                    state_key = sample.get("state_key")
+                    if state_key is None:
+                        state_key = sample["state"]
+                    key = (seed, json.dumps(state_key, sort_keys=True, separators=(",", ":")))
                 except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
                     raise ValueError(f"invalid value sample in {path} at line {line_number}: {exc}") from exc
-                samples.append(sample)
-    return samples
+                rows_read += 1
+                if seed in validation_seeds:
+                    validation_rows += 1
+                    continue
+                representative, total, count = states.get(key, (sample, 0.0, 0))
+                states[key] = (representative, total + sample["state_value"], count + 1)
+    samples = [
+        {**sample, "state_value": total / count}
+        for sample, total, count in states.values()
+    ]
+    return samples, rows_read, validation_rows
 
 
 def value_features_from_sample(sample):
@@ -89,18 +105,38 @@ def value_features_from_sample(sample):
 
 
 def split_samples(samples, validation_split: float, seed: int):
-    if validation_split < 0.0 or validation_split >= 1.0:
+    if not 0.0 <= validation_split < 1.0:
         raise ValueError("validation_split must be >= 0 and < 1")
-    shuffled = list(samples)
-    random.Random(seed).shuffle(shuffled)
-    validation_count = int(len(shuffled) * validation_split)
-    if validation_count >= len(shuffled) and shuffled:
-        validation_count = len(shuffled) - 1
-    validation_samples = shuffled[:validation_count]
-    train_samples = shuffled[validation_count:]
-    if not train_samples:
+    if not samples:
         raise ValueError("training split contains no samples")
+    if validation_split == 0.0:
+        return list(samples), []
+
+    deal_seeds = sorted({_sample_seed(sample, required=True) for sample in samples})
+    if len(deal_seeds) < 2:
+        raise ValueError("seed-based validation needs at least two deal seeds; use --validation-split 0")
+    random.Random(seed).shuffle(deal_seeds)
+    validation_count = max(1, min(len(deal_seeds) - 1, int(len(deal_seeds) * validation_split)))
+    validation_seeds = set(deal_seeds[:validation_count])
+    train_samples = []
+    validation_samples = []
+    for sample in samples:
+        destination = validation_samples if sample["seed"] in validation_seeds else train_samples
+        destination.append(sample)
     return train_samples, validation_samples
+
+
+def _sample_seed(sample, *, required=False):
+    seed = sample.get("seed")
+    if seed is None and not required:
+        return None
+    if type(seed) is not int:
+        raise ValueError("sample needs an integer deal seed for seed-based validation")
+    return seed
+
+
+def _deal_seeds(samples):
+    return sorted({seed for sample in samples if (seed := _sample_seed(sample)) is not None})
 
 
 def train(args) -> dict:
@@ -110,6 +146,7 @@ def train(args) -> dict:
 
     samples = load_samples(args.dataset)
     train_samples, validation_samples = split_samples(samples, args.validation_split, args.seed)
+    validation_seeds = set(_deal_seeds(validation_samples))
 
     hidden_size = getattr(args, "hidden_size", learned_policy.DEFAULT_HIDDEN_SIZE)
     batch_size = getattr(args, "batch_size", 1)
@@ -130,11 +167,25 @@ def train(args) -> dict:
     if comparison_loss_weight < 0:
         raise ValueError("comparison_loss_weight must be >= 0")
     comparison_samples = load_comparison_samples(comparison_datasets)
+    comparison_rows = len(comparison_samples)
+    if validation_seeds:
+        comparison_samples = [
+            pair for pair in comparison_samples if _sample_seed(pair, required=True) not in validation_seeds
+        ]
     value_datasets = comparison_dataset_paths(getattr(args, "value_dataset", None))
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
     if value_loss_weight < 0:
         raise ValueError("value_loss_weight must be >= 0")
-    value_samples = load_value_samples(value_datasets)
+    value_samples, value_rows, value_validation_rows = load_value_samples(value_datasets, validation_seeds)
+    random.Random(args.seed).shuffle(value_samples)
+    data_split = {
+        "train_seeds": _deal_seeds(train_samples),
+        "validation_seeds": sorted(validation_seeds),
+        "comparison_train_seeds": _deal_seeds(comparison_samples),
+        "comparison_validation_rows_excluded": comparison_rows - len(comparison_samples),
+        "value_train_seeds": _deal_seeds(value_samples),
+        "value_validation_rows_excluded": value_validation_rows,
+    }
 
     model = learned_policy.create_model(hidden_size=hidden_size, torch=torch).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -149,8 +200,6 @@ def train(args) -> dict:
         random.Random(args.seed + epoch).shuffle(train_samples)
         if comparison_samples:
             random.Random(args.seed + epoch).shuffle(comparison_samples)
-        if value_samples:
-            random.Random(args.seed + epoch).shuffle(value_samples)
         train_loss, train_accuracy, progress_loss, value_loss = _run_epoch(
             model,
             train_samples,
@@ -163,8 +212,17 @@ def train(args) -> dict:
             comparison_loss_weight=comparison_loss_weight,
             value_samples=value_samples,
             value_loss_weight=value_loss_weight,
+            value_offset=epoch * len(train_samples),
         )
 
+    value_draws_per_epoch = len(train_samples) if value_samples and value_loss_weight > 0 else 0
+    value_sampling = {
+        "value_rows": value_rows,
+        "value_samples": len(value_samples),
+        "value_draws_per_epoch": value_draws_per_epoch,
+        "value_draws": args.epochs * value_draws_per_epoch,
+        "value_unique_states_seen": min(len(value_samples), args.epochs * value_draws_per_epoch),
+    }
     validation_accuracy = _evaluate(model, validation_samples, device, torch) if validation_samples else 0.0
     if comparison_samples:
         comparison_loss, comparison_accuracy = _evaluate_comparison_samples(model, comparison_samples, device, torch)
@@ -197,10 +255,13 @@ def train(args) -> dict:
     metadata["value_datasets"] = [str(path) for path in value_datasets]
     metadata["value_loss_weight"] = value_loss_weight
     metadata["value_targets"] = list(VALUE_TARGETS)
+    metadata["data_split"] = data_split
+    metadata["value_sampling"] = value_sampling
     learned_policy.save_model(args.output, model, metadata)
 
     return {
         "samples": len(samples),
+        "model_type": metadata["model_type"],
         "train_samples": len(train_samples),
         "validation_samples": len(validation_samples),
         "epochs": args.epochs,
@@ -217,9 +278,10 @@ def train(args) -> dict:
         "comparison_accuracy": comparison_accuracy,
         "comparison_loss_weight": comparison_loss_weight,
         "value_datasets": len(value_datasets),
-        "value_samples": len(value_samples),
+        **value_sampling,
         "value_loss": value_loss,
         "value_loss_weight": value_loss_weight,
+        "data_split": data_split,
         "train_accuracy": train_accuracy,
         "validation_accuracy": validation_accuracy,
         "model_path": str(args.output),
@@ -238,6 +300,7 @@ def _run_epoch(
     comparison_loss_weight=0.0,
     value_samples=None,
     value_loss_weight=0.0,
+    value_offset=0,
 ):
     model.train()
     total_loss = 0.0
@@ -263,7 +326,7 @@ def _run_epoch(
             pair_loss, _ = _comparison_loss(model, pair, device, torch)
             loss = loss + comparison_loss_weight * pair_loss
         if value_samples and value_loss_weight > 0:
-            value_sample = value_samples[(sample_index - 1) % len(value_samples)]
+            value_sample = value_samples[(value_offset + sample_index - 1) % len(value_samples)]
             sample_value_loss = _value_loss(model, value_sample, device, torch)
             loss = loss + value_loss_weight * sample_value_loss
             total_value_loss += float(sample_value_loss.detach().cpu())
@@ -466,6 +529,7 @@ def main(argv=None):
 
     for key in (
         "samples",
+        "model_type",
         "train_samples",
         "validation_samples",
         "epochs",
@@ -482,9 +546,14 @@ def main(argv=None):
         "comparison_accuracy",
         "comparison_loss_weight",
         "value_datasets",
+        "value_rows",
         "value_samples",
+        "value_draws_per_epoch",
+        "value_draws",
+        "value_unique_states_seen",
         "value_loss",
         "value_loss_weight",
+        "data_split",
         "train_accuracy",
         "validation_accuracy",
         "model_path",

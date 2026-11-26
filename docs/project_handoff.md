@@ -1,15 +1,15 @@
 # 项目交接文档
 
-更新日期：2026-11-25。本文对应已提交的 5.57.1；5.57.2 尚未交给执行线程，也没有 value 模型的 50 seed 效果实验。历史实验数据是本机产物，未包含在 Git 中。
+更新日期：2026-11-26。历史实验数据是本机产物，未包含在 Git 中。
 
 ## 当前状态
 
 - 空当接龙可在 CLI 或 Tkinter GUI 中游玩；`game_model.py` 是规则和合法动作的唯一来源。
 - 离线求解器能按预算搜索、回放和验证解法；GUI 可后台求解并逐步播放。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
-- PyTorch 是可选依赖。当前 `candidate_mlp_v3` 有动作评分、trace 进度、状态价值三个输出；加载器仍支持特征版本匹配的 `candidate_mlp_v2` checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，343 个测试通过。接手后应在自己的环境重新运行。
-- 直接游玩的已验证最佳结果仍为 5.19：50 seed 中赢 1 局，平均归堆 5.44 张；seed 32 的 155 步胜局可由保存的 trace 回放。这个结果尚不能说明策略已稳定学会解局。
+- PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，349 个测试通过。接手后应在自己的环境重新运行。
+- 历史 5.19 在 seed 1–50 赢 1 局、平均归堆 5.44 张。新 v4 的 value 模型在 seed 1–50 无胜，在独立的 seed 51–100 赢 2 局，两组参照在同一独立区间无胜。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
 
@@ -32,7 +32,7 @@
 2. 搜索与数据：求解器有节点/深度上限、parent pointer 回溯、启发式排序与 benchmark；solved trace 可保存、回放、验证，并转换成含 `state`、`legal_moves`、`action_index` 和可选 `progress` 的 JSONL。
 3. 策略与评估：完成无训练基线、监督学习、comparison loss、progress loss、直接游玩和统一报告。模型只从合法动作中选动作；GPU 不作为项目运行前提。
 4. 诊断与搜索标签：采集失败窗口，派生 loop/结构退化比较数据；引入可选 solver observer，构建 winning-path preference、outcome label 和 value 原型，并提供质量报告。
-5. 最近阶段：5.56 产出 value JSONL；5.57 接入 value MSE；5.57.1 用独立状态价值分支解决 progress/value 监督同一输出的冲突，验证通过并提交。5.57.2 的数据划分与取样任务**尚未执行**。
+5. 状态价值：5.57.1 将 progress 和 value 拆为独立输出。5.57.2 将验证集按 seed 划分，排除验证 seed 的所有辅助训练行，按 `(seed, state_key)` 合并重复 value 标签，并轮换取样。5.58 的共享状态编码器允许 value loss 影响动作排序。
 
 实验对照和负面结论见 [AI 实验记录](ai_experiment_notes.md)。不要把离线 action accuracy 当作胜率替代指标。
 
@@ -46,6 +46,7 @@
 | `experiments/solver_preference_pipeline_s50/` | 50 seed solver observer、preference 和 comparison |
 | `experiments/solver_outcome_s50/` | 98,821 行 outcome label 与 1,597 条保守 comparison |
 | `experiments/solver_value_s50/` | 57,698 行 value 原型 JSONL 和质量报告 |
+| `reports/5_58_value_ablation_s50/` | v4 有无 value loss 的两组模型、manifest、每局结果和获胜 trace |
 
 数据重建入口是 `solver_preference_pipeline.py`、`solver_outcome_label_builder.py`、`solver_value_dataset_builder.py`；各工具可用 `--help` 查看参数。小规模检查可从 seed 1 开始：
 
@@ -56,18 +57,15 @@ python replay.py traces/seed_000001.json
 python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed_000001.jsonl
 ~~~
 
-当前 `experiment.py` 可以编排 trace、监督数据、comparison、训练和报告；它**尚未**透传新的 `--value-dataset` / `--value-loss-weight`。若后续需要统一复现实验，应先补这个编排能力并记录在 manifest 中。所有生成文件放在忽略目录下，不要把模型、trace、JSONL、报告或 manifest 提交到 Git。
+`experiment.py` 可以编排 trace、监督数据、comparison、训练和报告，支持重复传入 `--value-dataset`。其 manifest 记录输入路径、权重、训练和验证 seed、value 取样次数和唯一状态覆盖数。所有生成文件放在 Git 忽略目录下；提交只包含源码、测试和文档。
 
 ## 已知问题与下一步
 
-**先解决模型作用方式。** v3 的 value 分支只读取 state features，避免了与 progress 标签冲突；但它与 `action_progress` 分支完全分离。已检查到 value loss 反传时，动作分支所有参数的梯度均为 `None`。因此它目前不能作为提升动作选择的辅助目标。应先决定采用共享状态编码器，或明确设计如何在推理时使用价值预测，并用测试证明价值信号能影响动作评分，同时保留动作合法性与旧 v2 checkpoint 加载。
-
-**再执行 5.57.2。** 当前训练按样本随机划分 imitation 集，同一 seed/状态可能同时进入辅助数据和验证集。之前验证发现 743/743 个验证状态都存在于 value 数据；5 epoch 实际抽到其中 579 个。5.57 的 value 加载量为 57,698 行，但每轮只有约 2,976 次 value 取样。下一步需要按 seed 隔离 imitation、comparison、value 数据；对 value 按 `(seed, state_key)` 去重，轮换覆盖唯一状态；输出实际取样次数和覆盖数。少于两个 seed 时，应要求 `--validation-split 0` 或明确报错。
-
-**最后做对照实验。** 上述两项通过独立验证后，再以相同的 1..50 seed、搜索预算、数据和训练随机种子，对比无 value 与启用 value 的模型。优先比较直接游玩胜局、归堆数和结束原因，同时保存训练/验证 seed、数据覆盖和模型元数据。几百或上千 seed 的采集由主线程先准备启动脚本与摘要，再交用户手动运行；50 seed 可交执行线程完成。
+- 5.58 的 value 对照在已使用过的 seed 1–50 和独立的 seed 51–100 上呈现不同结果。下一步固定原始输入数据，换训练随机 seed 复跑，并用新的 seed 101–150 验证。以胜局、平均归堆数和结束原因判断收益能否重复。
+- 后续优先提高固定节点预算下的有效搜索覆盖。可以先测量备用区和列交换造成的等价状态占用，再用独立牌局检查求解收益及回放正确性。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
 
-既有流程是：主线程给出范围及验收标准，执行线程实现并提供证据，验证线程只审查，主线程验收后按需用简体中文说明提交。当前 5.57.2 尚未分发，因此接手者应先核定上述模型作用方式，再决定如何调整任务顺序。
+每个里程碑以完整测试、可复核的实验结果和按需提交收尾。完成后同步 README 的使用方式、交接文档的进度和实验记录的结论。
 
-README 与文档说明用简体中文；命令默认在项目目录执行，不写个人电脑绝对路径。保留 Git 忽略的实验产物供本机复核，清理时不要误删它们。
+持续推进期间每周做一次文件清理检查。只清理已确认可重建、无引用且无正在运行任务使用的临时产物，例如 Python 字节码缓存。保留历史实验数据、模型、trace、报告以及本轮实验结果供复核。README 和文档使用简体中文，运行命令采用项目相对路径。

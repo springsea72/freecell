@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from dataset_builder import sample_from_state, write_jsonl
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
@@ -95,6 +96,25 @@ def json_line(row):
 
 
 class TrainPolicyTests(unittest.TestCase):
+    def test_seed_split_groups_samples_and_holds_out_at_least_one_deal(self):
+        samples = [{"seed": seed} for seed in (1, 1, 2, 3, 2, 3)]
+
+        train, validation = train_policy.split_samples(samples, 0.1, 123)
+        reordered_train, reordered_validation = train_policy.split_samples(list(reversed(samples)), 0.1, 123)
+
+        self.assertEqual(1, len({sample["seed"] for sample in validation}))
+        self.assertEqual(2, len(validation))
+        self.assertEqual(train, list(reversed(reordered_train)))
+        self.assertEqual(validation, list(reversed(reordered_validation)))
+        self.assertTrue({sample["seed"] for sample in train}.isdisjoint(sample["seed"] for sample in validation))
+
+    def test_single_or_unknown_deal_requires_disabling_validation(self):
+        for samples, message in (([{"seed": 1}] * 2, "--validation-split 0"), ([{}], "integer deal seed")):
+            with self.subTest(samples=samples):
+                with self.assertRaisesRegex(ValueError, message):
+                    train_policy.split_samples(samples, 0.2, 123)
+                self.assertEqual((samples, []), train_policy.split_samples(samples, 0, 123))
+
     def test_cli_missing_dataset_returns_nonzero(self):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
@@ -391,9 +411,63 @@ class TrainPolicyTests(unittest.TestCase):
             bundle = learned_policy.load_model(output, device="cpu")
 
         self.assertEqual(2, summary["value_datasets"])
-        self.assertEqual(2, summary["value_samples"])
+        self.assertEqual(2, summary["value_rows"])
+        self.assertEqual(1, summary["value_samples"])
+        self.assertEqual(2, summary["value_draws"])
+        self.assertEqual(1, summary["value_unique_states_seen"])
         self.assertEqual([str(first), str(second)], bundle.metadata["value_datasets"])
         self.assertEqual(str(first), bundle.metadata["training_args"]["value_dataset"])
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_auxiliary_data_excludes_validation_deals_and_value_draws_cycle(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            imitation_path = Path(tmpdir) / "imitation.jsonl"
+            comparison_path = Path(tmpdir) / "comparison.jsonl"
+            value_path = Path(tmpdir) / "value.jsonl"
+            model_path = Path(tmpdir) / "policy.pt"
+            samples = [{**tiny_sample(), "seed": seed} for seed in (1, 2)]
+            train_samples, validation_samples = train_policy.split_samples(samples, 0.2, 123)
+            train_seed = train_samples[0]["seed"]
+            validation_seed = validation_samples[0]["seed"]
+            write_jsonl_file(imitation_path, samples)
+            write_jsonl_file(comparison_path, [{**comparison_pair(), "seed": seed} for seed in (1, 2)])
+            write_jsonl_file(value_path, [
+                {**value_sample(), "seed": train_seed, "state_key": [1]},
+                {**value_sample(0.25), "seed": train_seed, "state_key": [1]},
+                {**value_sample(), "seed": train_seed, "state_key": [2]},
+                {**value_sample(), "seed": train_seed, "state_key": [3]},
+                {**value_sample(), "seed": validation_seed, "state_key": [1]},
+            ])
+            args = train_policy.parse_args([
+                "--dataset", str(imitation_path), "--output", str(model_path),
+                "--epochs", "4", "--device", "cpu",
+                "--comparison-dataset", str(comparison_path), "--comparison-loss-weight", "0.1",
+                "--value-dataset", str(value_path), "--value-loss-weight", "0.1",
+            ])
+            with patch("train_policy._value_loss", wraps=train_policy._value_loss) as value_loss:
+                summary = train_policy.train(args)
+            bundle = learned_policy.load_model(model_path, device="cpu")
+
+        self.assertEqual({
+            "train_seeds": [train_seed],
+            "validation_seeds": [validation_seed],
+            "comparison_train_seeds": [train_seed],
+            "comparison_validation_rows_excluded": 1,
+            "value_train_seeds": [train_seed],
+            "value_validation_rows_excluded": 1,
+        }, summary["data_split"])
+        drawn_samples = [call.args[1] for call in value_loss.call_args_list]
+        self.assertEqual({train_seed}, {sample["seed"] for sample in drawn_samples})
+        drawn_keys = [sample["state_key"][0] for sample in drawn_samples]
+        self.assertCountEqual([1, 2, 3], drawn_keys[:3])
+        self.assertEqual(drawn_keys[0], drawn_keys[3])
+        self.assertEqual({0.5}, {sample["state_value"] for sample in drawn_samples if sample["state_key"] == [1]})
+        self.assertEqual(5, summary["value_rows"])
+        self.assertEqual(3, summary["value_samples"])
+        self.assertEqual(4, summary["value_draws"])
+        self.assertEqual(3, summary["value_unique_states_seen"])
+        self.assertEqual(summary["data_split"], bundle.metadata["data_split"])
+        self.assertEqual(3, bundle.metadata["value_sampling"]["value_unique_states_seen"])
 
     def test_value_loader_reports_file_and_line_for_invalid_rows(self):
         bad_rows = [
