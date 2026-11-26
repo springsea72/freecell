@@ -2,10 +2,13 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from autoplay import verify_solution
 from compare_successors import compare_successors
 from game_model import FreeCellGame, symmetric_state_key
+from learned_policy_eval import PlayResult
+from solver import solve
 from trace_io import move_from_dict
 
 
@@ -42,3 +45,24 @@ class CompareSuccessorsTests(unittest.TestCase):
 
         self.assertEqual(2, len(keys))
         self.assertGreater(solutions, 0)
+
+    def test_policy_source_selects_failed_play_and_prefers_its_latest_eligible_decision(self):
+        first_path = solve(FreeCellGame(seed=1), max_nodes=5000, collapse_symmetries=True).moves[:8]
+        won = solve(FreeCellGame(seed=3), max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(won.solved)
+        records = [
+            (PlayResult(1, "learned", False, len(first_path), "max_steps", 0, len(first_path) + 1), first_path),
+            (PlayResult(3, "learned", True, len(won.moves), "won", 52, len(won.moves) + 1), won.moves),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            model = Path(directory) / "policy.pt"
+            model.write_bytes(b"checkpoint")
+            output = Path(directory) / "comparison"
+            with patch("learned_policy.load_model"), patch("learned_policy_eval._play_game_with_moves", side_effect=records):
+                report = compare_successors([1, 3], output, 5000, (1,), 200, 2, 801850, model_path=model)
+
+        self.assertEqual("policy", report["source_type"])
+        self.assertEqual(1, report["source_won"])
+        self.assertEqual([1, 1], [pair["seed"] for pair in report["pairs"]])
+        latest, preceding = report["pairs"]
+        self.assertGreater(latest["step_index"], preceding["step_index"])

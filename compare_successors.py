@@ -109,15 +109,10 @@ def _probe_pair(pair, budgets, max_depth):
     }
 
 
-def compare_successors(seeds, output_dir, source_max_nodes, probe_max_nodes, max_depth, max_pairs, selection_seed):
-    seeds = list(seeds)
-    probe_max_nodes = tuple(probe_max_nodes)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=False)
+def _solver_source(seeds, output_dir, source_max_nodes, max_depth, rng):
     source_dir = output_dir / "source_traces"
     source_settings = {"max_nodes": source_max_nodes, "max_depth": max_depth, "collapse_symmetries": True}
     source_records = run_benchmark(seeds, save_solved_traces=source_dir, **source_settings)
-    rng = Random(selection_seed)
     eligible, trace_hashes = {}, {}
     for record in source_records:
         if record.solved:
@@ -127,6 +122,56 @@ def compare_successors(seeds, output_dir, source_max_nodes, probe_max_nodes, max
             candidates = _eligible_pairs(record.seed, path, rng)
             if candidates:
                 eligible[record.seed] = candidates
+    return eligible, {
+        "source_type": "solver",
+        "source_budget": source_settings,
+        "source_solved": len(trace_hashes),
+        "source_trace_sha256": trace_hashes,
+        "source_records": [asdict(record) for record in source_records],
+    }
+
+
+def _policy_source(seeds, model_path, max_steps, rng):
+    from learned_policy import load_model
+    from learned_policy_eval import _play_game_with_moves
+
+    checksum = sha256(Path(model_path).read_bytes()).hexdigest()
+    model = load_model(model_path, device="cpu")
+    settings = {
+        "max_steps": max_steps, "max_backtracks": 0, "scoring": "combined",
+        "collapse_symmetries": False, "device": "cpu",
+    }
+    records, eligible = [], {}
+    for seed in seeds:
+        result, moves = _play_game_with_moves(seed, model, **settings)
+        records.append({**asdict(result), "moves": [move_to_dict(move) for move in moves]})
+        if not result.won:
+            candidates = _eligible_pairs(seed, moves, rng)
+            if candidates:
+                eligible[seed] = sorted(candidates, key=lambda pair: len(pair.prefix), reverse=True)
+    return eligible, {
+        "source_type": "policy",
+        "source_play": settings,
+        "source_model": str(model_path),
+        "source_model_sha256": checksum,
+        "source_won": sum(record["won"] for record in records),
+        "source_records": records,
+    }
+
+
+def compare_successors(
+    seeds, output_dir, source_max_nodes, probe_max_nodes, max_depth, max_pairs, selection_seed, *,
+    model_path=None, max_steps=500,
+):
+    seeds = list(seeds)
+    probe_max_nodes = tuple(probe_max_nodes)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=False)
+    rng = Random(selection_seed)
+    if model_path is None:
+        eligible, source = _solver_source(seeds, output_dir, source_max_nodes, max_depth, rng)
+    else:
+        eligible, source = _policy_source(seeds, model_path, max_steps, rng)
 
     pairs = [
         _probe_pair(pair, probe_max_nodes, max_depth)
@@ -147,10 +192,7 @@ def compare_successors(seeds, output_dir, source_max_nodes, probe_max_nodes, max
     report = {
         "version": 1,
         "source_seeds": seeds,
-        "source_budget": source_settings,
-        "source_solved": len(trace_hashes),
-        "source_trace_sha256": trace_hashes,
-        "source_records": [asdict(record) for record in source_records],
+        **source,
         "probe_max_depth": max_depth,
         "probe_collapse_symmetries": True,
         "selection_seed": selection_seed,
@@ -169,6 +211,8 @@ def main(argv=None):
     parser.add_argument("--seed-count", type=int, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--source-max-nodes", type=int, default=5000)
+    parser.add_argument("--model", type=Path, help="Use failed plays from this checkpoint as the decision source.")
+    parser.add_argument("--source-max-steps", type=int, default=500, help="Maximum moves per source policy play.")
     parser.add_argument("--probe-max-nodes", type=int, nargs="+", default=[2000])
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--max-pairs", type=int, default=50)
@@ -178,6 +222,8 @@ def main(argv=None):
         parser.error("seed count, node limits and pair limit must be positive")
     if args.max_depth < 0:
         parser.error("--max-depth must be non-negative")
+    if args.source_max_steps < 0:
+        parser.error("--source-max-steps must be non-negative")
     if len(set(args.probe_max_nodes)) != len(args.probe_max_nodes):
         parser.error("--probe-max-nodes must contain distinct budgets")
 
@@ -185,8 +231,9 @@ def main(argv=None):
         report = compare_successors(
             range(args.seed_start, args.seed_start + args.seed_count), args.output_dir,
             args.source_max_nodes, args.probe_max_nodes, args.max_depth, args.max_pairs, args.selection_seed,
+            model_path=args.model, max_steps=args.source_max_steps,
         )
-    except (OSError, ValueError) as exc:
+    except (ModuleNotFoundError, OSError, RuntimeError, ValueError) as exc:
         print(f"successor comparison failed: {exc}", file=sys.stderr)
         return 1
     print(f"pairs: {len(report['pairs'])}")

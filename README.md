@@ -72,6 +72,8 @@ python compare_successors.py --seed-start 751 --seed-count 50 --selection-seed 7
 
 各档预算使用同样的候选动作。报告记录起始发牌、到达决策牌面的动作前缀、两侧求解结果和可完整回放的续走路径。预算内未找到解的后继标为 `unknown`。
 
+给 `compare_successors.py` 加上 `--model models/policy.pt` 可从模型未获胜的游玩轨迹取样，优先选临近结束的决策牌面。来源策略固定为 CPU 组合评分、零回退，可用 `--source-max-steps` 限制落子数。报告保留源轨迹和 checkpoint 的 SHA-256。
+
 批量评估求解器并构建监督样本：
 
 ~~~powershell
