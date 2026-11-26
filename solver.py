@@ -34,6 +34,56 @@ def solve(
     game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *,
     collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
 ) -> SolveResult:
+    search = _search_steps(
+        game, max_nodes, max_depth, observer, collapse_symmetries=collapse_symmetries,
+        cancel_requested=cancel_requested, search_priority=search_priority, resumable=False,
+    )
+    result, _ = _advance_search(search, None)
+    return result
+
+
+def solve_with_continuation(
+    game: FreeCellGame, max_nodes, max_depth=200, *,
+    collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
+) -> tuple[SolveResult, Optional["SearchContinuation"]]:
+    """Keep pending work when a positive node limit interrupts the search."""
+    search = _search_steps(
+        game, max_nodes, max_depth, None, collapse_symmetries=collapse_symmetries,
+        cancel_requested=cancel_requested, search_priority=search_priority, resumable=True,
+    )
+    result, paused = _advance_search(search, None)
+    return result, SearchContinuation(search, max_nodes) if paused else None
+
+
+class SearchContinuation:
+    def __init__(self, search, max_nodes):
+        self._search = search
+        self._max_nodes = max_nodes
+
+    def resume(self, max_nodes, *, cancel_requested=None) -> SolveResult:
+        if self._search is None:
+            raise ValueError("search has already finished")
+        if max_nodes <= self._max_nodes:
+            raise ValueError("the continuation requires a greater node limit")
+        search = self._search
+        self._search = None
+        result, paused = _advance_search(search, (max_nodes, cancel_requested))
+        if paused:
+            self._max_nodes = max_nodes
+            self._search = search
+        return result
+
+
+def _advance_search(search, request):
+    try:
+        return search.send(request), True
+    except StopIteration as finished:
+        return finished.value, False
+
+
+def _search_steps(
+    game, max_nodes, max_depth, observer, *, collapse_symmetries, cancel_requested, search_priority, resumable,
+):
     if search_priority not in SEARCH_PRIORITIES:
         raise ValueError(f"unsupported search priority: {search_priority}")
     score_state = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score
@@ -90,8 +140,14 @@ def solve(
             continue
 
         if len(nodes) >= max_nodes:
-            reached_node_limit = True
-            continue
+            if not resumable:
+                reached_node_limit = True
+                continue
+            max_nodes, cancel_requested = yield _node_limit_result(
+                nodes, frontier, explored_nodes, generated_nodes, max_frontier,
+            )
+            if cancel_requested is not None and cancel_requested():
+                return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled")
 
         legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
         _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
@@ -100,8 +156,14 @@ def solve(
 
         for move in legal_moves:
             if len(nodes) >= max_nodes:
-                reached_node_limit = True
-                break
+                if not resumable:
+                    reached_node_limit = True
+                    break
+                max_nodes, cancel_requested = yield _node_limit_result(
+                    nodes, frontier, explored_nodes, generated_nodes, max_frontier,
+                )
+                if cancel_requested is not None and cancel_requested():
+                    return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled")
 
             if equivalent_moves is not None and _is_redundant_destination(move, node.state_key[0], equivalent_moves):
                 continue
@@ -151,6 +213,12 @@ def solve(
     else:
         reason = "frontier_exhausted"
     return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason), observer)
+
+
+def _node_limit_result(nodes, frontier, explored_nodes, generated_nodes, max_frontier):
+    # A bounded solve drains these entries without expanding them. Keep them for the continuation.
+    pending_nodes = sum(not nodes[node_idx].superseded for _, _, _, node_idx in frontier)
+    return SolveResult(False, [], explored_nodes + pending_nodes, generated_nodes, max_frontier, "max_nodes_exceeded")
 
 
 def _is_redundant_destination(move: Move, columns: tuple, representatives: set) -> bool:

@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit, symmetric_state_key
-from solver import SolveResult, solve
+from solver import SolveResult, solve, solve_with_continuation
 
 
 def card(suit, value):
@@ -78,6 +78,37 @@ class SolverTests(unittest.TestCase):
         self.assertEqual([], result.moves)
         self.assertEqual("max_nodes_exceeded", result.reason)
         self.assertLessEqual(result.generated_nodes + 1, 1)
+
+    def test_search_continuation_preserves_result_across_node_limits(self):
+        game = two_step_home_game()
+        settings = dict(max_depth=5, collapse_symmetries=True)
+        first, continuation = solve_with_continuation(game, max_nodes=1, **settings)
+        self.assertEqual(solve(game, max_nodes=1, **settings), first)
+        with self.assertRaisesRegex(ValueError, "greater node limit"):
+            continuation.resume(1)
+        self.assertEqual(solve(game, max_nodes=2, **settings), continuation.resume(2))
+        self.assertEqual(solve(game, max_nodes=20, **settings), continuation.resume(20))
+        with self.assertRaisesRegex(ValueError, "already finished"):
+            continuation.resume(30)
+
+    def test_search_continuation_checks_cancellation_before_next_move(self):
+        game = two_step_home_game()
+        first, continuation = solve_with_continuation(game, max_nodes=2, collapse_symmetries=True)
+        self.assertEqual("max_nodes_exceeded", first.reason)
+        with patch.object(FreeCellGame, "apply_move", side_effect=AssertionError("search should be cancelled")):
+            cancelled = continuation.resume(20, cancel_requested=lambda: True)
+        self.assertEqual("cancelled", cancelled.reason)
+        self.assertEqual(first.generated_nodes, cancelled.generated_nodes)
+        with self.assertRaisesRegex(ValueError, "already finished"):
+            continuation.resume(30)
+
+    def test_finished_search_has_no_continuation(self):
+        for limit, depth in ((0, 5), (1, 0), (20, 5)):
+            with self.subTest(limit=limit, depth=depth):
+                game = two_step_home_game()
+                result, continuation = solve_with_continuation(game, max_nodes=limit, max_depth=depth)
+                self.assertEqual(solve(game, max_nodes=limit, max_depth=depth), result)
+                self.assertIsNone(continuation)
 
     def test_solver_cancels_before_expanding_the_next_node(self):
         expanded = []
