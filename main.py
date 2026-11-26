@@ -1,7 +1,9 @@
 import argparse
+import random
 import sys
 
 from game_model import FreeCellGame
+from session_io import Turn, load_session, save_session
 
 
 def configure_console_encoding():
@@ -9,9 +11,20 @@ def configure_console_encoding():
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
 
-def main(seed=None):
+
+def main(seed=None, resume_path=None, save_path=None):
     configure_console_encoding()
-    game = FreeCellGame(seed=seed)
+    if resume_path is None:
+        seed = random.randrange(1, 2**31) if seed is None else seed
+        game = FreeCellGame(seed=seed)
+        history = []
+    else:
+        try:
+            seed, game, history = load_session(resume_path)
+        except (OSError, ValueError) as exc:
+            print(f"恢复牌局失败：{exc}", file=sys.stderr)
+            return 1
+    print(f"发牌 seed {seed}")
 
     while True:
         print("\n======= 当前牌局状态 =======")
@@ -22,22 +35,27 @@ def main(seed=None):
             break
 
         moves = game.generate_legal_moves()
-        if not moves:
-            print("没有任何合法动作，游戏结束！")
-            break
-
-        print("\n可选动作：")
-        for idx, move in enumerate(moves):
-            print(f"{idx}: {move}")
+        if moves:
+            print("\n可选动作：")
+            for idx, move in enumerate(moves):
+                print(f"{idx}: {move}")
+        else:
+            print("当前没有合法动作，可以撤销或退出。")
 
         try:
-            cmd = input("\n请输入动作编号（或输入 q 退出）：")
+            cmd = input("\n请输入动作编号（u 撤销，q 退出）：").strip().lower()
         except (EOFError, KeyboardInterrupt):
             print("\n退出游戏。")
             break
-        if cmd.strip().lower() == "q":
+        if cmd == "q":
             print("退出游戏。")
             break
+        if cmd == "u":
+            if history:
+                game = history.pop().before
+            else:
+                print("没有可撤销的操作。")
+            continue
 
         try:
             move_idx = int(cmd)
@@ -47,10 +65,28 @@ def main(seed=None):
         if not 0 <= move_idx < len(moves):
             print("无效编号，请重新输入。")
             continue
-        if not game.apply_move(moves[move_idx]):
+        move = moves[move_idx]
+        before = game.clone()
+        if game.apply_move(move):
+            history.append(Turn(before, (move,)))
+        else:
             print("执行失败，可能是非法状态。")
+
+    if save_path is not None:
+        try:
+            save_session(save_path, seed, history)
+        except OSError as exc:
+            print(f"保存牌局失败：{exc}", file=sys.stderr)
+            return 1
+        print("牌局已保存。")
+    return 0
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="在终端中游玩空当接龙。")
-    parser.add_argument("--seed", type=int, help="用指定 seed 开局。")
-    main(seed=parser.parse_args().seed)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--seed", type=int, help="用指定 seed 开局。")
+    source.add_argument("--resume", help="从一个牌局存档继续。")
+    parser.add_argument("--save-session", help="结束时将当前牌局保存到此路径。")
+    args = parser.parse_args()
+    sys.exit(main(seed=args.seed, resume_path=args.resume, save_path=args.save_session))

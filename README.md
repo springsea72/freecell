@@ -24,6 +24,13 @@ GUI 显示当前发牌 seed，可用「按 seed 开局」重现同一局。「�
 
 用「保存牌局」和「恢复牌局」可以中断并继续手动游玩。恢复会重建牌面与撤销记录，包括一次右键操作带来的多张归堆。
 
+终端版用 `u` 撤销、`q` 退出，并与桌面版共用牌局存档。
+
+~~~powershell
+python main.py --seed 56 --save-session game.json
+python main.py --resume game.json --save-session game.json
+~~~
+
 ## 常用命令
 
 求解、保存并验证一局：

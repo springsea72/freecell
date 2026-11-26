@@ -1,10 +1,13 @@
 import io
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import main
 from game_model import Card, FreeCellGame, MoveType, Suit
+from session_io import Turn, load_session, save_session
 
 
 class CommandLineGameTests(unittest.TestCase):
@@ -36,6 +39,28 @@ class CommandLineGameTests(unittest.TestCase):
 
         read.assert_called_once()
         self.assertIn("退出游戏", output.getvalue())
+
+    def test_resume_and_undo_a_grouped_turn_then_write_new_session(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        start = game.clone()
+        moves = game.move_available_home_cards()
+        self.assertEqual(2, len(moves))
+        with TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "source.json"
+            target = Path(tmpdir) / "updated.json"
+            save_session(source, seed, [Turn(start, moves)])
+            with patch("builtins.input", side_effect=["u", "q"]), redirect_stdout(io.StringIO()):
+                self.assertEqual(0, main.main(resume_path=source, save_path=target))
+            saved_seed, saved_game, saved_history = load_session(target)
+            original_seed, original_game, original_history = load_session(source)
+
+        self.assertEqual(seed, saved_seed)
+        self.assertEqual(start.state_key(), saved_game.state_key())
+        self.assertEqual([], saved_history)
+        self.assertEqual(seed, original_seed)
+        self.assertEqual(game.state_key(), original_game.state_key())
+        self.assertEqual(moves, original_history[0].moves)
 
 
 if __name__ == "__main__":
