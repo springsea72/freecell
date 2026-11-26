@@ -82,6 +82,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 用同一牌局的多条胜局轨迹生成对比数据时，可在 `comparison_dataset_builder.py` 加上 `--exclude-known-winning-actions`，排除同一发牌 seed、同一牌面上已有胜局证据的候选动作。
 
+`analyze_action_overlap.py --first <数据集 A> --second <数据集 B>` 可统计两组胜局的共享牌面、不同获胜动作，以及合并后默认启发式负采样产生的冲突。
+
 训练和评估策略模型：
 
 ~~~powershell
