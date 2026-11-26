@@ -613,3 +613,15 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 `compare_policy.py` 使用相同配置在每个发牌上运行两份模型，交替调整先运行的组。对照输出包含 checkpoint 摘要、已记录的发牌重叠、逐局落子和回退数，以及能从原发牌回放的胜局。启用 `--require-holdout` 后，发牌 seed 2 因出现在训练列表中被拒绝，错误发生在创建输出目录前。
 
 用三对训练 checkpoint 分别复现发牌 seed 1351–1400、1401–1450 的 32 步回退对照，以及 seed 1351–1450 的零回退对照。600 对游玩的逐局胜负、结束原因、落子、回退、归堆数和访问状态数一致，29 条胜局文件内容一致。报告摘要和逐个运行的 SHA-256 见 `reports/training_successor_positive_deeper_matched_1_50/paired_cli_verification_1351_1450.json`。
+
+### 三档有限回退的独立预算对照
+
+在新发牌 seed 1451–1500 上固定六份 checkpoint、组合评分、实际坐标和 500 次落子上限，使用 `compare_policy.py --require-holdout` 对照 16、32 和 64 步回退。每档每组均有 150 次游玩。
+
+| 回退上限 | 胜局（对照 / 新增） | 平均落子（对照 / 新增） | 平均归堆（对照 / 新增） |
+| ---: | ---: | ---: | ---: |
+| 16 | 7 / 7 | 71.65 / 87.21 | 7.57 / 8.05 |
+| 32 | 8 / 15 | 118.50 / 130.55 | 8.92 / 10.64 |
+| 64 | 13 / 18 | 182.99 / 192.10 | 11.03 / 12.22 |
+
+各档共 68 条胜局通过从原发牌回放。提高预算保留了低预算中全部成功路径，对照组两次提高预算各额外得到 1 和 5 胜，新增组各额外得到 8 和 3 胜。新增组从 32 提到 64 时，每局平均多走 61.55 步。逐局结果和模型摘要见 `reports/training_successor_positive_deeper_matched_1_50/backtrack_ladder_summary_1451_1500.json`。
