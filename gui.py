@@ -5,7 +5,7 @@ import tkinter as tk
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import Turn, load_session, save_session
-from solver import DEFAULT_SEARCH_PRIORITY, solve
+from solver import DEFAULT_SEARCH_PRIORITY, solve, solve_with_continuation
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
 
@@ -64,6 +64,7 @@ class GameGUI:
         self.solve_poll_id = None
         self.retry_hint = None
         self.retry_priorities = ()
+        self.retry_continuation = None
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
@@ -350,11 +351,12 @@ class GameGUI:
             self._start_solve(
                 hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES,
                 search_priority=search_priority, remaining_retries=remaining_retries,
+                retry_continuation=self.retry_continuation,
             )
 
     def _start_solve(
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
-        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(),
+        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), retry_continuation=None,
     ):
         if self.is_autoplay_active():
             return
@@ -379,42 +381,51 @@ class GameGUI:
 
         results = SimpleQueue()
         self.solve_cancel_event = threading.Event()
+        continuation = retry_continuation if search_priority == DEFAULT_SEARCH_PRIORITY else None
+        remaining_continuation = retry_continuation if DEFAULT_SEARCH_PRIORITY in remaining_retries else None
         thread = threading.Thread(
             target=self._solve_worker,
             args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
-            kwargs={"search_priority": search_priority},
+            kwargs={"search_priority": search_priority, "continuation": continuation},
             daemon=True,
         )
         thread.start()
         self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
-            results, token, hint, max_nodes, search_priority, remaining_retries,
+            results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation,
         ))
 
     @staticmethod
-    def _solve_worker(game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY):
+    def _solve_worker(
+        game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY, continuation=None,
+    ):
         try:
-            result = solve(
-                game_snapshot,
-                max_nodes=max_nodes,
+            next_continuation = None
+            options = dict(
                 max_depth=GUI_SOLVE_MAX_DEPTH,
                 collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
                 cancel_requested=cancel_event.is_set,
                 search_priority=search_priority,
             )
+            if continuation is not None:
+                result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
+            elif max_nodes < GUI_RETRY_MAX_NODES and search_priority == DEFAULT_SEARCH_PRIORITY:
+                result, next_continuation = solve_with_continuation(game_snapshot, max_nodes, **options)
+            else:
+                result = solve(game_snapshot, max_nodes=max_nodes, **options)
         except Exception as exc:
-            results.put((None, str(exc)))
+            results.put((None, None, str(exc)))
         else:
-            results.put((result, None))
+            results.put((result, next_continuation, None))
 
-    def _poll_solve_result(self, results, token, hint, max_nodes, search_priority, remaining_retries):
+    def _poll_solve_result(self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation):
         if token != self.playback_generation:
             return
         self.solve_poll_id = None
         try:
-            result, error = results.get_nowait()
+            result, continuation, error = results.get_nowait()
         except Empty:
             self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
-                results, token, hint, max_nodes, search_priority, remaining_retries,
+                results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation,
             ))
             return
         self.solve_cancel_event = None
@@ -427,6 +438,7 @@ class GameGUI:
             if remaining_retries:
                 self.retry_hint = hint
                 self.retry_priorities = remaining_retries
+                self.retry_continuation = continuation if continuation is not None else remaining_continuation
         if hint:
             self.on_hint_finished(result, token)
         else:
@@ -502,6 +514,7 @@ class GameGUI:
     def _clear_retry_options(self):
         self.retry_hint = None
         self.retry_priorities = ()
+        self.retry_continuation = None
 
     def _clear_search_guidance(self):
         had_retry = self.retry_hint is not None

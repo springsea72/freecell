@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
@@ -106,6 +106,7 @@ def make_app(game):
     app.solve_poll_id = None
     app.retry_hint = None
     app.retry_priorities = ()
+    app.retry_continuation = None
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -334,7 +335,7 @@ class GuiAutoplayTests(unittest.TestCase):
         first_poll = app.solve_poll_id
         app.root.run(first_poll)
         self.assertNotEqual(first_poll, app.solve_poll_id)
-        with patch("gui.solve", return_value=result) as solve:
+        with patch("gui.solve_with_continuation", return_value=(result, None)) as solve:
             app._solve_worker(game_snapshot, cancel_event, results, max_nodes)
         app.root.run(app.solve_poll_id)
 
@@ -352,38 +353,43 @@ class GuiAutoplayTests(unittest.TestCase):
         for hint in (False, True):
             with self.subTest(hint=hint):
                 app = make_app(one_move_game())
+                move = Move(MoveType.COL_TO_HOME, 0)
+                result = SolveResult(True, [move], 6, 5, 2, "won")
+                continuation = Mock()
+                continuation.resume.return_value = result
                 with patch("gui.threading.Thread") as thread:
                     request = app.request_hint if hint else app.solve_and_play
                     request()
                     _, _, results, max_nodes = thread.call_args.kwargs["args"]
                     self.assertEqual(gui.GUI_SOLVE_MAX_NODES, max_nodes)
-                    results.put((SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded"), None))
+                    results.put((SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded"), continuation, None))
                     app.root.run(app.solve_poll_id)
                     self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
                     self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
 
                     app.retry_search()
-                    args = thread.call_args.kwargs["args"]
-                    self.assertEqual(gui.GUI_RETRY_MAX_NODES, args[-1])
+                    worker = thread.call_args.kwargs
+                    self.assertEqual(gui.GUI_RETRY_MAX_NODES, worker["args"][-1])
                     self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
                     self.assertEqual(gui.tk.DISABLED, app.alternate_retry_button.kwargs["state"])
 
-                move = Move(MoveType.COL_TO_HOME, 0)
-                result = SolveResult(True, [move], 6, 5, 2, "won")
-                with patch("gui.solve", return_value=result) as solve:
-                    app._solve_worker(*args)
+                with patch("gui.solve") as solve:
+                    app._solve_worker(*worker["args"], **worker["kwargs"])
                 with patch.object(app, "verify_result_from_seed", return_value=True):
                     app.root.run(app.solve_poll_id)
 
-                self.assertEqual(gui.GUI_RETRY_MAX_NODES, solve.call_args.kwargs["max_nodes"])
-                self.assertEqual(gui.DEFAULT_SEARCH_PRIORITY, solve.call_args.kwargs["search_priority"])
+                solve.assert_not_called()
+                continuation.resume.assert_called_once_with(
+                    gui.GUI_RETRY_MAX_NODES, cancel_requested=worker["args"][1].is_set,
+                )
+                self.assertIsNone(app.retry_continuation)
                 self.assertEqual(hint, app.hint_visible)
                 self.assertEqual(not hint, app.playback_running)
                 if not hint:
                     self.assertEqual(gui.GUI_RETRY_MAX_NODES, app.last_solve_max_nodes)
 
     def test_retry_is_cleared_when_board_changes(self):
-        for operation in ("move", "undo", "new_deal"):
+        for operation in ("move", "undo", "new_deal", "stop"):
             with self.subTest(operation=operation):
                 app = make_app(one_move_game())
                 move = Move(MoveType.COL_TO_HOME, 0)
@@ -391,6 +397,7 @@ class GuiAutoplayTests(unittest.TestCase):
                     app.apply_gui_move(move)
                 app.retry_hint = False
                 app.retry_priorities = (gui.DEFAULT_SEARCH_PRIORITY, gui.GUI_ALTERNATE_RETRY_PRIORITY)
+                app.retry_continuation = object()
                 app.update_playback_controls()
                 self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
 
@@ -398,10 +405,13 @@ class GuiAutoplayTests(unittest.TestCase):
                     app.apply_gui_move(move)
                 elif operation == "undo":
                     app.undo()
-                else:
+                elif operation == "new_deal":
                     app._reset_game(2)
+                else:
+                    app.stop_playback()
 
                 self.assertIsNone(app.retry_hint)
+                self.assertIsNone(app.retry_continuation)
                 self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
                 self.assertEqual(gui.tk.DISABLED, app.alternate_retry_button.kwargs["state"])
                 with patch("gui.threading.Thread") as thread:
@@ -416,10 +426,10 @@ class GuiAutoplayTests(unittest.TestCase):
         win = SolveResult(True, [move], 6, 5, 2, "won")
         with patch("gui.threading.Thread") as thread:
             app.solve_and_play()
-            thread.call_args.kwargs["args"][2].put((limit, None))
+            thread.call_args.kwargs["args"][2].put((limit, object(), None))
             app.root.run(app.solve_poll_id)
             app.retry_search()
-            thread.call_args.kwargs["args"][2].put((limit, None))
+            thread.call_args.kwargs["args"][2].put((limit, None, None))
             app.root.run(app.solve_poll_id)
             self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
             self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
@@ -435,6 +445,22 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertTrue(app.playback_running)
         self.assertEqual((), app.retry_priorities)
 
+    def test_failed_alternate_retry_preserves_default_continuation(self):
+        app = make_app(one_move_game())
+        continuation = object()
+        limit = SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded")
+        with patch("gui.threading.Thread") as thread:
+            app.request_hint()
+            thread.call_args.kwargs["args"][2].put((limit, continuation, None))
+            app.root.run(app.solve_poll_id)
+            app.retry_search(search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY)
+            self.assertIsNone(thread.call_args.kwargs["kwargs"]["continuation"])
+            thread.call_args.kwargs["args"][2].put((limit, None, None))
+            app.root.run(app.solve_poll_id)
+            self.assertEqual((gui.DEFAULT_SEARCH_PRIORITY,), app.retry_priorities)
+            app.retry_search()
+            self.assertIs(continuation, thread.call_args.kwargs["kwargs"]["continuation"])
+
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (
             (gui.GUI_RETRY_MAX_NODES, "max_nodes_exceeded"),
@@ -445,7 +471,7 @@ class GuiAutoplayTests(unittest.TestCase):
                 with patch("gui.threading.Thread") as thread:
                     app._start_solve(max_nodes=max_nodes)
                 _, _, results, _ = thread.call_args.kwargs["args"]
-                results.put((SolveResult(False, [], 1, 1, 1, reason), None))
+                results.put((SolveResult(False, [], 1, 1, 1, reason), None, None))
                 app.root.run(app.solve_poll_id)
                 self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
 
