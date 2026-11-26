@@ -494,3 +494,5 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 ### 胜局备选正例的等量训练对照
 
 两组共用 4,689 行原监督数据。新增组追加 24 条已验证备选动作，对照组按固定随机 seed 123 打乱旧行并复制前 24 行。两组各 4,713 行，覆盖 45 和 46 个训练发牌 seed。逐条比对 4,281 个旧对比样本的负选与新增正例，没有发现冲突，两组共用原文件。监督与对比数据合计 13,707 行全部通过轨迹来源审计，发牌范围限于 1–50。数据、样本数与 SHA-256 见 `reports/training_successor_positive_matched_1_50/verification.json`。
+
+按训练随机 seed 17、123、321 完成三对 v4 模型，每份训练五轮，隐藏层 128、batch 4、学习率 0.001，progress 和 comparison 权重为 0.1，关闭价值损失与内部验证抽样。已按 checkpoint 复核训练样本、发牌划分及 SHA-256。作为训练内诊断，三对模型各自重评分这 24 个决策牌面。新增组的正例首选次数由 12/72 增至 14/72，正例评分高于原模型选步的次数由 13/72 增至 17/72，平均名次由 4.79 升至 4.56。训练划分、权重和逐样本结果见 `reports/training_successor_positive_matched_1_50/runs/` 和 `training_state_diagnostics.json`。
