@@ -727,3 +727,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 多获胜动作 | 7/150 | 8.00 | 129.77 | 39.15 |
 
 150 对中有 4 对同胜、12 对仅单动作组获胜、3 对仅多动作组获胜。全部 23 条胜局通过回放与 checkpoint 核对。独立实战的方向与训练内首选次数的变化不同。固定模型和设置，在新发牌 seed 1751–1800 复核。逐局结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/holdout_summary_1701_1750.json`。
+
+### 在第二批发牌复核多获胜动作监督
+
+沿用六份模型、组合评分与选择性回退配置，在发牌 seed 1751–1800 上两组各胜 7/150 局。14 条胜局通过回放。150 对中有 1 对同胜、两组各有 6 对独胜。单动作组与多动作组的平均归堆分别为 7.24 和 7.55，平均回退分别为 36.23 和 38.70。
+
+两批合计，单动作组和多动作组分别胜 23/300 和 14/300 局，平均归堆分别为 8.83 和 7.77。胜局差来自首批。下一步用同样六份模型在这 100 个独立发牌上改用固定 64 步回退，检查按归堆数延长的条件是否改变两组差距。逐局结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/holdout_summary_1751_1800.json`。
