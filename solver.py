@@ -375,7 +375,7 @@ def _next_home_blocker_penalty(columns_key, free_cells_key, home_cells_key) -> i
 
 
 def _is_valid_sequence_pair(upper, lower) -> bool:
-    return _card_color(upper) != _card_color(lower) and upper[1] == lower[1] + 1
+    return upper[1] == lower[1] + 1 and _card_color(upper) != _card_color(lower)
 
 
 def _card_color(card) -> str:

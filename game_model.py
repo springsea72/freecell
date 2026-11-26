@@ -116,7 +116,7 @@ class FreeCellGame:
         if not to_column:
             return True
         top_card = to_column[-1]
-        return from_card.color() != top_card.color() and from_card.value == top_card.value - 1
+        return from_card.value == top_card.value - 1 and from_card.color() != top_card.color()
 
     def can_move_to_home(self, card: Card) -> bool:
         if card is None:
@@ -130,7 +130,7 @@ class FreeCellGame:
         if not sequence:
             return False
         for upper, lower in zip(sequence, sequence[1:]):
-            if upper.color() == lower.color() or upper.value != lower.value + 1:
+            if upper.value != lower.value + 1 or upper.color() == lower.color():
                 return False
         return True
 
