@@ -2,7 +2,7 @@ import argparse
 import json
 import sys
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,6 +21,7 @@ FREE_CELL_RELEASE_BONUS = 0.015
 NEAR_HOME_COLUMN_BONUS = 0.01
 ORDINARY_COL_TO_FREE_PENALTY = -0.051
 BUFFER_REDUCTION_PENALTY = -0.01
+SCORING_MODES = ("combined", "model", "heuristic")
 
 
 @dataclass
@@ -79,19 +80,24 @@ def score_sample_moves(sample, model_bundle, device=None) -> list[float]:
         return [float(score) for score in scores]
 
 
-def play_game(seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0) -> PlayResult:
+def play_game(
+    seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0, scoring="combined",
+) -> PlayResult:
     result, _ = _play_game_with_moves(
         seed, model_bundle, max_steps=max_steps, device=device,
-        collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks,
+        collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks, scoring=scoring,
     )
     return result
 
 
 def _play_game_with_moves(
-    seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0,
+    seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0, scoring="combined",
 ) -> tuple[PlayResult, list]:
     if type(max_backtracks) is not int or max_backtracks < 0:
         raise ValueError("max_backtracks must be a non-negative integer")
+    if scoring not in SCORING_MODES:
+        raise ValueError(f"unknown scoring mode: {scoring}")
+    policy = "heuristic" if scoring == "heuristic" else "learned"
     game = FreeCellGame(seed=seed)
     visited = {_state_identity(game, collapse_symmetries)}
     moves = []
@@ -101,16 +107,16 @@ def _play_game_with_moves(
     candidates = None
 
     if game.is_won():
-        return _result(seed, True, steps, "won", game, visited), moves
+        return _result(seed, policy, True, steps, "won", game, visited), moves
 
     while steps < max_steps:
         legal_moves = game.generate_legal_moves()
         if legal_moves:
             if candidates is None and remaining_backtracks:
-                candidates = _ranked_moves(game, model_bundle, device)
+                candidates = _ranked_moves(game, model_bundle, device, scoring)
             selected_move = _choose_non_looping_move(
                 game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
-                candidates=candidates,
+                candidates=candidates, scoring=scoring,
             )
             reason = "loop_detected"
         else:
@@ -123,13 +129,13 @@ def _play_game_with_moves(
                 moves.pop()
                 remaining_backtracks -= 1
                 continue
-            return _result(seed, reason == "won", steps, reason, game, visited), moves
+            return _result(seed, policy, reason == "won", steps, reason, game, visited), moves
 
         if remaining_backtracks:
             # Visited only grows, so candidates already passed cannot become available again.
             history.append((game.clone(), candidates))
         if not game.apply_move(selected_move):
-            return _result(seed, False, steps, "invalid_action", game, visited), moves
+            return _result(seed, policy, False, steps, "invalid_action", game, visited), moves
 
         moves.append(selected_move)
         steps += 1
@@ -137,16 +143,25 @@ def _play_game_with_moves(
         candidates = None
 
         if game.is_won():
-            return _result(seed, True, steps, "won", game, visited), moves
+            return _result(seed, policy, True, steps, "won", game, visited), moves
 
-    return _result(seed, game.is_won(), steps, "max_steps", game, visited), moves
+    return _result(seed, policy, game.is_won(), steps, "max_steps", game, visited), moves
 
 
 def evaluate_seeds(
     seeds, model_path, max_steps=500, device="auto", save_won_traces=None, *,
-    collapse_symmetries=False, max_backtracks=0,
+    collapse_symmetries=False, max_backtracks=0, scoring="combined",
 ) -> dict:
-    model_bundle = learned_policy.load_model(model_path, device=device)
+    if scoring not in SCORING_MODES:
+        raise ValueError(f"unknown scoring mode: {scoring}")
+    if scoring == "heuristic":
+        if model_path is not None:
+            raise ValueError("heuristic scoring does not use a model")
+        model_bundle = None
+    else:
+        if model_path is None:
+            raise ValueError("model scoring requires a model")
+        model_bundle = learned_policy.load_model(model_path, device=device)
     results = []
     won_traces_saved = 0
     total_backtracks = 0
@@ -156,26 +171,31 @@ def evaluate_seeds(
     for seed in seeds:
         result, moves = _play_game_with_moves(
             seed, model_bundle, max_steps=max_steps, device=device,
-            collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks,
+            collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks, scoring=scoring,
         )
         results.append(result)
         backtracks = result.steps - len(moves)
         total_backtracks += backtracks
         if trace_dir is not None and result.won:
-            _save_won_trace(trace_dir, seed, moves, policy_play={
+            policy_play = {
                 "max_steps": max_steps,
                 "max_backtracks": max_backtracks,
                 "visited_identity": visited_identity,
                 "played_steps": result.steps,
                 "backtracks": backtracks,
-            })
+            }
+            if scoring != "combined":
+                policy_play["scoring"] = scoring
+            _save_won_trace(trace_dir, seed, moves, policy_play=policy_play)
             won_traces_saved += 1
 
     games = len(results)
     won = sum(1 for result in results if result.won)
     summary = {
         "mode": "play",
+        "scoring": scoring,
         "visited_identity": visited_identity,
+        "max_steps": max_steps,
         "max_backtracks": max_backtracks,
         "total_backtracks": total_backtracks,
         "games": games,
@@ -183,8 +203,8 @@ def evaluate_seeds(
         "win_rate": won / games if games else 0.0,
         "average_steps": sum(result.steps for result in results) / games if games else 0.0,
         "average_home_cards": sum(result.home_cards for result in results) / games if games else 0.0,
-        "device": str(model_bundle.device),
-        "model_path": str(model_path),
+        "device": str(model_bundle.device) if model_bundle is not None else None,
+        "model_path": str(model_path) if model_path is not None else None,
         "results": results,
     }
     if trace_dir is not None:
@@ -229,21 +249,25 @@ def _state_identity(game, collapse_symmetries):
     return symmetric_state_key(key) if collapse_symmetries else key
 
 
-def _ranked_moves(game, model_bundle, device):
-    scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device)
-    ranked_moves = sorted(
-        scored_moves,
-        key=lambda item: _reranked_score(game, item[0], item[1]),
-        reverse=True,
-    )
+def _ranked_moves(game, model_bundle, device, scoring):
+    if scoring == "heuristic":
+        scored_moves = ((move, 0.0) for move in game.generate_legal_moves())
+    else:
+        scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device)
+
+    def rank(item):
+        move, score = item
+        return score if scoring == "model" else _reranked_score(game, move, score)
+
+    ranked_moves = sorted(scored_moves, key=rank, reverse=True)
     return (move for move, _ in ranked_moves)
 
 
 def _choose_non_looping_move(
-    game, model_bundle, visited, device=None, *, collapse_symmetries=False, candidates=None,
+    game, model_bundle, visited, device=None, *, collapse_symmetries=False, candidates=None, scoring="combined",
 ):
     if candidates is None:
-        candidates = _ranked_moves(game, model_bundle, device)
+        candidates = _ranked_moves(game, model_bundle, device, scoring)
     for move in candidates:
         probe = game.clone()
         if not probe.apply_move(move):
@@ -368,10 +392,10 @@ def _safe_column(game, index):
     return game.columns[index]
 
 
-def _result(seed, won, steps, reason, game, visited):
+def _result(seed, policy, won, steps, reason, game, visited):
     return PlayResult(
         seed=seed,
-        policy="learned",
+        policy=policy,
         won=won,
         steps=steps,
         reason=reason,
@@ -387,8 +411,12 @@ def _bundle_device(model_bundle, device=None):
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="Evaluate a learned FreeCell policy.")
-    parser.add_argument("--model", required=True)
+    parser = argparse.ArgumentParser(description="Evaluate FreeCell policy play or learned scores on a dataset.")
+    parser.add_argument("--model")
+    parser.add_argument(
+        "--scoring", choices=SCORING_MODES, default="combined",
+        help="Use model scores with heuristic adjustments, model scores alone, or heuristic adjustments alone during play.",
+    )
     mode_group = parser.add_mutually_exclusive_group(required=True)
     mode_group.add_argument("--dataset")
     mode_group.add_argument("--seed", type=int)
@@ -401,6 +429,7 @@ def parse_args(argv=None):
         help="Maximum number of moves to roll back per game when no unvisited successor remains.",
     )
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--save-won-traces")
     parser.add_argument(
         "--collapse-symmetries", action="store_true",
@@ -408,6 +437,12 @@ def parse_args(argv=None):
     )
     args = parser.parse_args(argv)
 
+    if args.dataset is not None and args.scoring != "combined":
+        parser.error("--scoring is only valid in play mode")
+    if args.scoring == "heuristic" and args.model is not None:
+        parser.error("--model cannot be used with --scoring heuristic")
+    if args.scoring != "heuristic" and args.model is None:
+        parser.error("--model is required for model scoring or dataset evaluation")
     if args.dataset is not None and args.save_won_traces is not None:
         parser.error("--save-won-traces is only valid in play mode")
     if args.dataset is not None and args.collapse_symmetries:
@@ -437,7 +472,7 @@ def seeds_from_args(args):
 
 def main(argv=None):
     args = parse_args(argv)
-    if not Path(args.model).exists():
+    if args.model is not None and not Path(args.model).exists():
         print(f"model does not exist: {args.model}", file=sys.stderr)
         return 1
     if args.dataset is not None and not Path(args.dataset).exists():
@@ -447,7 +482,6 @@ def main(argv=None):
     try:
         if args.dataset is not None:
             summary = evaluate_file(args.dataset, args.model, device=args.device)
-            print_dataset_summary(summary)
         else:
             summary = evaluate_seeds(
                 seeds_from_args(args),
@@ -457,7 +491,15 @@ def main(argv=None):
                 save_won_traces=args.save_won_traces,
                 collapse_symmetries=args.collapse_symmetries,
                 max_backtracks=args.max_backtracks,
+                scoring=args.scoring,
             )
+        if args.format == "json":
+            if "results" in summary:
+                summary = {**summary, "results": [asdict(result) for result in summary["results"]]}
+            print(json.dumps(summary, indent=2))
+        elif args.dataset is not None:
+            print_dataset_summary(summary)
+        else:
             print_play_summary(summary)
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"failed to evaluate learned policy: {exc}", file=sys.stderr)
@@ -483,7 +525,9 @@ def print_play_summary(summary):
         )
     print()
     print(f"mode: {summary['mode']}")
+    print(f"scoring: {summary['scoring']}")
     print(f"visited_identity: {summary['visited_identity']}")
+    print(f"max_steps: {summary['max_steps']}")
     print(f"max_backtracks: {summary['max_backtracks']}")
     print(f"total_backtracks: {summary['total_backtracks']}")
     print(f"games: {summary['games']}")
@@ -491,8 +535,9 @@ def print_play_summary(summary):
     print(f"win_rate: {summary['win_rate']:.6f}")
     print(f"average_steps: {summary['average_steps']:.2f}")
     print(f"average_home_cards: {summary['average_home_cards']:.2f}")
-    print(f"device: {summary['device']}")
-    print(f"model_path: {summary['model_path']}")
+    if summary["model_path"] is not None:
+        print(f"device: {summary['device']}")
+        print(f"model_path: {summary['model_path']}")
     if "won_traces_saved" in summary:
         print(f"won_traces_saved: {summary['won_traces_saved']}")
         print(f"won_trace_dir: {summary['won_trace_dir']}")

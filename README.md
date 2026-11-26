@@ -103,6 +103,8 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 直接游玩可用 `--max-backtracks 16` 做有限回退。遇到死路时，评估器回到前一个牌面，按已有的候选动作排序继续尝试。已经撤回的落子仍计入 `--max-steps`，保存的胜局只包含可从初始牌面回放的动作。
 
+`learned_policy_eval.py` 直接游玩默认用 `--scoring combined`，将模型评分与启发式调整相加。`--scoring model` 只使用模型分数，`--scoring heuristic` 只使用同一套启发式调整，可直接运行且无需提供 `--model`。用 `--format json` 可导出逐局结果。
+
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 
 `report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。文本和 JSON 报告都会记录所用预算、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。

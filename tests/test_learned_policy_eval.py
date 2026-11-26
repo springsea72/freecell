@@ -1,7 +1,8 @@
 import io
+import json
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -238,8 +239,12 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
         with patch("learned_policy.score_legal_moves", return_value=[(free_move, 1.0), (col_move, 0.95)]):
             selected = learned_policy_eval._choose_non_looping_move(game, object(), visited={game.state_key()})
+            model_only = learned_policy_eval._choose_non_looping_move(
+                game, object(), visited={game.state_key()}, scoring="model",
+            )
 
         self.assertEqual(col_move, selected)
+        self.assertEqual(free_move, model_only)
 
     def test_bounded_backtracking_abandons_a_branch_and_returns_only_the_winning_path(self):
         game = FreeCellGame(deal=empty_deal())
@@ -303,6 +308,23 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
         self.assertEqual(1, exit_code)
         self.assertIn("model does not exist", stderr.getvalue())
+
+    def test_heuristic_scoring_cli_uses_no_model_and_emits_json(self):
+        output = io.StringIO()
+        with patch("learned_policy.load_model") as load, patch("learned_policy.score_legal_moves") as score, redirect_stdout(output):
+            exit_code = learned_policy_eval.main([
+                "--scoring", "heuristic", "--seed", "1", "--max-steps", "2", "--format", "json",
+            ])
+
+        load.assert_not_called()
+        score.assert_not_called()
+        self.assertEqual(0, exit_code)
+        summary = json.loads(output.getvalue())
+        self.assertEqual("heuristic", summary["scoring"])
+        self.assertIsNone(summary["model_path"])
+        self.assertEqual(2, summary["max_steps"])
+        self.assertEqual("heuristic", summary["results"][0]["policy"])
+        self.assertEqual(2, summary["results"][0]["steps"])
 
     def test_save_won_traces_saves_verified_trace_for_won_seed(self):
         move = Move(MoveType.COL_TO_HOME, 0)
