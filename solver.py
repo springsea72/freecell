@@ -86,12 +86,16 @@ def solve(
 
         legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
         _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
+        # Observers still receive every probed move and its position-specific child key.
+        equivalent_moves = set() if collapse_symmetries and observer is None and type(current) is FreeCellGame else None
 
         for move in legal_moves:
             if len(nodes) >= max_nodes:
                 reached_node_limit = True
                 break
 
+            if equivalent_moves is not None and _is_redundant_destination(move, node.state_key[0], equivalent_moves):
+                continue
             child = current._clone_search_layout()
             child_depth = node.depth + 1
             if not child.apply_move(move):
@@ -135,6 +139,24 @@ def solve(
     else:
         reason = "frontier_exhausted"
     return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason), observer)
+
+
+def _is_redundant_destination(move: Move, columns: tuple, representatives: set) -> bool:
+    if move.move_type in (MoveType.COL_TO_COL, MoveType.FREE_TO_COL):
+        if columns[move.to_idx]:
+            return False
+        if move.move_type == MoveType.COL_TO_COL and move.count == len(columns[move.from_idx]):
+            # Relocating an entire column to an empty slot leaves the same canonical state.
+            return True
+    elif move.move_type != MoveType.COL_TO_FREE:
+        return False
+
+    # For the same source and count, retain the first empty destination in search order.
+    key = (move.move_type, move.from_idx, move.count)
+    if key in representatives:
+        return True
+    representatives.add(key)
+    return False
 
 
 def _symmetry_key(state_key: tuple) -> tuple:

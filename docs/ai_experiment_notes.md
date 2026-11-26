@@ -128,3 +128,7 @@ python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth
 | 合并等价局面 | 40/50 | 1,526.92 | 1.289 秒 |
 
 合并等价局面的搜索保留了原模式解出的 29 局，另解出了 11 局。69 份胜局轨迹全部回放验证通过。耗时来自本机单次配对运行，逐局计数、运行顺序和 trace 路径见 `reports/solver_pair_251_300/comparison.json`。
+
+### 避免探测等价空位
+
+对称搜索在没有 observer 时只探测搜索顺序中第一个等价空位，并跳过把整列搬到空列的等价局面。使用 observer 时继续记录各候选动作及其实际坐标。选用提交 `58abd5a` 作为参照，在 seed 251–300 上交替运行优化前后代码。全部 50 局的完成原因、动作路径、扩展和生成节点数、最大队列大小一致，40 份胜局可回放。本机累计求解耗时从 41.56 秒降至 38.24 秒，逐局记录位于 `reports/solver_skip_equivalent_destinations/comparison.json`。

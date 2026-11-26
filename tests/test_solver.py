@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from solver import SolveResult, _symmetry_key, solve
@@ -136,6 +137,29 @@ class SolverTests(unittest.TestCase):
         self.assertTrue(result.solved)
         self.assertEqual([Move(MoveType.COL_TO_HOME, 0)] * 2, result.moves)
         self.assertEqual(before, game.state_key())
+
+    def test_skipping_equivalent_moves_keeps_the_result_and_observer_events(self):
+        game = two_step_home_game()
+        clone_layout = FreeCellGame._clone_search_layout
+        duplicates = []
+
+        def on_child(parent, move, key, depth, duplicate, applied):
+            if duplicate and applied:
+                duplicates.append((move, key))
+
+        with patch.object(FreeCellGame, "_clone_search_layout", autospec=True, side_effect=clone_layout) as clone:
+            result = solve(game, max_nodes=20, max_depth=5, collapse_symmetries=True)
+            probes_without_observer = clone.call_count
+            clone.reset_mock()
+            observed = solve(
+                game, max_nodes=20, max_depth=5, collapse_symmetries=True, observer={"on_child": on_child},
+            )
+            probes_with_observer = clone.call_count
+
+        self.assertEqual(observed, result)
+        self.assertTrue(result.solved)
+        self.assertLess(probes_without_observer, probes_with_observer)
+        self.assertTrue(any(move.move_type == MoveType.COL_TO_FREE and key is not None for move, key in duplicates))
 
 
 if __name__ == "__main__":
