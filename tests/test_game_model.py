@@ -163,7 +163,7 @@ class FreeCellGameTests(unittest.TestCase):
         self.assertTrue(game.apply_move(game.generate_legal_moves()[0]))
         self.assertNotEqual(before, game.state_key())
 
-    def test_search_key_matches_full_key_after_every_type_of_move(self):
+    def test_search_branch_and_key_match_full_copy_after_every_type_of_move(self):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [card(Suit.SPADES, 9), card(Suit.HEARTS, 8)]
         game.columns[1] = [card(Suit.DIAMONDS, 10)]
@@ -177,8 +177,12 @@ class FreeCellGameTests(unittest.TestCase):
         self.assertEqual(set(MoveType), {move.move_type for move in moves})
 
         for move in moves:
-            child = game.clone()
+            reference = game.clone()
+            child = game._clone_search_layout(move)
+            self.assertTrue(reference.apply_move(move))
             self.assertTrue(child.apply_move(move))
+            self.assertEqual(before, game.state_key(), move)
+            self.assertEqual(reference.state_key(), child.state_key(), move)
             self.assertEqual(child.state_key(), child._state_key_after_search_move(before), move)
 
     def test_won_state(self):

@@ -375,14 +375,26 @@ class FreeCellGame:
     def clone(self):
         return copy.deepcopy(self)
 
-    def _clone_search_layout(self):
-        """Fork the piles of a private search state, whose cards are only read."""
+    def _clone_search_layout(self, move: Optional[Move] = None):
+        """Fork a search state, copying only the piles a known legal move will change."""
         if type(self) is not FreeCellGame:
             return self.clone()
         game = copy.copy(self)
-        game.columns = [column.copy() for column in self.columns]
         game.free_cells = self.free_cells.copy()
-        game.home_cells = {suit: stack.copy() for suit, stack in self.home_cells.items()}
+        if move is None:
+            game.columns = [column.copy() for column in self.columns]
+            game.home_cells = {suit: stack.copy() for suit, stack in self.home_cells.items()}
+            return game
+
+        game.columns = self.columns.copy()
+        if move.move_type in (MoveType.COL_TO_COL, MoveType.COL_TO_FREE, MoveType.COL_TO_HOME):
+            game.columns[move.from_idx] = self.columns[move.from_idx].copy()
+        if move.move_type in (MoveType.COL_TO_COL, MoveType.FREE_TO_COL):
+            game.columns[move.to_idx] = self.columns[move.to_idx].copy()
+        if move.move_type in (MoveType.COL_TO_HOME, MoveType.FREE_TO_HOME):
+            card = self.columns[move.from_idx][-1] if move.move_type == MoveType.COL_TO_HOME else self.free_cells[move.from_idx]
+            game.home_cells = self.home_cells.copy()
+            game.home_cells[card.suit] = self.home_cells[card.suit].copy()
         return game
 
     def __eq__(self, other):

@@ -61,6 +61,7 @@ def solve(
     max_frontier = 1
     reached_node_limit = False
     reached_depth_limit = False
+    share_untouched_piles = observer is None and type(start) is FreeCellGame
 
     while frontier:
         if cancel_requested is not None and cancel_requested():
@@ -95,7 +96,7 @@ def solve(
         legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
         _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
         # Observers still receive every probed move and its position-specific child key.
-        equivalent_moves = set() if collapse_symmetries and observer is None and type(current) is FreeCellGame else None
+        equivalent_moves = set() if collapse_symmetries and share_untouched_piles else None
 
         for move in legal_moves:
             if len(nodes) >= max_nodes:
@@ -104,7 +105,7 @@ def solve(
 
             if equivalent_moves is not None and _is_redundant_destination(move, node.state_key[0], equivalent_moves):
                 continue
-            child = current._clone_search_layout()
+            child = current._clone_search_layout(move) if share_untouched_piles else current._clone_search_layout()
             child_depth = node.depth + 1
             if not child.apply_move(move):
                 _notify(observer, "on_child", node_idx, move, None, child_depth, False, False)
