@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import learned_policy
+from dataset_builder import winning_action_indices
 from game_model import FreeCellGame, MoveType, symmetric_state_key
 from policy_baseline import load_jsonl
 from policy_features import features_from_sample
@@ -65,7 +66,7 @@ def evaluate_samples(samples, model_bundle, device=None) -> dict:
         features_from_sample(sample)
         scores = score_sample_moves(sample, model_bundle, device=device)
         predicted_index = max(range(len(scores)), key=lambda idx: scores[idx])
-        correct += int(predicted_index == sample["action_index"])
+        correct += int(predicted_index in winning_action_indices(sample))
 
     total = len(samples)
     return {

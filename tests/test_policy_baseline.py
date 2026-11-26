@@ -84,6 +84,12 @@ class PolicyBaselineTests(unittest.TestCase):
             summary,
         )
 
+    def test_baseline_accuracy_accepts_a_verified_alternative(self):
+        first, home = move("COL_TO_FREE", 1, 0), move("COL_TO_HOME", 2)
+        record = sample([first, home], first)
+        record["winning_alternatives"] = [{"action_index": 1, "step_index": 1, "trace_provenance": {"id": "alt"}}]
+        self.assertEqual(1.0, policy_baseline.evaluate_samples([record], "heuristic")["accuracy"])
+
     def test_cli_valid_dataset_returns_zero(self):
         record = sample([move("COL_TO_HOME")], move("COL_TO_HOME"))
 

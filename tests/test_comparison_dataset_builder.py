@@ -101,6 +101,15 @@ class ComparisonDatasetBuilderTests(unittest.TestCase):
         self.assertEqual([], pairs)
         self.assertEqual(2, summary["skipped_no_negative"])
 
+        annotated = {**rows[0], "winning_alternatives": [
+            {"action_index": 1, "step_index": 0, "trace_provenance": {"id": "alternate"}},
+        ]}
+        pairs, summary = comparison_dataset_builder.build_comparison_samples(
+            [annotated], exclude_known_winning_actions=True,
+        )
+        self.assertEqual([], pairs)
+        self.assertEqual(1, summary["skipped_no_negative"])
+
     def test_seed_makes_output_stable(self):
         samples = [sample(step_index=0), sample(step_index=1), sample(step_index=2)]
 

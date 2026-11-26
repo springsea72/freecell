@@ -139,6 +139,16 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertEqual("dataset", summary["mode"])
         self.assertEqual(2, summary["samples"])
         self.assertEqual(1, summary["correct"])
+
+    def test_dataset_accuracy_accepts_a_verified_alternative(self):
+        annotated = sample(action_index=1)
+        annotated["winning_alternatives"] = [
+            {"action_index": 0, "step_index": 0, "trace_provenance": {"id": "alternate"}},
+        ]
+        bundle = type("Bundle", (), {"device": "cpu"})()
+        with patch("learned_policy_eval.score_sample_moves", return_value=[1.0, 0.0]):
+            summary = learned_policy_eval.evaluate_samples([sample(action_index=1), annotated], bundle)
+        self.assertEqual(1, summary["correct"])
         self.assertEqual(0.5, summary["accuracy"])
 
     def test_dataset_accuracy_does_not_use_direct_play_rerank(self):

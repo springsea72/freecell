@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean
 
 import learned_policy
+from dataset_builder import winning_action_indices
 from policy_features import SUITS, features_from_sample, features_from_state_and_moves
 
 
@@ -24,6 +25,7 @@ def load_samples(path) -> list[dict]:
             try:
                 sample = json.loads(line)
                 features_from_sample(sample)
+                winning_action_indices(sample)
             except (json.JSONDecodeError, ValueError, KeyError, TypeError) as exc:
                 raise ValueError(f"invalid sample at line {line_number}: {exc}") from exc
             samples.append(sample)
@@ -267,6 +269,11 @@ def train(args) -> dict:
     metadata["data_split"] = data_split
     metadata["value_sampling"] = value_sampling
     metadata["value_validation"] = value_validation
+    supervision = {
+        "multi_action_train_rows": sum("winning_alternatives" in sample for sample in train_samples),
+        "multi_action_validation_rows": sum("winning_alternatives" in sample for sample in validation_samples),
+    }
+    metadata["supervision"] = supervision
     learned_policy.save_model(args.output, model, metadata)
 
     return {
@@ -293,6 +300,7 @@ def train(args) -> dict:
         "value_loss_weight": value_loss_weight,
         "value_validation": value_validation,
         "data_split": data_split,
+        "supervision": supervision,
         "train_accuracy": train_accuracy,
         "validation_accuracy": validation_accuracy,
         "model_path": str(args.output),
@@ -325,7 +333,7 @@ def _run_epoch(
     pending_losses = []
 
     for sample_index, sample in enumerate(samples, start=1):
-        loss, predicted, target, progress_loss = _sample_loss(
+        loss, predicted, targets, progress_loss = _sample_loss(
             model,
             sample,
             device,
@@ -347,7 +355,7 @@ def _run_epoch(
         if progress_loss is not None:
             total_progress_loss += progress_loss
             progress_count += 1
-        correct += int(predicted == target)
+        correct += int(predicted in targets)
 
         if len(pending_losses) >= batch_size or sample_index == len(samples):
             batch_loss = torch.stack(pending_losses).mean()
@@ -367,8 +375,8 @@ def _evaluate(model, samples, device, torch) -> float:
     correct = 0
     with torch.no_grad():
         for sample in samples:
-            _, predicted, target, _ = _sample_loss(model, sample, device, torch, compute_loss=False)
-            correct += int(predicted == target)
+            _, predicted, targets, _ = _sample_loss(model, sample, device, torch, compute_loss=False)
+            correct += int(predicted in targets)
     return correct / len(samples)
 
 
@@ -388,24 +396,28 @@ def _evaluate_comparison_samples(model, samples, device, torch) -> tuple[float, 
 
 def _sample_loss(model, sample, device, torch, compute_loss=True, progress_loss_weight=0.0):
     state_features, move_features, action_index = features_from_sample(sample)
+    targets = winning_action_indices(sample)
     state_tensor = torch.tensor(state_features, dtype=torch.float32, device=device)
     move_tensor = torch.tensor(move_features, dtype=torch.float32, device=device)
     state_batch = state_tensor.unsqueeze(0).repeat(len(move_features), 1)
     model_input = torch.cat([state_batch, move_tensor], dim=1)
     outputs = model(model_input)
     action_scores = learned_policy.action_scores_from_output(outputs).view(1, -1)
-    target = torch.tensor([action_index], dtype=torch.long, device=device)
     predicted = int(action_scores.argmax(dim=1).item())
     progress_loss = _progress_loss(outputs, sample, action_index, device, torch)
     if compute_loss:
-        action_loss = torch.nn.functional.cross_entropy(action_scores, target)
-        loss = action_loss
+        if len(targets) == 1:
+            target = torch.tensor([action_index], dtype=torch.long, device=device)
+            loss = torch.nn.functional.cross_entropy(action_scores, target)
+        else:
+            winning_scores = action_scores[:, list(targets)]
+            loss = (torch.logsumexp(action_scores, dim=1) - torch.logsumexp(winning_scores, dim=1)).mean()
         if progress_loss is not None and progress_loss_weight > 0:
             loss = loss + progress_loss_weight * progress_loss
     else:
         loss = torch.tensor(0.0, device=device)
     progress_loss_value = None if progress_loss is None else float(progress_loss.detach().cpu())
-    return loss, predicted, action_index, progress_loss_value
+    return loss, predicted, targets, progress_loss_value
 
 
 def _comparison_loss(model, pair, device, torch):
@@ -612,6 +624,7 @@ def main(argv=None):
         "value_loss_weight",
         "value_validation",
         "data_split",
+        "supervision",
         "train_accuracy",
         "validation_accuracy",
         "model_path",

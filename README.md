@@ -114,6 +114,14 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
 
+同一牌面有多个经回放验证的获胜动作时，可构建等量训练对照。
+
+~~~powershell
+python build_winning_action_sets.py --report reports/source/comparison.json --known-dataset datasets/policy.jsonl --comparison-dataset datasets/pairs.jsonl --output-dir reports/action_set_training
+~~~
+
+可多次传入 `--report`。输出的 `single_action.jsonl` 和 `multiple_actions.jsonl` 使用相同的牌面和参考动作，后者附有 `winning_alternatives` 和每条附加动作的胜局来源。在训练和离线评估中，选择其中任一已验证动作都计为正确。进度监督会继续使用参考动作。审计时用重复的 `--trace` 一并传入基础数据引用的轨迹和本次导出轨迹。
+
 训练和评估策略模型：
 
 ~~~powershell

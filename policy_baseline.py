@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+from dataset_builder import winning_action_indices
+
 
 POLICIES = {"first_legal", "heuristic"}
 
@@ -35,7 +37,11 @@ def evaluate_samples(samples, policy="heuristic") -> dict:
 
     correct = 0
     for sample in samples:
-        if choose_action(sample, policy) == sample.get("action"):
+        choice = choose_action(sample, policy)
+        if "winning_alternatives" in sample:
+            winning = [sample["legal_moves"][index] for index in winning_action_indices(sample)]
+            correct += int(choice in winning)
+        elif choice == sample.get("action"):
             correct += 1
 
     total = len(samples)

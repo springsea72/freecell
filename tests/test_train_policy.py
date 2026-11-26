@@ -96,6 +96,40 @@ def json_line(row):
 
 
 class TrainPolicyTests(unittest.TestCase):
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_supervises_probability_mass_on_all_verified_actions(self):
+        sample = tiny_sample()
+        primary = sample["action_index"]
+        alternate = next(index for index in range(len(sample["legal_moves"])) if index != primary)
+        annotated = {**sample, "winning_alternatives": [
+            {"action_index": alternate, "step_index": 0, "trace_provenance": {"id": "alternative"}},
+        ]}
+
+        class FixedScores(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                scores = torch.zeros(len(sample["legal_moves"]))
+                scores[alternate] = 3.0
+                self.scores = torch.nn.Parameter(scores)
+
+            def forward(self, _):
+                return self.scores
+
+        device = torch.device("cpu")
+        model = FixedScores()
+        single, _, _, _ = train_policy._sample_loss(model, sample, device, torch)
+        multiple, predicted, targets, _ = train_policy._sample_loss(model, annotated, device, torch)
+        expected_mass = torch.softmax(model.scores, dim=0)[list(targets)].sum().item()
+        self.assertAlmostEqual(-torch.log(torch.tensor(expected_mass)).item(), multiple.item(), places=6)
+        self.assertLess(multiple.item(), single.item())
+        self.assertEqual(alternate, predicted)
+        self.assertEqual((primary, alternate), targets)
+        self.assertEqual(0.0, train_policy._evaluate(model, [sample], device, torch))
+        self.assertEqual(1.0, train_policy._evaluate(model, [annotated], device, torch))
+        multiple.backward()
+        self.assertLess(model.scores.grad[primary].item(), 0)
+        self.assertLess(model.scores.grad[alternate].item(), 0)
+
     def test_seed_split_groups_samples_and_holds_out_at_least_one_deal(self):
         samples = [{"seed": seed} for seed in (1, 1, 2, 3, 2, 3)]
 
