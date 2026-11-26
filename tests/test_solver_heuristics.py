@@ -1,7 +1,7 @@
 import unittest
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
-from solver import _ordered_moves, solve
+from solver import _buried_first_state_score, _ordered_moves, _state_score, solve
 
 
 def card(suit, value):
@@ -85,6 +85,15 @@ class SolverHeuristicTests(unittest.TestCase):
         for move in result.moves:
             self.assertTrue(clone.apply_move(move), msg=str(move))
         self.assertTrue(clone.is_won())
+
+    def test_buried_first_swaps_blocker_priorities_without_changing_other_scores(self):
+        key = FreeCellGame(seed=16).state_key()
+        standard = _state_score(key, 3)
+        self.assertNotEqual(standard[1], standard[2])
+        self.assertEqual(
+            (standard[0], standard[2], standard[1], *standard[3:]),
+            _buried_first_state_score(key, 3),
+        )
 
 
 if __name__ == "__main__":

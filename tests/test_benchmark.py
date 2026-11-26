@@ -95,13 +95,15 @@ class BenchmarkTests(unittest.TestCase):
                     max_nodes=10,
                     max_depth=5,
                     save_solved_traces=trace_dir,
+                    search_priority="buried-first",
                 )
 
             self.assertTrue(trace_dir.exists())
 
         self.assertEqual([True, False], [record.solved for record in records])
         save_trace.assert_called_once_with(
-            trace_dir / "seed_000001.json", 1, 10, 5, solved, collapse_symmetries=False,
+            trace_dir / "seed_000001.json", 1, 10, 5, solved,
+            collapse_symmetries=False, search_priority="buried-first",
         )
 
 

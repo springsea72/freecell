@@ -69,10 +69,15 @@ class AutoplayTests(unittest.TestCase):
             ), patch("autoplay.save_trace") as save_trace:
                 output = io.StringIO()
                 with redirect_stdout(output):
-                    exit_code = autoplay.main(["--seed", "1", "--save-trace", path, "--collapse-symmetries"])
+                    exit_code = autoplay.main([
+                        "--seed", "1", "--save-trace", path, "--collapse-symmetries",
+                        "--search-priority", "buried-first",
+                    ])
 
         self.assertEqual(0, exit_code)
-        save_trace.assert_called_once_with(path, 1, 10000, 200, result, collapse_symmetries=True)
+        save_trace.assert_called_once_with(
+            path, 1, 10000, 200, result, collapse_symmetries=True, search_priority="buried-first",
+        )
 
     def test_autoplay_save_trace_skips_unverified_solution(self):
         game = two_step_home_game()

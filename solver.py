@@ -6,6 +6,10 @@ from typing import List, Optional
 from game_model import FreeCellGame, Move, MoveType
 
 
+DEFAULT_SEARCH_PRIORITY = "default"
+SEARCH_PRIORITIES = (DEFAULT_SEARCH_PRIORITY, "buried-first")
+
+
 @dataclass
 class SolveResult:
     solved: bool
@@ -27,8 +31,11 @@ class _SearchNode:
 
 def solve(
     game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *,
-    collapse_symmetries=False, cancel_requested=None,
+    collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
 ) -> SolveResult:
+    if search_priority not in SEARCH_PRIORITIES:
+        raise ValueError(f"unsupported search priority: {search_priority}")
+    score_state = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score
     start = game.clone()
     start_key = start.state_key()
     _notify(observer, "on_start", start_key, max_nodes, max_depth)
@@ -46,7 +53,7 @@ def solve(
     start_identity = _symmetry_key(start_key) if collapse_symmetries else start_key
     seen = {start_identity: 0}
     nodes = [_SearchNode(start, start_key, None, None, 0)]
-    heapq.heappush(frontier, (_state_score(start_key, 0), 0, next(sequence), 0))
+    heapq.heappush(frontier, (score_state(start_key, 0), 0, next(sequence), 0))
 
     explored_nodes = 0
     generated_nodes = 0
@@ -128,7 +135,7 @@ def solve(
 
             heapq.heappush(
                 frontier,
-                (_state_score(key, child_depth), child_depth, next(sequence), child_idx),
+                (score_state(key, child_depth), child_depth, next(sequence), child_idx),
             )
             max_frontier = max(max_frontier, len(frontier))
 
@@ -283,6 +290,11 @@ def _state_score(state_key, depth: int):
         -max_sequence,
         depth,
     )
+
+
+def _buried_first_state_score(state_key, depth: int):
+    home_remaining, next_home_blockers, buried_low_penalty, *other = _state_score(state_key, depth)
+    return home_remaining, buried_low_penalty, next_home_blockers, *other
 
 
 def _reverse_move_penalty(move: Move, previous_move: Optional[Move]) -> int:

@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 from game_model import FreeCellGame
-from solver import solve
+from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import load_trace, moves_from_trace, verify_trace
 
 
@@ -26,6 +26,7 @@ def reproduce_search(trace):
         max_nodes=max_nodes,
         max_depth=max_depth,
         collapse_symmetries=collapse_symmetries,
+        search_priority=trace.get("search_priority", DEFAULT_SEARCH_PRIORITY),
     )
 
 
@@ -60,6 +61,8 @@ def main(argv=None):
     collapse_symmetries = trace.get("collapse_symmetries")
     if type(collapse_symmetries) is bool:
         print(f"search_mode: {'symmetry' if collapse_symmetries else 'original'}")
+    if "search_priority" in trace:
+        print(f"search_priority: {trace['search_priority']}")
     print(f"path_length: {path_length}")
     print(f"verified: {verified}")
     if not verified:

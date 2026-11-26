@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Iterable, List
 
 from game_model import FreeCellGame
-from solver import solve
+from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import load_trace, save_trace, verify_trace
 
 
@@ -44,6 +44,7 @@ def parse_args(argv=None):
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--format", choices=("text", "csv"), default="text")
     parser.add_argument("--save-solved-traces", default=None)
+    parser.add_argument("--search-priority", choices=SEARCH_PRIORITIES, default=DEFAULT_SEARCH_PRIORITY)
     parser.add_argument(
         "--collapse-symmetries",
         action="store_true",
@@ -81,6 +82,7 @@ def run_benchmark(
     save_solved_traces=None,
     *,
     collapse_symmetries=False,
+    search_priority=DEFAULT_SEARCH_PRIORITY,
 ) -> List[BenchmarkRecord]:
     records = []
     trace_dir = Path(save_solved_traces) if save_solved_traces is not None else None
@@ -90,13 +92,17 @@ def run_benchmark(
     for seed in seeds:
         game = FreeCellGame(seed=seed)
         started = time.perf_counter()
-        result = solve(game, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries)
+        result = solve(
+            game, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries,
+            search_priority=search_priority,
+        )
         elapsed_seconds = time.perf_counter() - started
 
         if trace_dir is not None and result.solved:
             trace_path = trace_dir / trace_filename(seed)
             save_trace(
-                trace_path, seed, max_nodes, max_depth, result, collapse_symmetries=collapse_symmetries,
+                trace_path, seed, max_nodes, max_depth, result,
+                collapse_symmetries=collapse_symmetries, search_priority=search_priority,
             )
             if not verify_trace(load_trace(trace_path)):
                 raise ValueError(f"saved trace failed verification: {trace_path}")
@@ -229,6 +235,7 @@ def main(argv=None):
         max_depth=args.max_depth,
         save_solved_traces=args.save_solved_traces,
         collapse_symmetries=args.collapse_symmetries,
+        search_priority=args.search_priority,
     )
     print(render(records, args.format))
     return 0

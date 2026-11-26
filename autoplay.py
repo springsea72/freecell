@@ -2,7 +2,7 @@ import argparse
 import sys
 
 from game_model import FreeCellGame
-from solver import solve
+from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
 
 
@@ -27,6 +27,7 @@ def main(argv=None):
     parser.add_argument("--max-nodes", type=int, default=10000)
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--save-trace", default=None)
+    parser.add_argument("--search-priority", choices=SEARCH_PRIORITIES, default=DEFAULT_SEARCH_PRIORITY)
     parser.add_argument(
         "--collapse-symmetries",
         action="store_true",
@@ -44,6 +45,7 @@ def main(argv=None):
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
         collapse_symmetries=args.collapse_symmetries,
+        search_priority=args.search_priority,
     )
 
     print(f"solved: {result.solved}")
@@ -65,6 +67,7 @@ def main(argv=None):
                 save_trace(
                     args.save_trace, args.seed, args.max_nodes, args.max_depth, result,
                     collapse_symmetries=args.collapse_symmetries,
+                    search_priority=args.search_priority,
                 )
             except (OSError, ValueError) as exc:
                 print(f"failed to save trace: {exc}", file=sys.stderr)

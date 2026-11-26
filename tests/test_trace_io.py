@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from solver import SolveResult
-from trace_io import load_trace, move_from_dict, move_to_dict, save_trace, verify_trace
+from trace_io import load_trace, move_from_dict, move_to_dict, save_trace, trace_provenance, verify_trace
 
 
 def card(suit, value):
@@ -84,6 +84,20 @@ class TraceIoTests(unittest.TestCase):
         trace["moves"][0]["from_idx"] = 7
         with patch("trace_io.FreeCellGame", return_value=two_step_home_game()):
             self.assertFalse(verify_trace(trace))
+
+    def test_alternative_priority_is_preserved_in_trace_and_provenance(self):
+        moves = [Move(MoveType.COL_TO_HOME, 0), Move(MoveType.COL_TO_HOME, 0)]
+        result = SolveResult(True, moves, 2, 2, 1, "won")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            save_trace(path, 123, 20, 5, result, search_priority="buried-first")
+            trace = load_trace(path)
+        provenance = trace_provenance(trace, moves)
+        self.assertEqual("buried-first", trace["search_priority"])
+        self.assertEqual("buried-first", provenance["search_priority"])
+        default = trace_provenance({**trace, "search_priority": "default"}, moves)
+        self.assertNotEqual(default["id"], provenance["id"])
+        self.assertNotIn("search_priority", default)
 
 
 if __name__ == "__main__":

@@ -42,7 +42,8 @@ class ReplayTests(unittest.TestCase):
         moves = [Move(MoveType.COL_TO_HOME, 1)]
         trace = {
             "version": 1, "seed": 56, "max_nodes": 5000, "max_depth": 200,
-            "collapse_symmetries": True, "moves": [move_to_dict(move) for move in moves],
+            "collapse_symmetries": True, "search_priority": "buried-first",
+            "moves": [move_to_dict(move) for move in moves],
         }
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "trace.json"
@@ -58,11 +59,14 @@ class ReplayTests(unittest.TestCase):
                     exit_code = replay.main([str(path), "--reproduce-search"])
                     self.assertEqual(0 if expected else 1, exit_code)
                     self.assertIn("verified: True", output.getvalue())
+                    self.assertIn("search_priority: buried-first", output.getvalue())
                     self.assertIn(f"same_path: {expected}", output.getvalue())
                     game, = solve.call_args.args
                     self.assertEqual(replay.FreeCellGame(seed=56), game)
                     self.assertEqual(
-                        {"max_nodes": 5000, "max_depth": 200, "collapse_symmetries": True}, solve.call_args.kwargs,
+                        {"max_nodes": 5000, "max_depth": 200, "collapse_symmetries": True,
+                         "search_priority": "buried-first"},
+                        solve.call_args.kwargs,
                     )
 
     def test_reproduce_search_rejects_missing_metadata_without_searching(self):
