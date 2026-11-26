@@ -130,6 +130,7 @@ def _play_game_with_moves(
     history = deque(maxlen=backtrack_settings["max_backtracks"])
     remaining_backtracks = max_backtracks
     candidates = None
+    score_moves = None
 
     if game.is_won():
         return _result(seed, policy, True, steps, "won", game, visited), moves
@@ -138,7 +139,11 @@ def _play_game_with_moves(
         if candidates is None:
             legal_moves = game.generate_legal_moves()
             if legal_moves:
-                candidates = _ranked_moves(game, model_bundle, device, scoring, legal_moves=legal_moves)
+                if score_moves is None and scoring != "heuristic":
+                    score_moves = learned_policy.prepare_legal_move_scorer(model_bundle, device)
+                candidates = _ranked_moves(
+                    game, model_bundle, device, scoring, legal_moves=legal_moves, score_moves=score_moves,
+                )
         if candidates is not None:
             successor = _choose_non_looping_successor(
                 game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
@@ -303,11 +308,13 @@ def _state_identity(key, collapse_symmetries):
     return symmetric_state_key(key) if collapse_symmetries else key
 
 
-def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None):
+def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None, score_moves=None):
     if scoring == "heuristic":
         if legal_moves is None:
             legal_moves = game.generate_legal_moves()
         scored_moves = ((move, 0.0) for move in legal_moves)
+    elif score_moves is not None:
+        scored_moves = score_moves(game, legal_moves)
     else:
         scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device, legal_moves=legal_moves)
 

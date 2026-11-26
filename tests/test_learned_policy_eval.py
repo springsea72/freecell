@@ -168,8 +168,8 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
     def test_play_uses_generate_legal_moves_and_apply_move(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
-            "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
+            "learned_policy.prepare_legal_move_scorer",
+            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -179,8 +179,8 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
     def test_loop_detection(self):
         with patch("learned_policy_eval.FreeCellGame", LoopGame), patch(
-            "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
+            "learned_policy.prepare_legal_move_scorer",
+            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -188,20 +188,25 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertEqual("loop_detected", result.reason)
 
     def test_max_steps_limit(self):
+        bundle = object()
         with patch("learned_policy_eval.FreeCellGame", SlowGame), patch(
-            "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
-        ):
-            result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=2)
+            "learned_policy.prepare_legal_move_scorer",
+            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
+        ) as prepare:
+            idle = learned_policy_eval.play_game(1, bundle, max_steps=0)
+            prepare.assert_not_called()
+            result = learned_policy_eval.play_game(1, bundle, max_steps=2, device="cpu")
+            prepare.assert_called_once_with(bundle, "cpu")
 
+        self.assertEqual(0, idle.steps)
         self.assertFalse(result.won)
         self.assertEqual("max_steps", result.reason)
         self.assertEqual(2, result.steps)
 
     def test_model_eval_does_not_call_solver(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
-            "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
+            "learned_policy.prepare_legal_move_scorer",
+            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
         ), patch.object(solver, "solve") as solve:
             learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -241,7 +246,8 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         relocation = Move(MoveType.COL_TO_COL, 0, 1)
         free_move = Move(MoveType.COL_TO_FREE, 0, 0)
         with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game.clone()), patch(
-            "learned_policy.score_legal_moves", return_value=[(relocation, 2.0), (free_move, 1.0)],
+            "learned_policy.prepare_legal_move_scorer",
+            return_value=lambda game, legal_moves: [(relocation, 2.0), (free_move, 1.0)],
         ):
             exact, exact_moves = learned_policy_eval._play_game_with_moves(1, object(), max_steps=1)
             symmetric, symmetric_moves = learned_policy_eval._play_game_with_moves(
@@ -287,7 +293,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             generated_positions.append(position.state_key())
             return generate_legal_moves(position)
 
-        def score(position, bundle, device=None, *, legal_moves):
+        def score(position, legal_moves):
             key = position.state_key()
             scored_positions.append(key)
             if key == initial_key:
@@ -297,7 +303,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             return [(move, 1.0) for move in winning_moves if move in legal_moves]
 
         with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game._clone_search_layout()), patch(
-            "learned_policy.score_legal_moves", side_effect=score,
+            "learned_policy.prepare_legal_move_scorer", return_value=score,
         ), patch.object(FreeCellGame, "generate_legal_moves", generate), patch.object(
             FreeCellGame, "clone", side_effect=AssertionError("rollout should copy only the search layout"),
         ):
@@ -361,13 +367,13 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
     def test_heuristic_scoring_cli_uses_no_model_and_emits_json(self):
         output = io.StringIO()
-        with patch("learned_policy.load_model") as load, patch("learned_policy.score_legal_moves") as score, redirect_stdout(output):
+        with patch("learned_policy.load_model") as load, patch("learned_policy.prepare_legal_move_scorer") as prepare, redirect_stdout(output):
             exit_code = learned_policy_eval.main([
                 "--scoring", "heuristic", "--seed", "1", "--max-steps", "2", "--format", "json",
             ])
 
         load.assert_not_called()
-        score.assert_not_called()
+        prepare.assert_not_called()
         self.assertEqual(0, exit_code)
         summary = json.loads(output.getvalue())
         self.assertEqual("heuristic", summary["scoring"])

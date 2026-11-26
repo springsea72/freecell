@@ -166,25 +166,43 @@ def candidate_model_input(state_features, move_features, *, device, torch):
 def score_legal_moves(
     game, model_bundle: ModelBundle, device=None, *, legal_moves: list[Move] | None = None,
 ) -> list[tuple[Move, float]]:
+    return prepare_legal_move_scorer(model_bundle, device)(game, legal_moves)
+
+
+def prepare_legal_move_scorer(model_bundle: ModelBundle, device=None):
+    score_candidates = prepare_candidate_scorer(model_bundle, device)
+
+    def score(game, legal_moves: list[Move] | None = None) -> list[tuple[Move, float]]:
+        if legal_moves is None:
+            legal_moves = game.generate_legal_moves()
+        if not legal_moves:
+            return []
+
+        state = state_to_dict(game)
+        legal_move_dicts = [move_to_dict(move) for move in legal_moves]
+        state_features, move_features = features_from_state_and_moves(state, legal_move_dicts)
+        return list(zip(legal_moves, score_candidates(state_features, move_features)))
+
+    return score
+
+
+def prepare_candidate_scorer(model_bundle: ModelBundle, device=None):
     torch = _import_torch()
     resolved_device = resolve_device(device, torch=torch) if device is not None else model_bundle.device
-    if legal_moves is None:
-        legal_moves = game.generate_legal_moves()
-    if not legal_moves:
-        return []
+    model = None
 
-    state = state_to_dict(game)
-    legal_move_dicts = [move_to_dict(move) for move in legal_moves]
-    state_features, move_features = features_from_state_and_moves(state, legal_move_dicts)
+    def score(state_features, move_features) -> list[float]:
+        nonlocal model
+        model_input = candidate_model_input(state_features, move_features, device=resolved_device, torch=torch)
+        if model is None:
+            model = model_bundle.model.to(resolved_device)
+            model.eval()
+        with torch.no_grad():
+            outputs = model(model_input)
+            scores = action_scores_from_output(outputs).view(-1).detach().cpu().tolist()
+        return [float(score) for score in scores]
 
-    model_input = candidate_model_input(state_features, move_features, device=resolved_device, torch=torch)
-
-    model = model_bundle.model.to(resolved_device)
-    model.eval()
-    with torch.no_grad():
-        outputs = model(model_input)
-        scores = action_scores_from_output(outputs).view(-1).detach().cpu().tolist()
-    return list(zip(legal_moves, [float(score) for score in scores]))
+    return score
 
 
 def action_scores_from_output(outputs):

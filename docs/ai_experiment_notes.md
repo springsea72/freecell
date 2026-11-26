@@ -836,4 +836,8 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 
 固定六份模型在发牌 seed 1901、1925、1975 上使用组合评分和选择性回退。18 次游玩均复现已有的结果和计数。候选评分共 1,394 次，累计约 0.801 秒。同一批中模型的设备设置和推理模式设置也各执行 1,394 次，累计约 0.137 和 0.068 秒。整个游玩入口的累计用时约 1.055 秒，计时包含性能采样开销。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/inference_profile/summary.json`。
 
-下一步尝试在一局的第一次模型评分时准备模型，并在该局复用。用原模型和固定发牌验证分数、动作、回退和设备配置。
+### 策略游玩在每局复用推理准备
+
+组合评分和纯模型评分在一局第一次评分时准备模型，当局后续评分复用模型设备和推理模式。纯启发式和零步游玩跳过模型准备。
+
+相对提交 `683c6aa`，用六份固定 checkpoint 在发牌 seed 1951–2000 进行 300 对 CPU 游玩。完整动作、结束结果和回退次数逐局一致，9 条胜局通过回放。模型设备设置和推理模式设置各由 34,660 次减至 300 次，前向计算仍为 34,660 次。带调用计数的本机累计用时由 22.85 秒降至 18.67 秒。另有 30 对用来覆盖零步、零回退、固定回退、评分模式和等价牌面配置，并在 1,609 个牌面逐一核对 8,896 个候选分数，覆盖本机 CPU 下的默认设备、`auto` 和显式 `cpu`。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/inference_reuse_1951_2000/comparison.json`。
