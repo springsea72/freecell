@@ -698,3 +698,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 选择性回退的性能采样中，18 次游玩共提取 19,051 个候选的动作特征。特征批处理现在复用已验证的牌面，动作特征和启发式调整各自复用已读取的牌堆属性，通过移动会占用和腾出的空位判断可用空间是否减少。采样见 `reports/training_successor_positive_deeper_matched_1_50/selective_feature_profile_1601_1650/baseline.json`。
 
 逐项复核了 4,741 条训练记录的 73,851 个候选特征和实时游玩的 19,051 个候选特征、模型分数与启发式调整，输出完全一致。固定发牌 seed 1651–1700 与六份 checkpoint，600 对前后运行的完整动作序列、落子、回退数和结束状态一致，25 条胜局再次通过回放。本机同一进程交替运行的累计用时，组合评分由 20.09 秒降至 19.26 秒，仅模型评分由 20.06 秒降至 19.41 秒。另验证了 12 对纯启发式游玩。详见 `reports/training_successor_positive_deeper_matched_1_50/selective_feature_reuse_1651_1700/comparison.json`。
+
+### 审计同一牌面的多个已验证获胜动作
+
+从训练发牌 seed 1–50 的三份扩展决策报告中提取 5,000 节点档两侧均找到解的 133 对决策，从原发牌重放了全部 266 条胜局分支。按发牌和实际坐标牌面去重后，34 个发牌共有 127 个局面和 257 条不同的获胜动作。124 个局面各有 2 条获胜动作，另 3 个各有 3 条。
+
+同现用的 4,741 条监督记录相比，有 3 个局面重叠、2 个动作已收录。现用的 4,281 条对比记录中，这些获胜动作成为负例的次数为 0。下一步先用监督数据未覆盖的 124 个局面构建等量对照。两组使用同一发牌、牌面与参考轨迹，新增组记录同一牌面经回放证实的其他获胜动作。逐组来源见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_sets_audit/summary.json`。
