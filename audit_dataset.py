@@ -1,0 +1,103 @@
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from dataset_builder import trace_paths_from_args
+from trace_io import load_trace, move_to_dict, moves_from_trace, trace_provenance, verify_trace
+
+
+def load_trace_index(trace_paths):
+    index = {}
+    for path in trace_paths:
+        try:
+            trace = load_trace(path)
+            if not verify_trace(trace):
+                raise ValueError("trace does not replay to a win")
+            moves = moves_from_trace(trace)
+            provenance = trace_provenance(trace, moves)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"invalid trace {path}: {exc}") from exc
+        index[provenance["id"]] = (trace["seed"], provenance, [move_to_dict(move) for move in moves])
+    return index
+
+
+def _same_fields(actual, expected):
+    return actual == expected and all(type(actual[key]) is type(value) for key, value in expected.items())
+
+
+def check_row(row, index):
+    if not isinstance(row, dict):
+        return "row_is_not_an_object"
+    if "trace_provenance" not in row:
+        return "untracked"
+    provenance = row["trace_provenance"]
+    if not isinstance(provenance, dict) or not isinstance(provenance.get("id"), str):
+        return "invalid_provenance"
+    trace_id = provenance["id"]
+    if trace_id not in index:
+        return "trace_not_supplied"
+    seed, expected_provenance, actions = index[trace_id]
+    row_seed = row.get("seed")
+    if type(row_seed) is not type(seed) or row_seed != seed or not _same_fields(provenance, expected_provenance):
+        return "trace_metadata_mismatch"
+    step = row.get("step_index")
+    if type(step) is not int or not 0 <= step < len(actions):
+        return "invalid_step"
+    is_pair = "preferred_action" in row
+    action_key = "preferred_action" if is_pair else "action"
+    if not _same_fields(row.get(action_key), actions[step]):
+        return "action_mismatch"
+    if is_pair and row.get("source_sample") != f"{trace_id}:{step}":
+        return "source_sample_mismatch"
+    return "verified"
+
+
+def audit_dataset(dataset, trace_paths):
+    index = load_trace_index(trace_paths)
+    summary = {
+        "unique_traces": len(index),
+        "rows": 0,
+        "verified_rows": 0,
+        "untracked_rows": 0,
+        "invalid_rows": 0,
+        "issues": {},
+    }
+    with Path(dataset).open(encoding="utf-8") as handle:
+        for number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            summary["rows"] += 1
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                outcome = "invalid_json"
+            else:
+                outcome = check_row(row, index)
+            if outcome in ("verified", "untracked"):
+                summary[f"{outcome}_rows"] += 1
+            else:
+                summary["invalid_rows"] += 1
+                issue = summary["issues"].setdefault(outcome, {"count": 0, "first_line": number})
+                issue["count"] += 1
+    return summary
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Check dataset provenance against solved FreeCell traces.")
+    parser.add_argument("--dataset", required=True)
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--trace", action="append", help="Solved trace JSON path. May repeat.")
+    sources.add_argument("--trace-dir", help="Directory containing trace JSON files.")
+    args = parser.parse_args(argv)
+    try:
+        summary = audit_dataset(args.dataset, trace_paths_from_args(args))
+    except (OSError, ValueError) as exc:
+        print(f"audit failed: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(summary, indent=2, sort_keys=True))
+    return 1 if summary["invalid_rows"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
