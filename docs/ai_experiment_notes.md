@@ -451,3 +451,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 回放并汇总历史 5.58 对照轨迹、seed 1–50 的对称搜索轨迹和两种搜索顺序轨迹，四份来源的并集覆盖 43 个训练发牌 seed。对还缺少轨迹的 seed 2、7、9、14、17、27、49，使用 10,000 节点及深度 200，对照两种顺序与两种牌面判定，共运行 28 次搜索。
 
 默认对称搜索补齐 seed 49 的 132 步解法，低牌压埋优先对称搜索补齐 seed 7 的 116 步解法。两条路径均用 `replay.py --reproduce-search` 回放并重新求解，动作一致。训练覆盖由 43/50 增至 45/50，仍缺 seed 2、9、14、17、27 的胜局轨迹。历史来源、缺口和新路径的 SHA-256 见 `reports/training_trace_gap_1_50/coverage.json`。
+
+### 等量的新牌局覆盖对照
+
+旧牌局每个 seed 选一条可回放的历史解法，共 4,441 行。把 seed 7 和 49 的 248 行追加到新增组，对照组用固定顺序重复 248 条旧行。两组均为 4,689 行，覆盖 43 和 45 个发牌 seed，包含 4,441 和 4,689 个不同牌面。两组共用从旧牌局生成的 4,281 条对比样本。两份监督数据和对比数据合计 13,659 行全部通过来源审计。
+
+可用 `match_trace_datasets.py --match-total-rows` 配合 `reports/training_coverage_matched_1_50/` 中的 `known.jsonl`、`new_deals.jsonl` 重建对照。两个单轮训练均读取了全部监督与对比样本，已通过载入和保存检查。数据摘要、来源审计和训练试跑结果也在同一目录。后续固定三个训练随机 seed 并关闭内部验证抽样，用独立发牌 seed 1151–1200 做对照。

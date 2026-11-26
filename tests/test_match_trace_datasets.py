@@ -53,6 +53,27 @@ class MatchTraceDatasetsTests(unittest.TestCase):
         self.assertEqual(2, primary_pair["rejected_action_index"])
         self.assertEqual(2, summary["common_comparison_rows"])
 
+    def test_total_row_matching_keeps_new_deals_out_of_the_control_and_common_pairs(self):
+        primary = sample(1, "primary", 0)
+        new_first = sample(7, "new-first", 0)
+        new_second = sample(49, "new-second", 1)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            first, second = root / "first.jsonl", root / "second.jsonl"
+            output = root / "coverage"
+            write_jsonl(first, [primary])
+            write_jsonl(second, [new_first, new_second])
+            summary = prepare(first, second, output, match_total_rows=True)
+
+            self.assertEqual([primary] * 3, load_samples(output / "matched_repeats.jsonl"))
+            self.assertEqual([primary, new_first, new_second], load_samples(output / "combined.jsonl"))
+            self.assertEqual({1}, {pair["seed"] for pair in load_samples(output / "common_comparison.jsonl")})
+            self.assertEqual("total_rows", summary["matching"])
+            self.assertEqual({1: 3}, summary["matched_repeats_rows_by_seed"])
+            self.assertEqual({1: 1, 7: 1, 49: 1}, summary["rows_by_seed"])
+            with self.assertRaisesRegex(ValueError, "requires new deal seeds"):
+                prepare(first, first, root / "overlap", match_total_rows=True)
+
 
 if __name__ == "__main__":
     unittest.main()

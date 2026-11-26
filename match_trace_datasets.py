@@ -4,7 +4,7 @@ import random
 import sys
 from collections import Counter, defaultdict
 from hashlib import sha256
-from itertools import cycle
+from itertools import cycle, islice
 from pathlib import Path
 
 from comparison_dataset_builder import build_comparison_samples, load_samples
@@ -33,15 +33,26 @@ def make_matched_rows(primary, alternative):
     return baseline, primary + alternative
 
 
-def prepare(primary_path, alternative_path, output_dir):
+def make_coverage_rows(primary, alternative):
+    overlap = {row["seed"] for row in primary} & {row["seed"] for row in alternative}
+    if overlap:
+        raise ValueError(f"matching total rows for a coverage comparison requires new deal seeds: {sorted(overlap)}")
+    repeated = list(primary)
+    random.Random(123).shuffle(repeated)
+    return primary + list(islice(cycle(repeated), len(alternative))), primary + alternative
+
+
+def prepare(primary_path, alternative_path, output_dir, *, match_total_rows=False):
     primary = load_samples(primary_path)
     alternative = load_samples(alternative_path)
     if not primary or not alternative:
         raise ValueError("both input datasets must contain samples")
 
-    baseline, combined = make_matched_rows(primary, alternative)
+    match_rows = make_coverage_rows if match_total_rows else make_matched_rows
+    baseline, combined = match_rows(primary, alternative)
     counts = Counter(row["seed"] for row in combined)
-    if counts != Counter(row["seed"] for row in baseline):
+    baseline_counts = Counter(row["seed"] for row in baseline)
+    if not match_total_rows and counts != baseline_counts:
         raise ValueError("the two datasets do not have the same deal-seed row counts")
 
     baseline_ids = {_trace_id(row) for row in baseline}
@@ -52,8 +63,10 @@ def prepare(primary_path, alternative_path, output_dir):
     common_pairs = [pair for pair in pairs if _trace_id(pair) in baseline_ids]
     summary = {
         "input_paths": {"primary": str(primary_path), "alternative": str(alternative_path)},
+        "matching": "total_rows" if match_total_rows else "per_deal",
         "rows": len(combined),
         "rows_by_seed": dict(sorted(counts.items())),
+        "matched_repeats_rows_by_seed": dict(sorted(baseline_counts.items())),
         "states": {
             "matched_repeats": len({sample_state_key(row) for row in baseline}),
             "combined": len({sample_state_key(row) for row in combined}),
@@ -83,9 +96,13 @@ def main(argv=None):
     parser.add_argument("--primary", required=True)
     parser.add_argument("--alternative", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--match-total-rows", action="store_true",
+        help="Compare disjoint deal seeds by repeating only existing rows in the control.",
+    )
     args = parser.parse_args(argv)
     try:
-        summary = prepare(args.primary, args.alternative, args.output_dir)
+        summary = prepare(args.primary, args.alternative, args.output_dir, match_total_rows=args.match_total_rows)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"dataset preparation failed: {exc}", file=sys.stderr)
         return 1

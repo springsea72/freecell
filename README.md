@@ -104,6 +104,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 `match_trace_datasets.py --primary <基准 JSONL> --alternative <替代 JSONL> --output-dir <新目录>` 生成逐发牌 seed 等量的两份监督数据和一份共用对比数据。输出的 `manifest.json` 记录逐 seed 行数、牌面覆盖、对比样本数和输出文件的 SHA-256。
 
+当替代数据完全来自新增发牌 seed 时，可加 `--match-total-rows` 做覆盖对照。重复组用已有训练行补足相同样本量，新增组使用新牌局的训练行，两组共用来自已有牌局的对比样本。
+
 等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
 
 训练和评估策略模型：
