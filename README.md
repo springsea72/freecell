@@ -46,6 +46,14 @@ Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,
 
 新保存的求解器 trace 会记录实际搜索模式，`replay.py` 会在验证结果旁显示它。
 
+要用记录中的发牌 seed、预算和模式重新求解并比较动作序列，可运行：
+
+~~~powershell
+python replay.py traces/seed_000001.json --reproduce-search
+~~~
+
+`verified: True` 表示保存的动作可以回放到胜局。`same_path: True` 表示重新求解得到了相同动作序列。旧 trace 仍可用默认命令回放。
+
 在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
 
 ~~~powershell

@@ -2,7 +2,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from trace_io import load_trace, verify_trace
+from game_model import FreeCellGame
+from solver import solve
+from trace_io import load_trace, moves_from_trace, verify_trace
 
 
 def configure_console_encoding():
@@ -11,10 +13,30 @@ def configure_console_encoding():
             stream.reconfigure(encoding="utf-8")
 
 
+def reproduce_search(trace):
+    collapse_symmetries = trace.get("collapse_symmetries")
+    if type(collapse_symmetries) is not bool:
+        raise ValueError("trace does not record the search mode")
+    max_nodes = trace.get("max_nodes")
+    max_depth = trace.get("max_depth")
+    if type(max_nodes) is not int or max_nodes < 1 or type(max_depth) is not int or max_depth < 0:
+        raise ValueError("trace does not record valid search limits")
+    return solve(
+        FreeCellGame(seed=trace["seed"]),
+        max_nodes=max_nodes,
+        max_depth=max_depth,
+        collapse_symmetries=collapse_symmetries,
+    )
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description="Replay and verify a saved FreeCell trace.")
     parser.add_argument("trace_path")
+    parser.add_argument(
+        "--reproduce-search", action="store_true",
+        help="Run the recorded search and compare the resulting move sequence with the trace.",
+    )
     args = parser.parse_args(argv)
 
     trace_path = Path(args.trace_path)
@@ -40,7 +62,22 @@ def main(argv=None):
         print(f"search_mode: {'symmetry' if collapse_symmetries else 'original'}")
     print(f"path_length: {path_length}")
     print(f"verified: {verified}")
-    return 0 if verified else 1
+    if not verified:
+        return 1
+    if not args.reproduce_search:
+        return 0
+
+    try:
+        result = reproduce_search(trace)
+    except ValueError as exc:
+        print(f"cannot reproduce search: {exc}", file=sys.stderr)
+        return 1
+
+    same_path = result.solved and result.moves == moves_from_trace(trace)
+    print(f"search_solved: {result.solved}")
+    print(f"search_reason: {result.reason}")
+    print(f"same_path: {same_path}")
+    return 0 if same_path else 1
 
 
 if __name__ == "__main__":

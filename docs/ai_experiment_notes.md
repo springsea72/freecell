@@ -143,4 +143,6 @@ python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth
 | 5,000 | 40/50 | 0.34 秒 | 1.99 秒 |
 | 10,000 | 44/50 | 0.33 秒 | 4.10 秒 |
 
-10,000 节点的新增解局是 seed 273、286、296、299。三个档位共 114 份胜局轨迹通过回放。桌面版保留 5,000 节点作为默认值，下一步评估预算耗尽时提供按需重试。逐局耗时和路径见 `reports/solver_budget_251_300/budget_comparison.json`。
+10,000 节点的新增解局是 seed 273、286、296、299。三个档位共 114 份胜局轨迹通过回放。桌面版默认使用 5,000 节点，用尽后可以手动重试到 10,000 节点。已在 seed 273 通过真实 Tkinter 窗口验证单步提示、104 步胜局播放和 trace 保存。逐局耗时和路径见 `reports/solver_budget_251_300/budget_comparison.json`。
+
+`replay.py --reproduce-search` 在默认的回放验证后重新求解。已验证原模式 seed 1 和对称模式 seed 273 都能重现保存的动作序列。将后者记录的预算调为 5,000 后，保存的动作仍可回放，重新求解报告节点耗尽与路径不一致。
