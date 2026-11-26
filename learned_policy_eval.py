@@ -163,7 +163,7 @@ def _play_game_at_backtrack_budgets(
                 if score_moves is None and scoring != "heuristic":
                     score_moves = learned_policy.prepare_legal_move_scorer(model_bundle, device)
                 candidates = _ranked_moves(
-                    game, model_bundle, device, scoring, legal_moves=legal_moves, score_moves=score_moves,
+                    game, model_bundle, device, scoring, legal_moves=legal_moves, score_moves=score_moves, game_key=game_key,
                 )
         if candidates is not None:
             successor = _choose_non_looping_successor(
@@ -336,13 +336,13 @@ def _state_identity(key, collapse_symmetries):
     return symmetric_state_key(key) if collapse_symmetries else key
 
 
-def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None, score_moves=None):
+def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None, score_moves=None, game_key=None):
     if scoring == "heuristic":
         if legal_moves is None:
             legal_moves = game.generate_legal_moves()
         scored_moves = ((move, 0.0) for move in legal_moves)
     elif score_moves is not None:
-        scored_moves = score_moves(game, legal_moves)
+        scored_moves = score_moves(game, legal_moves, state_key=game_key)
     else:
         scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device, legal_moves=legal_moves)
 

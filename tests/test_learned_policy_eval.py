@@ -184,7 +184,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_play_uses_generate_legal_moves_and_apply_move(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
             "learned_policy.prepare_legal_move_scorer",
-            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
+            return_value=lambda game, legal_moves, *, state_key: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -195,7 +195,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_loop_detection(self):
         with patch("learned_policy_eval.FreeCellGame", LoopGame), patch(
             "learned_policy.prepare_legal_move_scorer",
-            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
+            return_value=lambda game, legal_moves, *, state_key: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -206,7 +206,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         bundle = object()
         with patch("learned_policy_eval.FreeCellGame", SlowGame), patch(
             "learned_policy.prepare_legal_move_scorer",
-            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
+            return_value=lambda game, legal_moves, *, state_key: [(legal_moves[0], 1.0)],
         ) as prepare:
             idle = learned_policy_eval.play_game(1, bundle, max_steps=0)
             prepare.assert_not_called()
@@ -221,7 +221,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_model_eval_does_not_call_solver(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
             "learned_policy.prepare_legal_move_scorer",
-            return_value=lambda game, legal_moves: [(legal_moves[0], 1.0)],
+            return_value=lambda game, legal_moves, *, state_key: [(legal_moves[0], 1.0)],
         ), patch.object(solver, "solve") as solve:
             learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -262,7 +262,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         free_move = Move(MoveType.COL_TO_FREE, 0, 0)
         with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game.clone()), patch(
             "learned_policy.prepare_legal_move_scorer",
-            return_value=lambda game, legal_moves: [(relocation, 2.0), (free_move, 1.0)],
+            return_value=lambda game, legal_moves, *, state_key: [(relocation, 2.0), (free_move, 1.0)],
         ):
             exact, exact_moves = learned_policy_eval._play_game_with_moves(1, object(), max_steps=1)
             symmetric, symmetric_moves = learned_policy_eval._play_game_with_moves(
@@ -308,8 +308,9 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             generated_positions.append(position.state_key())
             return generate_legal_moves(position)
 
-        def score(position, legal_moves):
+        def score(position, legal_moves, *, state_key):
             key = position.state_key()
+            self.assertEqual(key, state_key)
             scored_positions.append(key)
             if key == initial_key:
                 return [(dead_move, 2.0), (winning_moves[0], 1.0)]

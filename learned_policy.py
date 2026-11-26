@@ -6,10 +6,12 @@ from pathlib import Path
 from dataset_builder import state_to_dict
 from game_model import Move
 from policy_features import (
+    CARDS,
     FEATURE_VERSION,
     MOVE_FEATURE_SIZE,
     STATE_FEATURE_SIZE,
     STATE_REMAINING_MOVES_IDX,
+    SUITS,
     features_from_state_and_moves,
 )
 from trace_io import move_to_dict
@@ -170,20 +172,37 @@ def score_legal_moves(
 
 
 def prepare_legal_move_scorer(model_bundle: ModelBundle, device=None):
+    """Prepare a scorer that can reuse the game's exact positional key."""
     score_candidates = prepare_candidate_scorer(model_bundle, device)
+    encoded_cards = None
 
-    def score(game, legal_moves: list[Move] | None = None) -> list[tuple[Move, float]]:
+    def score(game, legal_moves: list[Move] | None = None, *, state_key=None) -> list[tuple[Move, float]]:
+        nonlocal encoded_cards
         if legal_moves is None:
             legal_moves = game.generate_legal_moves()
         if not legal_moves:
             return []
 
-        state = state_to_dict(game)
+        if state_key is None:
+            state = state_to_dict(game)
+        else:
+            if encoded_cards is None:
+                encoded_cards = {card: {"suit": card[0], "value": card[1]} for card in CARDS}
+            state = _state_from_key(state_key, encoded_cards)
         legal_move_dicts = [move_to_dict(move) for move in legal_moves]
         state_features, move_features = features_from_state_and_moves(state, legal_move_dicts)
         return list(zip(legal_moves, score_candidates(state_features, move_features)))
 
     return score
+
+
+def _state_from_key(state_key, encoded_cards):
+    columns, free_cells, home_cells = state_key
+    return {
+        "columns": [[encoded_cards[card] for card in column] for column in columns],
+        "free_cells": [None if card is None else encoded_cards[card] for card in free_cells],
+        "home_cells": {suit: [encoded_cards[card] for card in pile] for suit, pile in zip(SUITS, home_cells)},
+    }
 
 
 def prepare_candidate_scorer(model_bundle: ModelBundle, device=None):

@@ -161,6 +161,9 @@ class LearnedPolicyTests(unittest.TestCase):
             reused = learned_policy.score_legal_moves(game, bundle, device="cpu", legal_moves=legal_moves)
             self.assertEqual(scored_moves, reused)
             self.assertEqual([], learned_policy.score_legal_moves(game, bundle, device="cpu", legal_moves=[]))
+            score = learned_policy.prepare_legal_move_scorer(bundle, device="cpu")
+            with patch("learned_policy.state_to_dict", side_effect=AssertionError("state key already provided")):
+                self.assertEqual(scored_moves, score(game, legal_moves, state_key=game.state_key()))
 
 
 if __name__ == "__main__":
