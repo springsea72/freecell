@@ -40,7 +40,7 @@ python autoplay.py --seed 1 --max-nodes 5000 --max-depth 200 --save-trace traces
 python replay.py traces/seed_000001.json
 ~~~
 
-可在 `autoplay.py`、`benchmark.py`、`report.py` 和 `experiment.py` 加上 `--collapse-symmetries`，在搜索中合并只交换了牌列或空当位置的局面。trace 中的动作仍使用原牌局坐标。
+Tkinter 的走牌提示和求解播放都使用对称搜索，合并只交换了牌列或空当位置的局面。`autoplay.py`、`benchmark.py`、`report.py` 和 `experiment.py` 可以通过 `--collapse-symmetries` 启用相同搜索。trace 中的动作仍使用原牌局坐标。
 
 在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
 

@@ -320,17 +320,17 @@ class GuiAutoplayTests(unittest.TestCase):
 
         with patch("gui.threading.Thread") as thread:
             app.request_hint()
-        game_snapshot, hint, cancel_event, results = thread.call_args.kwargs["args"]
+        game_snapshot, cancel_event, results = thread.call_args.kwargs["args"]
         self.assertIsNot(game_snapshot, app.game)
         self.assertEqual(before, game_snapshot.state_key())
-        self.assertTrue(hint)
+        self.assertIn("正在查找走牌提示", app.status_var.get())
         self.assertEqual(gui.tk.DISABLED, app.hint_button.kwargs["state"])
 
         first_poll = app.solve_poll_id
         app.root.run(first_poll)
         self.assertNotEqual(first_poll, app.solve_poll_id)
         with patch("gui.solve", return_value=result) as solve:
-            app._solve_worker(game_snapshot, hint, cancel_event, results)
+            app._solve_worker(game_snapshot, cancel_event, results)
         app.root.run(app.solve_poll_id)
 
         self.assertTrue(solve.call_args.kwargs["collapse_symmetries"])

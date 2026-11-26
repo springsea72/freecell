@@ -345,7 +345,7 @@ class GameGUI:
         self.solve_cancel_event = threading.Event()
         thread = threading.Thread(
             target=self._solve_worker,
-            args=(game_snapshot, hint, self.solve_cancel_event, results),
+            args=(game_snapshot, self.solve_cancel_event, results),
             daemon=True,
         )
         thread.start()
@@ -354,13 +354,13 @@ class GameGUI:
         )
 
     @staticmethod
-    def _solve_worker(game_snapshot, hint, cancel_event, results):
+    def _solve_worker(game_snapshot, cancel_event, results):
         try:
             result = solve(
                 game_snapshot,
                 max_nodes=GUI_SOLVE_MAX_NODES,
                 max_depth=GUI_SOLVE_MAX_DEPTH,
-                collapse_symmetries=hint,
+                collapse_symmetries=True,
                 cancel_requested=cancel_event.is_set,
             )
         except Exception as exc:
