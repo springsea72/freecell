@@ -825,3 +825,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 候选动作仍先通过 `apply_move()` 检查，再核对是否到达已访问牌面。选中时直接保留已经构建的后继和牌面键，回退历史保留原牌面与未尝试的候选。
 
 与提交 `23e8bc2` 比较，发牌 seed 1951–2000 的六份固定模型共 300 对游玩，完整动作序列、实际回退、归堆数和结束结果逐局一致，9 条胜局通过回放。规则层的动作执行检查和牌面键计算各少 36,306 次，牌面复制少 36,202 次。本机累计用时由 10.94 秒降至 10.20 秒。另有 27 对覆盖零回退、固定回退、不同评分和等价牌面判定。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/reuse_successor_1951_2000/comparison.json`。
+
+### 策略游玩增量更新牌面键
+
+沿用求解器的牌堆键更新，候选移动后复用未变化的牌堆键。回退保存并恢复完整的实际坐标键，启用等价牌面时由完整键生成查重用的等价键。
+
+在发牌 seed 1901–1950 固定六份模型和选择性回退配置，与提交 `8bb6b5f` 比较。300 对游玩的完整路径、结束结果及各局计数逐项一致，26 条胜局通过回放。完整牌面键计算由 74,950 次降到 300 次，其余 74,650 次通过更新牌堆键得到。本机累计用时由 13.86 秒降至 12.93 秒。另用 27 对游玩核对不同评分、回退和等价牌面配置，并在 8,166 次更新时立即重建完整键核对。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/incremental_keys_1901_1950/comparison.json`。

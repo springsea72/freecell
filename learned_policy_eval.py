@@ -123,7 +123,8 @@ def _play_game_with_moves(
         raise ValueError(f"unknown scoring mode: {scoring}")
     policy = "heuristic" if scoring == "heuristic" else "learned"
     game = FreeCellGame(seed=seed)
-    visited = {_state_identity(game, collapse_symmetries)}
+    game_key = game.state_key()
+    visited = {_state_identity(game_key, collapse_symmetries)}
     moves = []
     steps = 0
     history = deque(maxlen=backtrack_settings["max_backtracks"])
@@ -141,7 +142,7 @@ def _play_game_with_moves(
         if candidates is not None:
             successor = _choose_non_looping_successor(
                 game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
-                candidates=candidates, scoring=scoring,
+                candidates=candidates, scoring=scoring, game_key=game_key,
             )
             reason = "loop_detected"
         else:
@@ -157,7 +158,7 @@ def _play_game_with_moves(
                     backtrack_extension = None
                 if remaining_backtracks:
                     # Keep the abandoned positions in visited so the next branch must differ.
-                    game, candidates = history.pop()
+                    game, game_key, candidates = history.pop()
                     moves.pop()
                     remaining_backtracks -= 1
                     continue
@@ -165,9 +166,9 @@ def _play_game_with_moves(
 
         if remaining_backtracks or backtrack_extension is not None:
             # Moves are applied to successors, so the parent can be kept for backtracking.
-            history.append((game, candidates))
+            history.append((game, game_key, candidates))
 
-        selected_move, game, state_identity = successor
+        selected_move, game, game_key, state_identity = successor
         moves.append(selected_move)
         steps += 1
         visited.add(state_identity)
@@ -298,8 +299,7 @@ def _moves_replay_to_win(seed: int, moves: list) -> bool:
     return game.is_won()
 
 
-def _state_identity(game, collapse_symmetries):
-    key = game.state_key()
+def _state_identity(key, collapse_symmetries):
     return symmetric_state_key(key) if collapse_symmetries else key
 
 
@@ -321,16 +321,20 @@ def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None):
 
 def _choose_non_looping_successor(
     game, model_bundle, visited, device=None, *, collapse_symmetries=False, candidates=None, scoring="combined",
+    game_key=None,
 ):
+    if game_key is None:
+        game_key = game.state_key()
     if candidates is None:
         candidates = _ranked_moves(game, model_bundle, device, scoring)
     for move in candidates:
         probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
-        identity = _state_identity(probe, collapse_symmetries)
+        key = probe._state_key_after_search_move(game_key)
+        identity = _state_identity(key, collapse_symmetries)
         if identity not in visited:
-            return move, probe, identity
+            return move, probe, key, identity
     return None
 
 
