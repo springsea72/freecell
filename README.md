@@ -88,6 +88,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 `match_trace_datasets.py --primary <基准 JSONL> --alternative <替代 JSONL> --output-dir <新目录>` 生成逐发牌 seed 等量的两份监督数据和一份共用对比数据。输出的 `manifest.json` 记录逐 seed 行数、牌面覆盖、对比样本数和输出文件的 SHA-256。
 
+等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
+
 训练和评估策略模型：
 
 ~~~powershell
