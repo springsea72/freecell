@@ -342,20 +342,24 @@ def _reranked_score(game, move, model_score: float) -> float:
 
 def _rerank_adjustment(game, move) -> float:
     adjustment = 0.0
+    move_type = move.move_type
+    releases_low_card = _move_releases_low_card(game, move)
+    empties_source_column = _move_empties_source_column(game, move)
 
-    if move.move_type in (MoveType.FREE_TO_HOME, MoveType.COL_TO_HOME):
+    if move_type in (MoveType.FREE_TO_HOME, MoveType.COL_TO_HOME):
         adjustment += HOME_MOVE_BONUS
-    if _move_releases_low_card(game, move):
+    if releases_low_card:
         adjustment += LOW_CARD_RELEASE_BONUS
-    if _move_empties_source_column(game, move):
+    if empties_source_column:
         adjustment += SOURCE_EMPTIED_BONUS
     if _move_releases_free_cell(game, move):
         adjustment += FREE_CELL_RELEASE_BONUS
-    if move.move_type == MoveType.COL_TO_FREE and not (
-        _move_releases_low_card(game, move) or _move_empties_source_column(game, move)
-    ):
+    if move_type == MoveType.COL_TO_FREE and not (releases_low_card or empties_source_column):
         adjustment += ORDINARY_COL_TO_FREE_PENALTY
-    if _move_reduces_buffer_space(game, move):
+    uses_buffer = move_type == MoveType.COL_TO_FREE or (
+        move_type == MoveType.COL_TO_COL and _target_column_is_empty(game, move)
+    )
+    if uses_buffer and not empties_source_column:
         adjustment += BUFFER_REDUCTION_PENALTY
     if _move_targets_near_home_card(game, move):
         adjustment += NEAR_HOME_COLUMN_BONUS
@@ -386,32 +390,6 @@ def _move_releases_free_cell(game, move) -> bool:
     return 0 <= move.from_idx < len(game.free_cells) and game.free_cells[move.from_idx] is not None
 
 
-def _move_reduces_buffer_space(game, move) -> bool:
-    before = _available_buffer_count(game)
-    after = before
-
-    if move.move_type == MoveType.COL_TO_FREE:
-        after -= 1
-        if _move_empties_source_column(game, move):
-            after += 1
-    elif move.move_type == MoveType.FREE_TO_COL:
-        after += 1
-        if _target_column_is_empty(game, move):
-            after -= 1
-    elif move.move_type == MoveType.COL_TO_COL:
-        if _target_column_is_empty(game, move):
-            after -= 1
-        if _move_empties_source_column(game, move):
-            after += 1
-    elif move.move_type == MoveType.COL_TO_HOME:
-        if _move_empties_source_column(game, move):
-            after += 1
-    elif move.move_type == MoveType.FREE_TO_HOME:
-        after += 1
-
-    return after < before
-
-
 def _move_targets_near_home_card(game, move) -> bool:
     if move.move_type != MoveType.COL_TO_COL:
         return False
@@ -439,10 +417,6 @@ def _target_column_is_empty(game, move) -> bool:
         return False
     column = _safe_column(game, move.to_idx)
     return column == []
-
-
-def _available_buffer_count(game) -> int:
-    return sum(1 for card in game.free_cells if card is None) + sum(1 for column in game.columns if not column)
 
 
 def _safe_column(game, index):

@@ -692,3 +692,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 固定模型、评分方式和回退配置，在发牌 seed 1651–1700 上分别得到组合评分 14/300 胜、仅模型评分 11/300 胜。第二批有 8 对同胜、6 对仅组合评分获胜、3 对仅模型评分获胜，25 条胜局均通过回放与 checkpoint 核对。
 
 两批合计，两种评分各胜 35/600 局。600 对中有 26 对同胜、两种模式各有 9 对独胜。组合评分与仅模型评分的平均落子分别为 141.49 和 137.89，平均归堆为 8.70 和 8.54，实际延长回退的次数均为 128。当前继续使用组合评分默认。逐局报告见 `reports/training_successor_positive_deeper_matched_1_50/selective_scoring_summary_1651_1700.json`。
+
+### 动作评分复用牌堆属性和已验证牌面
+
+选择性回退的性能采样中，18 次游玩共提取 19,051 个候选的动作特征。特征批处理现在复用已验证的牌面，动作特征和启发式调整各自复用已读取的牌堆属性，通过移动会占用和腾出的空位判断可用空间是否减少。采样见 `reports/training_successor_positive_deeper_matched_1_50/selective_feature_profile_1601_1650/baseline.json`。
+
+逐项复核了 4,741 条训练记录的 73,851 个候选特征和实时游玩的 19,051 个候选特征、模型分数与启发式调整，输出完全一致。固定发牌 seed 1651–1700 与六份 checkpoint，600 对前后运行的完整动作序列、落子、回退数和结束状态一致，25 条胜局再次通过回放。本机同一进程交替运行的累计用时，组合评分由 20.09 秒降至 19.26 秒，仅模型评分由 20.06 秒降至 19.41 秒。另验证了 12 对纯启发式游玩。详见 `reports/training_successor_positive_deeper_matched_1_50/selective_feature_reuse_1651_1700/comparison.json`。

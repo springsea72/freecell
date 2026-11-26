@@ -6,6 +6,7 @@ from policy_features import (
     FEATURE_VERSION,
     MOVE_INCREASES_HOME_IDX,
     MOVE_OCCUPIES_FREE_IDX,
+    MOVE_REDUCES_BUFFER_IDX,
     MOVE_RELEASES_FREE_IDX,
     MOVE_RELEASES_LOW_IDX,
     MOVE_SOURCE_EMPTIED_IDX,
@@ -103,6 +104,7 @@ class PolicyFeatureTests(unittest.TestCase):
 
         self.assertEqual(1.0, features[MOVE_SOURCE_EMPTIED_IDX])
         self.assertEqual(1.0, features[MOVE_OCCUPIES_FREE_IDX])
+        self.assertEqual(0.0, features[MOVE_REDUCES_BUFFER_IDX])
 
     def test_move_features_released_free_cell_and_empty_column_target(self):
         game = FreeCellGame(deal=empty_deal())
@@ -116,6 +118,7 @@ class PolicyFeatureTests(unittest.TestCase):
 
         self.assertEqual(1.0, features[MOVE_RELEASES_FREE_IDX])
         self.assertEqual(1.0, features[MOVE_TO_EMPTY_COLUMN_IDX])
+        self.assertEqual(0.0, features[MOVE_REDUCES_BUFFER_IDX])
 
     def test_move_features_release_low_card_and_increase_home(self):
         game = FreeCellGame(deal=empty_deal())
@@ -126,6 +129,10 @@ class PolicyFeatureTests(unittest.TestCase):
             state,
             {"move_type": "COL_TO_FREE", "from_idx": 0, "to_idx": 0, "count": 1},
         )
+        empty_column_features = move_to_features(
+            state,
+            {"move_type": "COL_TO_COL", "from_idx": 0, "to_idx": 1, "count": 1},
+        )
         home_game = FreeCellGame(deal=empty_deal())
         home_game.columns[0] = [card(Suit.SPADES, 1)]
         home_features = move_to_features(
@@ -134,7 +141,10 @@ class PolicyFeatureTests(unittest.TestCase):
         )
 
         self.assertEqual(1.0, free_features[MOVE_RELEASES_LOW_IDX])
+        self.assertEqual(1.0, free_features[MOVE_REDUCES_BUFFER_IDX])
+        self.assertEqual(1.0, empty_column_features[MOVE_REDUCES_BUFFER_IDX])
         self.assertEqual(1.0, home_features[MOVE_INCREASES_HOME_IDX])
+        self.assertEqual(0.0, home_features[MOVE_REDUCES_BUFFER_IDX])
 
     def test_validate_sample_rejects_bad_action_index(self):
         sample = valid_sample()

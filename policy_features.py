@@ -58,7 +58,8 @@ def move_features_from_sample(sample: dict, move: dict) -> list[float]:
 def features_from_sample(sample: dict) -> tuple[list[float], list[list[float]], int]:
     validate_sample(sample)
     state_features = state_features_from_sample(sample)
-    move_features = [move_features_from_sample(sample, move) for move in sample["legal_moves"]]
+    state = sample["state"]
+    move_features = [_move_to_features(state, move) for move in sample["legal_moves"]]
     return state_features, move_features, sample["action_index"]
 
 
@@ -72,7 +73,7 @@ def features_from_state_and_moves(
         raise ValueError("legal_moves must not be empty")
     return (
         state_to_features(state, remaining_moves=remaining_moves),
-        [move_to_features(state, move) for move in legal_moves],
+        [_move_to_features(state, move) for move in legal_moves],
     )
 
 
@@ -120,6 +121,10 @@ def state_to_features(state: dict, remaining_moves: int = 0) -> list[float]:
 
 def move_to_features(state: dict, move: dict) -> list[float]:
     _validate_state_shape(state)
+    return _move_to_features(state, move)
+
+
+def _move_to_features(state: dict, move: dict) -> list[float]:
     features: list[float] = []
     move_type = move.get("move_type")
     from_idx = move.get("from_idx")
@@ -150,21 +155,24 @@ def move_to_features(state: dict, move: dict) -> list[float]:
 
     moving_card = _moving_card(state, move)
     destination_top = _destination_top_card(state, move)
+    targets_empty_column = dest_is_col and destination_top is None
+    empties_source_column = _move_empties_source_column(state, move)
+    reduces_buffer = source_is_col and (dest_is_free or targets_empty_column) and not empties_source_column
     features.append(_card_value(moving_card) / 13.0 if moving_card else 0.0)
     features.append(_card_color_value(moving_card) if moving_card else 0.0)
     features.extend(_one_hot(SUITS, moving_card.get("suit") if moving_card else None))
     features.append(_card_value(destination_top) / 13.0 if destination_top else 0.0)
     features.append(_card_color_value(destination_top) if destination_top else 0.0)
-    features.append(1.0 if dest_is_col and destination_top is None else 0.0)
+    features.append(1.0 if targets_empty_column else 0.0)
     features.extend(
         [
             1.0 if is_home_move and moving_card else 0.0,
             1.0 if _move_releases_low_card(state, move) else 0.0,
-            1.0 if _move_empties_source_column(state, move) else 0.0,
+            1.0 if empties_source_column else 0.0,
             1.0 if dest_is_free and moving_card else 0.0,
             1.0 if source_is_free and moving_card else 0.0,
-            1.0 if dest_is_col and destination_top is None else 0.0,
-            1.0 if _move_reduces_buffer_space(state, move) else 0.0,
+            1.0 if targets_empty_column else 0.0,
+            1.0 if reduces_buffer else 0.0,
             1.0 if _move_targets_near_home_card(state, move, moving_card) else 0.0,
         ]
     )
@@ -287,37 +295,6 @@ def _move_releases_low_card(state: dict, move: dict) -> bool:
     if remaining <= 0:
         return False
     return _is_low_card(column[remaining - 1])
-
-
-def _move_reduces_buffer_space(state: dict, move: dict) -> bool:
-    before = _available_buffer_count(state)
-    after = before
-    move_type = move.get("move_type")
-
-    if move_type == "COL_TO_FREE":
-        after -= 1
-        if _move_empties_source_column(state, move):
-            after += 1
-    elif move_type == "FREE_TO_COL":
-        after += 1
-        if _destination_top_card(state, move) is None:
-            after -= 1
-    elif move_type == "COL_TO_COL":
-        if _destination_top_card(state, move) is None:
-            after -= 1
-        if _move_empties_source_column(state, move):
-            after += 1
-    elif move_type == "COL_TO_HOME":
-        if _move_empties_source_column(state, move):
-            after += 1
-    elif move_type == "FREE_TO_HOME":
-        after += 1
-
-    return after < before
-
-
-def _available_buffer_count(state: dict) -> int:
-    return sum(1 for card in state["free_cells"] if card is None) + sum(1 for column in state["columns"] if not column)
 
 
 def _move_targets_near_home_card(state: dict, move: dict, moving_card) -> bool:
