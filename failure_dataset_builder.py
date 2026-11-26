@@ -65,15 +65,19 @@ def build_failure_dataset(
 
 def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, device=None, window_size=DEFAULT_WINDOW_SIZE):
     game = FreeCellGame(seed=seed)
-    visited = {game.state_key()}
+    game_key = game.state_key()
+    visited = {game_key}
     records = deque(maxlen=window_size)
     steps = 0
+    score_moves = None
 
     if game.is_won():
         return _run_result(True, "won", steps, records)
 
     while steps < max_steps:
-        scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device)
+        if score_moves is None:
+            score_moves = learned_policy.prepare_legal_move_scorer(model_bundle, device)
+        scored_moves = score_moves(game, state_key=game_key)
         if not scored_moves:
             reason = "won" if game.is_won() else "no_legal_moves"
             return _run_result(game.is_won(), reason, steps, records)
@@ -109,7 +113,8 @@ def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, devi
 
         records.append(record)
         steps += 1
-        visited.add(game.state_key())
+        game_key = game.state_key()
+        visited.add(game_key)
 
         if game.is_won():
             return _run_result(True, "won", steps, records)

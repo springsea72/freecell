@@ -67,12 +67,12 @@ class LoopGame(FakeGameBase):
         return [MOVE_FREE]
 
 
-def score_game(game, model_bundle, device=None):
-    scores = []
-    for move in game.generate_legal_moves():
-        score = 1.0 if move == MOVE_HOME else 0.2
-        scores.append((move, score))
-    return scores
+def prepare_score(model_bundle, device=None):
+    def score_game(game, *, state_key):
+        assert state_key == game.state_key()
+        return [(move, 1.0 if move == MOVE_HOME else 0.2) for move in game.generate_legal_moves()]
+
+    return score_game
 
 
 class FailureDatasetBuilderTests(unittest.TestCase):
@@ -101,7 +101,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", WonGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game):
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score):
                 summary = failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
 
             rows = output.read_text(encoding="utf-8").splitlines()
@@ -117,8 +117,9 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game):
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score) as prepare:
                 summary = failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
+                prepare.assert_called_once()
 
             rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
 
@@ -144,7 +145,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", LoopGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game):
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score):
                 summary = failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
 
             rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
@@ -159,7 +160,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game):
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score):
                 failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
 
             row = json.loads(output.read_text(encoding="utf-8").splitlines()[0])
@@ -171,7 +172,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game):
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score):
                 failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
 
             row = json.loads(output.read_text(encoding="utf-8").splitlines()[0])
@@ -205,7 +206,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game), patch.object(
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score), patch.object(
                 solver, "solve"
             ) as solve:
                 failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
@@ -217,7 +218,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game):
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score):
                 failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
 
             rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
@@ -233,7 +234,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             stdout = io.StringIO()
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.score_legal_moves", side_effect=score_game), redirect_stdout(
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score), redirect_stdout(
                 stdout
             ):
                 exit_code = failure_dataset_builder.main(
