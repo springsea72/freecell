@@ -651,3 +651,15 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 `learned_policy_eval.py` 和 `compare_policy.py` 支持 `--max-backtracks 32 --extend-backtracks 64 8`。触发时继续使用同一次游玩的牌面、候选排序和访问记录，落子上限覆盖整局。保存的报告和轨迹记录初始回退上限、归堆阈值和总上限。
 
 在发牌 seed 1501–1550 上实际运行该选项。300 次游玩的结果和完整动作序列均与离线筛选所指定的固定上限一致，29 条选择性延长方案的胜局通过回放。发牌 seed 1504 的新增组用单模型命令和配对命令保存了内容相同的胜局文件，共执行 348 次落子、回退 37 步。结果和动作序列校验见 `reports/training_successor_positive_deeper_matched_1_50/live_selective_extension_summary_1501_1550.json` 及 `live_selective_extension_paths_1501_1550.json`。
+
+### 选择性回退在新发牌上的实盘复核
+
+在未参与阈值校准和命令验证的发牌 seed 1551–1600 上，实际运行固定 32、按归堆 8 张延长到 64、固定 64 三种配置。每档每组各有 150 次游玩。使用同样的六份 checkpoint 和 500 次落子上限，三档全部 39 条胜局通过回放。
+
+| 方案 | 胜局（对照 / 新增） | 平均落子（对照 / 新增） | 额外落子（对照 / 新增） |
+| --- | ---: | ---: | ---: |
+| 固定 32 | 4 / 3 | 106.83 / 109.37 | 0 / 0 |
+| 达到阈值后延长到 64 | 7 / 8 | 121.27 / 125.75 | 2,167 / 2,458 |
+| 固定 64 | 8 / 9 | 164.22 / 168.96 | 8,609 / 8,939 |
+
+两批实盘合计，阈值方案保留 19 个额外胜局中的 16 个，额外落子由 36,276 次降到 11,905 次。遗漏的三次胜局在初始预算期间最高分别归堆 4、5、7 张。逐局结果与遗漏胜局复核见 `reports/training_successor_positive_deeper_matched_1_50/live_selective_extension_summary_1551_1600.json` 及 `selective_extension_missed_wins_1501_1600.json`。
