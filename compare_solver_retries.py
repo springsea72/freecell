@@ -1,0 +1,165 @@
+import argparse
+import json
+import sys
+from dataclasses import asdict
+from hashlib import sha256
+from pathlib import Path
+from time import perf_counter
+
+from autoplay import verify_solution
+from game_model import FreeCellGame
+from solver import solve
+from trace_io import move_to_dict
+
+
+def _search(start, max_nodes, max_depth, *, search_priority="default", prefix=()):
+    position = start.clone() if prefix else start
+    for move in prefix:
+        if not position.apply_move(move):
+            raise ValueError("search start has an illegal prefix")
+    started = perf_counter()
+    result = solve(
+        position, max_nodes=max_nodes, max_depth=max_depth,
+        collapse_symmetries=True, search_priority=search_priority,
+    )
+    elapsed_seconds = perf_counter() - started
+    if result.solved and not verify_solution(start, (*prefix, *result.moves)):
+        raise ValueError("solver returned a path that does not replay to a win")
+    return {
+        **asdict(result),
+        "moves": [move_to_dict(move) for move in result.moves],
+        "prefix_length": len(prefix),
+        "elapsed_seconds": elapsed_seconds,
+    }
+
+
+def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves):
+    deal = FreeCellGame(seed=seed)
+    retry_nodes = total_nodes - first_nodes
+    if seed % 2:
+        single = _search(deal, total_nodes, max_depth)
+        first = _search(deal, first_nodes, max_depth)
+    else:
+        first = _search(deal, first_nodes, max_depth)
+        single = _search(deal, total_nodes, max_depth)
+    row = {"seed": seed, "single": single, "first": first, "priority_retry": None, "policy": None, "rewind_retry": None}
+    if first["solved"]:
+        return row
+
+    row["priority_retry"] = _search(deal, retry_nodes, max_depth, search_priority="buried-first")
+    if policy_play is not None:
+        started = perf_counter()
+        result, moves = policy_play(seed)
+        elapsed_seconds = perf_counter() - started
+        row["policy"] = {**asdict(result), "moves": [move_to_dict(move) for move in moves], "elapsed_seconds": elapsed_seconds}
+        if result.won:
+            if not verify_solution(deal, moves):
+                raise ValueError("policy returned a path that does not replay to a win")
+        else:
+            prefix = moves[:max(len(moves) - rewind_moves, 0)]
+            row["rewind_retry"] = _search(deal, retry_nodes, max_depth, prefix=prefix)
+    return row
+
+
+def _summarize(games, include_model):
+    progress = {"single": ("single",), "priority": ("first", "priority_retry")}
+    if include_model:
+        progress["model"] = ("first", "policy", "rewind_retry")
+    summary = {}
+    for solution, stages in progress.items():
+        wins, stage_wins = [], dict.fromkeys(stages, 0)
+        nodes = 0
+        elapsed_seconds = 0.0
+        policy_seconds = 0.0
+        for game in games:
+            for stage in stages:
+                result = game[stage]
+                if result is None:
+                    continue
+                elapsed_seconds += result["elapsed_seconds"]
+                if stage == "policy":
+                    policy_seconds += result["elapsed_seconds"]
+                nodes += result.get("generated_nodes", 0)
+                if result.get("solved", result.get("won", False)):
+                    wins.append(game["seed"])
+                    stage_wins[stage] += 1
+        summary[solution] = {
+            "games": len(games), "won": len(wins), "winning_seeds": wins, "stage_wins": stage_wins,
+            "generated_nodes": nodes, "elapsed_seconds": elapsed_seconds, "policy_seconds": policy_seconds,
+        }
+    return summary
+
+
+def compare_retries(
+    seeds, output_dir, *, total_nodes=10000, first_nodes=5000, max_depth=200,
+    model_path=None, max_steps=500, rewind_moves=4,
+):
+    if not 0 < first_nodes < total_nodes:
+        raise ValueError("first node budget must be positive and smaller than the total")
+    if min(max_depth, max_steps, rewind_moves) < 0:
+        raise ValueError("depth, policy step and rewind limits must be non-negative")
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=False)
+    model_info, policy_play = None, None
+    if model_path is not None:
+        from learned_policy import load_model
+        from learned_policy_eval import _play_game_with_moves
+
+        checksum = sha256(Path(model_path).read_bytes()).hexdigest()
+        started = perf_counter()
+        model = load_model(model_path, device="cpu")
+        model_info = {
+            "path": str(model_path), "sha256": checksum, "load_seconds": perf_counter() - started,
+            "max_steps": max_steps, "rewind_moves": rewind_moves, "device": "cpu",
+            "scoring": "combined", "visited_identity": "exact", "max_backtracks": 0,
+        }
+
+        def policy_play(seed):
+            return _play_game_with_moves(
+                seed, model, max_steps=max_steps, device="cpu", collapse_symmetries=False,
+                max_backtracks=0, scoring="combined",
+            )
+
+    games = [_single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves) for seed in seeds]
+    report = {
+        "version": 1, "total_nodes": total_nodes, "first_nodes": first_nodes,
+        "retry_nodes": total_nodes - first_nodes, "max_depth": max_depth,
+        "collapse_symmetries": True, "retry_priority": "buried-first", "model": model_info,
+        "summary": _summarize(games, model_path is not None), "games": games,
+    }
+    (output_dir / "comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Compare single and staged FreeCell search under the same node budget.")
+    parser.add_argument("--seed-start", type=int, required=True)
+    parser.add_argument("--seed-count", type=int, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--total-nodes", type=int, default=10000)
+    parser.add_argument("--first-nodes", type=int, default=5000)
+    parser.add_argument("--max-depth", type=int, default=200)
+    parser.add_argument("--model", type=Path, help="Also compare a retry from a rewound CPU policy play.")
+    parser.add_argument("--model-max-steps", type=int, default=500)
+    parser.add_argument("--rewind-moves", type=int, default=4)
+    args = parser.parse_args(argv)
+    if args.seed_count < 1:
+        parser.error("--seed-count must be positive")
+
+    try:
+        report = compare_retries(
+            range(args.seed_start, args.seed_start + args.seed_count), args.output_dir, total_nodes=args.total_nodes,
+            first_nodes=args.first_nodes, max_depth=args.max_depth, model_path=args.model,
+            max_steps=args.model_max_steps, rewind_moves=args.rewind_moves,
+        )
+    except (OSError, ModuleNotFoundError, RuntimeError, ValueError) as exc:
+        print(f"retry comparison failed: {exc}", file=sys.stderr)
+        return 1
+    for name, stats in report["summary"].items():
+        print(f"{name}: {stats['won']}/{stats['games']} solved")
+    print(f"report: {args.output_dir / 'comparison.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

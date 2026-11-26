@@ -397,3 +397,5 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 低牌压埋优先重试 | 40/50 | 4,066.18 | 46.26 秒 |
 
 两种重试都覆盖了单次搜索成功的牌局。模型回退独有 5 局，换排序独有 3 局，两者的胜局并集为 45 局。16 局调用了模型，模型未直接获胜，表中模型方案包含 0.35 秒游玩推理，另有一次加载 1.65 秒。两批独立牌局中，单次搜索合计 73/100，模型回退续搜为 82/100。报告见 `reports/equal_budget_policy_handoff_901_950/`。
+
+`compare_solver_retries.py` 已逐局复现 seed 901–950 的三种方案，包括全部动作、结束原因和节点计数。可使用 `--seed-start 901 --seed-count 50 --model reports/solver_priority_matched_s50/runs/321/matched_repeats.pt` 和新的 `--output-dir` 重跑。`--first-nodes` 调整首轮预算，剩余节点预算用于重试。省略 `--model` 时仍可运行单次搜索和换排序重试。逐局复核见 `reports/solver_retry_compare_reproduced_901_950/`。
