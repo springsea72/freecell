@@ -145,10 +145,13 @@ def base_metadata(
     }
 
 
-def score_legal_moves(game, model_bundle: ModelBundle, device=None) -> list[tuple[Move, float]]:
+def score_legal_moves(
+    game, model_bundle: ModelBundle, device=None, *, legal_moves: list[Move] | None = None,
+) -> list[tuple[Move, float]]:
     torch = _import_torch()
     resolved_device = resolve_device(device, torch=torch) if device is not None else model_bundle.device
-    legal_moves = game.generate_legal_moves()
+    if legal_moves is None:
+        legal_moves = game.generate_legal_moves()
     if not legal_moves:
         return []
 

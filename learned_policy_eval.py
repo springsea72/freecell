@@ -110,10 +110,11 @@ def _play_game_with_moves(
         return _result(seed, policy, True, steps, "won", game, visited), moves
 
     while steps < max_steps:
-        legal_moves = game.generate_legal_moves()
-        if legal_moves:
-            if candidates is None and remaining_backtracks:
-                candidates = _ranked_moves(game, model_bundle, device, scoring)
+        if candidates is None:
+            legal_moves = game.generate_legal_moves()
+            if legal_moves:
+                candidates = _ranked_moves(game, model_bundle, device, scoring, legal_moves=legal_moves)
+        if candidates is not None:
             selected_move = _choose_non_looping_move(
                 game, model_bundle, visited, device=device, collapse_symmetries=collapse_symmetries,
                 candidates=candidates, scoring=scoring,
@@ -249,11 +250,13 @@ def _state_identity(game, collapse_symmetries):
     return symmetric_state_key(key) if collapse_symmetries else key
 
 
-def _ranked_moves(game, model_bundle, device, scoring):
+def _ranked_moves(game, model_bundle, device, scoring, *, legal_moves=None):
     if scoring == "heuristic":
-        scored_moves = ((move, 0.0) for move in game.generate_legal_moves())
+        if legal_moves is None:
+            legal_moves = game.generate_legal_moves()
+        scored_moves = ((move, 0.0) for move in legal_moves)
     else:
-        scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device)
+        scored_moves = learned_policy.score_legal_moves(game, model_bundle, device=device, legal_moves=legal_moves)
 
     def rank(item):
         move, score = item

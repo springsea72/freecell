@@ -152,18 +152,18 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_play_uses_generate_legal_moves_and_apply_move(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
             "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None: [(game.generate_legal_moves()[0], 1.0)],
+            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
         self.assertTrue(result.won)
-        self.assertGreaterEqual(RecordingGame.total_generate_calls, 1)
+        self.assertEqual(1, RecordingGame.total_generate_calls)
         self.assertGreaterEqual(RecordingGame.total_apply_calls, 1)
 
     def test_loop_detection(self):
         with patch("learned_policy_eval.FreeCellGame", LoopGame), patch(
             "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None: [(game.generate_legal_moves()[0], 1.0)],
+            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -173,7 +173,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_max_steps_limit(self):
         with patch("learned_policy_eval.FreeCellGame", SlowGame), patch(
             "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None: [(game.generate_legal_moves()[0], 1.0)],
+            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
         ):
             result = learned_policy_eval.play_game(1, model_bundle=object(), max_steps=2)
 
@@ -184,7 +184,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
     def test_model_eval_does_not_call_solver(self):
         with patch("learned_policy_eval.FreeCellGame", RecordingGame), patch(
             "learned_policy.score_legal_moves",
-            side_effect=lambda game, bundle, device=None: [(game.generate_legal_moves()[0], 1.0)],
+            side_effect=lambda game, bundle, device=None, *, legal_moves: [(legal_moves[0], 1.0)],
         ), patch.object(solver, "solve") as solve:
             learned_policy_eval.play_game(1, model_bundle=object(), max_steps=5)
 
@@ -257,31 +257,40 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         winning_moves = [Move(MoveType.COL_TO_HOME, index) for index in (0, 0, 1)]
         initial_key = game.state_key()
         scored_positions = []
+        generated_positions = []
+        generate_legal_moves = FreeCellGame.generate_legal_moves
 
-        def score(position, bundle, device=None):
+        def generate(position):
+            generated_positions.append(position.state_key())
+            return generate_legal_moves(position)
+
+        def score(position, bundle, device=None, *, legal_moves):
             key = position.state_key()
             scored_positions.append(key)
             if key == initial_key:
                 return [(dead_move, 2.0), (winning_moves[0], 1.0)]
             if position.free_cells[0] is not None:
                 return [(Move(MoveType.FREE_TO_COL, 0, 0), 1.0)]
-            return [(move, 1.0) for move in winning_moves if position.can_apply_move(move)]
+            return [(move, 1.0) for move in winning_moves if move in legal_moves]
 
         with patch("learned_policy_eval.FreeCellGame", side_effect=lambda seed=None: game.clone()), patch(
             "learned_policy.score_legal_moves", side_effect=score,
-        ):
+        ), patch.object(FreeCellGame, "generate_legal_moves", generate):
             greedy, greedy_path = learned_policy_eval._play_game_with_moves(1, object(), max_steps=4)
             scored_positions.clear()
+            generated_positions.clear()
             recovered, path = learned_policy_eval._play_game_with_moves(
                 1, object(), max_steps=4, max_backtracks=1,
             )
             root_scores = scored_positions.count(initial_key)
+            root_generations = generated_positions.count(initial_key)
             limited, _ = learned_policy_eval._play_game_with_moves(1, object(), max_steps=3, max_backtracks=1)
 
         self.assertEqual("loop_detected", greedy.reason)
         self.assertEqual([dead_move], greedy_path)
         self.assertTrue(recovered.won)
         self.assertEqual(1, root_scores)
+        self.assertEqual(1, root_generations)
         self.assertEqual(4, recovered.steps)
         self.assertEqual(winning_moves, path)
         self.assertEqual("max_steps", limited.reason)

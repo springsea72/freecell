@@ -533,3 +533,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 32 | 17 / 24 | 8.97 / 10.04 |
 
 开启回退后，对照组额外解出 14 局，新增组额外解出 23 局，零回退的 4 个成功结果均保留。新增正例带来的实战胜局增量出现在允许回退的配置中。两档的 45 条胜局均通过回放，配对汇总见 `reports/training_successor_positive_matched_1_50/backtrack_budget_summary_1251_1350.json`。
+
+### 直接游玩复用合法动作列表
+
+直接游玩在首次访问牌面时为评分和选步共用一份合法动作列表，回退时继续使用原候选迭代器。以提交 `7ac4b86` 的评估循环为基线，在同一进程交替运行两个版本。在发牌 seed 1301–1350 上保持六份 checkpoint、组合评分、32 步回退及实际坐标判定。300 对最终路径、结束原因、落子数、回退数和已访问状态数逐项相同，19 条胜局也与已有可回放记录一致。
+
+直接游玩累计调用合法动作枚举的次数由 79,288 降至 35,831，减少 54.8%。本机 CPU 累计游玩时间由 49.15 秒降至 47.48 秒。另用 27 对游玩覆盖三种评分、零回退与 32 步回退、实际坐标与等价牌面判定，配对路径和结果一致。明细见 `reports/training_successor_positive_matched_1_50/rollout_legal_moves_reuse_1301_1350/comparison.json`。

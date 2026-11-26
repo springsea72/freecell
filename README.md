@@ -123,7 +123,7 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 直接游玩评估可加 `--collapse-symmetries`，将只交换了列或空当的位置视为同一个已访问牌面。输出的 `visited_identity` 会记录所用方式。
 
-直接游玩可用 `--max-backtracks 16` 做有限回退。遇到死路时，评估器回到前一个牌面，按已有的候选动作排序继续尝试。已经撤回的落子仍计入 `--max-steps`，保存的胜局只包含可从初始牌面回放的动作。
+直接游玩可用 `--max-backtracks 16` 做有限回退。评估器会用同一份合法动作列表评分和选步；遇到死路时，回到前一个牌面并按已有的候选动作排序继续尝试。已经撤回的落子仍计入 `--max-steps`，保存的胜局只包含可从初始牌面回放的动作。
 
 `learned_policy_eval.py` 直接游玩默认用 `--scoring combined`，将模型评分与启发式调整相加。`--scoring model` 只使用模型分数，`--scoring heuristic` 只使用同一套启发式调整，可直接运行且无需提供 `--model`。用 `--format json` 可导出逐局结果。
 

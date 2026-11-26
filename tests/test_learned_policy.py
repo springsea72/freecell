@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from game_model import FreeCellGame
 import learned_policy
@@ -145,6 +146,11 @@ class LearnedPolicyTests(unittest.TestCase):
 
         self.assertEqual([float(index) for index in range(len(scored_moves))], scores)
         self.assertEqual(scored_moves[-1][0], learned_policy.choose_action(game, bundle, device="cpu"))
+        legal_moves = game.generate_legal_moves()
+        with patch.object(game, "generate_legal_moves", side_effect=AssertionError("legal moves already provided")):
+            reused = learned_policy.score_legal_moves(game, bundle, device="cpu", legal_moves=legal_moves)
+            self.assertEqual(scored_moves, reused)
+            self.assertEqual([], learned_policy.score_legal_moves(game, bundle, device="cpu", legal_moves=[]))
 
 
 if __name__ == "__main__":
