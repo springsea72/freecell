@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，385 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，386 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -55,6 +55,7 @@
 | `reports/learned_backtrack_score_reuse_s50/` | 同一批模型和发牌 seed 的候选排序复用对照 |
 | `reports/learned_backtrack_symmetry_s50/` | 固定回退预算下两种牌面判定的配对结果与胜局轨迹 |
 | `reports/learned_scoring_ablation_s50/` | 同等回退预算下模型评分的逐局对照与胜局轨迹 |
+| `reports/learned_scoring_modes_s50/` | 独立 50 局的三种评分对照及 29 条已验证胜局轨迹 |
 
 数据重建入口是 `solver_preference_pipeline.py`、`solver_outcome_label_builder.py`、`solver_value_dataset_builder.py`；各工具可用 `--help` 查看参数。小规模检查可从 seed 1 开始：
 
@@ -89,7 +90,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 回退会复用该牌面剩余候选动作的排序。32 步回退下，seed 551–600 的 300 对游玩获得 23 次实际坐标胜局和 22 次等价牌面胜局，共 45 条胜局轨迹通过校验。继续保留实际坐标默认。
 - `report.py` 和 `experiment.py` 支持独立配置模型游玩的回退上限及牌面判定，报告会保留这些设置和实际回退总数。训练实验 manifest 同步记录参数。已用真实 checkpoint 检查两种判定，并在 seed 1 从求解、训练到报告验证了配置传递。
 - 在独立 seed 601–650 上，保持实际坐标、32 步回退和 500 次落子上限，模型加启发式重排获得 12/300 胜，仅启发式重排获得 0/50 胜。两组共用动作排序流程，基线将模型分数统一设为零。
-- `learned_policy_eval.py` 可用 `--scoring combined|model|heuristic` 分别运行组合、模型及启发式评分。`--format json` 导出逐局结果，胜局保留所用设置。下一步在 seed 651–700 对照三种评分方式，继续固定六个模型、实际坐标、500 次落子上限和 32 步回退上限。
+- `learned_policy_eval.py` 支持组合评分、仅模型评分和仅启发式评分，并可输出逐局 JSON。固定回退预算的独立 seed 651–700 对照得到 15/300、14/300 和 0/50 胜，继续使用组合评分默认。
+- 下一步在 seed 701–750 用有限回退复核 5.58 的三对 v4 checkpoint。固定组合评分、实际坐标、500 次落子上限和 32 步回退上限，配对检查训练时启用状态价值损失是否能提高直接游玩胜局与归堆。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -98,4 +100,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-最近一轮的 3 步为配对检验两种牌面判定、在汇总报告提供模型游玩配置、让训练实验与 manifest 使用同一配置。三份文档已同步，检查确认待清理的 Python 字节码缓存为 0。新一轮完成 2/3 步，已验证模型评分的贡献，并提供可复现这项对照的评估选项。
+最近一轮的 3 步为配对检验模型评分的贡献、提供可复现对照的评估选项、在新牌局验证三种评分方式。三份文档已同步，检查了 Python 字节码、临时输出和中断文件，没有发现待清理文件。新一轮从 0/3 步开始。
