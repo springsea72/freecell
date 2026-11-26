@@ -148,10 +148,20 @@ def _move_to_features(state: dict, move: dict) -> list[float]:
         ]
     )
 
-    moving_card = _moving_card(state, move)
-    destination_top = _destination_top_card(state, move)
+    source_column = _safe_get(state["columns"], from_idx, ()) if source_is_col else ()
+    remaining = len(source_column) - count
+    if source_column and remaining >= 0:
+        moving_card = source_column[-count]
+    elif source_is_free:
+        moving_card = _safe_get(state["free_cells"], from_idx)
+    else:
+        moving_card = None
+
+    destination_column = _safe_get(state["columns"], to_idx, ()) if dest_is_col else ()
+    destination_top = destination_column[-1] if destination_column else None
     targets_empty_column = dest_is_col and destination_top is None
-    empties_source_column = _move_empties_source_column(state, move)
+    empties_source_column = bool(source_column) and remaining == 0
+    releases_low_card = source_is_col and remaining > 0 and _is_low_card(source_column[remaining - 1])
     reduces_buffer = source_is_col and (dest_is_free or targets_empty_column) and not empties_source_column
     features.append(_card_value(moving_card) / 13.0 if moving_card else 0.0)
     features.append(_card_color_value(moving_card) if moving_card else 0.0)
@@ -162,13 +172,13 @@ def _move_to_features(state: dict, move: dict) -> list[float]:
     features.extend(
         [
             1.0 if is_home_move and moving_card else 0.0,
-            1.0 if _move_releases_low_card(state, move) else 0.0,
+            1.0 if releases_low_card else 0.0,
             1.0 if empties_source_column else 0.0,
             1.0 if dest_is_free and moving_card else 0.0,
             1.0 if source_is_free and moving_card else 0.0,
             1.0 if targets_empty_column else 0.0,
             1.0 if reduces_buffer else 0.0,
-            1.0 if _move_targets_near_home_card(state, move, moving_card) else 0.0,
+            1.0 if _move_targets_near_home_card(state, move_type, moving_card) else 0.0,
         ]
     )
 
@@ -221,27 +231,6 @@ def _card_locations(state: dict) -> list[tuple[float, float, float, float]]:
     return locations
 
 
-def _moving_card(state: dict, move: dict):
-    move_type = move.get("move_type")
-    from_idx = move.get("from_idx")
-    count = move.get("count", 1) or 1
-    if move_type in ("COL_TO_HOME", "COL_TO_FREE", "COL_TO_COL"):
-        column = _safe_get(state["columns"], from_idx, [])
-        if not column or len(column) < count:
-            return None
-        return column[-count]
-    if move_type in ("FREE_TO_HOME", "FREE_TO_COL"):
-        return _safe_get(state["free_cells"], from_idx)
-    return None
-
-
-def _destination_top_card(state: dict, move: dict):
-    if move.get("move_type") not in ("FREE_TO_COL", "COL_TO_COL"):
-        return None
-    column = _safe_get(state["columns"], move.get("to_idx"), [])
-    return column[-1] if column else None
-
-
 def _next_home_value(home_cells: dict, suit: str) -> int:
     stack = home_cells.get(suit, [])
     top_value = _card_value(stack[-1]) if stack else 0
@@ -273,27 +262,8 @@ def _is_low_card(card: dict) -> bool:
     return 1 <= value <= 3
 
 
-def _move_empties_source_column(state: dict, move: dict) -> bool:
-    if move.get("move_type") not in ("COL_TO_HOME", "COL_TO_FREE", "COL_TO_COL"):
-        return False
-    count = move.get("count", 1) or 1
-    column = _safe_get(state["columns"], move.get("from_idx"), [])
-    return bool(column) and len(column) == count
-
-
-def _move_releases_low_card(state: dict, move: dict) -> bool:
-    if move.get("move_type") not in ("COL_TO_HOME", "COL_TO_FREE", "COL_TO_COL"):
-        return False
-    count = move.get("count", 1) or 1
-    column = _safe_get(state["columns"], move.get("from_idx"), [])
-    remaining = len(column) - count
-    if remaining <= 0:
-        return False
-    return _is_low_card(column[remaining - 1])
-
-
-def _move_targets_near_home_card(state: dict, move: dict, moving_card) -> bool:
-    if move.get("move_type") != "COL_TO_COL" or moving_card is None:
+def _move_targets_near_home_card(state: dict, move_type, moving_card) -> bool:
+    if move_type != "COL_TO_COL" or moving_card is None:
         return False
     next_value = _next_home_value(state["home_cells"], moving_card.get("suit"))
     if next_value <= 0:
