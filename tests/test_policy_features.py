@@ -77,6 +77,19 @@ class PolicyFeatureTests(unittest.TestCase):
         self.assertAlmostEqual(3 / 13.0, features[STATE_HOME_NEXT_START + spades_idx])
         self.assertAlmostEqual(1 / 13.0, features[STATE_HOME_NEXT_START + hearts_idx])
 
+    def test_card_location_features_keep_deck_order_and_zeroes_for_missing_cards(self):
+        game = FreeCellGame(deal=empty_deal())
+        game.home_cells[Suit.SPADES] = [card(Suit.SPADES, 1), card(Suit.SPADES, 2)]
+        game.free_cells[2] = card(Suit.HEARTS, 1)
+        game.columns[7] = [card(Suit.CLUBS, 13), card(Suit.DIAMONDS, 13)]
+        features = state_to_features(state_to_dict(game))
+
+        self.assertEqual([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0], features[:8])
+        self.assertEqual([0.0] * 4, features[8:12])
+        self.assertEqual([2 / 3.0, 2 / 3.0, 0.0, 1.0], features[52:56])
+        self.assertEqual([1 / 3.0, 1.0, 0.0, 0.0], features[152:156])
+        self.assertEqual([1 / 3.0, 1.0, 1.0, 1.0], features[204:208])
+
     def test_column_suffix_and_buried_low_features(self):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [

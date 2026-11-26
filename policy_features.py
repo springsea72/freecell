@@ -79,12 +79,7 @@ def features_from_state_and_moves(
 
 def state_to_features(state: dict, remaining_moves: int = 0) -> list[float]:
     _validate_state_shape(state)
-    locations = _card_locations(state)
-    features: list[float] = []
-
-    for suit, value in CARDS:
-        zone, index, depth, is_accessible = locations.get((suit, value), (0.0, 0.0, 0.0, 0.0))
-        features.extend([zone, index, depth, is_accessible])
+    features = [value for location in _card_locations(state) for value in location]
 
     home_cells = state["home_cells"]
     home_progress = [len(home_cells.get(suit, [])) / 13.0 for suit in SUITS]
@@ -197,32 +192,32 @@ def _validate_state_shape(state: dict) -> None:
             raise ValueError(f"state.home_cells is missing {suit}")
 
 
-def _card_locations(state: dict) -> dict[tuple[str, int], tuple[float, float, float, float]]:
-    locations = {}
+def _card_locations(state: dict) -> list[tuple[float, float, float, float]]:
+    locations = [(0.0, 0.0, 0.0, 0.0)] * len(CARDS)
     for col_idx, column in enumerate(state["columns"]):
-        height = max(len(column), 1)
+        top = len(column) - 1
+        depth_scale = max(top, 1)
+        position = col_idx / 7.0
         for depth, card in enumerate(column):
-            locations[_card_key(card)] = (
-                1.0 / 3.0,
-                col_idx / 7.0,
-                depth / max(height - 1, 1),
-                1.0 if depth == len(column) - 1 else 0.0,
-            )
+            index = CARD_INDEX.get(_card_key(card))
+            if index is not None:
+                locations[index] = (1.0 / 3.0, position, depth / depth_scale, 1.0 if depth == top else 0.0)
 
     for free_idx, card in enumerate(state["free_cells"]):
         if card is not None:
-            locations[_card_key(card)] = (2.0 / 3.0, free_idx / 3.0, 0.0, 1.0)
+            index = CARD_INDEX.get(_card_key(card))
+            if index is not None:
+                locations[index] = (2.0 / 3.0, free_idx / 3.0, 0.0, 1.0)
 
     for suit_idx, suit in enumerate(SUITS):
         stack = state["home_cells"].get(suit, [])
-        height = max(len(stack), 1)
+        top = len(stack) - 1
+        depth_scale = max(top, 1)
+        position = suit_idx / 3.0
         for depth, card in enumerate(stack):
-            locations[_card_key(card)] = (
-                1.0,
-                suit_idx / 3.0,
-                depth / max(height - 1, 1),
-                1.0 if depth == len(stack) - 1 else 0.0,
-            )
+            index = CARD_INDEX.get(_card_key(card))
+            if index is not None:
+                locations[index] = (1.0, position, depth / depth_scale, 1.0 if depth == top else 0.0)
     return locations
 
 
