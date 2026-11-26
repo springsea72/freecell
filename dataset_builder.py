@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Iterable
 
 from game_model import FreeCellGame, Suit
-from trace_io import load_trace, move_to_dict, moves_from_trace, trace_provenance
+from trace_io import load_trace, move_from_dict, move_to_dict, moves_from_trace, trace_provenance
 
 
 DATASET_VERSION = 1
@@ -27,6 +27,18 @@ def state_to_dict(game: FreeCellGame) -> dict:
             for suit in Suit
         },
     }
+
+
+def sample_state_key(sample: dict) -> tuple:
+    state = json.dumps(sample["state"], sort_keys=True, separators=(",", ":"))
+    return sample["seed"], state
+
+
+def observed_actions_by_state(samples):
+    actions = {}
+    for sample in samples:
+        actions.setdefault(sample_state_key(sample), set()).add(move_from_dict(sample["action"]))
+    return actions
 
 
 def sample_from_state(game, action, seed, source_trace, step_index, remaining_moves) -> dict:
