@@ -290,6 +290,12 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             root_scores = scored_positions.count(initial_key)
             root_generations = generated_positions.count(initial_key)
             limited, _ = learned_policy_eval._play_game_with_moves(1, object(), max_steps=3, max_backtracks=1)
+            extended, extended_path = learned_policy_eval._play_game_with_moves(
+                1, object(), max_steps=4, backtrack_extension=learned_policy_eval.BacktrackExtension(1, 49),
+            )
+            below_threshold, below_threshold_path = learned_policy_eval._play_game_with_moves(
+                1, object(), max_steps=4, backtrack_extension=learned_policy_eval.BacktrackExtension(1, 50),
+            )
 
         self.assertEqual("loop_detected", greedy.reason)
         self.assertEqual([dead_move], greedy_path)
@@ -299,9 +305,19 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertEqual(4, recovered.steps)
         self.assertEqual(winning_moves, path)
         self.assertEqual("max_steps", limited.reason)
+        self.assertEqual((recovered, path), (extended, extended_path))
+        self.assertEqual((greedy, greedy_path), (below_threshold, below_threshold_path))
         for move in path:
             self.assertTrue(game.apply_move(move))
         self.assertTrue(game.is_won())
+
+    def test_invalid_backtrack_extension_limits_are_rejected(self):
+        for extension, message in (
+            (learned_policy_eval.BacktrackExtension(16, 8), "greater than the initial limit"),
+            (learned_policy_eval.BacktrackExtension(64, 53), "threshold must be an integer from 0 to 52"),
+        ):
+            with self.subTest(extension=extension), self.assertRaisesRegex(ValueError, message):
+                learned_policy_eval.play_game(1, object(), max_backtracks=32, backtrack_extension=extension)
 
     def test_choose_non_looping_respects_clear_model_score_lead(self):
         game = FreeCellGame(deal=empty_deal())

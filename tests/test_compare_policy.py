@@ -7,13 +7,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import compare_policy
-from learned_policy_eval import PlayResult
+from learned_policy_eval import BacktrackExtension, PlayResult
 
 
 class ComparePolicyTests(unittest.TestCase):
     def test_pairs_same_deals_and_settings_and_records_winning_traces(self):
         calls = []
         saved_traces = []
+        extension = BacktrackExtension(6, 8)
 
         def load(checkpoint, device):
             return SimpleNamespace(metadata={}, device=device, name=checkpoint.read().decode())
@@ -38,20 +39,22 @@ class ComparePolicyTests(unittest.TestCase):
             ), patch("compare_policy._save_won_play_trace", side_effect=save):
                 result = compare_policy.compare_policies(
                     [21, 22], control, candidate, output, max_steps=10, max_backtracks=4,
-                    collapse_symmetries=True, scoring="model",
+                    collapse_symmetries=True, scoring="model", backtrack_extension=extension,
                 )
             self.assertEqual(result, json.loads((output / "comparison.json").read_text(encoding="utf-8")))
 
-        options = dict(max_steps=10, max_backtracks=4, collapse_symmetries=True, scoring="model")
+        options = dict(max_steps=10, max_backtracks=4, collapse_symmetries=True, scoring="model", backtrack_extension=extension)
         order = [(21, "control"), (21, "candidate"), (22, "candidate"), (22, "control")]
         self.assertEqual([(item, options) for item in order], calls)
         self.assertEqual({"control_only": 1, "candidate_only": 1, "both": 0, "neither": 0}, result["paired_wins"])
         self.assertEqual(1, result["summary"]["candidate"]["mean_backtracks"])
+        self.assertEqual(6, result["settings"]["max_backtracks"])
+        self.assertEqual(dict(initial_max_backtracks=4, min_home_cards=8), result["settings"]["backtrack_extension"])
         self.assertEqual("candidate/seed_000022.json", result["rows"][1]["candidate"]["won_trace"])
         self.assertIsNone(result["rows"][1]["control"]["won_trace"])
         self.assertEqual(sha256(b"control").hexdigest(), result["checkpoints"]["control"]["sha256"])
         self.assertEqual(list(compare_policy.SPLIT_FIELDS), result["checkpoints"]["candidate"]["missing_split_fields"])
-        trace_options = dict(max_steps=10, max_backtracks=4, visited_identity="symmetric", scoring="model")
+        trace_options = dict(max_steps=10, max_backtracks=4, visited_identity="symmetric", scoring="model", backtrack_extension=extension)
         self.assertEqual([("control", 21, trace_options), ("candidate", 22, trace_options)], saved_traces)
 
     def test_strict_holdout_rejects_unknown_or_overlapping_split_before_play(self):

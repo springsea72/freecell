@@ -10,7 +10,13 @@ from statistics import mean
 
 from compare_solver import load_seeds
 from learned_policy import load_model
-from learned_policy_eval import _play_game_with_moves, _save_won_play_trace
+from learned_policy_eval import (
+    BacktrackExtension,
+    _backtrack_settings,
+    _play_game_with_moves,
+    _save_won_play_trace,
+    add_backtrack_extension_argument,
+)
 
 
 ARMS = ("control", "candidate")
@@ -60,12 +66,14 @@ def _summarize(rows):
 def compare_policies(
     seeds, control_model, candidate_model, output_dir, *, max_steps=500, max_backtracks=0,
     scoring="combined", collapse_symmetries=False, device="cpu", require_holdout=False,
+    backtrack_extension: BacktrackExtension | None = None,
 ) -> dict:
     seeds = list(seeds)
     if not seeds or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
         raise ValueError("evaluation requires distinct integer deal seeds")
-    if type(max_steps) is not int or type(max_backtracks) is not int or min(max_steps, max_backtracks) < 0:
-        raise ValueError("step and backtrack limits must be non-negative integers")
+    if type(max_steps) is not int or max_steps < 0:
+        raise ValueError("max_steps must be a non-negative integer")
+    backtrack_settings = _backtrack_settings(max_backtracks, backtrack_extension)
     if scoring not in MODEL_SCORING:
         raise ValueError(f"unsupported scoring mode for checkpoint comparison: {scoring}")
 
@@ -85,13 +93,13 @@ def compare_policies(
         for arm in order:
             result, moves = _play_game_with_moves(
                 seed, models[arm], max_steps=max_steps, max_backtracks=max_backtracks,
-                scoring=scoring, collapse_symmetries=collapse_symmetries,
+                scoring=scoring, collapse_symmetries=collapse_symmetries, backtrack_extension=backtrack_extension,
             )
             trace_path = None
             if result.won:
                 path = _save_won_play_trace(
                     output_dir / arm, result, moves, max_steps=max_steps, max_backtracks=max_backtracks,
-                    visited_identity=visited_identity, scoring=scoring,
+                    visited_identity=visited_identity, scoring=scoring, backtrack_extension=backtrack_extension,
                 )
                 trace_path = path.relative_to(output_dir).as_posix()
             row[arm] = {**asdict(result), "backtracks": result.steps - len(moves), "won_trace": trace_path}
@@ -102,7 +110,7 @@ def compare_policies(
         "version": 1, "deals": seeds, "checkpoints": checkpoints,
         "settings": {
             "scoring": scoring, "visited_identity": visited_identity,
-            "max_steps": max_steps, "max_backtracks": max_backtracks, "require_holdout": require_holdout,
+            "max_steps": max_steps, **backtrack_settings, "require_holdout": require_holdout,
         },
         "summary": {arm: _summarize([row[arm] for row in rows]) for arm in ARMS},
         "paired_wins": pairs, "rows": rows,
@@ -122,6 +130,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--max-steps", type=int, default=500)
     parser.add_argument("--max-backtracks", type=int, default=0)
+    add_backtrack_extension_argument(parser)
     parser.add_argument("--scoring", choices=MODEL_SCORING, default="combined")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--collapse-symmetries", action="store_true")
@@ -141,6 +150,7 @@ def main(argv=None):
             seeds, args.control_model, args.candidate_model, args.output_dir,
             max_steps=args.max_steps, max_backtracks=args.max_backtracks, scoring=args.scoring,
             collapse_symmetries=args.collapse_symmetries, device=args.device, require_holdout=args.require_holdout,
+            backtrack_extension=BacktrackExtension(*args.extend_backtracks) if args.extend_backtracks else None,
         )
     except (OSError, ModuleNotFoundError, RuntimeError, ValueError) as exc:
         print(f"policy comparison failed: {exc}", file=sys.stderr)

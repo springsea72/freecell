@@ -35,6 +35,30 @@ class PlayResult:
     visited_states: int
 
 
+@dataclass(frozen=True)
+class BacktrackExtension:
+    max_backtracks: int
+    min_home_cards: int
+
+
+def _backtrack_settings(max_backtracks, extension):
+    if type(max_backtracks) is not int or max_backtracks < 0:
+        raise ValueError("max_backtracks must be a non-negative integer")
+    if extension is None:
+        return {"max_backtracks": max_backtracks}
+    if type(extension.max_backtracks) is not int or extension.max_backtracks <= max_backtracks:
+        raise ValueError("the extended backtrack limit must be greater than the initial limit")
+    if type(extension.min_home_cards) is not int or not 0 <= extension.min_home_cards <= 52:
+        raise ValueError("the extension home-card threshold must be an integer from 0 to 52")
+    return {
+        "max_backtracks": extension.max_backtracks,
+        "backtrack_extension": {
+            "initial_max_backtracks": max_backtracks,
+            "min_home_cards": extension.min_home_cards,
+        },
+    }
+
+
 def evaluate_samples(samples, model_bundle, device=None) -> dict:
     correct = 0
     for sample in samples:
@@ -82,19 +106,21 @@ def score_sample_moves(sample, model_bundle, device=None) -> list[float]:
 
 def play_game(
     seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0, scoring="combined",
+    backtrack_extension: BacktrackExtension | None = None,
 ) -> PlayResult:
     result, _ = _play_game_with_moves(
         seed, model_bundle, max_steps=max_steps, device=device,
         collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks, scoring=scoring,
+        backtrack_extension=backtrack_extension,
     )
     return result
 
 
 def _play_game_with_moves(
     seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0, scoring="combined",
+    backtrack_extension: BacktrackExtension | None = None,
 ) -> tuple[PlayResult, list]:
-    if type(max_backtracks) is not int or max_backtracks < 0:
-        raise ValueError("max_backtracks must be a non-negative integer")
+    backtrack_settings = _backtrack_settings(max_backtracks, backtrack_extension)
     if scoring not in SCORING_MODES:
         raise ValueError(f"unknown scoring mode: {scoring}")
     policy = "heuristic" if scoring == "heuristic" else "learned"
@@ -102,7 +128,7 @@ def _play_game_with_moves(
     visited = {_state_identity(game, collapse_symmetries)}
     moves = []
     steps = 0
-    history = deque(maxlen=max_backtracks)
+    history = deque(maxlen=backtrack_settings["max_backtracks"])
     remaining_backtracks = max_backtracks
     candidates = None
 
@@ -124,15 +150,22 @@ def _play_game_with_moves(
             selected_move = None
             reason = "won" if game.is_won() else "no_legal_moves"
         if selected_move is None:
-            if remaining_backtracks and history and reason != "won":
-                # Keep the abandoned positions in visited so the next branch must differ.
-                game, candidates = history.pop()
-                moves.pop()
-                remaining_backtracks -= 1
-                continue
+            if history and reason != "won":
+                if (
+                    not remaining_backtracks and backtrack_extension is not None
+                    and _home_card_count(game) >= backtrack_extension.min_home_cards
+                ):
+                    remaining_backtracks = backtrack_extension.max_backtracks - max_backtracks
+                    backtrack_extension = None
+                if remaining_backtracks:
+                    # Keep the abandoned positions in visited so the next branch must differ.
+                    game, candidates = history.pop()
+                    moves.pop()
+                    remaining_backtracks -= 1
+                    continue
             return _result(seed, policy, reason == "won", steps, reason, game, visited), moves
 
-        if remaining_backtracks:
+        if remaining_backtracks or backtrack_extension is not None:
             # Visited only grows, so candidates already passed cannot become available again.
             history.append((game._clone_search_layout(), candidates))
         if not game.apply_move(selected_move):
@@ -152,7 +185,9 @@ def _play_game_with_moves(
 def evaluate_seeds(
     seeds, model_path, max_steps=500, device="auto", save_won_traces=None, *,
     collapse_symmetries=False, max_backtracks=0, scoring="combined",
+    backtrack_extension: BacktrackExtension | None = None,
 ) -> dict:
+    backtrack_settings = _backtrack_settings(max_backtracks, backtrack_extension)
     if scoring not in SCORING_MODES:
         raise ValueError(f"unknown scoring mode: {scoring}")
     if scoring == "heuristic":
@@ -173,6 +208,7 @@ def evaluate_seeds(
         result, moves = _play_game_with_moves(
             seed, model_bundle, max_steps=max_steps, device=device,
             collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks, scoring=scoring,
+            backtrack_extension=backtrack_extension,
         )
         results.append(result)
         backtracks = result.steps - len(moves)
@@ -180,7 +216,7 @@ def evaluate_seeds(
         if trace_dir is not None and result.won:
             _save_won_play_trace(
                 trace_dir, result, moves, max_steps=max_steps, max_backtracks=max_backtracks,
-                visited_identity=visited_identity, scoring=scoring,
+                visited_identity=visited_identity, scoring=scoring, backtrack_extension=backtrack_extension,
             )
             won_traces_saved += 1
 
@@ -191,7 +227,7 @@ def evaluate_seeds(
         "scoring": scoring,
         "visited_identity": visited_identity,
         "max_steps": max_steps,
-        "max_backtracks": max_backtracks,
+        **backtrack_settings,
         "total_backtracks": total_backtracks,
         "games": games,
         "won": won,
@@ -210,11 +246,11 @@ def evaluate_seeds(
 
 def _save_won_play_trace(
     trace_dir: Path, result: PlayResult, moves: list, *, max_steps: int, max_backtracks: int,
-    visited_identity: str, scoring: str,
+    visited_identity: str, scoring: str, backtrack_extension: BacktrackExtension | None = None,
 ) -> Path:
     policy_play = {
         "max_steps": max_steps,
-        "max_backtracks": max_backtracks,
+        **_backtrack_settings(max_backtracks, backtrack_extension),
         "visited_identity": visited_identity,
         "played_steps": result.steps,
         "backtracks": result.steps - len(moves),
@@ -407,6 +443,10 @@ def _safe_column(game, index):
     return game.columns[index]
 
 
+def _home_card_count(game):
+    return sum(len(stack) for stack in game.home_cells.values())
+
+
 def _result(seed, policy, won, steps, reason, game, visited):
     return PlayResult(
         seed=seed,
@@ -414,7 +454,7 @@ def _result(seed, policy, won, steps, reason, game, visited):
         won=won,
         steps=steps,
         reason=reason,
-        home_cards=sum(len(stack) for stack in game.home_cells.values()),
+        home_cards=_home_card_count(game),
         visited_states=len(visited),
     )
 
@@ -423,6 +463,13 @@ def _bundle_device(model_bundle, device=None):
     if device is None:
         return model_bundle.device
     return learned_policy.resolve_device(device)
+
+
+def add_backtrack_extension_argument(parser):
+    parser.add_argument(
+        "--extend-backtracks", nargs=2, type=int, metavar=("LIMIT", "MIN_HOME_CARDS"),
+        help="Raise the backtrack limit at a dead end after the initial budget is used and enough cards are home.",
+    )
 
 
 def parse_args(argv=None):
@@ -443,6 +490,7 @@ def parse_args(argv=None):
         "--max-backtracks", type=int, default=0,
         help="Maximum number of moves to roll back per game when no unvisited successor remains.",
     )
+    add_backtrack_extension_argument(parser)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--save-won-traces")
@@ -464,6 +512,8 @@ def parse_args(argv=None):
         parser.error("--collapse-symmetries is only valid in play mode")
     if args.dataset is not None and args.max_backtracks:
         parser.error("--max-backtracks is only valid in play mode")
+    if args.dataset is not None and args.extend_backtracks is not None:
+        parser.error("--extend-backtracks is only valid in play mode")
     if args.max_backtracks < 0:
         parser.error("--max-backtracks must be non-negative")
     if args.seed_start is not None and args.seed_count is None:
@@ -507,6 +557,7 @@ def main(argv=None):
                 collapse_symmetries=args.collapse_symmetries,
                 max_backtracks=args.max_backtracks,
                 scoring=args.scoring,
+                backtrack_extension=BacktrackExtension(*args.extend_backtracks) if args.extend_backtracks else None,
             )
         if args.format == "json":
             if "results" in summary:
@@ -544,6 +595,8 @@ def print_play_summary(summary):
     print(f"visited_identity: {summary['visited_identity']}")
     print(f"max_steps: {summary['max_steps']}")
     print(f"max_backtracks: {summary['max_backtracks']}")
+    if "backtrack_extension" in summary:
+        print(f"backtrack_extension: {json.dumps(summary['backtrack_extension'])}")
     print(f"total_backtracks: {summary['total_backtracks']}")
     print(f"games: {summary['games']}")
     print(f"won: {summary['won']}")

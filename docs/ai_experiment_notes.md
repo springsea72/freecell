@@ -645,3 +645,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 固定 64 | 12 / 18 | 189.75 / 180.41 | 9,517 / 9,211 |
 
 筛选保留 9 场额外胜局中的 8 场，额外落子减少约 61%。唯一遗漏的胜局是训练随机 seed 321 的新增组在发牌 seed 1503 上的结果，32 步回退后归堆为 1 张。下一步把规则接入游玩循环，并核对继续游玩的结果和完整路径。逐局记录见 `reports/training_successor_positive_deeper_matched_1_50/selective_extension_holdout_1501_1550.json`。
+
+### 直接游玩支持按归堆数延长回退
+
+`learned_policy_eval.py` 和 `compare_policy.py` 支持 `--max-backtracks 32 --extend-backtracks 64 8`。触发时继续使用同一次游玩的牌面、候选排序和访问记录，落子上限覆盖整局。保存的报告和轨迹记录初始回退上限、归堆阈值和总上限。
+
+在发牌 seed 1501–1550 上实际运行该选项。300 次游玩的结果和完整动作序列均与离线筛选所指定的固定上限一致，29 条选择性延长方案的胜局通过回放。发牌 seed 1504 的新增组用单模型命令和配对命令保存了内容相同的胜局文件，共执行 348 次落子、回退 37 步。结果和动作序列校验见 `reports/training_successor_positive_deeper_matched_1_50/live_selective_extension_summary_1501_1550.json` 及 `live_selective_extension_paths_1501_1550.json`。
