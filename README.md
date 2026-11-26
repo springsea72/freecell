@@ -16,10 +16,11 @@
 ~~~powershell
 python -m unittest discover -s tests
 python main.py
+python main.py --seed 56
 python gui.py
 ~~~
 
-GUI 支持手动操作、撤销、后台求解与播放、暂停/停止、速度调整，以及已验证解法的 trace 保存和加载。
+GUI 显示当前发牌 seed，可用「按 seed 开局」重现同一局。它还支持手动操作、撤销、后台求解与播放、暂停/停止、速度调整，以及已验证解法的 trace 保存和加载。
 
 ## 常用命令
 

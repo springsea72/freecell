@@ -4,11 +4,11 @@
 
 ## 当前状态
 
-- 空当接龙可在 CLI 或 Tkinter GUI 中游玩；`game_model.py` 是规则和合法动作的唯一来源。
+- 空当接龙可在 CLI 或 Tkinter GUI 中游玩，两个入口都能按发牌 seed 开局。`game_model.py` 是规则和合法动作的唯一来源。
 - 离线求解器能按预算搜索、回放和验证解法；GUI 可后台求解并逐步播放。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，352 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，356 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -49,6 +49,7 @@
 | `reports/5_58_value_ablation_s50/` | v4 有无 value loss 的两组模型、manifest、每局结果和获胜 trace |
 | `reports/solver_symmetry_s51_100/` | 两组求解 benchmark 的 CSV 和可回放 trace |
 | `reports/solver_trace_expansion/` | 37 局与 42 局的策略数据对照、数据哈希和逐局结果 |
+| `reports/solver_model_order_s201_250/` | 模型排序与启发式排序的节点、用时和回放 |
 
 数据重建入口是 `solver_preference_pipeline.py`、`solver_outcome_label_builder.py`、`solver_value_dataset_builder.py`；各工具可用 `--help` 查看参数。小规模检查可从 seed 1 开始：
 
@@ -64,7 +65,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 ## 已知问题与下一步
 
 - 备用区和列交换的等价去重已作为可选参数接入单局和批量求解。固定预算下的独立 50 局对照从解出 34 局提升到 41 局。搜索树复制开销也已降低，本机 20 组配对运行的动作和节点计数完全一致。
-- 对称搜索在独立的 seed 101–150 上进一步把求解覆盖从 33/50 提高到 37/50。训练区间内两种模式合计解出 42 局。追加 5 局轨迹后，三组独立对照只有一场模型胜局。下一阶段比较模型辅助合法动作排序在固定节点预算下的覆盖、用时和回放正确性。
+- 对称搜索在独立的 seed 101–150 上进一步把求解覆盖从 33/50 提高到 37/50。追加 5 局轨迹后，三组独立对照只有一场模型胜局。模型辅助排序在 201–250 解出与启发式相同的 40 局，累计用时约两倍。
+- 玩家入口现在能直接重开同一发牌 seed。下一步把有预算的求解结果用于当前牌局的可选走牌提示，并验证提示不会改动牌面或撤销记录。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付

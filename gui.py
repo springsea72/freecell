@@ -4,7 +4,7 @@ import threading
 import tkinter as tk
 from game_model import FreeCellGame, Card, Move, MoveType
 from solver import solve
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
 
 
@@ -31,10 +31,6 @@ class GameGUI:
         self.canvas = tk.Canvas(self.main_frame, width=1000, height=600, bg=BG_COLOR)
         self.canvas.pack()
 
-        # 保持按钮始终在底部显示
-        self.restart_button = tk.Button(self.root, text="重开一局", command=self.restart_game)
-        self.restart_button.pack(pady=10)
-
         # 初始化游戏逻辑和界面状态
         self.current_seed = self.new_game_seed()
         self.game = FreeCellGame(seed=self.current_seed)
@@ -48,6 +44,8 @@ class GameGUI:
         self.pending_solve_start_key = None
         self.card_widgets = {}  # Card对象 → Canvas对象
         self.selected_card = None
+        self.selected_sequence = None
+        self.selected_col_idx = None
         self.start_pos = None
         self.victory = False  # 是否胜利标志
         self.history = []
@@ -60,6 +58,15 @@ class GameGUI:
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
+        self.seed_var = tk.StringVar(value=str(self.current_seed))
+
+        deal_controls = tk.Frame(self.root)
+        deal_controls.pack(pady=8)
+        tk.Label(deal_controls, text="牌局 seed").pack(side=tk.LEFT, padx=4)
+        tk.Label(deal_controls, textvariable=self.seed_var).pack(side=tk.LEFT, padx=4)
+        self.restart_button = tk.Button(deal_controls, text="重开一局", command=self.restart_game)
+        self.restart_button.pack(side=tk.LEFT, padx=4)
+        tk.Button(deal_controls, text="按 seed 开局", command=self.start_seeded_game).pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.pack(pady=4)
@@ -195,17 +202,7 @@ class GameGUI:
             messagebox.showerror("加载 trace 失败", str(exc))
             return False
 
-        self.stop_playback()
-        self.game = FreeCellGame(seed=seed)
-        self.current_seed = seed
-        self.initial_state_key = self.game.state_key()
-        self.clear_saved_solve()
-        self.history.clear()
-        self.selected_card = None
-        self.selected_sequence = None
-        self.selected_col_idx = None
-        self.victory = False
-        self.render()
+        self._reset_game(seed)
         self.start_playback(moves)
         self.set_status(f"已加载 trace：seed={seed}，path length={len(moves)}")
         return True
@@ -673,14 +670,30 @@ class GameGUI:
             if not confirm:
                 return  # 用户选择否，取消重开
 
-        self.victory = False  # 重置胜利状态
+        self._reset_game(self.new_game_seed())
+
+    def start_seeded_game(self):
+        seed = simpledialog.askinteger(
+            "按 seed 开局", "输入发牌 seed", initialvalue=self.current_seed, parent=self.root,
+        )
+        if seed is not None:
+            self._reset_game(seed)
+
+    def _reset_game(self, seed):
         self.stop_playback()
+        self.pending_solve_seed = None
+        self.pending_solve_start_key = None
         self.history.clear()
         self.clear_saved_solve()
-        self.current_seed = self.new_game_seed()
-        self.game = FreeCellGame(seed=self.current_seed)
+        self.current_seed = seed
+        self.game = FreeCellGame(seed=seed)
+        self.seed_var.set(str(seed))
         self.initial_state_key = self.game.state_key()
         self.selected_card = None
+        self.selected_sequence = None
+        self.selected_col_idx = None
+        self.start_pos = None
+        self.victory = False
         self.render()
         self.update_playback_controls()
 

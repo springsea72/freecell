@@ -79,6 +79,7 @@ def make_app(game):
     app.root = FakeRoot()
     app.game = game
     app.current_seed = 1
+    app.seed_var = FakeVar("1")
     app.initial_state_key = game.state_key()
     app.last_solve_result = None
     app.last_solve_seed = None
@@ -379,9 +380,37 @@ class GuiAutoplayTests(unittest.TestCase):
         game_class.assert_called_once_with(seed=123)
         self.assertIs(app.game, rebuilt)
         self.assertEqual(123, app.current_seed)
+        self.assertEqual("123", app.seed_var.get())
         self.assertEqual([moves], started)
         self.assertIn("seed=123", app.status_var.get())
         self.assertIn("path length=1", app.status_var.get())
+
+    def test_open_seed_zero_resets_deal_and_cancels_scheduled_playback(self):
+        app = make_app(one_move_game())
+        app.history.append(app.game.clone())
+        app.start_playback([Move(MoveType.COL_TO_HOME, 0)])
+        old_callback = app.playback_after_id
+
+        with patch("gui.simpledialog.askinteger", return_value=0):
+            app.start_seeded_game()
+        app.root.run(old_callback)
+
+        self.assertEqual(0, app.current_seed)
+        self.assertEqual("0", app.seed_var.get())
+        self.assertEqual(FreeCellGame(seed=0).state_key(), app.game.state_key())
+        self.assertEqual(app.game.state_key(), app.initial_state_key)
+        self.assertEqual([], app.history)
+        self.assertFalse(app.playback_running)
+
+    def test_canceling_seed_dialog_keeps_the_current_deal(self):
+        app = make_app(one_move_game())
+        game = app.game
+
+        with patch("gui.simpledialog.askinteger", return_value=None):
+            app.start_seeded_game()
+
+        self.assertIs(game, app.game)
+        self.assertEqual("1", app.seed_var.get())
 
     def test_loading_trace_does_not_apply_moves_directly(self):
         app = make_app(one_move_game())

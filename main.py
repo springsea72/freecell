@@ -1,3 +1,4 @@
+import argparse
 import sys
 
 from game_model import FreeCellGame
@@ -8,13 +9,17 @@ def configure_console_encoding():
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
 
-def main():
+def main(seed=None):
     configure_console_encoding()
-    game = FreeCellGame()
+    game = FreeCellGame(seed=seed)
 
     while True:
         print("\n======= 当前牌局状态 =======")
         game.display()
+
+        if game.is_won():
+            print("恭喜，全部 52 张牌已归堆！")
+            break
 
         moves = game.generate_legal_moves()
         if not moves:
@@ -27,22 +32,25 @@ def main():
 
         try:
             cmd = input("\n请输入动作编号（或输入 q 退出）：")
-            if cmd.lower() == 'q':
-                print("退出游戏。")
-                break
+        except (EOFError, KeyboardInterrupt):
+            print("\n退出游戏。")
+            break
+        if cmd.strip().lower() == "q":
+            print("退出游戏。")
+            break
 
+        try:
             move_idx = int(cmd)
-            if move_idx < 0 or move_idx >= len(moves):
-                print("无效编号，请重新输入。")
-                continue
-
-            move = moves[move_idx]
-            success = game.apply_move(move)
-            if not success:
-                print("执行失败，可能是非法状态。")
-
-        except Exception as e:
-            print("发生错误：", e)
+        except ValueError:
+            print("无效编号，请重新输入。")
+            continue
+        if not 0 <= move_idx < len(moves):
+            print("无效编号，请重新输入。")
+            continue
+        if not game.apply_move(moves[move_idx]):
+            print("执行失败，可能是非法状态。")
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="在终端中游玩空当接龙。")
+    parser.add_argument("--seed", type=int, help="用指定 seed 开局。")
+    main(seed=parser.parse_args().seed)
