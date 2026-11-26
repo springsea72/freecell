@@ -17,6 +17,16 @@ except ModuleNotFoundError:
 
 @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
 class LearnedPolicyTests(unittest.TestCase):
+    def test_candidate_inputs_repeat_state_alongside_each_move(self):
+        state = [0.25, 0.5, 0.75]
+        device = torch.device("cpu")
+        for moves in ([[0.0, 1.0]], [[0.0, 1.0], [1.0, 0.0]]):
+            with self.subTest(moves=moves):
+                batch = learned_policy.candidate_model_input(state, moves, device=device, torch=torch)
+                expected = torch.tensor([state + move for move in moves], dtype=torch.float32, device=device)
+                self.assertTrue(torch.equal(expected, batch))
+                self.assertTrue(batch.is_contiguous())
+
     def test_model_forward_outputs_action_progress_and_state_value_scores(self):
         model = learned_policy.create_model(hidden_size=16, torch=torch)
         input_size = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE

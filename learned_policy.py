@@ -156,6 +156,13 @@ def base_metadata(
     }
 
 
+def candidate_model_input(state_features, move_features, *, device, torch):
+    state = torch.tensor(state_features, dtype=torch.float32, device=device)
+    moves = torch.tensor(move_features, dtype=torch.float32, device=device)
+    state_batch = state.unsqueeze(0).expand(len(move_features), -1)
+    return torch.cat((state_batch, moves), dim=1)
+
+
 def score_legal_moves(
     game, model_bundle: ModelBundle, device=None, *, legal_moves: list[Move] | None = None,
 ) -> list[tuple[Move, float]]:
@@ -170,10 +177,7 @@ def score_legal_moves(
     legal_move_dicts = [move_to_dict(move) for move in legal_moves]
     state_features, move_features = features_from_state_and_moves(state, legal_move_dicts)
 
-    state_tensor = torch.tensor(state_features, dtype=torch.float32, device=resolved_device)
-    move_tensor = torch.tensor(move_features, dtype=torch.float32, device=resolved_device)
-    state_batch = state_tensor.unsqueeze(0).repeat(len(move_features), 1)
-    model_input = torch.cat([state_batch, move_tensor], dim=1)
+    model_input = candidate_model_input(state_features, move_features, device=resolved_device, torch=torch)
 
     model = model_bundle.model.to(resolved_device)
     model.eval()

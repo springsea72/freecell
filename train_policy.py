@@ -409,10 +409,7 @@ def _sample_loss(
 ):
     state_features, move_features, action_index = features_from_sample(sample)
     targets = winning_action_indices(sample)
-    state_tensor = torch.tensor(state_features, dtype=torch.float32, device=device)
-    move_tensor = torch.tensor(move_features, dtype=torch.float32, device=device)
-    state_batch = state_tensor.unsqueeze(0).repeat(len(move_features), 1)
-    model_input = torch.cat([state_batch, move_tensor], dim=1)
+    model_input = learned_policy.candidate_model_input(state_features, move_features, device=device, torch=torch)
     outputs = model(model_input)
     action_scores = learned_policy.action_scores_from_output(outputs).view(1, -1)
     predicted = int(action_scores.argmax(dim=1).item())
@@ -444,10 +441,9 @@ def _action_supervision_loss(scores, targets, set_weight, torch):
 
 def _comparison_loss(model, pair, device, torch):
     state_features, preferred_features, rejected_features = comparison_features_from_pair(pair)
-    state_tensor = torch.tensor(state_features, dtype=torch.float32, device=device)
-    move_tensor = torch.tensor([preferred_features, rejected_features], dtype=torch.float32, device=device)
-    state_batch = state_tensor.unsqueeze(0).repeat(2, 1)
-    model_input = torch.cat([state_batch, move_tensor], dim=1)
+    model_input = learned_policy.candidate_model_input(
+        state_features, [preferred_features, rejected_features], device=device, torch=torch,
+    )
     outputs = model(model_input)
     action_scores = learned_policy.action_scores_from_output(outputs)
     score_diff = action_scores[0] - action_scores[1]

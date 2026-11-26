@@ -787,3 +787,11 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 等权混合 | 16/300 | 18/300 | 13,709 |
 
 等权组在固定回退档多解 2 局，仍与另外两组接近，延续保留现有训练权重默认。逐局预算对照见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/mixed_loss/backtrack_comparison_1801_1900.json`。
+
+### 候选批次复用同一份牌面张量
+
+实时选步、离线评估、监督和对比训练现在共用候选输入构建函数。牌面向量在拼接候选特征之前使用张量视图，最终模型输入仍是连续张量。核对 4,865 条监督数据中 74,683 个候选的输入张量，值逐项一致。
+
+用 156 条监督和 64 条对比样本分别按权重 0、0.5、1 训练两轮，训练指标和模型参数张量均与提交 `0365076` 一致。固定九份 checkpoint 在发牌 seed 1851–1900 复核 450 对完整游玩，动作序列、结果和回退计数均一致，20 条胜局再次通过回放。本机累计用时从 25.45 秒降至 23.63 秒。验证见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/candidate_input_reuse_1851_1900/comparison.json`。
+
+下一轮比较同一批已验证牌面上的参考动作选择。124 个牌面中，46 个有已存档的更短解法，涉及 24 个发牌 seed。更换参考后，已知解法的剩余步数中位数减少 2 步，最大减少 25 步。逐动作长度见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shorter_reference_analysis.json`。
