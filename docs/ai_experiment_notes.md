@@ -801,3 +801,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 `build_winning_action_sets.py --reference shortest` 在已经验证的动作及其存档轨迹中按剩余步数选择参考，同长度时沿用输入顺序。固定原报告和基础监督数据后，新构建的两份数据各 4,865 行，共用原 4,281 条对比数据。250 条证据轨迹文件逐字节相同，获胜动作集合也相同。46 个替换行使用所选动作对应的轨迹和进度，其他监督行一致。两份新数据均通过来源审计。
 
 下一步用新单动作数据按原三组随机 seed 和超参数训练，保留参考动作及对应进度标签的联合变化。在独立发牌 seed 1901–1950 与原单动作模型比较，固定组合评分、500 次落子和 32 到 64 步选择性回退。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/verification.json`。
+
+### 较短参考动作的训练排序诊断
+
+沿用原三个训练随机 seed、五轮训练、隐藏层 128、batch 4、学习率 0.001 和 progress、comparison 权重 0.1。三份模型均使用 4,865 条监督数据和 4,281 条共用对比数据。已核对输入摘要、发牌划分和 checkpoint 摘要。
+
+在更换参考动作的 46 个训练牌面上，三对模型共进行 138 次配对评分。较短动作的首选次数由 33/138 增至 45/138，平均排名由 4.43 提升到 4.07，分数高于原参考动作的次数由 36/138 增至 51/138。用同一份 checkpoint 分别编码原记录和新记录，所有候选分数一致，验证了 v4 动作评分对记录中剩余步数字段的屏蔽。训练内结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/training_state_diagnostics.json`。
