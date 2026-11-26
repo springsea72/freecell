@@ -482,6 +482,30 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIs(game, app.game)
         self.assertEqual("1", app.seed_var.get())
 
+    def test_undoing_victory_restores_restart_confirmation(self):
+        game = FreeCellGame(deal=[[card(Suit.SPADES, 13)]] + [[] for _ in range(7)])
+        for suit in Suit:
+            top = 12 if suit == Suit.SPADES else 13
+            game.home_cells[suit] = [card(suit, rank) for rank in range(1, top + 1)]
+        app = make_app(game)
+        before = game.state_key()
+
+        app.on_right_click(FakeEvent())
+        self.assertTrue(app.game.is_won())
+        with patch.object(app, "canvas", create=True) as canvas:
+            gui.GameGUI.check_victory(app)
+        canvas.create_text.assert_called_once()
+
+        app.undo()
+        with patch("gui.messagebox.askyesno", return_value=False) as confirm:
+            app.restart_game()
+
+        confirm.assert_called_once()
+        self.assertEqual(before, app.game.state_key())
+        self.assertFalse(app.game.is_won())
+        app.on_right_click(FakeEvent())
+        self.assertTrue(app.game.is_won())
+
     def test_loading_trace_does_not_apply_moves_directly(self):
         app = make_app(one_move_game())
         trace = {"seed": 123, "moves": [{"move_type": "COL_TO_HOME", "from_idx": 0, "count": 1}]}

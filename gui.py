@@ -49,7 +49,6 @@ class GameGUI:
         self.selected_sequence = None
         self.selected_col_idx = None
         self.start_pos = None
-        self.victory = False  # 是否胜利标志
         self.history = []
         self.playback_moves = []
         self.playback_index = 0
@@ -742,7 +741,6 @@ class GameGUI:
 
     def check_victory(self):
         if self.game.is_won():
-            self.victory = True
             self.canvas.create_text(
                 500, 300,
                 text="🎉 胜利！你赢了！ 🎉",
@@ -753,7 +751,7 @@ class GameGUI:
 
 
     def restart_game(self):
-        if not self.victory:
+        if not self.game.is_won():
             # 弹出确认对话框
             confirm = messagebox.askyesno("确认", "是否要开启一局新游戏？")
             if not confirm:
@@ -782,7 +780,6 @@ class GameGUI:
         self.selected_sequence = None
         self.selected_col_idx = None
         self.start_pos = None
-        self.victory = False
         self.render()
         self.update_playback_controls()
 
