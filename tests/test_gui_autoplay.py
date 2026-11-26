@@ -103,6 +103,7 @@ def make_app(game):
     app.solve_running = False
     app.solve_cancel_event = None
     app.solve_poll_id = None
+    app.retry_hint = None
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -110,6 +111,7 @@ def make_app(game):
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.solve_button = FakeButton()
     app.hint_button = FakeButton()
+    app.retry_button = FakeButton()
     app.pause_button = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
@@ -320,7 +322,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
         with patch("gui.threading.Thread") as thread:
             app.request_hint()
-        game_snapshot, cancel_event, results = thread.call_args.kwargs["args"]
+        game_snapshot, cancel_event, results, max_nodes = thread.call_args.kwargs["args"]
         self.assertIsNot(game_snapshot, app.game)
         self.assertEqual(before, game_snapshot.state_key())
         self.assertIn("正在查找走牌提示", app.status_var.get())
@@ -330,7 +332,7 @@ class GuiAutoplayTests(unittest.TestCase):
         app.root.run(first_poll)
         self.assertNotEqual(first_poll, app.solve_poll_id)
         with patch("gui.solve", return_value=result) as solve:
-            app._solve_worker(game_snapshot, cancel_event, results)
+            app._solve_worker(game_snapshot, cancel_event, results, max_nodes)
         app.root.run(app.solve_poll_id)
 
         self.assertTrue(solve.call_args.kwargs["collapse_symmetries"])
@@ -342,6 +344,75 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIs(result, app.last_solve_result)
         self.assertTrue(app.apply_gui_move(move))
         self.assertEqual("空闲", app.status_var.get())
+
+    def test_retry_uses_larger_budget_and_preserves_requested_action(self):
+        for hint in (False, True):
+            with self.subTest(hint=hint):
+                app = make_app(one_move_game())
+                with patch("gui.threading.Thread") as thread:
+                    request = app.request_hint if hint else app.solve_and_play
+                    request()
+                    _, _, results, max_nodes = thread.call_args.kwargs["args"]
+                    self.assertEqual(gui.GUI_SOLVE_MAX_NODES, max_nodes)
+                    results.put((SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded"), None))
+                    app.root.run(app.solve_poll_id)
+                    self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
+
+                    app.retry_search()
+                    args = thread.call_args.kwargs["args"]
+                    self.assertEqual(gui.GUI_RETRY_MAX_NODES, args[-1])
+                    self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
+
+                move = Move(MoveType.COL_TO_HOME, 0)
+                result = SolveResult(True, [move], 6, 5, 2, "won")
+                with patch("gui.solve", return_value=result) as solve:
+                    app._solve_worker(*args)
+                with patch.object(app, "verify_result_from_seed", return_value=True):
+                    app.root.run(app.solve_poll_id)
+
+                self.assertEqual(gui.GUI_RETRY_MAX_NODES, solve.call_args.kwargs["max_nodes"])
+                self.assertEqual(hint, app.hint_visible)
+                self.assertEqual(not hint, app.playback_running)
+                if not hint:
+                    self.assertEqual(gui.GUI_RETRY_MAX_NODES, app.last_solve_max_nodes)
+
+    def test_retry_is_cleared_when_board_changes(self):
+        for operation in ("move", "undo", "new_deal"):
+            with self.subTest(operation=operation):
+                app = make_app(one_move_game())
+                move = Move(MoveType.COL_TO_HOME, 0)
+                if operation == "undo":
+                    app.apply_gui_move(move)
+                app.retry_hint = False
+                app.update_playback_controls()
+                self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
+
+                if operation == "move":
+                    app.apply_gui_move(move)
+                elif operation == "undo":
+                    app.undo()
+                else:
+                    app._reset_game(2)
+
+                self.assertIsNone(app.retry_hint)
+                self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
+                with patch("gui.threading.Thread") as thread:
+                    app.retry_search()
+                thread.assert_not_called()
+
+    def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
+        for max_nodes, reason in (
+            (gui.GUI_RETRY_MAX_NODES, "max_nodes_exceeded"),
+            (gui.GUI_SOLVE_MAX_NODES, "max_depth_exceeded"),
+        ):
+            with self.subTest(reason=reason):
+                app = make_app(one_move_game())
+                with patch("gui.threading.Thread") as thread:
+                    app._start_solve(max_nodes=max_nodes)
+                _, _, results, _ = thread.call_args.kwargs["args"]
+                results.put((SolveResult(False, [], 1, 1, 1, reason), None))
+                app.root.run(app.solve_poll_id)
+                self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
 
     def test_stopping_ignores_stale_hint_result(self):
         app = make_app(one_move_game())

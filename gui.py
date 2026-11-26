@@ -17,6 +17,7 @@ SPACING_Y = 30
 START_Y = 100
 BG_COLOR = "#357960"
 GUI_SOLVE_MAX_NODES = 5000
+GUI_RETRY_MAX_NODES = 10000
 GUI_SOLVE_MAX_DEPTH = 200
 SOLVE_POLL_INTERVAL_MS = 25
 PLAYBACK_INTERVAL_MS = 200
@@ -58,6 +59,7 @@ class GameGUI:
         self.solve_running = False
         self.solve_cancel_event = None
         self.solve_poll_id = None
+        self.retry_hint = None
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
@@ -79,6 +81,8 @@ class GameGUI:
         self.solve_button.pack(side=tk.LEFT, padx=4)
         self.hint_button = tk.Button(self.playback_controls_frame, text="走牌提示", command=self.request_hint)
         self.hint_button.pack(side=tk.LEFT, padx=4)
+        self.retry_button = tk.Button(self.playback_controls_frame, text="加大预算重试", command=self.retry_search)
+        self.retry_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
         self.pause_button.pack(side=tk.LEFT, padx=4)
         self.stop_button = tk.Button(self.playback_controls_frame, text="停止", command=self.stop_playback)
@@ -95,7 +99,7 @@ class GameGUI:
         self.status_label.pack()
         self.params_label = tk.Label(
             self.root,
-            text=f"max_nodes={GUI_SOLVE_MAX_NODES} max_depth={GUI_SOLVE_MAX_DEPTH}",
+            text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
         )
         self.params_label.pack()
         self.speed_scale = tk.Scale(
@@ -304,6 +308,9 @@ class GameGUI:
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "hint_button"):
             self.hint_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
+        self.retry_button.config(
+            state=tk.NORMAL if self.retry_hint is not None and not self.is_autoplay_active() else tk.DISABLED,
+        )
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         if hasattr(self, "stop_button"):
@@ -323,7 +330,11 @@ class GameGUI:
     def request_hint(self):
         self._start_solve(hint=True)
 
-    def _start_solve(self, *, hint=False):
+    def retry_search(self):
+        if self.retry_hint is not None:
+            self._start_solve(hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES)
+
+    def _start_solve(self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES):
         if self.is_autoplay_active():
             return
         if hint and self.game.is_won():
@@ -331,6 +342,7 @@ class GameGUI:
             return
 
         game_snapshot = self.game.clone()
+        self.retry_hint = None
         self.solve_running = True
         if not hint:
             self.clear_saved_solve()
@@ -338,27 +350,28 @@ class GameGUI:
             self.pending_solve_start_key = game_snapshot.state_key()
         self.playback_generation += 1
         token = self.playback_generation
-        self.set_status("正在查找走牌提示…" if hint else "求解中...")
+        action = "正在查找走牌提示" if hint else "求解中"
+        self.set_status(f"{action}（{max_nodes:,} 节点）…")
         self.update_playback_controls()
 
         results = SimpleQueue()
         self.solve_cancel_event = threading.Event()
         thread = threading.Thread(
             target=self._solve_worker,
-            args=(game_snapshot, self.solve_cancel_event, results),
+            args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
             daemon=True,
         )
         thread.start()
         self.solve_poll_id = self.root.after(
-            SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint),
+            SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint, max_nodes),
         )
 
     @staticmethod
-    def _solve_worker(game_snapshot, cancel_event, results):
+    def _solve_worker(game_snapshot, cancel_event, results, max_nodes):
         try:
             result = solve(
                 game_snapshot,
-                max_nodes=GUI_SOLVE_MAX_NODES,
+                max_nodes=max_nodes,
                 max_depth=GUI_SOLVE_MAX_DEPTH,
                 collapse_symmetries=True,
                 cancel_requested=cancel_event.is_set,
@@ -368,7 +381,7 @@ class GameGUI:
         else:
             results.put((result, None))
 
-    def _poll_solve_result(self, results, token, hint):
+    def _poll_solve_result(self, results, token, hint, max_nodes):
         if token != self.playback_generation:
             return
         self.solve_poll_id = None
@@ -376,15 +389,19 @@ class GameGUI:
             result, error = results.get_nowait()
         except Empty:
             self.solve_poll_id = self.root.after(
-                SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint),
+                SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint, max_nodes),
             )
             return
         self.solve_cancel_event = None
         if error is not None:
             self.on_solve_error(error, token)
             return
-        on_finished = self.on_hint_finished if hint else self.on_solve_finished
-        on_finished(result, token)
+        if not result.solved and result.reason == "max_nodes_exceeded" and max_nodes < GUI_RETRY_MAX_NODES:
+            self.retry_hint = hint
+        if hint:
+            self.on_hint_finished(result, token)
+        else:
+            self.on_solve_finished(result, token, max_nodes)
 
     def on_solve_error(self, message, token):
         if token != self.playback_generation:
@@ -393,7 +410,7 @@ class GameGUI:
         self.set_status(f"求解失败：{message}")
         self.update_playback_controls()
 
-    def on_solve_finished(self, result, token):
+    def on_solve_finished(self, result, token, max_nodes=GUI_SOLVE_MAX_NODES):
         if token != self.playback_generation:
             return
 
@@ -402,7 +419,7 @@ class GameGUI:
         if result.solved:
             self.last_solve_result = result
             self.last_solve_seed = self.pending_solve_seed
-            self.last_solve_max_nodes = GUI_SOLVE_MAX_NODES
+            self.last_solve_max_nodes = max_nodes
             self.last_solve_max_depth = GUI_SOLVE_MAX_DEPTH
             if self.pending_solve_start_key == self.initial_state_key:
                 self.last_solve_trace_verified = self.verify_result_from_seed(
@@ -416,6 +433,8 @@ class GameGUI:
             self.start_playback(result.moves)
             self.set_status(status)
         else:
+            if self.retry_hint is not None:
+                status = f"{status}。可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
             self.set_status(status)
             self.update_playback_controls()
 
@@ -427,7 +446,10 @@ class GameGUI:
             self.set_status(self._describe_hint(result.moves[0]))
             self.hint_visible = True
         else:
-            self.set_status("当前求解预算内未找到走牌提示")
+            status = "当前求解预算内未找到走牌提示"
+            if self.retry_hint is not None:
+                status = f"{status}，可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
+            self.set_status(status)
         self.update_playback_controls()
 
     def _describe_hint(self, move):
@@ -447,12 +469,17 @@ class GameGUI:
         cards = str(card) if move.count == 1 else f"{card} 起的 {move.count} 张牌"
         return f"走牌提示：将 {cards} 从{source}移到{target}"
 
-    def _clear_hint(self):
-        if self.hint_visible:
+    def _clear_search_guidance(self):
+        had_retry = self.retry_hint is not None
+        self.retry_hint = None
+        if self.hint_visible or had_retry:
             self.set_status("空闲")
+        if had_retry:
+            self.update_playback_controls()
 
     def start_playback(self, moves):
         self.cancel_playback_after()
+        self.retry_hint = None
         self.playback_generation += 1
         self.playback_moves = list(moves)
         self.playback_index = 0
@@ -540,6 +567,7 @@ class GameGUI:
         self.update_playback_controls()
 
     def stop_playback(self):
+        self.retry_hint = None
         if self.solve_cancel_event is not None:
             self.solve_cancel_event.set()
             self.solve_cancel_event = None
@@ -688,7 +716,7 @@ class GameGUI:
         snapshot = self.game.clone()
         if self.game.apply_move(move):
             self.history.append(Turn(snapshot, (move,)))
-            self._clear_hint()
+            self._clear_search_guidance()
             return True
         return False
 
@@ -774,7 +802,7 @@ class GameGUI:
         moves = self.game.move_available_home_cards()
         if moves:
             self.history.append(Turn(snapshot, moves))
-            self._clear_hint()
+            self._clear_search_guidance()
         self.render()
 
     def on_right_click(self, event):
@@ -840,7 +868,7 @@ class GameGUI:
         if self.history:
             self.game = self.history.pop().before
             self.selected_card = None
-            self._clear_hint()
+            self._clear_search_guidance()
             self.render()
             if stopped_autoplay:
                 self.set_status("已撤销，播放已停止")
