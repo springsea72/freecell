@@ -457,3 +457,5 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 旧牌局每个 seed 选一条可回放的历史解法，共 4,441 行。把 seed 7 和 49 的 248 行追加到新增组，对照组用固定顺序重复 248 条旧行。两组均为 4,689 行，覆盖 43 和 45 个发牌 seed，包含 4,441 和 4,689 个不同牌面。两组共用从旧牌局生成的 4,281 条对比样本。两份监督数据和对比数据合计 13,659 行全部通过来源审计。
 
 可用 `match_trace_datasets.py --match-total-rows` 配合 `reports/training_coverage_matched_1_50/` 中的 `known.jsonl`、`new_deals.jsonl` 重建对照。两个单轮训练均读取了全部监督与对比样本，已通过载入和保存检查。数据摘要、来源审计和训练试跑结果也在同一目录。后续固定三个训练随机 seed 并关闭内部验证抽样，用独立发牌 seed 1151–1200 做对照。
+
+按训练随机 seed 17、123、321 完成三对 v4 模型。参数固定为 5 轮、隐藏层 128、batch 4、学习率 0.001，progress 和 comparison 权重均为 0.1，关闭价值损失与内部验证抽样。每个模型使用 4,689 条监督样本及同一份 4,281 条对比数据。三对 checkpoint 均已重新加载，核对了随机 seed、训练划分和 SHA-256。监督数据只有新增组包含发牌 seed 7 和 49，全部训练与辅助样本的发牌 seed 均与独立牌局不重叠。训练记录见 `reports/training_coverage_matched_1_50/runs/`。
