@@ -484,3 +484,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 这批候选只来自训练区间。逐局前缀、解法、节点计数、来源 checkpoint 摘要和独立回放校验在 `reports/training_failure_successors_1_50/`。标为未知的搜索结果保留原结束原因。
 
 完整胜局 trace 可记录 `search_start_step`，表示续搜前已完成的动作数。回放仍验证整条轨迹；重新求解会先重建前缀，再按记录预算求出后缀。种子 4 的备选胜局记录了 20 步前缀和 119 步完整解法，`replay.py --reproduce-search` 的动作及节点计数与采样时一致。该字段也进入训练样本的来源摘要。试跑轨迹见 `reports/training_failure_successor_smoke_1_50/`。
+
+### 仅备选成功的训练正例
+
+`build_successor_positives.py` 从三份报告的 5,000 节点档提取正例。只在备选找到解、模型选步为未知时采样，并通过新增覆盖组原有的监督数据过滤已知动作。每个决策仅取一行，按发牌 seed、牌面和动作去重。本次得到 19 个训练发牌 seed 的 24 条不同正例，均可验证为新增动作。数据集不包含把未知结果判为失败的对比标签。
+
+24 行全部通过来源审计；从各条完整解法重新生成的样本与导出行一致。所有续搜也再次得到相同动作、扩展节点数、生成节点数和最大队列大小。发牌 seed 17 此前在训练区间缺少胜局轨迹，这次从第 26 步后的牌面续搜，取得 142 步完整解法。正例、完整轨迹、报告 SHA-256 与逐条验证见 `reports/training_successor_positives_1_50/`。
