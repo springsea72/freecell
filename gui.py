@@ -5,7 +5,7 @@ import tkinter as tk
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import Turn, load_session, save_session
-from solver import solve
+from solver import DEFAULT_SEARCH_PRIORITY, solve
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
 
@@ -18,6 +18,7 @@ START_Y = 100
 BG_COLOR = "#357960"
 GUI_SOLVE_MAX_NODES = 5000
 GUI_RETRY_MAX_NODES = 10000
+GUI_ALTERNATE_RETRY_PRIORITY = "buried-first"
 GUI_SOLVE_MAX_DEPTH = 200
 GUI_COLLAPSE_SYMMETRIES = True
 SOLVE_POLL_INTERVAL_MS = 25
@@ -44,6 +45,7 @@ class GameGUI:
         self.last_solve_seed = None
         self.last_solve_max_nodes = None
         self.last_solve_max_depth = None
+        self.last_solve_search_priority = DEFAULT_SEARCH_PRIORITY
         self.last_solve_trace_verified = False
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
@@ -61,6 +63,7 @@ class GameGUI:
         self.solve_cancel_event = None
         self.solve_poll_id = None
         self.retry_hint = None
+        self.retry_priorities = ()
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
@@ -84,6 +87,11 @@ class GameGUI:
         self.hint_button.pack(side=tk.LEFT, padx=4)
         self.retry_button = tk.Button(self.playback_controls_frame, text="加大预算重试", command=self.retry_search)
         self.retry_button.pack(side=tk.LEFT, padx=4)
+        self.alternate_retry_button = tk.Button(
+            self.playback_controls_frame, text="换排序重试",
+            command=lambda: self.retry_search(search_priority=GUI_ALTERNATE_RETRY_PRIORITY),
+        )
+        self.alternate_retry_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
         self.pause_button.pack(side=tk.LEFT, padx=4)
         self.stop_button = tk.Button(self.playback_controls_frame, text="停止", command=self.stop_playback)
@@ -136,6 +144,7 @@ class GameGUI:
         self.last_solve_seed = None
         self.last_solve_max_nodes = None
         self.last_solve_max_depth = None
+        self.last_solve_search_priority = DEFAULT_SEARCH_PRIORITY
         self.last_solve_trace_verified = False
 
     def verify_result_from_seed(self, result, seed):
@@ -177,6 +186,7 @@ class GameGUI:
                 self.last_solve_max_depth,
                 self.last_solve_result,
                 collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
+                search_priority=self.last_solve_search_priority,
             )
         except Exception as exc:
             self.set_status(f"保存 trace 失败：{exc}")
@@ -310,9 +320,11 @@ class GameGUI:
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "hint_button"):
             self.hint_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
-        self.retry_button.config(
-            state=tk.NORMAL if self.retry_hint is not None and not self.is_autoplay_active() else tk.DISABLED,
-        )
+        for button, priority in (
+            (self.retry_button, DEFAULT_SEARCH_PRIORITY), (self.alternate_retry_button, GUI_ALTERNATE_RETRY_PRIORITY),
+        ):
+            enabled = not self.is_autoplay_active() and priority in self.retry_priorities
+            button.config(state=tk.NORMAL if enabled else tk.DISABLED)
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         if hasattr(self, "stop_button"):
@@ -332,11 +344,18 @@ class GameGUI:
     def request_hint(self):
         self._start_solve(hint=True)
 
-    def retry_search(self):
-        if self.retry_hint is not None:
-            self._start_solve(hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES)
+    def retry_search(self, *, search_priority=DEFAULT_SEARCH_PRIORITY):
+        if self.retry_hint is not None and search_priority in self.retry_priorities:
+            remaining_retries = tuple(priority for priority in self.retry_priorities if priority != search_priority)
+            self._start_solve(
+                hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES,
+                search_priority=search_priority, remaining_retries=remaining_retries,
+            )
 
-    def _start_solve(self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES):
+    def _start_solve(
+        self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
+        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(),
+    ):
         if self.is_autoplay_active():
             return
         if hint and self.game.is_won():
@@ -344,7 +363,7 @@ class GameGUI:
             return
 
         game_snapshot = self.game.clone()
-        self.retry_hint = None
+        self._clear_retry_options()
         self.solve_running = True
         if not hint:
             self.clear_saved_solve()
@@ -353,6 +372,8 @@ class GameGUI:
         self.playback_generation += 1
         token = self.playback_generation
         action = "正在查找走牌提示" if hint else "求解中"
+        if search_priority == GUI_ALTERNATE_RETRY_PRIORITY:
+            action = f"{action} · 低牌压埋优先"
         self.set_status(f"{action}（{max_nodes:,} 节点）…")
         self.update_playback_controls()
 
@@ -361,15 +382,16 @@ class GameGUI:
         thread = threading.Thread(
             target=self._solve_worker,
             args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
+            kwargs={"search_priority": search_priority},
             daemon=True,
         )
         thread.start()
-        self.solve_poll_id = self.root.after(
-            SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint, max_nodes),
-        )
+        self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
+            results, token, hint, max_nodes, search_priority, remaining_retries,
+        ))
 
     @staticmethod
-    def _solve_worker(game_snapshot, cancel_event, results, max_nodes):
+    def _solve_worker(game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY):
         try:
             result = solve(
                 game_snapshot,
@@ -377,33 +399,38 @@ class GameGUI:
                 max_depth=GUI_SOLVE_MAX_DEPTH,
                 collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
                 cancel_requested=cancel_event.is_set,
+                search_priority=search_priority,
             )
         except Exception as exc:
             results.put((None, str(exc)))
         else:
             results.put((result, None))
 
-    def _poll_solve_result(self, results, token, hint, max_nodes):
+    def _poll_solve_result(self, results, token, hint, max_nodes, search_priority, remaining_retries):
         if token != self.playback_generation:
             return
         self.solve_poll_id = None
         try:
             result, error = results.get_nowait()
         except Empty:
-            self.solve_poll_id = self.root.after(
-                SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(results, token, hint, max_nodes),
-            )
+            self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
+                results, token, hint, max_nodes, search_priority, remaining_retries,
+            ))
             return
         self.solve_cancel_event = None
         if error is not None:
             self.on_solve_error(error, token)
             return
-        if not result.solved and result.reason == "max_nodes_exceeded" and max_nodes < GUI_RETRY_MAX_NODES:
-            self.retry_hint = hint
+        if not result.solved:
+            if result.reason == "max_nodes_exceeded" and max_nodes < GUI_RETRY_MAX_NODES:
+                remaining_retries = (DEFAULT_SEARCH_PRIORITY, GUI_ALTERNATE_RETRY_PRIORITY)
+            if remaining_retries:
+                self.retry_hint = hint
+                self.retry_priorities = remaining_retries
         if hint:
             self.on_hint_finished(result, token)
         else:
-            self.on_solve_finished(result, token, max_nodes)
+            self.on_solve_finished(result, token, max_nodes, search_priority=search_priority)
 
     def on_solve_error(self, message, token):
         if token != self.playback_generation:
@@ -412,7 +439,7 @@ class GameGUI:
         self.set_status(f"求解失败：{message}")
         self.update_playback_controls()
 
-    def on_solve_finished(self, result, token, max_nodes=GUI_SOLVE_MAX_NODES):
+    def on_solve_finished(self, result, token, max_nodes=GUI_SOLVE_MAX_NODES, *, search_priority=DEFAULT_SEARCH_PRIORITY):
         if token != self.playback_generation:
             return
 
@@ -423,6 +450,7 @@ class GameGUI:
             self.last_solve_seed = self.pending_solve_seed
             self.last_solve_max_nodes = max_nodes
             self.last_solve_max_depth = GUI_SOLVE_MAX_DEPTH
+            self.last_solve_search_priority = search_priority
             if self.pending_solve_start_key == self.initial_state_key:
                 self.last_solve_trace_verified = self.verify_result_from_seed(
                     result,
@@ -471,9 +499,13 @@ class GameGUI:
         cards = str(card) if move.count == 1 else f"{card} 起的 {move.count} 张牌"
         return f"走牌提示：将 {cards} 从{source}移到{target}"
 
+    def _clear_retry_options(self):
+        self.retry_hint = None
+        self.retry_priorities = ()
+
     def _clear_search_guidance(self):
         had_retry = self.retry_hint is not None
-        self.retry_hint = None
+        self._clear_retry_options()
         if self.hint_visible or had_retry:
             self.set_status("空闲")
         if had_retry:
@@ -481,7 +513,7 @@ class GameGUI:
 
     def start_playback(self, moves):
         self.cancel_playback_after()
-        self.retry_hint = None
+        self._clear_retry_options()
         self.playback_generation += 1
         self.playback_moves = list(moves)
         self.playback_index = 0
@@ -569,7 +601,7 @@ class GameGUI:
         self.update_playback_controls()
 
     def stop_playback(self):
-        self.retry_hint = None
+        self._clear_retry_options()
         if self.solve_cancel_event is not None:
             self.solve_cancel_event.set()
             self.solve_cancel_event = None

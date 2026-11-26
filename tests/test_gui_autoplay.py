@@ -92,6 +92,7 @@ def make_app(game):
     app.last_solve_seed = None
     app.last_solve_max_nodes = None
     app.last_solve_max_depth = None
+    app.last_solve_search_priority = gui.DEFAULT_SEARCH_PRIORITY
     app.last_solve_trace_verified = False
     app.pending_solve_seed = 1
     app.pending_solve_start_key = game.state_key()
@@ -104,6 +105,7 @@ def make_app(game):
     app.solve_cancel_event = None
     app.solve_poll_id = None
     app.retry_hint = None
+    app.retry_priorities = ()
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -112,6 +114,7 @@ def make_app(game):
     app.solve_button = FakeButton()
     app.hint_button = FakeButton()
     app.retry_button = FakeButton()
+    app.alternate_retry_button = FakeButton()
     app.pause_button = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
@@ -357,11 +360,13 @@ class GuiAutoplayTests(unittest.TestCase):
                     results.put((SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded"), None))
                     app.root.run(app.solve_poll_id)
                     self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
+                    self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
 
                     app.retry_search()
                     args = thread.call_args.kwargs["args"]
                     self.assertEqual(gui.GUI_RETRY_MAX_NODES, args[-1])
                     self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
+                    self.assertEqual(gui.tk.DISABLED, app.alternate_retry_button.kwargs["state"])
 
                 move = Move(MoveType.COL_TO_HOME, 0)
                 result = SolveResult(True, [move], 6, 5, 2, "won")
@@ -371,6 +376,7 @@ class GuiAutoplayTests(unittest.TestCase):
                     app.root.run(app.solve_poll_id)
 
                 self.assertEqual(gui.GUI_RETRY_MAX_NODES, solve.call_args.kwargs["max_nodes"])
+                self.assertEqual(gui.DEFAULT_SEARCH_PRIORITY, solve.call_args.kwargs["search_priority"])
                 self.assertEqual(hint, app.hint_visible)
                 self.assertEqual(not hint, app.playback_running)
                 if not hint:
@@ -384,6 +390,7 @@ class GuiAutoplayTests(unittest.TestCase):
                 if operation == "undo":
                     app.apply_gui_move(move)
                 app.retry_hint = False
+                app.retry_priorities = (gui.DEFAULT_SEARCH_PRIORITY, gui.GUI_ALTERNATE_RETRY_PRIORITY)
                 app.update_playback_controls()
                 self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
 
@@ -396,9 +403,37 @@ class GuiAutoplayTests(unittest.TestCase):
 
                 self.assertIsNone(app.retry_hint)
                 self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
+                self.assertEqual(gui.tk.DISABLED, app.alternate_retry_button.kwargs["state"])
                 with patch("gui.threading.Thread") as thread:
                     app.retry_search()
+                    app.retry_search(search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY)
                 thread.assert_not_called()
+
+    def test_failing_retry_leaves_the_other_order_and_solution_uses_its_priority(self):
+        app = make_app(one_move_game())
+        limit = SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded")
+        move = Move(MoveType.COL_TO_HOME, 0)
+        win = SolveResult(True, [move], 6, 5, 2, "won")
+        with patch("gui.threading.Thread") as thread:
+            app.solve_and_play()
+            thread.call_args.kwargs["args"][2].put((limit, None))
+            app.root.run(app.solve_poll_id)
+            app.retry_search()
+            thread.call_args.kwargs["args"][2].put((limit, None))
+            app.root.run(app.solve_poll_id)
+            self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
+            self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
+            app.retry_search(search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY)
+            worker = thread.call_args.kwargs
+
+        with patch("gui.solve", return_value=win) as solve:
+            app._solve_worker(*worker["args"], **worker["kwargs"])
+        with patch.object(app, "verify_result_from_seed", return_value=True):
+            app.root.run(app.solve_poll_id)
+        self.assertEqual(gui.GUI_ALTERNATE_RETRY_PRIORITY, solve.call_args.kwargs["search_priority"])
+        self.assertEqual(gui.GUI_ALTERNATE_RETRY_PRIORITY, app.last_solve_search_priority)
+        self.assertTrue(app.playback_running)
+        self.assertEqual((), app.retry_priorities)
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (
@@ -476,6 +511,7 @@ class GuiAutoplayTests(unittest.TestCase):
         app.last_solve_seed = 123
         app.last_solve_max_nodes = 5000
         app.last_solve_max_depth = 200
+        app.last_solve_search_priority = gui.GUI_ALTERNATE_RETRY_PRIORITY
         app.last_solve_trace_verified = True
 
         with patch("gui.filedialog.asksaveasfilename", return_value="trace.json"), patch(
@@ -483,7 +519,10 @@ class GuiAutoplayTests(unittest.TestCase):
         ) as save:
             self.assertTrue(app.save_current_trace())
 
-        save.assert_called_once_with("trace.json", 123, 5000, 200, result, collapse_symmetries=True)
+        save.assert_called_once_with(
+            "trace.json", 123, 5000, 200, result, collapse_symmetries=True,
+            search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY,
+        )
 
     def test_load_invalid_trace_does_not_change_game(self):
         app = make_app(one_move_game())
