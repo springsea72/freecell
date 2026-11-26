@@ -675,3 +675,14 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 ### 统一报告和一体化实验记录选择性回退
 
 `report.py` 与 `experiment.py` 支持 `--model-max-backtracks 32 --model-extend-backtracks 64 8`。报告记录总上限、初始上限、归堆阈值和实际回退。实验 manifest 同时保留原始参数，便于重跑。用真实 checkpoint 对发牌 seed 1504 生成统一报告，复现单模型命令的 348 次落子和 37 次回退。另以发牌 seed 1 从求解、生成 89 条监督样本、训练到文本和 JSON 报告，验证同一组参数贯穿完整实验。延长上限低于初始值时，实验在创建输出目录前拒绝运行。实测文件见 `reports/training_successor_positive_deeper_matched_1_50/report_extension_validation/`。
+
+### 选择性回退下对照评分方式
+
+在新发牌 seed 1601–1650 上固定六份 checkpoint、实际坐标、500 次落子与归堆 8 张时把回退上限从 32 提高到 64 的配置。组合评分和仅模型评分各进行 300 次游玩，45 条胜局均通过回放并核对 checkpoint 摘要。
+
+| 评分 | 对照组 / 新增组胜局 | 平均落子 | 平均归堆 | 平均回退 |
+| --- | ---: | ---: | ---: | ---: |
+| 组合 | 10 / 11 | 139.67 | 9.35 | 36.94 |
+| 仅模型 | 10 / 14 | 131.76 | 9.52 | 37.49 |
+
+300 对中有 18 对同胜、3 对仅组合评分获胜、6 对仅模型评分获胜。仅模型评分的 3 场净增胜局来自新增正例组。用相同六份 checkpoint 和配置在发牌 seed 1651–1700 复核。逐局报告见 `reports/training_successor_positive_deeper_matched_1_50/selective_scoring_summary_1601_1650.json`。
