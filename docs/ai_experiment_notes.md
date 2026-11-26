@@ -84,3 +84,18 @@ seed 17、321 复用原始的监督和 comparison 输入，用各自的训练随
 python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth 200 --format csv --save-solved-traces reports/solver_symmetry_s51_100/control-traces
 python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth 200 --format csv --collapse-symmetries --save-solved-traces reports/solver_symmetry_s51_100/symmetry-traces
 ~~~
+
+### 搜索状态复制
+
+分析 seed 56 的求解调用发现，深度复制占约四分之三的采样耗时。搜索树内部现在只复制会变动的牌堆、空当和归堆容器，牌只被读取。输入牌局和交给 observer 的快照仍然独立。
+
+固定 seed 为 1、2、23、51、56、63、85、96、100、137，预算仍为 5,000 节点、深度 200。基于提交 `61e0680`，前后两版每局交替运行顺序，共比较 20 组完整的求解结果、动作路径和节点计数，全部一致。
+
+| 搜索模式 | 优化前累计耗时 | 优化后累计耗时 |
+| --- | ---: | ---: |
+| 原搜索 | 15.70 秒 | 4.77 秒 |
+| 合并等价局面 | 13.17 秒 | 4.21 秒 |
+
+耗时为本机单次配对测量。逐局记录位于 `reports/solver_layout_perf/comparison.json`。
+
+优化后的求解器在新一批 seed 101–150 上用相同预算复核，原搜索解出 33/50，合并等价局面的搜索解出 37/50。在训练区间 seed 1–50，原搜索解出 37 局，合并等价局面解出 40 局。两份解集并集为 42 局，其中新增的训练 seed 是 11、21、23、38、40，只有原搜索解出的 seed 是 36、43。扩展数据可以保留已有的 37 份轨迹，并添加 5 份新轨迹。复核用的 CSV 和轨迹在 `reports/solver_symmetry_extended/`。

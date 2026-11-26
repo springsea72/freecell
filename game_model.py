@@ -334,6 +334,16 @@ class FreeCellGame:
     def clone(self):
         return copy.deepcopy(self)
 
+    def _clone_search_layout(self):
+        """Fork the piles of a private search state, whose cards are only read."""
+        if type(self) is not FreeCellGame:
+            return self.clone()
+        game = copy.copy(self)
+        game.columns = [column.copy() for column in self.columns]
+        game.free_cells = self.free_cells.copy()
+        game.home_cells = {suit: stack.copy() for suit, stack in self.home_cells.items()}
+        return game
+
     def __eq__(self, other):
         return isinstance(other, FreeCellGame) and self.state_key() == other.state_key()
 

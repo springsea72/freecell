@@ -83,7 +83,7 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *, 
                 reached_node_limit = True
                 break
 
-            child = current.clone()
+            child = current._clone_search_layout()
             child_depth = node.depth + 1
             if not child.apply_move(move):
                 _notify(observer, "on_child", node_idx, move, None, child_depth, False, False)

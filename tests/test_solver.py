@@ -106,6 +106,22 @@ class SolverTests(unittest.TestCase):
             self.assertTrue(replay.apply_move(move))
         self.assertTrue(replay.is_won())
 
+    def test_observer_cannot_mutate_cards_or_piles_shared_with_search(self):
+        game = two_step_home_game()
+        before = game.state_key()
+
+        class MutatingObserver:
+            def on_expand_state(self, node_id, snapshot, depth, legal_moves):
+                snapshot.columns[0][-1].value = 1
+                snapshot.columns[0].clear()
+                snapshot.home_cells[Suit.SPADES].clear()
+
+        result = solve(game, max_nodes=20, max_depth=5, observer=MutatingObserver())
+
+        self.assertTrue(result.solved)
+        self.assertEqual([Move(MoveType.COL_TO_HOME, 0)] * 2, result.moves)
+        self.assertEqual(before, game.state_key())
+
 
 if __name__ == "__main__":
     unittest.main()
