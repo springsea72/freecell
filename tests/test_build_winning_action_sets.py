@@ -55,6 +55,11 @@ class WinningActionSetsTests(unittest.TestCase):
             audited = audit_dataset(manifest["datasets"]["multiple_actions"]["path"], traces)
             self.assertEqual(1, audited["verified_rows"])
 
+            shortest = build_datasets([source], base, root / "shortest", 5000, reference="shortest")
+            self.assertEqual("shortest", shortest["reference"])
+            tied, = load_samples(shortest["datasets"]["single_action"]["path"])
+            self.assertEqual(single, tied)
+
             wrong = root / "wrong.jsonl"
             later = {**proof, "step_index": step + 1, "trace_provenance": single["trace_provenance"]}
             write_jsonl(wrong, [{**single, "winning_alternatives": [later]}])

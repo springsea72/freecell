@@ -122,6 +122,8 @@ python build_winning_action_sets.py --report reports/source/comparison.json --kn
 
 可多次传入 `--report`。输出的 `single_action.jsonl` 和 `multiple_actions.jsonl` 使用相同的牌面和参考动作，后者附有 `winning_alternatives` 和每条附加动作的胜局来源。在训练和离线评估中，选择其中任一已验证动作都计为正确。进度监督会继续使用参考动作。审计时用重复的 `--trace` 一并传入基础数据引用的轨迹和本次导出轨迹。
 
+可用 `--reference shortest` 从每个牌面已保存的胜局证据中选择剩余步数最少的参考动作，并使用对应轨迹生成进度标签。剩余步数相同的动作按输入报告顺序选择。
+
 `train_policy.py --winning-set-loss-weight 0.5` 在多动作行上让参考动作损失和获胜动作总概率损失各占一半。取值 `0` 时只使用参考动作损失，默认值 `1` 使用获胜动作总概率损失。单动作行始终使用参考动作损失。训练摘要和 checkpoint 记录所用权重。
 
 训练和评估策略模型：

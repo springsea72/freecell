@@ -795,3 +795,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 用 156 条监督和 64 条对比样本分别按权重 0、0.5、1 训练两轮，训练指标和模型参数张量均与提交 `0365076` 一致。固定九份 checkpoint 在发牌 seed 1851–1900 复核 450 对完整游玩，动作序列、结果和回退计数均一致，20 条胜局再次通过回放。本机累计用时从 25.45 秒降至 23.63 秒。验证见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/candidate_input_reuse_1851_1900/comparison.json`。
 
 下一轮比较同一批已验证牌面上的参考动作选择。124 个牌面中，46 个有已存档的更短解法，涉及 24 个发牌 seed。更换参考后，已知解法的剩余步数中位数减少 2 步，最大减少 25 步。逐动作长度见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shorter_reference_analysis.json`。
+
+### 用已存档的更短解法更换参考动作
+
+`build_winning_action_sets.py --reference shortest` 在已经验证的动作及其存档轨迹中按剩余步数选择参考，同长度时沿用输入顺序。固定原报告和基础监督数据后，新构建的两份数据各 4,865 行，共用原 4,281 条对比数据。250 条证据轨迹文件逐字节相同，获胜动作集合也相同。46 个替换行使用所选动作对应的轨迹和进度，其他监督行一致。两份新数据均通过来源审计。
+
+下一步用新单动作数据按原三组随机 seed 和超参数训练，保留参考动作及对应进度标签的联合变化。在独立发牌 seed 1901–1950 与原单动作模型比较，固定组合评分、500 次落子和 32 到 64 步选择性回退。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/verification.json`。

@@ -12,6 +12,7 @@ from trace_io import move_from_dict
 
 
 BRANCHES = ("trace_move", "alternative")
+REFERENCE_POLICIES = ("first", "shortest")
 
 
 def _file_record(path):
@@ -19,9 +20,11 @@ def _file_record(path):
     return {"path": str(path), "sha256": sha256(path.read_bytes()).hexdigest()}
 
 
-def build_datasets(report_paths, known_dataset, output_dir, max_nodes, *, comparison_dataset=None):
+def build_datasets(report_paths, known_dataset, output_dir, max_nodes, *, comparison_dataset=None, reference="first"):
     if type(max_nodes) is not int or max_nodes < 1:
         raise ValueError("max_nodes must be a positive integer")
+    if reference not in REFERENCE_POLICIES:
+        raise ValueError(f"unknown reference policy: {reference}")
     base = load_samples(known_dataset)
     known_states = {sample_state_key(row) for row in base}
     groups = {}
@@ -68,11 +71,14 @@ def build_datasets(report_paths, known_dataset, output_dir, max_nodes, *, compar
             traces.append({"path": str(path), "source_report_index": source_index,
                            "action_index": sample["action_index"], "step_index": step, "seed": seed})
             winning_samples.append(sample)
-        primary, *alternatives = winning_samples
+        reference_index = 0
+        if reference == "shortest":
+            reference_index = min(range(len(winning_samples)), key=lambda i: winning_samples[i]["remaining_moves"])
+        primary = winning_samples.pop(reference_index)
         single_rows.append(primary)
         multi_rows.append({**primary, "winning_alternatives": [
             {field: proof[field] for field in ("action_index", "step_index", "trace_provenance")}
-            for proof in alternatives
+            for proof in winning_samples
         ]})
 
     datasets = {}
@@ -81,7 +87,7 @@ def build_datasets(report_paths, known_dataset, output_dir, max_nodes, *, compar
         write_jsonl(path, [*base, *rows])
         datasets[name] = _file_record(path)
     summary = {
-        "max_nodes": max_nodes, "source_reports": reports, "known_dataset": _file_record(known_dataset),
+        "max_nodes": max_nodes, "reference": reference, "source_reports": reports, "known_dataset": _file_record(known_dataset),
         "comparison_dataset": comparison_ref, "excluded_known_states": len(excluded_states),
         "base_rows": len(base), "added_states": len(groups), "rows_per_dataset": len(base) + len(groups),
         "added_states_by_seed": dict(sorted(Counter(row["seed"] for row in single_rows).items())),
@@ -98,10 +104,15 @@ def main(argv=None):
     parser.add_argument("--comparison-dataset", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--max-nodes", type=int, default=5000)
+    parser.add_argument(
+        "--reference", choices=REFERENCE_POLICIES, default="first",
+        help="Use the first verified move or the move with the shortest archived winning continuation.",
+    )
     args = parser.parse_args(argv)
     try:
         summary = build_datasets(
             args.report, args.known_dataset, args.output_dir, args.max_nodes, comparison_dataset=args.comparison_dataset,
+            reference=args.reference,
         )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"failed to build winning action sets: {exc}", file=sys.stderr)
