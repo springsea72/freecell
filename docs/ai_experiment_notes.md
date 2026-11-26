@@ -335,3 +335,5 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 321 | 725 | 0.1568 | 0.0542 | 0.0988 |
 
 价值训练在三个划分中都优于均值，其中归堆张数基线的误差最低。标签取自已知求解路径的剩余步数并做归一化。这项误差衡量的是对该标签的拟合程度，实战收益仍由新牌局的胜局和归堆评估。基线拟合系数、每个发牌 seed 的误差和数据摘要见 `reports/5_58_value_validation_s50/summary.json`。
+
+训练程序现在会记录这三项留出误差。以 seed 3–5 跑完整实验，seed 5 的 84 个唯一状态仅用于验证。训练摘要、checkpoint 和 manifest 的指标一致。新实现也复现了表中的历史结果。

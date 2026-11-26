@@ -4,9 +4,10 @@ import math
 import random
 import sys
 from pathlib import Path
+from statistics import mean
 
 import learned_policy
-from policy_features import features_from_sample, features_from_state_and_moves
+from policy_features import SUITS, features_from_sample, features_from_state_and_moves
 
 
 COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
@@ -60,8 +61,13 @@ def load_comparison_samples(path_or_paths) -> list[dict]:
 
 
 def load_value_samples(path_or_paths, validation_seeds=()) -> tuple[list[dict], int, int]:
+    samples, _, rows_read, validation_rows = _load_value_partitions(path_or_paths, validation_seeds)
+    return samples, rows_read, validation_rows
+
+
+def _load_value_partitions(path_or_paths, validation_seeds):
     paths = comparison_dataset_paths(path_or_paths)
-    states = {}
+    train_states, validation_states = {}, {}
     rows_read = 0
     validation_rows = 0
     for path in paths:
@@ -80,16 +86,16 @@ def load_value_samples(path_or_paths, validation_seeds=()) -> tuple[list[dict], 
                 except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
                     raise ValueError(f"invalid value sample in {path} at line {line_number}: {exc}") from exc
                 rows_read += 1
-                if seed in validation_seeds:
-                    validation_rows += 1
-                    continue
-                representative, total, count = states.get(key, (sample, 0.0, 0))
-                states[key] = (representative, total + sample["state_value"], count + 1)
-    samples = [
-        {**sample, "state_value": total / count}
-        for sample, total, count in states.values()
+                is_validation = seed in validation_seeds
+                validation_rows += is_validation
+                partition = validation_states if is_validation else train_states
+                representative, total, count = partition.get(key, (sample, 0.0, 0))
+                partition[key] = (representative, total + sample["state_value"], count + 1)
+    train, validation = [
+        [{**sample, "state_value": total / count} for sample, total, count in partition.values()]
+        for partition in (train_states, validation_states)
     ]
-    return samples, rows_read, validation_rows
+    return train, validation, rows_read, validation_rows
 
 
 def value_features_from_sample(sample):
@@ -176,7 +182,9 @@ def train(args) -> dict:
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
     if value_loss_weight < 0:
         raise ValueError("value_loss_weight must be >= 0")
-    value_samples, value_rows, value_validation_rows = load_value_samples(value_datasets, validation_seeds)
+    value_samples, value_validation_samples, value_rows, value_validation_rows = _load_value_partitions(
+        value_datasets, validation_seeds,
+    )
     random.Random(args.seed).shuffle(value_samples)
     data_split = {
         "train_seeds": _deal_seeds(train_samples),
@@ -224,6 +232,7 @@ def train(args) -> dict:
         "value_unique_states_seen": min(len(value_samples), args.epochs * value_draws_per_epoch),
     }
     validation_accuracy = _evaluate(model, validation_samples, device, torch) if validation_samples else 0.0
+    value_validation = _evaluate_value_validation(model, value_samples, value_validation_samples, device, torch)
     if comparison_samples:
         comparison_loss, comparison_accuracy = _evaluate_comparison_samples(model, comparison_samples, device, torch)
 
@@ -257,6 +266,7 @@ def train(args) -> dict:
     metadata["value_targets"] = list(VALUE_TARGETS)
     metadata["data_split"] = data_split
     metadata["value_sampling"] = value_sampling
+    metadata["value_validation"] = value_validation
     learned_policy.save_model(args.output, model, metadata)
 
     return {
@@ -281,6 +291,7 @@ def train(args) -> dict:
         **value_sampling,
         "value_loss": value_loss,
         "value_loss_weight": value_loss_weight,
+        "value_validation": value_validation,
         "data_split": data_split,
         "train_accuracy": train_accuracy,
         "validation_accuracy": validation_accuracy,
@@ -430,6 +441,52 @@ def _value_loss(model, sample, device, torch):
     return torch.nn.functional.mse_loss(value_scores.view(1), target)
 
 
+def _evaluate_value_validation(model, train_samples, validation_samples, device, torch):
+    metrics = {
+        "states": len(validation_samples),
+        "rmse": None,
+        "train_mean_rmse": None,
+        "foundation_count_rmse": None,
+    }
+    if not validation_samples:
+        return metrics
+
+    targets = [sample["state_value"] for sample in validation_samples]
+
+    def rmse(predictions):
+        return math.sqrt(mean((prediction - target) ** 2 for prediction, target in zip(predictions, targets)))
+
+    predictions = []
+    model.eval()
+    with torch.no_grad():
+        for start in range(0, len(validation_samples), 256):
+            batch = validation_samples[start : start + 256]
+            features = [state + move for state, move in map(value_features_from_sample, batch)]
+            inputs = torch.tensor(features, dtype=torch.float32, device=device)
+            predictions.extend(learned_policy.state_value_scores_from_output(model(inputs)).tolist())
+    metrics["rmse"] = rmse(predictions)
+
+    if train_samples:
+        train_targets = [sample["state_value"] for sample in train_samples]
+        train_counts = [_foundation_count(sample) for sample in train_samples]
+        target_mean, count_mean = mean(train_targets), mean(train_counts)
+        count_variance = math.fsum((count - count_mean) ** 2 for count in train_counts)
+        covariance = math.fsum(
+            (count - count_mean) * (target - target_mean) for count, target in zip(train_counts, train_targets)
+        )
+        slope = covariance / count_variance if count_variance else 0.0
+        metrics["train_mean_rmse"] = rmse([target_mean] * len(targets))
+        metrics["foundation_count_rmse"] = rmse(
+            target_mean + slope * (_foundation_count(sample) - count_mean) for sample in validation_samples
+        )
+    return metrics
+
+
+def _foundation_count(sample):
+    home = sample["state"]["home_cells"]
+    return sum(len(home[suit]) for suit in SUITS)
+
+
 def _progress_loss(outputs, sample, action_index, device, torch):
     target_value = _progress_target(sample)
     if target_value is None:
@@ -553,6 +610,7 @@ def main(argv=None):
         "value_unique_states_seen",
         "value_loss",
         "value_loss_weight",
+        "value_validation",
         "data_split",
         "train_accuracy",
         "validation_accuracy",

@@ -415,6 +415,8 @@ class TrainPolicyTests(unittest.TestCase):
         self.assertEqual(1, summary["value_samples"])
         self.assertEqual(2, summary["value_draws"])
         self.assertEqual(1, summary["value_unique_states_seen"])
+        self.assertEqual(0, summary["value_validation"]["states"])
+        self.assertIsNone(summary["value_validation"]["rmse"])
         self.assertEqual([str(first), str(second)], bundle.metadata["value_datasets"])
         self.assertEqual(str(first), bundle.metadata["training_args"]["value_dataset"])
 
@@ -437,6 +439,7 @@ class TrainPolicyTests(unittest.TestCase):
                 {**value_sample(), "seed": train_seed, "state_key": [2]},
                 {**value_sample(), "seed": train_seed, "state_key": [3]},
                 {**value_sample(), "seed": validation_seed, "state_key": [1]},
+                {**value_sample(0.25), "seed": validation_seed, "state_key": [1]},
             ])
             args = train_policy.parse_args([
                 "--dataset", str(imitation_path), "--output", str(model_path),
@@ -454,7 +457,7 @@ class TrainPolicyTests(unittest.TestCase):
             "comparison_train_seeds": [train_seed],
             "comparison_validation_rows_excluded": 1,
             "value_train_seeds": [train_seed],
-            "value_validation_rows_excluded": 1,
+            "value_validation_rows_excluded": 2,
         }, summary["data_split"])
         drawn_samples = [call.args[1] for call in value_loss.call_args_list]
         self.assertEqual({train_seed}, {sample["seed"] for sample in drawn_samples})
@@ -462,12 +465,18 @@ class TrainPolicyTests(unittest.TestCase):
         self.assertCountEqual([1, 2, 3], drawn_keys[:3])
         self.assertEqual(drawn_keys[0], drawn_keys[3])
         self.assertEqual({0.5}, {sample["state_value"] for sample in drawn_samples if sample["state_key"] == [1]})
-        self.assertEqual(5, summary["value_rows"])
+        self.assertEqual(6, summary["value_rows"])
         self.assertEqual(3, summary["value_samples"])
         self.assertEqual(4, summary["value_draws"])
         self.assertEqual(3, summary["value_unique_states_seen"])
         self.assertEqual(summary["data_split"], bundle.metadata["data_split"])
         self.assertEqual(3, bundle.metadata["value_sampling"]["value_unique_states_seen"])
+        validation = summary["value_validation"]
+        self.assertEqual(1, validation["states"])
+        self.assertGreaterEqual(validation["rmse"], 0.0)
+        self.assertAlmostEqual(1 / 6, validation["train_mean_rmse"])
+        self.assertAlmostEqual(1 / 6, validation["foundation_count_rmse"])
+        self.assertEqual(validation, bundle.metadata["value_validation"])
 
     def test_value_loader_reports_file_and_line_for_invalid_rows(self):
         bad_rows = [
