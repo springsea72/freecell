@@ -807,3 +807,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 沿用原三个训练随机 seed、五轮训练、隐藏层 128、batch 4、学习率 0.001 和 progress、comparison 权重 0.1。三份模型均使用 4,865 条监督数据和 4,281 条共用对比数据。已核对输入摘要、发牌划分和 checkpoint 摘要。
 
 在更换参考动作的 46 个训练牌面上，三对模型共进行 138 次配对评分。较短动作的首选次数由 33/138 增至 45/138，平均排名由 4.43 提升到 4.07，分数高于原参考动作的次数由 36/138 增至 51/138。用同一份 checkpoint 分别编码原记录和新记录，所有候选分数一致，验证了 v4 动作评分对记录中剩余步数字段的屏蔽。训练内结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/training_state_diagnostics.json`。
+
+### 较短参考动作的首批独立实战
+
+发牌 seed 1901–1950 固定组合评分、实际坐标、500 次落子和 32 到 64 步选择性回退。原参考组和较短参考组分别胜 15/150 和 11/150 局，平均归堆 10.18 和 9.53，平均落子 153.77 和 152.41。150 对中有 6 对同胜、9 对仅原参考组胜、5 对仅较短参考组胜。较短参考组三个训练随机 seed 的胜局变化分别为 0、少 6、多 2。
+
+26 条胜局均通过回放、计数和 checkpoint 核对。下一批沿用六份模型和同一配置，在 seed 1951–2000 复核。逐局记录见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/holdout_summary_1901_1950.json`。
