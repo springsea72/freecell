@@ -12,8 +12,10 @@ from policy_features import (
 from trace_io import move_to_dict
 
 
-MODEL_TYPE = "candidate_mlp_v3"
+MODEL_TYPE = "candidate_mlp_v4"
+INDEPENDENT_VALUE_MODEL_TYPE = "candidate_mlp_v3"
 LEGACY_MODEL_TYPE = "candidate_mlp_v2"
+SUPPORTED_MODEL_TYPES = (MODEL_TYPE, INDEPENDENT_VALUE_MODEL_TYPE, LEGACY_MODEL_TYPE)
 DEFAULT_HIDDEN_SIZE = 64
 DEFAULT_PROGRESS_LOSS_WEIGHT = 0.1
 AUXILIARY_TARGETS = ("progress_value", "solver_outcome_state_value")
@@ -72,10 +74,10 @@ def create_model(hidden_size=DEFAULT_HIDDEN_SIZE, torch=None, model_type=MODEL_T
             torch.nn.ReLU(),
             torch.nn.Linear(hidden_size, 2),
         )
-    if model_type != MODEL_TYPE:
+    if model_type not in SUPPORTED_MODEL_TYPES:
         raise ValueError(f"unsupported model type: {model_type}")
 
-    class CandidateValueModel(torch.nn.Module):
+    class IndependentValueModel(torch.nn.Module):
         def __init__(self):
             super().__init__()
             self.action_progress = torch.nn.Sequential(
@@ -94,7 +96,29 @@ def create_model(hidden_size=DEFAULT_HIDDEN_SIZE, torch=None, model_type=MODEL_T
             state_value = self.state_value(inputs[:, :STATE_FEATURE_SIZE])
             return torch.cat((action_progress, state_value), dim=1)
 
-    return CandidateValueModel()
+    if model_type == INDEPENDENT_VALUE_MODEL_TYPE:
+        return IndependentValueModel()
+
+    class SharedValueModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.state_encoder = torch.nn.Sequential(
+                torch.nn.Linear(STATE_FEATURE_SIZE, hidden_size),
+                torch.nn.ReLU(),
+            )
+            self.action_progress = torch.nn.Sequential(
+                torch.nn.Linear(hidden_size + MOVE_FEATURE_SIZE, hidden_size),
+                torch.nn.ReLU(),
+                torch.nn.Linear(hidden_size, 2),
+            )
+            self.state_value = torch.nn.Linear(hidden_size, 1)
+
+        def forward(self, inputs):
+            state_encoding = self.state_encoder(inputs[:, :STATE_FEATURE_SIZE])
+            action_inputs = torch.cat((state_encoding, inputs[:, STATE_FEATURE_SIZE:]), dim=1)
+            return torch.cat((self.action_progress(action_inputs), self.state_value(state_encoding)), dim=1)
+
+    return SharedValueModel()
 
 
 def base_metadata(
@@ -188,7 +212,7 @@ def _validate_metadata(metadata: dict) -> None:
         raise ValueError("model state feature size does not match current features")
     if metadata.get("move_feature_size") != MOVE_FEATURE_SIZE:
         raise ValueError("model move feature size does not match current features")
-    if metadata.get("model_type") not in (MODEL_TYPE, LEGACY_MODEL_TYPE):
+    if metadata.get("model_type") not in SUPPORTED_MODEL_TYPES:
         raise ValueError(f"unsupported model type: {metadata.get('model_type')}")
 
 

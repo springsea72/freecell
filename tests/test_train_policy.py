@@ -190,7 +190,7 @@ class TrainPolicyTests(unittest.TestCase):
             self.assertEqual(0.1, bundle.metadata["training_args"]["progress_loss_weight"])
             self.assertEqual(32, bundle.model.action_progress[0].out_features)
             self.assertEqual(2, bundle.model.action_progress[-1].out_features)
-            self.assertEqual(1, bundle.model.state_value[-1].out_features)
+            self.assertEqual(1, bundle.model.state_value.out_features)
             game = FreeCellGame(deal=empty_deal())
             game.columns[0] = [card(Suit.SPADES, 1)]
             self.assertIn(learned_policy.choose_action(game, bundle, device="cpu"), game.generate_legal_moves())

@@ -40,18 +40,50 @@ class LearnedPolicyTests(unittest.TestCase):
         self.assertTrue(torch.equal(inputs.grad[:, learned_policy.STATE_FEATURE_SIZE:],
                                     torch.zeros_like(inputs.grad[:, learned_policy.STATE_FEATURE_SIZE:])))
 
-    def test_legacy_v2_checkpoint_loads_and_chooses_legal_move(self):
-        metadata = learned_policy.base_metadata(hidden_size=16, model_type=learned_policy.LEGACY_MODEL_TYPE)
-        model = learned_policy.create_model(hidden_size=16, torch=torch, model_type=learned_policy.LEGACY_MODEL_TYPE)
+    def test_value_only_update_changes_candidate_order(self):
+        model = learned_policy.create_model(hidden_size=2, torch=torch)
+        with torch.no_grad():
+            for parameter in model.parameters():
+                parameter.zero_()
+            model.state_encoder[0].bias[0] = 0.25
+            model.action_progress[0].weight[0, 0] = 1.0
+            model.action_progress[0].bias[0] = -0.5
+            model.action_progress[0].weight[0, 2] = -1.0
+            model.action_progress[0].weight[1, 2] = 0.125
+            model.action_progress[-1].weight[0, :] = 1.0
+            model.state_value.weight[0, 0] = 1.0
+        input_size = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE
+        inputs = torch.zeros((2, input_size))
+        inputs[1, learned_policy.STATE_FEATURE_SIZE] = 1.0
+
+        before = learned_policy.action_scores_from_output(model(inputs)).argmax().item()
+        optimizer = torch.optim.SGD(model.parameters(), lr=0.5)
+        value = learned_policy.state_value_scores_from_output(model(inputs[:1]))
+        torch.nn.functional.mse_loss(value, torch.ones_like(value)).backward()
+        optimizer.step()
+        after = learned_policy.action_scores_from_output(model(inputs)).argmax().item()
+
+        self.assertEqual((1, 0), (before, after))
+
+    def test_previous_checkpoints_preserve_scores_and_choose_legal_moves(self):
+        game = FreeCellGame(seed=1)
+        for model_type in (learned_policy.LEGACY_MODEL_TYPE, learned_policy.INDEPENDENT_VALUE_MODEL_TYPE):
+            with self.subTest(model_type=model_type):
+                self._assert_checkpoint_round_trip(model_type, game)
+
+    def _assert_checkpoint_round_trip(self, model_type, game):
+        metadata = learned_policy.base_metadata(hidden_size=16, model_type=model_type)
+        model = learned_policy.create_model(hidden_size=16, torch=torch, model_type=model_type)
+        reference = learned_policy.ModelBundle(model=model, metadata=metadata, device=torch.device("cpu"))
+        expected_scores = learned_policy.score_legal_moves(game, reference)
         with tempfile.TemporaryDirectory() as tmpdir:
-            path = Path(tmpdir) / "v2.pt"
+            path = Path(tmpdir) / "policy.pt"
             learned_policy.save_model(path, model, metadata)
             bundle = learned_policy.load_model(path, device="cpu")
-            game = FreeCellGame(seed=1)
-            action = learned_policy.choose_action(game, bundle, device="cpu")
 
-        self.assertEqual(learned_policy.LEGACY_MODEL_TYPE, bundle.metadata["model_type"])
-        self.assertIn(action, game.generate_legal_moves())
+        self.assertEqual(model_type, bundle.metadata["model_type"])
+        self.assertEqual(expected_scores, learned_policy.score_legal_moves(game, bundle))
+        self.assertIn(learned_policy.choose_action(game, bundle), game.generate_legal_moves())
 
     def test_choose_action_returns_current_legal_move(self):
         game = FreeCellGame(seed=1)
