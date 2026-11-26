@@ -831,3 +831,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 沿用求解器的牌堆键更新，候选移动后复用未变化的牌堆键。回退保存并恢复完整的实际坐标键，启用等价牌面时由完整键生成查重用的等价键。
 
 在发牌 seed 1901–1950 固定六份模型和选择性回退配置，与提交 `8bb6b5f` 比较。300 对游玩的完整路径、结束结果及各局计数逐项一致，26 条胜局通过回放。完整牌面键计算由 74,950 次降到 300 次，其余 74,650 次通过更新牌堆键得到。本机累计用时由 13.86 秒降至 12.93 秒。另用 27 对游玩核对不同评分、回退和等价牌面配置，并在 8,166 次更新时立即重建完整键核对。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/incremental_keys_1901_1950/comparison.json`。
+
+### 牌面键优化后的策略游玩性能采样
+
+固定六份模型在发牌 seed 1901、1925、1975 上使用组合评分和选择性回退。18 次游玩均复现已有的结果和计数。候选评分共 1,394 次，累计约 0.801 秒。同一批中模型的设备设置和推理模式设置也各执行 1,394 次，累计约 0.137 和 0.068 秒。整个游玩入口的累计用时约 1.055 秒，计时包含性能采样开销。明细见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/shortest_reference/inference_profile/summary.json`。
+
+下一步尝试在一局的第一次模型评分时准备模型，并在该局复用。用原模型和固定发牌验证分数、动作、回退和设备配置。
