@@ -73,6 +73,8 @@
 | `reports/training_coverage_matched_1_50/` | 等量的数据覆盖对照、来源审计和真实训练试跑 |
 | `reports/training_failure_successors_1_50/` | 三个对照模型在训练区间的失败前缀、后继及已回放解法 |
 | `reports/training_failure_successors_deeper_1_50/` | 扩展到 450 对失败决策的采样与解法复核 |
+| `reports/training_successor_positives_deeper_1_50/` | 28 条新增正例与逐条可重跑的胜局轨迹 |
+| `reports/training_successor_positive_deeper_matched_1_50/` | 逐发牌等量的扩展正例训练对照 |
 | `reports/training_successor_positives_1_50/` | 24 条去重正例、完整轨迹及逐条重跑审计 |
 | `reports/training_successor_positive_matched_1_50/` | 等量正例训练、两批独立实战、回退预算和动作枚举复用对照 |
 | `reports/solver_symmetry_s51_100/` | 两组求解 benchmark 的 CSV 和可回放 trace |
@@ -142,7 +144,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 固定六份 checkpoint、组合评分、实际坐标、500 次落子及 32 步回退上限，在发牌 seed 1251–1300 得到 9/150 和 13/150 胜。相同设置在新发牌 seed 1301–1350 得到 8/150 和 11/150 胜。两批 41 条胜局均完成回放，7 场净增胜局中有 5 场来自训练随机 seed 321。
 - 关闭回退后，同样两批牌局的对照组为 3/300 胜，新增组为 1/300 胜。开启 32 步回退分别额外解出 14 局和 23 局。
 - 直接游玩评分和选步已复用合法动作列表，回退会延续原有候选排序。固定模型在 300 对游玩上复现完整动作和结果，合法动作枚举从 79,288 次降至 35,831 次。另验证了三种评分、两档回退和等价牌面判定。
-- 在训练发牌 seed 1–50 上固定三份原采样 checkpoint，每份检查 150 对决策。已复现原 150 对，新增的 300 对有 29 对仅在备选动作后找到解。全部 335 条分支解法通过回放。下一步导出、去重并核对训练标签冲突。
+- 在训练发牌 seed 1–50 上固定三份原采样 checkpoint，每份检查 150 对决策。已复现原 150 对，新增的 300 对有 29 对仅在备选动作后找到解。全部 335 条分支解法通过回放。
+- 新增 28 条可重复求解的正例。两组共同加入发牌 seed 2 的一条正例，另 27 条按发牌做等量对照。两组各 4,741 条监督记录，共用 4,281 条无冲突对比样本。下一步完成三对模型训练，随后在发牌 seed 1351–1400 实战验证。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -151,4 +154,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上次维护时复核了 README、更新实验和交接文档，并清理两个空的 Python 缓存目录。本轮已完成扩展决策采样，进度为 1/3 步。
+上次维护时复核了 README、更新实验和交接文档，并清理两个空的 Python 缓存目录。本轮已完成扩展决策采样和逐发牌等量数据准备，进度为 2/3 步。

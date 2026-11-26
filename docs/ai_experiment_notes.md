@@ -551,3 +551,11 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 各第 101–150 对 | 65 | 9 | 13 | 63 |
 
 新增的 300 对决策中，29 对只在备选动作后找到解，涉及 22 个发牌 seed。全部 335 条胜局分支从原发牌完整回放。下一步将备选动作与已有监督正例和对比负例核对。逐对结果及每个发牌的候选顺位汇总见 `reports/training_failure_successors_deeper_1_50/`。
+
+### 扩展正例的逐发牌等量对照
+
+以之前的 4,713 行正例组监督数据为已知样本，用 `build_successor_positives.py` 从三份扩展报告提取 5,000 节点档中仅备选动作成功的记录。排除原有 24 条和一条重复候选，留下 22 个训练发牌 seed 的 28 条新正例。每行都由完整胜局轨迹重新生成核对，并按记录的续搜起点重跑，动作和搜索计数一致。
+
+新正例中有一条来自原监督数据未覆盖的发牌 seed 2，两组都加入这一条，共有 4,714 条相同监督行。实验组追加剩余 27 条新标签，对照组按相同的追加顺序从各自发牌的已知监督行中抽取重复样本，固定抽样随机 seed 123，同一发牌内无放回。两组各 4,741 行，逐发牌行数完全相等。检查 4,281 条旧对比样本的负标签后，两组继续使用同一份对比数据。13,763 条监督和对比记录全部通过来源审计。数据、配平记录与校验见 `reports/training_successor_positive_deeper_matched_1_50/verification.json` 和 `reports/training_successor_positives_deeper_1_50/verification.json`。
+
+下一轮训练固定随机 seed 17、123、321，各训练一对五轮 v4 模型。首批实战固定独立发牌 seed 1351–1400、组合评分、实际坐标、500 次落子上限和 32 步回退。监督与辅助数据的发牌都在 seed 1–50。
