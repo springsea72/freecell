@@ -733,3 +733,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 沿用六份模型、组合评分与选择性回退配置，在发牌 seed 1751–1800 上两组各胜 7/150 局。14 条胜局通过回放。150 对中有 1 对同胜、两组各有 6 对独胜。单动作组与多动作组的平均归堆分别为 7.24 和 7.55，平均回退分别为 36.23 和 38.70。
 
 两批合计，单动作组和多动作组分别胜 23/300 和 14/300 局，平均归堆分别为 8.83 和 7.77。胜局差来自首批。下一步用同样六份模型在这 100 个独立发牌上改用固定 64 步回退，检查按归堆数延长的条件是否改变两组差距。逐局结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/holdout_summary_1751_1800.json`。
+
+### 固定回退上限核对多动作实战差距
+
+在同一批发牌 seed 1701–1800 用六份原 checkpoint 重跑，将回退上限固定为 64。固定档下单动作组和多动作组分别胜 25/300 和 17/300 局，平均归堆为 9.59 和 8.97。两组均保留原选择性回退的胜局及完整动作路径，分别新解出 2 局和 3 局。额外落子分别为 14,294 和 14,444 次，固定档下仍有 8 局胜局差距。42 条固定档胜局均通过回放与模型摘要核对。逐局预算对照见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/backtrack_gate_comparison_1701_1800.json`。
+
+下一轮将保留参考动作损失，在多动作行上与获胜动作总概率损失各用一半权重。用同样数据、训练随机 seed 和超参数训练后，在未使用的发牌 seed 1801–1850 同时与两个原组比较。采用原组合评分、500 次落子与 32 到 64 步选择性回退。
