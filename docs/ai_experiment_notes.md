@@ -883,3 +883,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 `compare_policy.py --backtrack-budgets 0 16 32 64` 对每份模型和发牌游玩一次。输出根目录的 `sweep.json` 索引各档摘要，子目录沿用单档的报告与轨迹格式。
 
 在 seed 2051–2100 上，对两份真实 checkpoint 执行命令，四份分档报告与四次单独运行逐字节一致。19 条胜局 trace 逐字节一致且通过回放，其中两条用原 checkpoint 重跑了动作和计数。重复使用现有输出目录与混用选择性回退参数的检查均通过。明细见 `reports/compare_policy_backtrack_sweep_2051_2100/verification.json`。
+
+### 首批固定回退档的评分方式对照
+
+在发牌 seed 2051–2100 上固定六份 checkpoint、实际坐标和 500 次落子。回退上限为 0、16、32、64 时，组合评分与纯模型分别胜 0 对 0、12 对 10、19 对 16、25 对 25，每档各有 300 组模型与发牌配对。64 步档有 17 组同胜，另有 8 组仅组合评分获胜、8 组仅纯模型获胜。新增的 51 条纯模型胜局全部通过回放。
+
+本批在 16 和 32 步档观察到少量组合评分净增胜局。下一步在发牌 seed 2101–2150 独立复核四档。逐局结果见 `reports/policy_scoring_by_backtrack_budget_2051_2100/summary.json`。
