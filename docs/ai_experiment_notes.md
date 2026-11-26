@@ -757,3 +757,15 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 等权混合 | 208/372 | 285/372 | 60.77% |
 
 等权组的参考动作首选次数回到单动作组附近。在固定的新发牌 seed 1801–1850 上对照三组。训练摘要和诊断见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/mixed_loss/`。
+
+### 等权混合的首批三组实战
+
+在独立发牌 seed 1801–1850 上固定九份 checkpoint、组合评分、实际坐标、500 次落子及 32 到 64 步的选择性回退。两份配对报告共用单动作组，逐局核对重复运行的结果和胜局轨迹。三组的 27 条胜局通过回放及 checkpoint 摘要校验。
+
+| 训练目标 | 胜局 | 平均归堆 | 平均落子 |
+| --- | ---: | ---: | ---: |
+| 参考动作 | 9/150 | 7.81 | 120.91 |
+| 获胜动作集合 | 8/150 | 7.93 | 137.29 |
+| 等权混合 | 10/150 | 8.03 | 122.52 |
+
+等权组相对单动作组在三个训练随机 seed 上分别多 1 胜、多 2 胜、少 2 胜。两组有 2 对同胜，7 对仅单动作组胜，8 对仅等权组胜。下一步固定九份模型与同一配置，在发牌 seed 1851–1900 复核。逐局结果见 `reports/training_successor_positive_deeper_matched_1_50/winning_action_set_training/mixed_loss/holdout_summary_1801_1850.json`。
