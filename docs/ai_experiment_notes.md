@@ -686,3 +686,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 仅模型 | 10 / 14 | 131.76 | 9.52 | 37.49 |
 
 300 对中有 18 对同胜、3 对仅组合评分获胜、6 对仅模型评分获胜。仅模型评分的 3 场净增胜局来自新增正例组。用相同六份 checkpoint 和配置在发牌 seed 1651–1700 复核。逐局报告见 `reports/training_successor_positive_deeper_matched_1_50/selective_scoring_summary_1601_1650.json`。
+
+### 在第二批发牌复核评分方式
+
+固定模型、评分方式和回退配置，在发牌 seed 1651–1700 上分别得到组合评分 14/300 胜、仅模型评分 11/300 胜。第二批有 8 对同胜、6 对仅组合评分获胜、3 对仅模型评分获胜，25 条胜局均通过回放与 checkpoint 核对。
+
+两批合计，两种评分各胜 35/600 局。600 对中有 26 对同胜、两种模式各有 9 对独胜。组合评分与仅模型评分的平均落子分别为 141.49 和 137.89，平均归堆为 8.70 和 8.54，实际延长回退的次数均为 128。当前继续使用组合评分默认。逐局报告见 `reports/training_successor_positive_deeper_matched_1_50/selective_scoring_summary_1651_1700.json`。
