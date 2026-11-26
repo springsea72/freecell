@@ -76,6 +76,8 @@ class ReplayTests(unittest.TestCase):
             for metadata, message in (
                 ({}, "does not record the search mode"),
                 ({"collapse_symmetries": False}, "does not record valid search limits"),
+                ({"collapse_symmetries": True, "max_nodes": 5, "max_depth": 2, "search_start_step": 1},
+                 "search_start_step must be a valid move offset"),
                 ({"policy_play": {"max_backtracks": 16}}, "records learned policy play"),
             ):
                 path.write_text(json.dumps({**trace, **metadata}), encoding="utf-8")
@@ -85,6 +87,30 @@ class ReplayTests(unittest.TestCase):
                     self.assertEqual(1, replay.main([str(path), "--reproduce-search"]))
                     self.assertIn(message, output.getvalue())
                     solve.assert_not_called()
+
+    def test_reproduces_search_from_recorded_prefix_and_compares_full_path(self):
+        prefix = Move(MoveType.COL_TO_FREE, 0, 0)
+        suffix = Move(MoveType.FREE_TO_COL, 0, 1)
+        trace = {
+            "version": 1, "seed": 1, "max_nodes": 5000, "max_depth": 200,
+            "collapse_symmetries": True, "search_start_step": 1,
+            "moves": [move_to_dict(move) for move in (prefix, suffix)],
+        }
+        initial = replay.FreeCellGame(seed=1)
+        self.assertTrue(initial.apply_move(prefix))
+        result = SolveResult(True, [suffix], 2, 1, 1, "won")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            path.write_text(json.dumps(trace), encoding="utf-8")
+            with patch("replay.verify_trace", return_value=True), patch(
+                "replay.solve", return_value=result,
+            ) as solve, redirect_stdout(StringIO()) as output:
+                self.assertEqual(0, replay.main([str(path), "--reproduce-search"]))
+
+        self.assertEqual(initial.state_key(), solve.call_args.args[0].state_key())
+        self.assertEqual([suffix], result.moves)
+        self.assertIn("search_start_step: 1", output.getvalue())
+        self.assertIn("same_path: True", output.getvalue())
 
 
 if __name__ == "__main__":

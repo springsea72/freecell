@@ -482,3 +482,5 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 5,000 | 18 | 4 | 24 | 104 |
 
 这批候选只来自训练区间。逐局前缀、解法、节点计数、来源 checkpoint 摘要和独立回放校验在 `reports/training_failure_successors_1_50/`。标为未知的搜索结果保留原结束原因。
+
+完整胜局 trace 可记录 `search_start_step`，表示续搜前已完成的动作数。回放仍验证整条轨迹；重新求解会先重建前缀，再按记录预算求出后缀。种子 4 的备选胜局记录了 20 步前缀和 119 步完整解法，`replay.py --reproduce-search` 的动作及节点计数与采样时一致。该字段也进入训练样本的来源摘要。试跑轨迹见 `reports/training_failure_successor_smoke_1_50/`。

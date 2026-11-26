@@ -28,6 +28,7 @@ def move_from_dict(data) -> Move:
 
 def save_trace(
     path, seed, max_nodes, max_depth, result, *, collapse_symmetries=None, search_priority=None, policy_play=None,
+    search_start_step=None,
 ) -> None:
     if not result.solved:
         raise ValueError("only solved traces can be saved")
@@ -53,6 +54,9 @@ def save_trace(
         trace["search_priority"] = search_priority
     if policy_play is not None:
         trace["policy_play"] = policy_play
+    if search_start_step is not None:
+        trace["search_start_step"] = search_start_step
+        trace_search_start_step(trace, len(result.moves))
 
     target = Path(path)
     if target.parent != Path("."):
@@ -66,6 +70,13 @@ def load_trace(path) -> dict:
 
 def moves_from_trace(trace) -> list[Move]:
     return [move_from_dict(move_data) for move_data in trace.get("moves", [])]
+
+
+def trace_search_start_step(trace, move_count):
+    step = trace.get("search_start_step", 0)
+    if type(step) is not int or not 0 <= step <= move_count:
+        raise ValueError("search_start_step must be a valid move offset")
+    return step
 
 
 def trace_provenance(trace, moves) -> dict:
@@ -82,6 +93,9 @@ def trace_provenance(trace, moves) -> dict:
         settings["search_priority"] = priority
     if isinstance(trace.get("policy_play"), dict):
         settings["policy_play"] = dict(trace["policy_play"])
+    search_start_step = trace_search_start_step(trace, len(moves))
+    if search_start_step:
+        settings["search_start_step"] = search_start_step
 
     identity = {"seed": trace["seed"], "moves": [move_to_dict(move) for move in moves], "search": settings}
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -99,6 +113,7 @@ def verify_trace(trace) -> bool:
     game = FreeCellGame(seed=trace["seed"])
     try:
         moves = moves_from_trace(trace)
+        trace_search_start_step(trace, len(moves))
     except (KeyError, TypeError, ValueError):
         return False
 

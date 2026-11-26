@@ -99,6 +99,23 @@ class TraceIoTests(unittest.TestCase):
         self.assertNotEqual(default["id"], provenance["id"])
         self.assertNotIn("search_priority", default)
 
+    def test_search_start_step_is_validated_and_part_of_provenance(self):
+        moves = [Move(MoveType.COL_TO_HOME, 0)] * 2
+        result = SolveResult(True, moves, 2, 2, 1, "won")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            save_trace(path, 123, 20, 5, result, collapse_symmetries=True, search_start_step=1)
+            trace = load_trace(path)
+        with patch("trace_io.FreeCellGame", return_value=two_step_home_game()):
+            self.assertTrue(verify_trace(trace))
+            self.assertFalse(verify_trace({**trace, "search_start_step": True}))
+
+        prefix = trace_provenance(trace, moves)
+        self.assertEqual(1, prefix["search_start_step"])
+        from_deal = {key: value for key, value in trace.items() if key != "search_start_step"}
+        self.assertNotEqual(trace_provenance(from_deal, moves)["id"], prefix["id"])
+        self.assertEqual(trace_provenance(from_deal, moves), trace_provenance({**trace, "search_start_step": 0}, moves))
+
 
 if __name__ == "__main__":
     unittest.main()

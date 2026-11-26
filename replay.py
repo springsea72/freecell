@@ -1,11 +1,12 @@
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from game_model import FreeCellGame
 from solver import DEFAULT_SEARCH_PRIORITY, solve
-from trace_io import load_trace, moves_from_trace, verify_trace
+from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
 
 
 def configure_console_encoding():
@@ -24,13 +25,22 @@ def reproduce_search(trace):
     max_depth = trace.get("max_depth")
     if type(max_nodes) is not int or max_nodes < 1 or type(max_depth) is not int or max_depth < 0:
         raise ValueError("trace does not record valid search limits")
-    return solve(
-        FreeCellGame(seed=trace["seed"]),
+    game = FreeCellGame(seed=trace["seed"])
+    moves = moves_from_trace(trace)
+    prefix = moves[:trace_search_start_step(trace, len(moves))]
+    for move in prefix:
+        if not game.apply_move(move):
+            raise ValueError("trace search prefix contains an illegal move")
+    result = solve(
+        game,
         max_nodes=max_nodes,
         max_depth=max_depth,
         collapse_symmetries=collapse_symmetries,
         search_priority=trace.get("search_priority", DEFAULT_SEARCH_PRIORITY),
     )
+    if prefix and result.solved:
+        return replace(result, moves=[*prefix, *result.moves])
+    return result
 
 
 def main(argv=None):
@@ -66,6 +76,8 @@ def main(argv=None):
         print(f"search_mode: {'symmetry' if collapse_symmetries else 'original'}")
     if "search_priority" in trace:
         print(f"search_priority: {trace['search_priority']}")
+    if "search_start_step" in trace:
+        print(f"search_start_step: {trace['search_start_step']}")
     if "policy_play" in trace:
         print(f"policy_play: {json.dumps(trace['policy_play'], sort_keys=True)}")
     print(f"path_length: {path_length}")
