@@ -163,6 +163,8 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 
 也可用 `--seed-file <文件>` 按文件中的发牌顺序评估。`comparison.json` 记录两份模型的 SHA-256、设置、逐局结果、配对胜局数和已验证胜局的相对路径。`--require-holdout` 要求两份 checkpoint 都记录监督训练、验证、对比和价值数据的发牌列表，任何列表与评估发牌重叠都会在开局前报错。使用旧 checkpoint 时，可以按需省略这个参数，报告仍会列出已知重叠和缺少的字段。
 
+用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
+
 `report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。两者也可用 `--model-max-backtracks 32 --model-extend-backtracks 64 8` 启用选择性回退。文本和 JSON 报告记录预算、启用时的延长条件、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。
 
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。

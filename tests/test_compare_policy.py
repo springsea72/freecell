@@ -80,6 +80,48 @@ class ComparePolicyTests(unittest.TestCase):
                     play.assert_not_called()
                     self.assertFalse(output.exists())
 
+    def test_sweep_loads_each_checkpoint_once_and_preserves_per_budget_reports(self):
+        budgets = (0, 4)
+        seeds = [21, 22]
+        split = dict.fromkeys(compare_policy.SPLIT_FIELDS, [])
+
+        def load(path, device):
+            return SimpleNamespace(metadata={"data_split": split}, device=device, name=path.stem), path.stem
+
+        def play(seed, model, *, max_backtracks, **settings):
+            won = (seed, model.name, max_backtracks) == (21, "control", 4)
+            return PlayResult(seed, "learned", won, 4, "won" if won else "loop_detected", 52 if won else 5, 5), [None] * 3
+
+        def sweep(seed, model, budgets, **settings):
+            return {budget: play(seed, model, max_backtracks=budget, **settings) for budget in budgets}
+
+        def save(trace_dir, result, moves, **settings):
+            return trace_dir / f"seed_{result.seed:06d}.json"
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            inputs = (seeds, root / "control.pt", root / "candidate.pt")
+            output = root / "sweep"
+            with patch("compare_policy.load_checkpoint", side_effect=load) as load_model, patch(
+                "compare_policy._play_game_with_moves", side_effect=play,
+            ) as single, patch("compare_policy.play_game_backtrack_sweep", side_effect=sweep) as shared, patch(
+                "compare_policy._save_won_play_trace", side_effect=save,
+            ):
+                sweep_index = compare_policy.compare_policy_backtrack_sweep(*inputs, output, budgets, require_holdout=True)
+                self.assertEqual(2, load_model.call_count)
+                self.assertEqual(4, shared.call_count)
+                self.assertTrue(all(call.args[2] == budgets for call in shared.call_args_list))
+                single.assert_not_called()
+                self.assertEqual(sweep_index, json.loads((output / "sweep.json").read_text(encoding="utf-8")))
+                for entry in sweep_index["budgets"]:
+                    budget = entry["max_backtracks"]
+                    standalone = compare_policy.compare_policies(
+                        *inputs, root / f"standalone_{budget}", max_backtracks=budget, require_holdout=True,
+                    )
+                    report = json.loads((output / entry["comparison"]).read_text(encoding="utf-8"))
+                    self.assertEqual(standalone, report)
+                    self.assertEqual(standalone["summary"], entry["summary"])
+
 
 if __name__ == "__main__":
     unittest.main()

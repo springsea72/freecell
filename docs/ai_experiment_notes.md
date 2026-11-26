@@ -877,3 +877,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 `play_game_backtrack_sweep()` 在每一档耗尽时保留该档路径快照，随即提升回退上限并复用余下候选与已访问牌面。共享游玩仍按原规则计入落子和回退。
 
 与提交 `9072658` 对照，六份固定模型在发牌 seed 2051–2100 的 1,200 个分档结果，完整动作、回退和结束状态全部一致，56 条胜局通过回放。评分牌面由 112,357 减至 51,247，候选动作评分由 868,260 减至 364,407。用同一组调用计数进行本机 CPU 对照，累计用时由 70.64 秒降至 31.64 秒。另有 117 个结果覆盖零步、零回退、短步数上限、等价牌面、纯模型、纯启发式和原有选择性回退。明细见 `reports/policy_backtrack_budget_sweep_2051_2100/comparison.json`。
+
+### 配对命令支持多档固定回退
+
+`compare_policy.py --backtrack-budgets 0 16 32 64` 对每份模型和发牌游玩一次。输出根目录的 `sweep.json` 索引各档摘要，子目录沿用单档的报告与轨迹格式。
+
+在 seed 2051–2100 上，对两份真实 checkpoint 执行命令，四份分档报告与四次单独运行逐字节一致。19 条胜局 trace 逐字节一致且通过回放，其中两条用原 checkpoint 重跑了动作和计数。重复使用现有输出目录与混用选择性回退参数的检查均通过。明细见 `reports/compare_policy_backtrack_sweep_2051_2100/verification.json`。
