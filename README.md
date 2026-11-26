@@ -42,6 +42,14 @@ python replay.py traces/seed_000001.json
 
 可在 `autoplay.py`、`benchmark.py`、`report.py` 和 `experiment.py` 加上 `--collapse-symmetries`，在搜索中合并只交换了牌列或空当位置的局面。trace 中的动作仍使用原牌局坐标。
 
+在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
+
+~~~powershell
+python compare_solver.py --output-dir reports/solver_paired
+~~~
+
+默认使用 `benchmarks/paired_seeds.txt`，每局预算为 5,000 节点、深度 200。每次运行使用新的输出目录，避免把上一轮的轨迹混入结果。
+
 批量评估求解器并构建监督样本：
 
 ~~~powershell
