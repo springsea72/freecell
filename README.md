@@ -86,6 +86,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 `analyze_action_overlap.py --first <数据集 A> --second <数据集 B>` 可统计两组胜局的共享牌面、不同获胜动作，以及合并后默认启发式负采样产生的冲突。
 
+`match_trace_datasets.py --primary <基准 JSONL> --alternative <替代 JSONL> --output-dir <新目录>` 生成逐发牌 seed 等量的两份监督数据和一份共用对比数据。输出的 `manifest.json` 记录逐 seed 行数、牌面覆盖、对比样本数和输出文件的 SHA-256。
+
 训练和评估策略模型：
 
 ~~~powershell

@@ -1,0 +1,58 @@
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from comparison_dataset_builder import load_samples
+from dataset_builder import write_jsonl
+from game_model import Move, MoveType
+from match_trace_datasets import prepare
+from trace_io import move_to_dict
+
+
+def sample(seed, trace_id, action_index):
+    moves = [
+        move_to_dict(Move(MoveType.COL_TO_HOME, 0)),
+        move_to_dict(Move(MoveType.COL_TO_FREE, 0, 0)),
+        move_to_dict(Move(MoveType.COL_TO_FREE, 0, 1)),
+    ]
+    return {
+        "version": 1, "seed": seed, "step_index": 0,
+        "source_trace": "seed.json", "trace_provenance": {"id": trace_id},
+        "state": {
+            "columns": [[{"suit": "SPADES", "value": 1}], [], [], [], [], [], [], []],
+            "free_cells": [None, None, None, None],
+            "home_cells": {"SPADES": [], "HEARTS": [], "CLUBS": [], "DIAMONDS": []},
+        },
+        "action": moves[action_index], "action_index": action_index, "legal_moves": moves,
+    }
+
+
+class MatchTraceDatasetsTests(unittest.TestCase):
+    def test_matches_rows_and_uses_only_shared_comparison_sources(self):
+        primary = sample(1, "primary", 0)
+        secondary = sample(1, "alternative", 1)
+        additional_seed = sample(2, "additional", 0)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            first = root / "first.jsonl"
+            second = root / "second.jsonl"
+            output = root / "prepared"
+            write_jsonl(first, [primary])
+            write_jsonl(second, [secondary, additional_seed])
+            summary = prepare(first, second, output)
+            control = load_samples(output / "matched_repeats.jsonl")
+            combined = load_samples(output / "combined.jsonl")
+            pairs = load_samples(output / "common_comparison.jsonl")
+
+        self.assertEqual([primary, primary, additional_seed], control)
+        self.assertEqual([primary, secondary, additional_seed], combined)
+        self.assertEqual(Counter(row["seed"] for row in combined), Counter(row["seed"] for row in control))
+        self.assertEqual({"primary", "additional"}, {pair["trace_provenance"]["id"] for pair in pairs})
+        primary_pair = next(pair for pair in pairs if pair["seed"] == 1)
+        self.assertEqual(2, primary_pair["rejected_action_index"])
+        self.assertEqual(2, summary["common_comparison_rows"])
+
+
+if __name__ == "__main__":
+    unittest.main()

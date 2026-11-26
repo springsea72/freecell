@@ -201,3 +201,13 @@ python benchmark.py --seed-start 1 --seed-count 50 --max-nodes 5000 --max-depth 
 ~~~
 
 逐局结果见 `reports/solver_priority_train_s50/comparison.json` 与 `reports/solver_priority_holdout_s50/comparison.json`。两个训练子集都通过来源审计，动作差异见 `reports/solver_priority_train_s50/label_overlap.json`。下一轮可在每个发牌 seed 样本量相同的前提下比较单路重复与两种排序混合的训练效果。
+
+### 等量监督与共用对比数据
+
+`match_trace_datasets.py` 基于这两份已审计的数据生成重复单路组与多轨迹组。两组各有 42 个发牌 seed、7,757 行，每个 seed 的行数一致。单路组保留默认轨迹，新增位置用同一 seed 的默认行按确定性打乱顺序循环填充。只由替代排序解出的两个 seed 在两组共用该路径。不同牌面数分别为 4,345 和 7,511。
+
+先在合并数据上用 `heuristic_bad` 和随机 seed 123 选负例，排除已知获胜动作，再仅保留两组都使用的轨迹所派生的对比样本。两组共用同一个 4,187 行文件，来源审计全部通过，未发现已知获胜动作负例。构建命令和产物如下。
+
+~~~powershell
+python match_trace_datasets.py --primary reports/solver_priority_train_s50/default.jsonl --alternative reports/solver_priority_train_s50/buried-first.jsonl --output-dir reports/solver_priority_matched_s50
+~~~
