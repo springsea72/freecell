@@ -1,7 +1,7 @@
 import unittest
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
-from solver import SolveResult, solve
+from solver import SolveResult, _symmetry_key, solve
 
 
 def card(suit, value):
@@ -77,6 +77,34 @@ class SolverTests(unittest.TestCase):
         self.assertEqual([], result.moves)
         self.assertEqual("max_nodes_exceeded", result.reason)
         self.assertLessEqual(result.generated_nodes + 1, 1)
+
+    def test_symmetry_key_ignores_column_and_free_cell_positions_but_keeps_card_order(self):
+        game = FreeCellGame(seed=1)
+        game.free_cells[0] = game.columns[1].pop()
+        permuted = game.clone()
+        permuted.columns[0], permuted.columns[1] = permuted.columns[1], permuted.columns[0]
+        permuted.free_cells.reverse()
+
+        self.assertNotEqual(game.state_key(), permuted.state_key())
+        self.assertEqual(_symmetry_key(game.state_key()), _symmetry_key(permuted.state_key()))
+        permuted.columns[1].reverse()
+        self.assertNotEqual(_symmetry_key(game.state_key()), _symmetry_key(permuted.state_key()))
+
+    def test_symmetry_search_conserves_budget_and_preserves_trace_coordinates(self):
+        game = two_step_home_game()
+        game.columns[6], game.columns[0] = game.columns[0], game.columns[6]
+
+        ordinary = solve(game, max_nodes=5, max_depth=2)
+        symmetric = solve(game, max_nodes=5, max_depth=2, collapse_symmetries=True)
+
+        self.assertFalse(ordinary.solved)
+        self.assertTrue(symmetric.solved)
+        self.assertLessEqual(symmetric.generated_nodes + 1, 5)
+        self.assertEqual([Move(MoveType.COL_TO_HOME, 6)] * 2, symmetric.moves)
+        replay = game.clone()
+        for move in symmetric.moves:
+            self.assertTrue(replay.apply_move(move))
+        self.assertTrue(replay.is_won())
 
 
 if __name__ == "__main__":

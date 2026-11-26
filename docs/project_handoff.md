@@ -8,8 +8,8 @@
 - 离线求解器能按预算搜索、回放和验证解法；GUI 可后台求解并逐步播放。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，349 个测试通过。接手后应在自己的环境重新运行。
-- 历史 5.19 在 seed 1–50 赢 1 局、平均归堆 5.44 张。新 v4 的 value 模型在 seed 1–50 无胜，在独立的 seed 51–100 赢 2 局，两组参照在同一独立区间无胜。复现命令和胜局记录见 AI 实验记录。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，351 个测试通过。接手后应在自己的环境重新运行。
+- v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
 
@@ -47,6 +47,7 @@
 | `experiments/solver_outcome_s50/` | 98,821 行 outcome label 与 1,597 条保守 comparison |
 | `experiments/solver_value_s50/` | 57,698 行 value 原型 JSONL 和质量报告 |
 | `reports/5_58_value_ablation_s50/` | v4 有无 value loss 的两组模型、manifest、每局结果和获胜 trace |
+| `reports/solver_symmetry_s51_100/` | 两组求解 benchmark 的 CSV 和可回放 trace |
 
 数据重建入口是 `solver_preference_pipeline.py`、`solver_outcome_label_builder.py`、`solver_value_dataset_builder.py`；各工具可用 `--help` 查看参数。小规模检查可从 seed 1 开始：
 
@@ -61,11 +62,11 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 ## 已知问题与下一步
 
-- 5.58 的 value 对照在已使用过的 seed 1–50 和独立的 seed 51–100 上呈现不同结果。下一步固定原始输入数据，换训练随机 seed 复跑，并用新的 seed 101–150 验证。以胜局、平均归堆数和结束原因判断收益能否重复。
-- 后续优先提高固定节点预算下的有效搜索覆盖。可以先测量备用区和列交换造成的等价状态占用，再用独立牌局检查求解收益及回放正确性。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
+- 备用区和列交换的等价去重已作为可选参数接入单局和批量求解。固定预算下的独立 50 局对照从解出 34 局提升到 41 局。下一步测量每个搜索节点的开销，降低生成训练所需解法的成本，再在新的 seed 区间验证覆盖。
+- 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
 
 每个里程碑以完整测试、可复核的实验结果和按需提交收尾。完成后同步 README 的使用方式、交接文档的进度和实验记录的结论。
 
-持续推进期间每周做一次文件清理检查。只清理已确认可重建、无引用且无正在运行任务使用的临时产物，例如 Python 字节码缓存。保留历史实验数据、模型、trace、报告以及本轮实验结果供复核。README 和文档使用简体中文，运行命令采用项目相对路径。
+持续推进期间每周做一次文件清理检查。只清理已确认可重建、无引用且无正在运行任务使用的临时产物，例如 Python 字节码缓存。保留历史实验数据、模型、trace、报告以及本轮实验结果供复核。首次检查在 2026-11-26，清理了 93 个字节码缓存文件。下一次检查为 2026-12-03（上海时间）。README 和文档使用简体中文，运行命令采用项目相对路径。

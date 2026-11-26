@@ -27,6 +27,11 @@ def main(argv=None):
     parser.add_argument("--max-nodes", type=int, default=10000)
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--save-trace", default=None)
+    parser.add_argument(
+        "--collapse-symmetries",
+        action="store_true",
+        help="Treat column permutations and free-cell permutations as equivalent during search.",
+    )
     args = parser.parse_args(argv)
 
     if args.save_trace is not None and args.seed is None:
@@ -34,7 +39,12 @@ def main(argv=None):
         return 1
 
     game = FreeCellGame(seed=args.seed)
-    result = solve(game, max_nodes=args.max_nodes, max_depth=args.max_depth)
+    result = solve(
+        game,
+        max_nodes=args.max_nodes,
+        max_depth=args.max_depth,
+        collapse_symmetries=args.collapse_symmetries,
+    )
 
     print(f"solved: {result.solved}")
     print(f"explored_nodes: {result.explored_nodes}")

@@ -44,6 +44,11 @@ def parse_args(argv=None):
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--format", choices=("text", "csv"), default="text")
     parser.add_argument("--save-solved-traces", default=None)
+    parser.add_argument(
+        "--collapse-symmetries",
+        action="store_true",
+        help="Treat column permutations and free-cell permutations as equivalent during search.",
+    )
     args = parser.parse_args(argv)
 
     if args.seeds is not None and args.seed_count is not None:
@@ -74,6 +79,8 @@ def run_benchmark(
     max_nodes: int,
     max_depth: int,
     save_solved_traces=None,
+    *,
+    collapse_symmetries=False,
 ) -> List[BenchmarkRecord]:
     records = []
     trace_dir = Path(save_solved_traces) if save_solved_traces is not None else None
@@ -83,7 +90,7 @@ def run_benchmark(
     for seed in seeds:
         game = FreeCellGame(seed=seed)
         started = time.perf_counter()
-        result = solve(game, max_nodes=max_nodes, max_depth=max_depth)
+        result = solve(game, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries)
         elapsed_seconds = time.perf_counter() - started
 
         if trace_dir is not None and result.solved:
@@ -219,6 +226,7 @@ def main(argv=None):
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
         save_solved_traces=args.save_solved_traces,
+        collapse_symmetries=args.collapse_symmetries,
     )
     print(render(records, args.format))
     return 0

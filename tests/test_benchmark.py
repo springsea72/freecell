@@ -61,18 +61,21 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual("max_nodes_exceeded", records[0].reason)
         self.assertEqual(0.25, records[0].elapsed_seconds)
 
-    def test_main_returns_zero_for_unsolved_benchmark(self):
+    def test_main_passes_symmetry_option_and_returns_zero_for_unsolved_benchmark(self):
         result = SolveResult(False, [], 1, 0, 0, "max_nodes_exceeded")
 
-        with patch("benchmark.solve", return_value=result), patch(
+        with patch("benchmark.solve", return_value=result) as solve, patch(
             "benchmark.time.perf_counter", side_effect=[10.0, 10.25]
         ):
             output = io.StringIO()
             with redirect_stdout(output):
-                exit_code = benchmark.main(["--seeds", "1", "--max-nodes", "1", "--max-depth", "1"])
+                exit_code = benchmark.main([
+                    "--seeds", "1", "--max-nodes", "1", "--max-depth", "1", "--collapse-symmetries",
+                ])
 
         self.assertEqual(0, exit_code)
         self.assertIn("max_nodes_exceeded", output.getvalue())
+        self.assertTrue(solve.call_args.kwargs["collapse_symmetries"])
 
     def test_save_solved_traces_only_saves_solved_results(self):
         solved = SolveResult(True, [], 1, 1, 1, "won")

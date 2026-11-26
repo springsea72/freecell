@@ -30,6 +30,8 @@ python autoplay.py --seed 1 --max-nodes 5000 --max-depth 200 --save-trace traces
 python replay.py traces/seed_000001.json
 ~~~
 
+可在 `autoplay.py` 和 `benchmark.py` 加上 `--collapse-symmetries`，在搜索中合并只交换了牌列或空当位置的局面。trace 中的动作仍使用原牌局坐标。
+
 批量评估求解器并构建监督样本：
 
 ~~~powershell

@@ -25,7 +25,7 @@ class _SearchNode:
     depth: int
 
 
-def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> SolveResult:
+def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *, collapse_symmetries=False) -> SolveResult:
     start = game.clone()
     start_key = start.state_key()
     _notify(observer, "on_start", start_key, max_nodes, max_depth)
@@ -38,7 +38,8 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> 
 
     frontier = []
     sequence = count()
-    seen = {start_key}
+    start_identity = _symmetry_key(start_key) if collapse_symmetries else start_key
+    seen = {start_identity: 0}
     nodes = [_SearchNode(start, start_key, None, None, 0)]
     heapq.heappush(frontier, (_state_score(start_key, 0), 0, next(sequence), 0))
 
@@ -51,6 +52,8 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> 
     while frontier:
         _, _, _, node_idx = heapq.heappop(frontier)
         node = nodes[node_idx]
+        if collapse_symmetries and node.depth > seen[_symmetry_key(node.state_key)]:
+            continue
         current = node.game
         explored_nodes += 1
 
@@ -87,12 +90,15 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> 
                 continue
 
             key = child.state_key()
-            if key in seen:
+            identity = _symmetry_key(key) if collapse_symmetries else key
+            previous_depth = seen.get(identity)
+            # A shorter route to the same position has more depth budget left.
+            if previous_depth is not None and (not collapse_symmetries or previous_depth <= child_depth):
                 _notify(observer, "on_child", node_idx, move, key, child_depth, True, True)
                 continue
 
             _notify(observer, "on_child", node_idx, move, key, child_depth, False, True)
-            seen.add(key)
+            seen[identity] = child_depth
             generated_nodes += 1
             child_idx = len(nodes)
             nodes.append(_SearchNode(child, key, node_idx, move, child_depth))
@@ -120,6 +126,15 @@ def solve(game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None) -> 
     else:
         reason = "frontier_exhausted"
     return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason), observer)
+
+
+def _symmetry_key(state_key: tuple) -> tuple:
+    columns, free_cells, home_cells = state_key
+    return (
+        tuple(sorted(columns)),
+        tuple(sorted(card for card in free_cells if card is not None)),
+        home_cells,
+    )
 
 
 def _notify(observer, method_name: str, *args) -> None:

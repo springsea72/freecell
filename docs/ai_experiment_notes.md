@@ -55,3 +55,32 @@ python experiment.py @ablationArgs --value-dataset experiments/solver_value_s50/
 报告中的每局结果和 manifest 中的 seed 划分可用于分别统计训练牌局、留出的验证牌局，以及没有进入监督数据的牌局。
 
 独立牌局可用 `python learned_policy_eval.py --model <checkpoint> --seed-start 51 --seed-count 50 --device cpu --save-won-traces <目录>` 复核。本机结果保存在 `reports/5_58_value_ablation_s50/holdout_s51_100.json`，各胜局 trace 可用 `replay.py` 验证。
+
+### 跨训练随机 seed 复核
+
+seed 17、321 复用原始的监督和 comparison 输入，用各自的训练随机 seed 重新划分验证牌局。同一训练 seed 的两组共用划分，`--seed 123` 复用原模型。`train_policy.py` 的 batch、损失权重和其他超参数沿用上面的命令。
+
+| 训练随机 seed | 独立牌局 | value 关闭，胜局 / 平均归堆 | value 开启，胜局 / 平均归堆 |
+| ---: | --- | ---: | ---: |
+| 123 | 51–100 | 0/50 · 3.50 | 2/50 · 5.06 |
+| 123 | 101–150 | 0/50 · 4.18 | 0/50 · 3.98 |
+| 17 | 51–100 | 0/50 · 3.68 | 0/50 · 3.24 |
+| 17 | 101–150 | 0/50 · 4.70 | 0/50 · 3.76 |
+| 321 | 51–100 | 0/50 · 3.60 | 0/50 · 4.06 |
+| 321 | 101–150 | 0/50 · 3.76 | 0/50 · 4.10 |
+
+两场胜利集中在同一个模型和同一个牌局区间，平均归堆的差异也随运行变化。保持 value loss 默认关闭，优先改善求解轨迹覆盖。本机重复实验保存于 `reports/5_58_value_ablation_s50/replicates/`。
+
+## 求解器等价局面去重
+
+在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
+
+| 搜索模式 | 解出局数 | 平均扩展节点 | 平均生成节点 |
+| --- | ---: | ---: | ---: |
+| 原搜索 | 34/50 | 1,891.52 | 2,871.92 |
+| 合并等价局面 | 41/50 | 1,347.76 | 2,167.62 |
+
+~~~powershell
+python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth 200 --format csv --save-solved-traces reports/solver_symmetry_s51_100/control-traces
+python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth 200 --format csv --collapse-symmetries --save-solved-traces reports/solver_symmetry_s51_100/symmetry-traces
+~~~
