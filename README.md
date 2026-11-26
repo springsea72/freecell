@@ -105,7 +105,7 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 
-`report.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。文本和 JSON 报告都会记录所用预算、实际回退总数和已访问牌面判定方式。求解器的牌面判定由 `--collapse-symmetries` 控制。
+`report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。文本和 JSON 报告都会记录所用预算、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。
 
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 

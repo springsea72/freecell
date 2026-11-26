@@ -48,6 +48,8 @@ def parse_args(argv=None):
     parser.add_argument("--report-format", choices=("text", "json", "both"), default="both")
     parser.add_argument("--player-max-steps", type=int, default=500)
     parser.add_argument("--model-max-steps", type=int, default=500)
+    parser.add_argument("--model-max-backtracks", type=int, default=0, help="backtrack budget for learned-policy play")
+    parser.add_argument("--model-collapse-symmetries", action="store_true", help="merge equivalent states in learned-policy play")
     parser.add_argument("--training-seed", type=int, default=DEFAULT_TRAINING_SEED)
     args = parser.parse_args(argv)
 
@@ -79,6 +81,8 @@ def parse_args(argv=None):
         parser.error("--player-max-steps must be non-negative")
     if args.model_max_steps < 0:
         parser.error("--model-max-steps must be non-negative")
+    if args.model_max_backtracks < 0:
+        parser.error("--model-max-backtracks must be non-negative")
     return args
 
 
@@ -187,6 +191,8 @@ def run_experiment(args) -> dict:
         model_path=model_path,
         model_device=args.device,
         model_max_steps=args.model_max_steps,
+        model_collapse_symmetries=getattr(args, "model_collapse_symmetries", False),
+        model_max_backtracks=getattr(args, "model_max_backtracks", 0),
     )
 
     report_paths = _write_reports(report_data, args.report_format, report_text_path, report_json_path)
@@ -281,6 +287,8 @@ def _write_manifest(
             "report_format": args.report_format,
             "player_max_steps": args.player_max_steps,
             "model_max_steps": args.model_max_steps,
+            "model_collapse_symmetries": getattr(args, "model_collapse_symmetries", False),
+            "model_max_backtracks": getattr(args, "model_max_backtracks", 0),
             "training_seed": args.training_seed,
         },
         "seed_range": {

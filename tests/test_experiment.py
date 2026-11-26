@@ -97,7 +97,7 @@ class ExperimentTests(unittest.TestCase):
                 ]
             )
 
-    def test_value_inputs_and_search_mode_are_used_and_recorded_in_manifest(self):
+    def test_value_inputs_and_play_settings_are_used_and_recorded_in_manifest(self):
         records = [solved_record(1), solved_record(2)]
         train_summary = {
             "device": "cpu", "train_accuracy": 0.25, "validation_accuracy": 0.5,
@@ -112,6 +112,7 @@ class ExperimentTests(unittest.TestCase):
             parsed = experiment.parse_args([
                 "--seed-start", "1", "--seed-count", "2", "--output-dir", str(root / "experiment"),
                 "--report-format", "json", "--collapse-symmetries",
+                "--model-max-backtracks", "16", "--model-collapse-symmetries",
                 "--value-dataset", str(inputs[0]), "--value-dataset", str(inputs[1]),
                 "--value-loss-weight", "0.1",
             ])
@@ -129,9 +130,13 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual([str(path) for path in inputs], manifest["paths"]["value_datasets"])
         self.assertEqual(0.1, manifest["parameters"]["value_loss_weight"])
         self.assertTrue(manifest["parameters"]["collapse_symmetries"])
+        self.assertTrue(manifest["parameters"]["model_collapse_symmetries"])
+        self.assertEqual(16, manifest["parameters"]["model_max_backtracks"])
         run_benchmark.assert_called_once()
         self.assertTrue(run_benchmark.call_args.kwargs["collapse_symmetries"])
         self.assertTrue(build_report.call_args.kwargs["collapse_symmetries"])
+        self.assertTrue(build_report.call_args.kwargs["model_collapse_symmetries"])
+        self.assertEqual(16, build_report.call_args.kwargs["model_max_backtracks"])
         self.assertIs(records, build_report.call_args.kwargs["solver_records"])
         self.assertEqual(7, manifest["summary"]["value_draws"])
         self.assertEqual(train_summary, manifest["train_summary"])
@@ -306,6 +311,8 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual(0.1, manifest["parameters"]["progress_loss_weight"])
             self.assertEqual(0.1, manifest["training"]["progress_loss_weight"])
             self.assertEqual(0.1, manifest["train_summary"]["progress_loss_weight"])
+            self.assertFalse(manifest["parameters"]["model_collapse_symmetries"])
+            self.assertEqual(0, manifest["parameters"]["model_max_backtracks"])
             self.assertEqual(0, manifest["parameters"]["comparison_negatives_per_sample"])
             self.assertEqual("random", manifest["parameters"]["comparison_negative_strategy"])
             self.assertEqual([], manifest["parameters"]["extra_comparison_datasets"])

@@ -286,4 +286,6 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 实际坐标 | 23/300 | 12 | 9.49 | 119.21 | 8,967 |
 | 合并等价牌面 | 22/300 | 10 | 9.47 | 117.79 | 9,015 |
 
-300 对游玩中，17 对两组皆胜，6 对仅实际坐标组获胜，5 对仅合并等价牌面组获胜。当前样本未显示合并等价牌面能提高有限回退的胜率，继续以实际坐标为默认。复核时可用 `learned_policy_eval.py --seed-start 551 --seed-count 50 --max-steps 500 --max-backtracks 32 --device cpu`，并为第二组加 `--collapse-symmetries`。汇总、模型 SHA-256 和逐局结果见 `reports/learned_backtrack_symmetry_s50/`。
+300 对游玩中，17 对两组皆胜，6 对仅实际坐标组获胜，5 对仅合并等价牌面组获胜。当前样本未显示合并等价牌面能提高有限回退的胜率，继续以实际坐标为默认。复核时可用 `python learned_policy_eval.py --model <checkpoint> --seed-start 551 --seed-count 50 --max-steps 500 --max-backtracks 32 --device cpu`，并为第二组加 `--collapse-symmetries`。汇总、模型 SHA-256 和逐局结果见 `reports/learned_backtrack_symmetry_s50/`。
+
+从 `report.py` 或 `experiment.py` 运行同样的策略游玩配置时，使用带 `--model-` 前缀的选项。模型游玩的判定方式与求解器的判定方式分别记录。以 seed 1 运行完整实验，模型游玩使用等价牌面判定、300 次落子和 8 步回退上限，manifest 和报告中的配置一致，直接评估同一 checkpoint 的逐局结果和实际回退次数一致。
