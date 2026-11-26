@@ -4,6 +4,9 @@ import random
 import sys
 from pathlib import Path
 
+from dataset_builder import observed_actions_by_state, sample_state_key
+from trace_io import move_from_dict
+
 
 COMPARISON_DATASET_VERSION = 1
 DEFAULT_RANDOM_SEED = 123
@@ -31,6 +34,8 @@ def build_comparison_samples(
     negatives_per_sample=DEFAULT_NEGATIVES_PER_SAMPLE,
     seed=DEFAULT_RANDOM_SEED,
     negative_strategy=DEFAULT_NEGATIVE_STRATEGY,
+    *,
+    exclude_known_winning_actions=False,
 ):
     if negatives_per_sample < 1:
         raise ValueError("negatives_per_sample must be >= 1")
@@ -40,6 +45,8 @@ def build_comparison_samples(
     rng = random.Random(seed)
     pairs = []
     skipped_no_negative = 0
+    excluded_candidates = 0
+    known_actions = observed_actions_by_state(samples) if exclude_known_winning_actions else None
 
     for sample in samples:
         legal_moves = sample.get("legal_moves") or []
@@ -53,6 +60,14 @@ def build_comparison_samples(
             continue
 
         ranked_indices = rank_negative_indices(sample, negative_indices, rng, negative_strategy)
+        if known_actions is not None:
+            winning_actions = known_actions[sample_state_key(sample)]
+            allowed = [idx for idx in ranked_indices if move_from_dict(legal_moves[idx]) not in winning_actions]
+            excluded_candidates += len(ranked_indices) - len(allowed)
+            ranked_indices = allowed
+            if not ranked_indices:
+                skipped_no_negative += 1
+                continue
         for rejected_rank, rejected_index in enumerate(ranked_indices[:negatives_per_sample]):
             pairs.append(
                 comparison_from_sample(
@@ -64,11 +79,14 @@ def build_comparison_samples(
                 )
             )
 
-    return pairs, {
+    summary = {
         "samples_read": len(samples),
         "pairs_written": len(pairs),
         "skipped_no_negative": skipped_no_negative,
     }
+    if exclude_known_winning_actions:
+        summary["known_winning_candidates_excluded"] = excluded_candidates
+    return pairs, summary
 
 
 def rank_negative_indices(sample, negative_indices: list[int], rng: random.Random, negative_strategy: str) -> list[int]:
@@ -134,6 +152,8 @@ def build_comparison_dataset(
     negatives_per_sample=DEFAULT_NEGATIVES_PER_SAMPLE,
     seed=DEFAULT_RANDOM_SEED,
     negative_strategy=DEFAULT_NEGATIVE_STRATEGY,
+    *,
+    exclude_known_winning_actions=False,
 ) -> dict:
     samples = load_samples(dataset_path)
     pairs, summary = build_comparison_samples(
@@ -141,6 +161,7 @@ def build_comparison_dataset(
         negatives_per_sample=negatives_per_sample,
         seed=seed,
         negative_strategy=negative_strategy,
+        exclude_known_winning_actions=exclude_known_winning_actions,
     )
     write_jsonl(output_path, pairs)
     return summary
@@ -254,6 +275,10 @@ def parse_args(argv=None):
     parser.add_argument("--output", required=True, help="Output comparison JSONL path.")
     parser.add_argument("--negatives-per-sample", type=int, default=DEFAULT_NEGATIVES_PER_SAMPLE)
     parser.add_argument("--negative-strategy", choices=NEGATIVE_STRATEGIES, default=DEFAULT_NEGATIVE_STRATEGY)
+    parser.add_argument(
+        "--exclude-known-winning-actions", action="store_true",
+        help="Exclude actions seen on a solution for the same exact position and deal.",
+    )
     parser.add_argument("--seed", type=int, default=DEFAULT_RANDOM_SEED)
     args = parser.parse_args(argv)
 
@@ -276,13 +301,14 @@ def main(argv=None):
             negatives_per_sample=args.negatives_per_sample,
             negative_strategy=args.negative_strategy,
             seed=args.seed,
+            exclude_known_winning_actions=args.exclude_known_winning_actions,
         )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"failed to build comparison dataset: {exc}", file=sys.stderr)
         return 1
 
-    for key in ("samples_read", "pairs_written", "skipped_no_negative"):
-        print(f"{key}: {summary[key]}")
+    for key, value in summary.items():
+        print(f"{key}: {value}")
     return 0
 
 

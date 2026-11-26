@@ -154,3 +154,5 @@ python benchmark.py --seed-start 51 --seed-count 50 --max-nodes 5000 --max-depth
 ### 同一局面的多条胜局轨迹
 
 从 seed 1–50 的原搜索和对称搜索胜局重建了 3,720 条和 4,083 条监督样本。两组共有 35 个发牌 seed，按 seed 和保留列及空当位置的牌面比较，共有 3,491 个重叠局面，其中 2 个出现不同的获胜动作。合并两组原始数据会得到 7,803 行、4,312 个不同牌面。以训练 seed 123 和 `heuristic_bad` 构建的 7,510 条对比中，有 1 条将同一牌面上已知能走向获胜的另一动作选为负例。可用 `analyze_action_overlap.py --first <原搜索 JSONL> --second <对称搜索 JSONL>` 重算，结果见 `reports/multi_solution_s50/overlap.json`。
+
+启用 `--exclude-known-winning-actions` 后，生成时排除了 4 次已知获胜动作候选。对比样本仍为 7,510 条，已知获胜动作成为负例的数量降为 0。结果见 `reports/multi_solution_s50/filtered_overlap.json`。

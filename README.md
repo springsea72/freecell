@@ -80,6 +80,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 审计会回放给定的胜局轨迹，再逐行核对摘要、搜索设置、步号和所选动作。旧数据里缺少摘要的行计入 `untracked_rows`。同一批轨迹分散在多个目录时，可以重复传入 `--trace`。
 
+用同一牌局的多条胜局轨迹生成对比数据时，可在 `comparison_dataset_builder.py` 加上 `--exclude-known-winning-actions`，排除同一发牌 seed、同一牌面上已有胜局证据的候选动作。
+
 训练和评估策略模型：
 
 ~~~powershell

@@ -80,6 +80,27 @@ class ComparisonDatasetBuilderTests(unittest.TestCase):
         self.assertEqual([], pairs)
         self.assertEqual({"samples_read": 1, "pairs_written": 0, "skipped_no_negative": 1}, summary)
 
+    def test_known_winning_actions_are_only_excluded_for_same_deal_and_board(self):
+        rows = [sample(action_index=1), sample(action_index=0), {**sample(), "seed": 2}]
+
+        pairs, summary = comparison_dataset_builder.build_comparison_samples(
+            rows, negatives_per_sample=2, exclude_known_winning_actions=True,
+        )
+
+        self.assertEqual([2, 2], [pair["rejected_action_index"] for pair in pairs if pair["seed"] == 1])
+        self.assertEqual({0, 2}, {pair["rejected_action_index"] for pair in pairs if pair["seed"] == 2})
+        self.assertEqual(2, summary["known_winning_candidates_excluded"])
+
+    def test_sample_with_only_known_winning_actions_is_skipped(self):
+        rows = [sample(action_index=index, legal_count=2) for index in (0, 1)]
+
+        pairs, summary = comparison_dataset_builder.build_comparison_samples(
+            rows, exclude_known_winning_actions=True,
+        )
+
+        self.assertEqual([], pairs)
+        self.assertEqual(2, summary["skipped_no_negative"])
+
     def test_seed_makes_output_stable(self):
         samples = [sample(step_index=0), sample(step_index=1), sample(step_index=2)]
 
