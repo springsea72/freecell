@@ -337,6 +337,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
             below_threshold, below_threshold_path = learned_policy_eval._play_game_with_moves(
                 1, object(), max_steps=4, backtrack_extension=learned_policy_eval.BacktrackExtension(1, 50),
             )
+            sweep = learned_policy_eval.play_game_backtrack_sweep(1, object(), (0, 1, 2), max_steps=4)
 
         self.assertEqual("loop_detected", greedy.reason)
         self.assertEqual([dead_move], greedy_path)
@@ -348,9 +349,16 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertEqual("max_steps", limited.reason)
         self.assertEqual((recovered, path), (extended, extended_path))
         self.assertEqual((greedy, greedy_path), (below_threshold, below_threshold_path))
+        self.assertEqual({0: (greedy, greedy_path), 1: (recovered, path), 2: (recovered, path)}, sweep)
+        self.assertIsNot(sweep[1][1], sweep[2][1])
         for move in path:
             self.assertTrue(game.apply_move(move))
         self.assertTrue(game.is_won())
+
+    def test_backtrack_sweep_requires_strictly_increasing_non_negative_limits(self):
+        for budgets in ((), (-1, 2), (False, 1), (3, 1), (1, 1)):
+            with self.subTest(budgets=budgets), self.assertRaisesRegex(ValueError, "backtrack budgets"):
+                learned_policy_eval.play_game_backtrack_sweep(1, None, budgets, scoring="heuristic")
 
     def test_invalid_backtrack_extension_limits_are_rejected(self):
         for extension, message in (

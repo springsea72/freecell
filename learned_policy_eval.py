@@ -110,7 +110,36 @@ def _play_game_with_moves(
     seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0, scoring="combined",
     backtrack_extension: BacktrackExtension | None = None,
 ) -> tuple[PlayResult, list]:
-    backtrack_settings = _backtrack_settings(max_backtracks, backtrack_extension)
+    return next(_play_game_at_backtrack_budgets(
+        seed, model_bundle, (max_backtracks,), max_steps, device,
+        collapse_symmetries=collapse_symmetries, scoring=scoring, backtrack_extension=backtrack_extension,
+    ))
+
+
+def play_game_backtrack_sweep(
+    seed, model_bundle, budgets, max_steps=500, device=None, *, collapse_symmetries=False, scoring="combined",
+) -> dict[int, tuple[PlayResult, list]]:
+    """Return independent fixed-budget results from one shared rollout."""
+    budgets = _fixed_backtrack_budgets(budgets)
+    results = _play_game_at_backtrack_budgets(
+        seed, model_bundle, budgets, max_steps, device, collapse_symmetries=collapse_symmetries, scoring=scoring,
+    )
+    return dict(zip(budgets, results))
+
+
+def _fixed_backtrack_budgets(budgets):
+    budgets = tuple(budgets)
+    if not budgets or any(type(budget) is not int or budget < 0 for budget in budgets):
+        raise ValueError("backtrack budgets must be non-negative integers")
+    if tuple(sorted(set(budgets))) != budgets:
+        raise ValueError("backtrack budgets must be strictly increasing")
+    return budgets
+
+
+def _play_game_at_backtrack_budgets(
+    seed, model_bundle, budgets, max_steps, device, *, collapse_symmetries, scoring, backtrack_extension=None,
+):
+    backtrack_settings = _backtrack_settings(budgets[-1], backtrack_extension)
     if scoring not in SCORING_MODES:
         raise ValueError(f"unknown scoring mode: {scoring}")
     policy = "heuristic" if scoring == "heuristic" else "learned"
@@ -120,14 +149,14 @@ def _play_game_with_moves(
     moves = []
     steps = 0
     history = deque(maxlen=backtrack_settings["max_backtracks"])
-    remaining_backtracks = max_backtracks
+    budget_index = 0
+    last_budget_index = len(budgets) - 1
+    remaining_backtracks = budgets[0]
     candidates = None
     score_moves = None
 
-    if game.is_won():
-        return _result(seed, policy, True, steps, "won", game, visited), moves
-
-    while steps < max_steps:
+    won = game.is_won()
+    while not won and steps < max_steps:
         if candidates is None:
             legal_moves = game.generate_legal_moves()
             if legal_moves:
@@ -151,17 +180,22 @@ def _play_game_with_moves(
                     not remaining_backtracks and backtrack_extension is not None
                     and _home_card_count(game) >= backtrack_extension.min_home_cards
                 ):
-                    remaining_backtracks = backtrack_extension.max_backtracks - max_backtracks
+                    remaining_backtracks = backtrack_extension.max_backtracks - budgets[0]
                     backtrack_extension = None
+                if not remaining_backtracks and budget_index < last_budget_index:
+                    yield _result(seed, policy, False, steps, reason, game, visited), moves.copy()
+                    remaining_backtracks = budgets[budget_index + 1] - budgets[budget_index]
+                    budget_index += 1
                 if remaining_backtracks:
                     # Keep the abandoned positions in visited so the next branch must differ.
                     game, game_key, candidates = history.pop()
                     moves.pop()
                     remaining_backtracks -= 1
                     continue
-            return _result(seed, policy, reason == "won", steps, reason, game, visited), moves
+            won = reason == "won"
+            break
 
-        if remaining_backtracks or backtrack_extension is not None:
+        if remaining_backtracks or backtrack_extension is not None or budget_index < last_budget_index:
             # Moves are applied to successors, so the parent can be kept for backtracking.
             history.append((game, game_key, candidates))
 
@@ -171,10 +205,12 @@ def _play_game_with_moves(
         visited.add(state_identity)
         candidates = None
 
-        if game.is_won():
-            return _result(seed, policy, True, steps, "won", game, visited), moves
+        won = game.is_won()
+    else:
+        reason = "won" if won else "max_steps"
 
-    return _result(seed, policy, game.is_won(), steps, "max_steps", game, visited), moves
+    for index in range(budget_index, len(budgets)):
+        yield _result(seed, policy, won, steps, reason, game, visited), moves if index == last_budget_index else moves.copy()
 
 
 def evaluate_seeds(
