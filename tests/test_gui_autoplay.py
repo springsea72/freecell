@@ -483,7 +483,7 @@ class GuiAutoplayTests(unittest.TestCase):
         ) as save:
             self.assertTrue(app.save_current_trace())
 
-        save.assert_called_once_with("trace.json", 123, 5000, 200, result)
+        save.assert_called_once_with("trace.json", 123, 5000, 200, result, collapse_symmetries=True)
 
     def test_load_invalid_trace_does_not_change_game(self):
         app = make_app(one_move_game())

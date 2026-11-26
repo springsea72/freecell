@@ -19,6 +19,7 @@ BG_COLOR = "#357960"
 GUI_SOLVE_MAX_NODES = 5000
 GUI_RETRY_MAX_NODES = 10000
 GUI_SOLVE_MAX_DEPTH = 200
+GUI_COLLAPSE_SYMMETRIES = True
 SOLVE_POLL_INTERVAL_MS = 25
 PLAYBACK_INTERVAL_MS = 200
 
@@ -175,6 +176,7 @@ class GameGUI:
                 self.last_solve_max_nodes,
                 self.last_solve_max_depth,
                 self.last_solve_result,
+                collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
             )
         except Exception as exc:
             self.set_status(f"保存 trace 失败：{exc}")
@@ -373,7 +375,7 @@ class GameGUI:
                 game_snapshot,
                 max_nodes=max_nodes,
                 max_depth=GUI_SOLVE_MAX_DEPTH,
-                collapse_symmetries=True,
+                collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
                 cancel_requested=cancel_event.is_set,
             )
         except Exception as exc:

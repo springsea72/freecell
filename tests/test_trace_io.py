@@ -49,8 +49,22 @@ class TraceIoTests(unittest.TestCase):
         self.assertEqual(1, trace["version"])
         self.assertEqual(123, trace["seed"])
         self.assertEqual(2, trace["stats"]["path_length"])
+        self.assertNotIn("collapse_symmetries", trace)
         with patch("trace_io.FreeCellGame", return_value=two_step_home_game()):
             self.assertTrue(verify_trace(trace))
+
+    def test_preserves_known_search_mode_without_changing_replay(self):
+        moves = [Move(MoveType.COL_TO_HOME, 0), Move(MoveType.COL_TO_HOME, 0)]
+        result = SolveResult(True, moves, 2, 2, 1, "won")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            for symmetry in (False, True):
+                with self.subTest(symmetry=symmetry):
+                    save_trace(path, 123, 20, 5, result, collapse_symmetries=symmetry)
+                    trace = load_trace(path)
+                    self.assertIs(symmetry, trace["collapse_symmetries"])
+                    with patch("trace_io.FreeCellGame", return_value=two_step_home_game()):
+                        self.assertTrue(verify_trace(trace))
 
     def test_tampered_move_fails_verify(self):
         result = SolveResult(

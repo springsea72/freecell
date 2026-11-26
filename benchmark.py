@@ -95,7 +95,9 @@ def run_benchmark(
 
         if trace_dir is not None and result.solved:
             trace_path = trace_dir / trace_filename(seed)
-            save_trace(trace_path, seed, max_nodes, max_depth, result)
+            save_trace(
+                trace_path, seed, max_nodes, max_depth, result, collapse_symmetries=collapse_symmetries,
+            )
             if not verify_trace(load_trace(trace_path)):
                 raise ValueError(f"saved trace failed verification: {trace_path}")
 

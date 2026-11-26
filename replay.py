@@ -35,6 +35,9 @@ def main(argv=None):
         path_length = stats["path_length"]
 
     print(f"seed: {trace.get('seed')}")
+    collapse_symmetries = trace.get("collapse_symmetries")
+    if type(collapse_symmetries) is bool:
+        print(f"search_mode: {'symmetry' if collapse_symmetries else 'original'}")
     print(f"path_length: {path_length}")
     print(f"verified: {verified}")
     return 0 if verified else 1

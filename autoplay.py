@@ -62,7 +62,10 @@ def main(argv=None):
             return 1
         if args.save_trace is not None:
             try:
-                save_trace(args.save_trace, args.seed, args.max_nodes, args.max_depth, result)
+                save_trace(
+                    args.save_trace, args.seed, args.max_nodes, args.max_depth, result,
+                    collapse_symmetries=args.collapse_symmetries,
+                )
             except (OSError, ValueError) as exc:
                 print(f"failed to save trace: {exc}", file=sys.stderr)
                 return 1

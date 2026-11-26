@@ -100,7 +100,9 @@ class BenchmarkTests(unittest.TestCase):
             self.assertTrue(trace_dir.exists())
 
         self.assertEqual([True, False], [record.solved for record in records])
-        save_trace.assert_called_once_with(trace_dir / "seed_000001.json", 1, 10, 5, solved)
+        save_trace.assert_called_once_with(
+            trace_dir / "seed_000001.json", 1, 10, 5, solved, collapse_symmetries=False,
+        )
 
 
 if __name__ == "__main__":

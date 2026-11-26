@@ -25,7 +25,7 @@ def move_from_dict(data) -> Move:
     )
 
 
-def save_trace(path, seed, max_nodes, max_depth, result) -> None:
+def save_trace(path, seed, max_nodes, max_depth, result, *, collapse_symmetries=None) -> None:
     if not result.solved:
         raise ValueError("only solved traces can be saved")
 
@@ -44,6 +44,8 @@ def save_trace(path, seed, max_nodes, max_depth, result) -> None:
             "path_length": len(result.moves),
         },
     }
+    if collapse_symmetries is not None:
+        trace["collapse_symmetries"] = collapse_symmetries
 
     target = Path(path)
     if target.parent != Path("."):
