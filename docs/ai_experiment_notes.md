@@ -459,3 +459,5 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 可用 `match_trace_datasets.py --match-total-rows` 配合 `reports/training_coverage_matched_1_50/` 中的 `known.jsonl`、`new_deals.jsonl` 重建对照。两个单轮训练均读取了全部监督与对比样本，已通过载入和保存检查。数据摘要、来源审计和训练试跑结果也在同一目录。后续固定三个训练随机 seed 并关闭内部验证抽样，用独立发牌 seed 1151–1200 做对照。
 
 按训练随机 seed 17、123、321 完成三对 v4 模型。参数固定为 5 轮、隐藏层 128、batch 4、学习率 0.001，progress 和 comparison 权重均为 0.1，关闭价值损失与内部验证抽样。每个模型使用 4,689 条监督样本及同一份 4,281 条对比数据。三对 checkpoint 均已重新加载，核对了随机 seed、训练划分和 SHA-256。监督数据只有新增组包含发牌 seed 7 和 49，全部训练与辅助样本的发牌 seed 均与独立牌局不重叠。训练记录见 `reports/training_coverage_matched_1_50/runs/`。
+
+在发牌 seed 1151–1200 上，每个 checkpoint 使用组合评分、实际坐标判定、500 次落子上限和 32 步回退。每个训练随机 seed 得到 50 对结果，胜局数按对照组与新增组排列，分别为 `4 / 5`、`3 / 3`、`5 / 3`。合计对照组胜 12/150，新增组胜 11/150，平均归堆为 9.33 和 9.09，平均落子为 119.01 和 105.00。150 对中两组同胜 6 对，只有对照组胜 6 对，只有新增组胜 5 对。23 条胜局均从发牌开始重放验证，并保存了回退预算与实际落子数。逐局记录与汇总见 `reports/training_coverage_matched_1_50/summary_1151_1200.json` 及相应训练目录。
