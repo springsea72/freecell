@@ -522,3 +522,14 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 | 合计 | 8/150 / 11/150 | 8.37 / 9.27 |
 
 两批独立牌局合计 17/300 和 24/300 胜，平均归堆 8.97 和 10.04。训练随机 seed 321 贡献 7 场净增胜局中的 5 场。逐局结果和六份 checkpoint 摘要见 `reports/training_successor_positive_matched_1_50/holdout_summary_1301_1350.json` 及各模型目录。
+
+### 关闭回退后的正例效果对照
+
+在两批共 100 个独立发牌 seed（1251–1350）上，用相同 checkpoint 再跑一次，回退上限设为 0。组合评分、按实际坐标区分牌面和每局 500 次落子上限均保持一致。每档每组有 300 次游玩。
+
+| 回退上限 | 对照组 / 新增组胜局 | 对照组 / 新增组平均归堆 |
+| ---: | ---: | ---: |
+| 0 | 3 / 1 | 5.07 / 5.13 |
+| 32 | 17 / 24 | 8.97 / 10.04 |
+
+开启回退后，对照组额外解出 14 局，新增组额外解出 23 局，零回退的 4 个成功结果均保留。新增正例带来的实战胜局增量出现在允许回退的配置中。两档的 45 条胜局均通过回放，配对汇总见 `reports/training_successor_positive_matched_1_50/backtrack_budget_summary_1251_1350.json`。
