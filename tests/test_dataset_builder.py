@@ -73,6 +73,44 @@ class DatasetBuilderTests(unittest.TestCase):
         self.assertEqual(2, len(samples))
         for sample in samples:
             self.assertEqual(sample["action"], sample["legal_moves"][sample["action_index"]])
+            self.assertEqual({"id"}, set(sample["trace_provenance"]))
+
+    def test_same_seed_and_filename_can_preserve_distinct_trace_provenance(self):
+        original = {**solved_trace(), "max_nodes": 5000, "max_depth": 200, "collapse_symmetries": False}
+        another_route = {
+            **original,
+            "moves": [
+                move_to_dict(Move(MoveType.COL_TO_FREE, 0, 0)),
+                move_to_dict(Move(MoveType.FREE_TO_HOME, 0)),
+                move_to_dict(Move(MoveType.COL_TO_HOME, 0)),
+            ],
+        }
+        symmetry = {**original, "collapse_symmetries": True}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            paths = []
+            for index, trace in enumerate((original, another_route, symmetry)):
+                path = root / str(index) / "seed_000123.json"
+                path.parent.mkdir()
+                path.write_text(json.dumps(trace), encoding="utf-8")
+                paths.append(path)
+            output = root / "dataset.jsonl"
+            cli_args = ["--output", str(output)]
+            for path in paths:
+                cli_args.extend(("--trace", str(path)))
+            with patch("dataset_builder.FreeCellGame", side_effect=lambda seed=None: two_step_home_game()), redirect_stdout(
+                io.StringIO(),
+            ):
+                self.assertEqual(0, dataset_builder.main(cli_args))
+            records = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+
+        self.assertEqual({"seed_000123.json"}, {row["source_trace"] for row in records})
+        first_steps = [row["trace_provenance"] for row in records if row["step_index"] == 0]
+        self.assertEqual(3, len({row["id"] for row in first_steps}))
+        self.assertEqual([False, False, True], [row["collapse_symmetries"] for row in first_steps])
+        self.assertEqual({5000}, {row["max_nodes"] for row in first_steps})
+        self.assertEqual({200}, {row["max_depth"] for row in first_steps})
+        self.assertEqual(first_steps[0], records[1]["trace_provenance"])
 
     def test_sample_from_state_includes_progress_for_home_move(self):
         game = two_step_home_game()

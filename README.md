@@ -70,6 +70,8 @@ python dataset_builder.py --trace-dir traces --output datasets/policy.jsonl
 python policy_baseline.py --dataset datasets/policy.jsonl --policy heuristic
 ~~~
 
+`dataset_builder.py` 可重复传入 `--trace`，把不同目录下的轨迹合并到一个数据集。每条样本会保留轨迹摘要和已记录的搜索设置，同一发牌 seed 的不同路径也能区分。
+
 训练和评估策略模型：
 
 ~~~powershell

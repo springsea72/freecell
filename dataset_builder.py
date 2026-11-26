@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Iterable
 
 from game_model import FreeCellGame, Suit
-from trace_io import load_trace, move_to_dict, moves_from_trace
+from trace_io import load_trace, move_to_dict, moves_from_trace, trace_provenance
 
 
 DATASET_VERSION = 1
@@ -81,20 +81,21 @@ def samples_from_trace(trace, source_trace=None) -> list[dict]:
         raise ValueError("trace is missing seed")
 
     moves = moves_from_trace(trace)
+    provenance = trace_provenance(trace, moves)
     game = FreeCellGame(seed=seed)
     samples = []
 
     for step_index, action in enumerate(moves):
-        samples.append(
-            sample_from_state(
-                game,
-                action,
-                seed=seed,
-                source_trace=source_trace,
-                step_index=step_index,
-                remaining_moves=len(moves) - step_index,
-            )
+        sample = sample_from_state(
+            game,
+            action,
+            seed=seed,
+            source_trace=source_trace,
+            step_index=step_index,
+            remaining_moves=len(moves) - step_index,
         )
+        sample["trace_provenance"] = dict(provenance)
+        samples.append(sample)
         if not game.apply_move(action):
             raise ValueError(f"failed to apply trace action at step {step_index}: {action}")
 
@@ -143,7 +144,7 @@ def build_dataset(trace_paths: Iterable, output_path, skip_invalid=False) -> dic
 
 def trace_paths_from_args(args) -> list[Path]:
     if args.trace is not None:
-        return [Path(args.trace)]
+        return [Path(path) for path in args.trace]
     trace_dir = Path(args.trace_dir)
     if not trace_dir.exists() or not trace_dir.is_dir():
         raise ValueError(f"trace directory does not exist or is not a directory: {trace_dir}")
@@ -153,7 +154,7 @@ def trace_paths_from_args(args) -> list[Path]:
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Build JSONL policy samples from solved FreeCell traces.")
     trace_group = parser.add_mutually_exclusive_group(required=True)
-    trace_group.add_argument("--trace", help="Single trace JSON file.")
+    trace_group.add_argument("--trace", action="append", help="Solved trace JSON path. May repeat.")
     trace_group.add_argument("--trace-dir", help="Directory containing trace JSON files.")
     parser.add_argument("--output", required=True, help="Output JSONL path.")
     parser.add_argument("--skip-invalid", action="store_true")

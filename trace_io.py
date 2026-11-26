@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -59,6 +60,21 @@ def load_trace(path) -> dict:
 
 def moves_from_trace(trace) -> list[Move]:
     return [move_from_dict(move_data) for move_data in trace.get("moves", [])]
+
+
+def trace_provenance(trace, moves) -> dict:
+    settings = {}
+    for key in ("max_nodes", "max_depth"):
+        value = trace.get(key)
+        if type(value) is int and value >= 0:
+            settings[key] = value
+    symmetry = trace.get("collapse_symmetries")
+    if type(symmetry) is bool:
+        settings["collapse_symmetries"] = symmetry
+
+    identity = {"seed": trace["seed"], "moves": [move_to_dict(move) for move in moves], "search": settings}
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return {"id": hashlib.sha256(canonical).hexdigest(), **settings}
 
 
 def verify_trace(trace) -> bool:
