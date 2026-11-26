@@ -27,6 +27,7 @@ class _SearchNode:
     parent_idx: Optional[int]
     move: Optional[Move]
     depth: int
+    superseded: bool = False
 
 
 def solve(
@@ -68,7 +69,7 @@ def solve(
             ), observer)
         _, _, _, node_idx = heapq.heappop(frontier)
         node = nodes[node_idx]
-        if collapse_symmetries and node.depth > seen[symmetric_state_key(node.state_key)]:
+        if node.superseded:
             continue
         current = node.game
         explored_nodes += 1
@@ -111,16 +112,19 @@ def solve(
 
             key = child._state_key_after_search_move(node.state_key)
             identity = symmetric_state_key(key) if collapse_symmetries else key
-            previous_depth = seen.get(identity)
-            # A shorter route to the same position has more depth budget left.
-            if previous_depth is not None and (not collapse_symmetries or previous_depth <= child_depth):
-                _notify(observer, "on_child", node_idx, move, key, child_depth, True, True)
-                continue
+            previous_idx = seen.get(identity)
+            if previous_idx is not None:
+                previous = nodes[previous_idx]
+                if not collapse_symmetries or previous.depth <= child_depth:
+                    _notify(observer, "on_child", node_idx, move, key, child_depth, True, True)
+                    continue
+                # Mark the older queue entry when a shorter route leaves more depth budget.
+                previous.superseded = True
 
             _notify(observer, "on_child", node_idx, move, key, child_depth, False, True)
-            seen[identity] = child_depth
             generated_nodes += 1
             child_idx = len(nodes)
+            seen[identity] = child_idx
             nodes.append(_SearchNode(child, key, node_idx, move, child_depth))
 
             if child.is_won():
