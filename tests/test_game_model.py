@@ -167,8 +167,10 @@ class FreeCellGameTests(unittest.TestCase):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [card(Suit.SPADES, 9), card(Suit.HEARTS, 8)]
         game.columns[1] = [card(Suit.DIAMONDS, 10)]
-        game.columns[2] = [card(Suit.CLUBS, 1)]
-        game.free_cells[0] = card(Suit.DIAMONDS, 1)
+        game.columns[2] = [card(Suit.CLUBS, 2)]
+        game.free_cells[0] = card(Suit.DIAMONDS, 2)
+        game.home_cells[Suit.CLUBS] = [card(Suit.CLUBS, 1)]
+        game.home_cells[Suit.DIAMONDS] = [card(Suit.DIAMONDS, 1)]
         game.home_cells = dict(reversed(list(game.home_cells.items())))
         before = game.state_key()
         moves = game.generate_legal_moves()

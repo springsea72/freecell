@@ -348,18 +348,23 @@ class FreeCellGame:
             return self.state_key()
         columns, _, home_cells = previous_key
         home_piles = (self.home_cells[suit] for suit in Suit)
-        # A move transfers cards between piles, so only piles whose size changed need new keys.
+        # A move only adds or removes cards at the end of a pile.
         return (
             tuple(
-                key if len(column) == len(key) else tuple(map(self._card_key, column))
+                key if len(column) == len(key) else self._updated_pile_key(key, column)
                 for column, key in zip(self.columns, columns)
             ),
             tuple(None if card is None else self._card_key(card) for card in self.free_cells),
             tuple(
-                key if len(pile) == len(key) else tuple(map(self._card_key, pile))
+                key if len(pile) == len(key) else self._updated_pile_key(key, pile)
                 for pile, key in zip(home_piles, home_cells)
             ),
         )
+
+    def _updated_pile_key(self, previous_key, pile):
+        if len(pile) < len(previous_key):
+            return previous_key[:len(pile)]
+        return previous_key + tuple(map(self._card_key, pile[len(previous_key):]))
 
     def is_won(self) -> bool:
         return all(len(self.home_cells[suit]) == 13 for suit in Suit)
