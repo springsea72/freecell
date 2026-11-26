@@ -289,3 +289,14 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 300 对游玩中，17 对两组皆胜，6 对仅实际坐标组获胜，5 对仅合并等价牌面组获胜。当前样本未显示合并等价牌面能提高有限回退的胜率，继续以实际坐标为默认。复核时可用 `python learned_policy_eval.py --model <checkpoint> --seed-start 551 --seed-count 50 --max-steps 500 --max-backtracks 32 --device cpu`，并为第二组加 `--collapse-symmetries`。汇总、模型 SHA-256 和逐局结果见 `reports/learned_backtrack_symmetry_s50/`。
 
 从 `report.py` 或 `experiment.py` 运行同样的策略游玩配置时，使用带 `--model-` 前缀的选项。模型游玩的判定方式与求解器的判定方式分别记录。以 seed 1 运行完整实验，模型游玩使用等价牌面判定、300 次落子和 8 步回退上限，manifest 和报告中的配置一致，直接评估同一 checkpoint 的逐局结果和实际回退次数一致。
+
+### 同等回退预算下的模型评分贡献
+
+在 seed 601–650 上比较六个固定 checkpoint 和一个确定性基线。两组共用合法动作顺序、启发式重排、实际坐标访问判定、每局 500 次落子上限和 32 步回退上限。基线将模型分数统一设为零，每个发牌 seed 运行一次，并与该 seed 上的六个模型结果配对。模型权重的 SHA-256 与前次实验逐一核对。
+
+| 动作评分 | 胜局 | 不同的获胜发牌 seed | 平均归堆 | 平均落子 | 达到落子上限 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 仅启发式重排 | 0/50 | 0 | 6.06 | 323.04 | 25/50 |
+| 模型加启发式重排 | 12/300 | 7 | 8.32 | 127.32 | 11/300 |
+
+六个模型均至少获胜一次，12 条胜局路径全部通过回放。模型组在这批牌局中获得了更多胜局和更高的归堆数。平均落子统计包含失败局，且单次模型评分仍需要推理。逐局结果、结束原因和 checkpoint 摘要见 `reports/learned_scoring_ablation_s50/summary.json` 及同目录下的分组报告。
