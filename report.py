@@ -23,6 +23,8 @@ def build_report(
     *,
     collapse_symmetries=False,
     solver_records=None,
+    model_collapse_symmetries=False,
+    model_max_backtracks=0,
 ) -> dict:
     seeds = list(seeds)
     if solver_records is None:
@@ -54,6 +56,8 @@ def build_report(
             dataset=dataset,
             device=model_device,
             max_steps=model_max_steps,
+            collapse_symmetries=model_collapse_symmetries,
+            max_backtracks=model_max_backtracks,
         )
 
     return result
@@ -123,9 +127,14 @@ def render_text(report) -> str:
                     f"accuracy: {dataset['accuracy']:.6f}",
                 ]
             )
+        lines.append("play")
+        lines.extend(
+            f"{field}: {play[field]}"
+            for field in ("visited_identity", "max_steps", "max_backtracks", "total_backtracks")
+            if field in play
+        )
         lines.extend(
             [
-                "play",
                 f"games: {play['games']}",
                 f"won: {play['won']}",
                 f"win_rate: {play['win_rate']:.6f}",
@@ -156,6 +165,8 @@ def parse_args(argv=None):
     parser.add_argument("--model")
     parser.add_argument("--model-device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--model-max-steps", type=int, default=500)
+    parser.add_argument("--model-max-backtracks", type=int, default=0, help="backtrack budget for learned-policy play")
+    parser.add_argument("--model-collapse-symmetries", action="store_true", help="merge equivalent states in learned-policy play")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
 
@@ -173,6 +184,8 @@ def parse_args(argv=None):
         parser.error("--max-steps must be non-negative")
     if args.model_max_steps < 0:
         parser.error("--model-max-steps must be non-negative")
+    if args.model_max_backtracks < 0:
+        parser.error("--model-max-backtracks must be non-negative")
     return args
 
 
@@ -204,6 +217,8 @@ def main(argv=None):
             model_path=args.model,
             model_device=args.model_device,
             model_max_steps=args.model_max_steps,
+            model_collapse_symmetries=args.model_collapse_symmetries,
+            model_max_backtracks=args.model_max_backtracks,
         )
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"failed to build report: {exc}", file=sys.stderr)
@@ -239,7 +254,9 @@ def _player_summary_to_dict(summary) -> dict:
     }
 
 
-def _build_learned_policy_summary(seeds, model_path, dataset=None, device="auto", max_steps=500) -> dict:
+def _build_learned_policy_summary(
+    seeds, model_path, dataset=None, device="auto", max_steps=500, *, collapse_symmetries=False, max_backtracks=0,
+) -> dict:
     import learned_policy_eval
 
     play_summary = learned_policy_eval.evaluate_seeds(
@@ -247,6 +264,8 @@ def _build_learned_policy_summary(seeds, model_path, dataset=None, device="auto"
         model_path=model_path,
         max_steps=max_steps,
         device=device,
+        collapse_symmetries=collapse_symmetries,
+        max_backtracks=max_backtracks,
     )
 
     if dataset is None:
@@ -270,6 +289,10 @@ def _build_learned_policy_summary(seeds, model_path, dataset=None, device="auto"
         "device": model_device,
         "dataset": dataset_summary,
         "play": {
+            "visited_identity": play_summary["visited_identity"],
+            "max_steps": max_steps,
+            "max_backtracks": play_summary["max_backtracks"],
+            "total_backtracks": play_summary["total_backtracks"],
             "games": play_summary["games"],
             "won": play_summary["won"],
             "win_rate": play_summary["win_rate"],

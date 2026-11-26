@@ -219,6 +219,8 @@ class ReportTests(unittest.TestCase):
                 model_path="model.pt",
                 model_device="cpu",
                 model_max_steps=200,
+                model_collapse_symmetries=True,
+                model_max_backtracks=16,
             )
 
         learned_summary.assert_called_once_with(
@@ -227,6 +229,8 @@ class ReportTests(unittest.TestCase):
             dataset="dataset.jsonl",
             device="cpu",
             max_steps=200,
+            collapse_symmetries=True,
+            max_backtracks=16,
         )
         self.assertEqual(0.5, result["learned_policy"]["dataset"]["accuracy"])
         self.assertEqual(0.5, result["learned_policy"]["play"]["win_rate"])
@@ -260,6 +264,9 @@ class ReportTests(unittest.TestCase):
             "learned_policy_eval.evaluate_seeds",
             return_value={
                 "mode": "play",
+                "visited_identity": "symmetric",
+                "max_backtracks": 16,
+                "total_backtracks": 3,
                 "games": 1,
                 "won": 0,
                 "win_rate": 0.0,
@@ -269,10 +276,23 @@ class ReportTests(unittest.TestCase):
                 "model_path": "model.pt",
                 "results": [play_result],
             },
-        ):
-            result = report.build_report([1], 1000, 100, model_path="model.pt", model_device="cpu")
+        ) as evaluate:
+            result = report.build_report(
+                [1], 1000, 100, model_path="model.pt", model_device="cpu", model_max_steps=200,
+                model_collapse_symmetries=True, model_max_backtracks=16,
+            )
 
-        learned_results = result["learned_policy"]["play"]["results"]
+        evaluate.assert_called_once_with(
+            [1], model_path="model.pt", device="cpu", max_steps=200, collapse_symmetries=True, max_backtracks=16,
+        )
+        self.assertFalse(result["solver"]["collapse_symmetries"])
+        play = result["learned_policy"]["play"]
+        self.assertEqual("symmetric", play["visited_identity"])
+        self.assertEqual(200, play["max_steps"])
+        self.assertEqual(16, play["max_backtracks"])
+        self.assertEqual(3, play["total_backtracks"])
+        self.assertIn("total_backtracks: 3", report.render_text(result))
+        learned_results = play["results"]
         self.assertEqual(1, len(learned_results))
         self.assertEqual(
             {
@@ -430,7 +450,7 @@ class ReportTests(unittest.TestCase):
             dataset = Path(tmpdir) / "dataset.jsonl"
             model.write_text("model", encoding="utf-8")
             dataset.write_text("{}", encoding="utf-8")
-            with patch("report.build_report", return_value=fake_report):
+            with patch("report.build_report", return_value=fake_report) as build_report:
                 stdout = io.StringIO()
                 with redirect_stdout(stdout):
                     exit_code = report.main(
@@ -443,12 +463,18 @@ class ReportTests(unittest.TestCase):
                             str(model),
                             "--model-device",
                             "cpu",
+                            "--model-max-backtracks",
+                            "16",
+                            "--model-collapse-symmetries",
                             "--format",
                             "json",
                         ]
                     )
 
         self.assertEqual(0, exit_code)
+        self.assertEqual(16, build_report.call_args.kwargs["model_max_backtracks"])
+        self.assertTrue(build_report.call_args.kwargs["model_collapse_symmetries"])
+        self.assertFalse(build_report.call_args.kwargs["collapse_symmetries"])
         rendered = json.loads(stdout.getvalue())
         self.assertEqual(0.5, rendered["learned_policy"]["dataset"]["accuracy"])
         self.assertEqual(3, rendered["learned_policy"]["play"]["games"])
