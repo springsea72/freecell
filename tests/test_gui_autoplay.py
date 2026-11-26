@@ -97,8 +97,10 @@ def make_app(game):
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
+    app.hint_visible = False
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.solve_button = FakeButton()
+    app.hint_button = FakeButton()
     app.pause_button = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
@@ -299,6 +301,46 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIn("generated_nodes=4999", status)
         self.assertIn("max_frontier=120", status)
         self.assertIn("path length=0", status)
+
+    def test_hint_worker_shows_first_legal_move_without_applying_it(self):
+        app = make_app(one_move_game())
+        move = Move(MoveType.COL_TO_HOME, 0)
+        before = app.game.state_key()
+        result = SolveResult(True, [move], 1, 1, 1, "won")
+        app.last_solve_result = result
+
+        with patch("gui.threading.Thread") as thread:
+            app.request_hint()
+        game_snapshot, token, hint = thread.call_args.kwargs["args"]
+        self.assertIsNot(game_snapshot, app.game)
+        self.assertEqual(before, game_snapshot.state_key())
+        self.assertTrue(hint)
+        self.assertEqual(gui.tk.DISABLED, app.hint_button.kwargs["state"])
+
+        with patch("gui.solve", return_value=result) as solve:
+            app._solve_worker(game_snapshot, token, hint)
+        app.root.run(next(iter(app.root.callbacks)))
+
+        self.assertTrue(solve.call_args.kwargs["collapse_symmetries"])
+        self.assertIn("将 A♠ 从第 1 列移到♠ 归堆", app.status_var.get())
+        self.assertFalse(app.is_autoplay_active())
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([], app.history)
+        self.assertIs(result, app.last_solve_result)
+        self.assertTrue(app.apply_gui_move(move))
+        self.assertEqual("空闲", app.status_var.get())
+
+    def test_stopping_ignores_stale_hint_result(self):
+        app = make_app(one_move_game())
+        with patch("gui.threading.Thread"):
+            app.request_hint()
+        token = app.playback_generation
+
+        app.stop_playback()
+        app.on_hint_finished(SolveResult(True, [Move(MoveType.COL_TO_HOME, 0)], 1, 1, 1, "won"), token)
+
+        self.assertEqual("空闲", app.status_var.get())
+        self.assertFalse(app.hint_visible)
 
     def test_manual_input_allowed_after_stop_or_finish(self):
         stopped = make_app(one_move_game())

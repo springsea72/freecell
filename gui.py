@@ -57,6 +57,7 @@ class GameGUI:
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
+        self.hint_visible = False
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
 
@@ -72,6 +73,8 @@ class GameGUI:
         self.playback_controls_frame.pack(pady=4)
         self.solve_button = tk.Button(self.playback_controls_frame, text="求解播放", command=self.solve_and_play)
         self.solve_button.pack(side=tk.LEFT, padx=4)
+        self.hint_button = tk.Button(self.playback_controls_frame, text="走牌提示", command=self.request_hint)
+        self.hint_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
         self.pause_button.pack(side=tk.LEFT, padx=4)
         self.stop_button = tk.Button(self.playback_controls_frame, text="停止播放", command=self.stop_playback)
@@ -209,6 +212,7 @@ class GameGUI:
 
 
     def set_status(self, text):
+        self.hint_visible = False
         if hasattr(self, "status_var"):
             self.status_var.set(text)
 
@@ -248,6 +252,8 @@ class GameGUI:
     def update_playback_controls(self):
         if hasattr(self, "solve_button"):
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
+        if hasattr(self, "hint_button"):
+            self.hint_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         if hasattr(self, "stop_button"):
@@ -258,39 +264,51 @@ class GameGUI:
             self.load_trace_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
 
     def solve_and_play(self):
+        self._start_solve()
+
+    def request_hint(self):
+        self._start_solve(hint=True)
+
+    def _start_solve(self, *, hint=False):
         if self.is_autoplay_active():
+            return
+        if hint and self.game.is_won():
+            self.set_status("本局已获胜")
             return
 
         game_snapshot = self.game.clone()
         self.solve_running = True
-        self.clear_saved_solve()
-        self.pending_solve_seed = self.current_seed
-        self.pending_solve_start_key = game_snapshot.state_key()
+        if not hint:
+            self.clear_saved_solve()
+            self.pending_solve_seed = self.current_seed
+            self.pending_solve_start_key = game_snapshot.state_key()
         self.playback_generation += 1
         token = self.playback_generation
-        self.set_status("求解中...")
+        self.set_status("正在查找走牌提示…" if hint else "求解中...")
         self.update_playback_controls()
 
         thread = threading.Thread(
             target=self._solve_worker,
-            args=(game_snapshot, token),
+            args=(game_snapshot, token, hint),
             daemon=True,
         )
         thread.start()
 
-    def _solve_worker(self, game_snapshot, token):
+    def _solve_worker(self, game_snapshot, token, hint):
         try:
             result = solve(
                 game_snapshot,
                 max_nodes=GUI_SOLVE_MAX_NODES,
                 max_depth=GUI_SOLVE_MAX_DEPTH,
+                collapse_symmetries=hint,
             )
         except Exception as exc:
             message = str(exc)
             self.root.after(0, lambda: self.on_solve_error(message, token))
             return
 
-        self.root.after(0, lambda: self.on_solve_finished(result, token))
+        on_finished = self.on_hint_finished if hint else self.on_solve_finished
+        self.root.after(0, lambda: on_finished(result, token))
 
     def on_solve_error(self, message, token):
         if token != self.playback_generation:
@@ -324,6 +342,38 @@ class GameGUI:
         else:
             self.set_status(status)
             self.update_playback_controls()
+
+    def on_hint_finished(self, result, token):
+        if token != self.playback_generation:
+            return
+        self.solve_running = False
+        if result.solved and result.moves and self.game.can_apply_move(result.moves[0]):
+            self.set_status(self._describe_hint(result.moves[0]))
+            self.hint_visible = True
+        else:
+            self.set_status("当前求解预算内未找到走牌提示")
+        self.update_playback_controls()
+
+    def _describe_hint(self, move):
+        if move.move_type in (MoveType.FREE_TO_COL, MoveType.FREE_TO_HOME):
+            card = self.game.free_cells[move.from_idx]
+            source = f"空当 F{move.from_idx}"
+        else:
+            card = self.game.columns[move.from_idx][-move.count]
+            source = f"第 {move.from_idx + 1} 列"
+        if move.move_type in (MoveType.COL_TO_HOME, MoveType.FREE_TO_HOME):
+            target = f"{card.suit.value} 归堆"
+        elif move.move_type == MoveType.COL_TO_FREE:
+            index = self.game.free_cells.index(None) if move.to_idx is None else move.to_idx
+            target = f"空当 F{index}"
+        else:
+            target = f"第 {move.to_idx + 1} 列"
+        cards = str(card) if move.count == 1 else f"{card} 起的 {move.count} 张牌"
+        return f"走牌提示：将 {cards} 从{source}移到{target}"
+
+    def _clear_hint(self):
+        if self.hint_visible:
+            self.set_status("空闲")
 
     def start_playback(self, moves):
         self.cancel_playback_after()
@@ -554,6 +604,7 @@ class GameGUI:
         snapshot = self.game.clone()
         if self.game.apply_move(move):
             self.history.append(snapshot)
+            self._clear_hint()
             return True
         return False
 
@@ -647,6 +698,7 @@ class GameGUI:
         self.auto_move_to_home()
         if snapshot != self.game:
             self.history.append(snapshot)
+            self._clear_hint()
         self.check_victory()
 
 
@@ -706,6 +758,7 @@ class GameGUI:
         if self.history:
             self.game = self.history.pop()
             self.selected_card = None
+            self._clear_hint()
             self.render()
             if stopped_autoplay:
                 self.set_status("已撤销，播放已停止")
