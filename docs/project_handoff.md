@@ -416,6 +416,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `autoplay.py --foundation-routed` 已用同批 53 个真实终端进程复核。逐局输出和 33 份胜局轨迹匹配归档，轨迹均可精确重跑。校准记录、校准报告和冻结模型的同路径及硬链接冲突会在搜索前拒绝，直接搜索、启发式两阶段和存档续搜通过回归。见 `reports/autoplay_foundation_routing/verification.json`。
 - 冻结模型改为仅在实际评分时加载，搜索前仍校验 checkpoint 摘要。53 份终端输出与 33 份胜局轨迹逐字节匹配改动前。隔离 PyTorch 后首轮与续搜仍可运行，模型分支提示依赖。8 对独立进程的代表发牌中位耗时从 2,093 和 2,711 毫秒降到 196 和 502 毫秒，模型分支从 2,388 到 2,395 毫秒。见 `reports/autoplay_foundation_lazy/startup_timing.json`。
 - 独立 seed 3901–3950 的 5,000 节点配对对照中，直接搜索、启发式两阶段和冻结规则分别解出 38、39、38 局，展开 64,726、62,017、62,902 个节点。启发式方案独有胜局 3916，冻结规则唯一续搜发牌 3919 用完预算。150 个方案结果、50 个归堆峰值和 115 份胜局轨迹通过复核。见 `reports/foundation_routing_holdout_3901_3950/verification.json`。
+- 补齐 seed 3851–3900 的启发式两阶段并合并两批后，直接搜索、启发式两阶段和冻结规则解出 69、72、69 局，分别展开 158,999、151,028、153,484 个节点。启发式覆盖另外两种方法的全部胜局。300 个结果、100 个首轮峰值和 210 份胜局轨迹通过复核。见 `reports/foundation_routing_pooled_3851_3950/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -439,4 +440,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖终端冻结规则入口、模型延迟加载和新一批 50 局配对对照。已同步 README、实验记录和交接文档。复跑临时目录已清理，扫描无待清理的临时文件、报告临时目录或 Python 缓存。维护计数从 0/3 重新开始。
 
-下一独立交付在前一批 seed 3851–3900 补齐同预算的启发式两阶段结果，核对直接搜索与冻结规则的已验证结果，然后与 seed 3901–3950 合并为逐局配对的 100 局报告。沿用相同规则和搜索设置，保留分批结果，并精确重跑新增胜局轨迹。
+合并两批的 100 局配对交付已完成，本周期维护计数为 1/3。
+
+下一独立交付对两批中实际进入模型分支的 31 个发牌配对比较冻结的 `original_no_value` 与 `original_value`。沿用首轮结果、固定的组合评分、对称去重和 1,250 节点分支预算。核对原始动作分数、第二个对称不等价后继、逐局胜负和展开数，复跑新增胜局轨迹，并报告替换模型在完整 100 局中的配对影响。

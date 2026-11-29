@@ -102,6 +102,13 @@ def _summarize(rows):
             "routing": routes, "methods": methods, "paired": paired}
 
 
+def _settings(pytorch_version):
+    return {"total_nodes": TOTAL_NODES, "first_stage_nodes": FIRST_STAGE_NODES,
+            "fallback_nodes": FALLBACK_NODES, "max_depth": INITIAL_DEPTH,
+            "collapse_symmetries": True, "search_priority": DEFAULT_SEARCH_PRIORITY,
+            "model_scoring": "combined", "torch_threads": 1, "pytorch_version": pytorch_version}
+
+
 def run(calibration, prior_verification, output):
     torch = _import_torch()
     torch.set_num_threads(1)
@@ -114,11 +121,7 @@ def run(calibration, prior_verification, output):
         except (KeyError, TypeError, ValueError, OSError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
     return {"deals": DEALS, "rule": rule, "checkpoint": checkpoint, "inputs": sources, "cases": rows,
-            "settings": {"total_nodes": TOTAL_NODES, "first_stage_nodes": FIRST_STAGE_NODES,
-                         "fallback_nodes": FALLBACK_NODES, "max_depth": INITIAL_DEPTH,
-                         "collapse_symmetries": True, "search_priority": DEFAULT_SEARCH_PRIORITY,
-                         "model_scoring": "combined", "torch_threads": 1, "pytorch_version": str(torch.__version__)},
-            "summary": _summarize(rows)}
+            "settings": _settings(str(torch.__version__)), "summary": _summarize(rows)}
 
 
 def main(argv=None):

@@ -870,6 +870,24 @@ python -B replay.py traces/seed_003889_routed.json --reproduce-search
 python -B -m benchmarks.compare_foundation_routing_holdout --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --prior-routing-verification reports/foundation_routing_execution/verification.json --output-dir reports/foundation_routing_holdout_3901_3950_reproduction
 ~~~
 
+### 三种固定预算方案的 100 局配对对照
+
+在 seed 3851–3900 补齐启发式两阶段，并对所有发牌实际执行 5,000 节点直接搜索和冻结规则。两者的走法与计数逐局匹配已核验的归档。对原首轮胜局，直接搜索的新轨迹记录实际的 5,000 节点上限。seed 3901–3950 保留原始逐局结果，按摘要引用这一批的胜局轨迹。
+
+| 方案 | 3851–3900 解出 | 3901–3950 解出 | 合计解出 | 合计实际展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 直接搜索 | 31/50 | 38/50 | 69/100 | 158,999 |
+| 启发式两阶段 | 33/50 | 39/50 | 72/100 | 151,028 |
+| 冻结归堆规则 | 31/50 | 38/50 | 69/100 | 153,484 |
+
+启发式两阶段覆盖另外两种方案的全部胜局。相对直接搜索多解出 3882、3889 和 3916，少展开 7,971 个节点。相对冻结规则多解出 3856、3882 和 3916，少展开 2,456 个节点。直接搜索与冻结规则的胜局差异在 3856 和 3889。合计有 68 局首轮解出、31 局进入模型分支、1 局沿原队列续搜。唯一触发阈值的 3919 耗尽预算。
+
+报告保留两批独立汇总和三组逐局配对差异。独立复跑逐字节复现报告和第一批归档的新轨迹。另逐项重跑 300 个结果，核对两个批次的 210 份胜局轨迹及全部归堆峰值。完整结果见 `reports/foundation_routing_pooled_3851_3950/`。
+
+~~~powershell
+python -B -m benchmarks.compare_foundation_routing_pooled --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --prior-routing-verification reports/foundation_routing_execution/verification.json --second-holdout-verification reports/foundation_routing_holdout_3901_3950/verification.json --output-dir reports/foundation_routing_pooled_3851_3950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

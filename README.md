@@ -417,7 +417,7 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)
 
-另一批独立发牌 seed 3901–3950 上，5,000 节点直接搜索与冻结规则各解出 38 局，启发式两阶段解出 39 局。冻结规则在其中 1 局触发续搜。 [三种方案的逐局对照](docs/ai_experiment_notes.md#三种固定预算方案的独立-50-局配对对照)
+在两批独立发牌 seed 3851–3950 上，同为 5,000 节点总上限，直接搜索与冻结规则各解出 69 局，启发式两阶段解出 72 局。冻结规则在其中 1 局触发续搜。 [三种方案的 100 局配对对照](docs/ai_experiment_notes.md#三种固定预算方案的-100-局配对对照)
 
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
