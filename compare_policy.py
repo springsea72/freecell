@@ -61,6 +61,33 @@ def _summarize(rows):
     }
 
 
+def paired_win_statistics(pairs: dict) -> dict:
+    control_only, candidate_only = pairs["control_only"], pairs["candidate_only"]
+    discordant = control_only + candidate_only
+    difference = candidate_only - control_only
+    deals = sum(pairs.values())
+    if not deals:
+        raise ValueError("paired win statistics require at least one deal")
+    if not deals:
+        raise ValueError("paired win statistics require at least one deal")
+
+    # Under equal win rates, either arm wins each discordant pair with probability one half.
+    binomial_coefficient = 1
+    tail_total = 1
+    for count in range(1, min(control_only, candidate_only) + 1):
+        binomial_coefficient = binomial_coefficient * (discordant - count + 1) // count
+        tail_total += binomial_coefficient
+    exact_p_value = min(1.0, 2 * tail_total / (1 << discordant))
+
+    return {
+        "distinct_deals": deals,
+        "discordant_deals": discordant,
+        "candidate_minus_control_wins": difference,
+        "candidate_minus_control_win_rate": difference / deals,
+        "mcnemar_exact_two_sided_p_value": exact_p_value,
+    }
+
+
 def compare_policies(
     seeds, control_model, candidate_model, output_dir, *, max_steps=500, max_backtracks=0,
     scoring="combined", collapse_symmetries=False, device="cpu", require_holdout=False,
@@ -88,7 +115,12 @@ def compare_policy_backtrack_sweep(
     index = {
         "version": 1,
         "budgets": [
-            {"max_backtracks": budget, "comparison": f"backtracks_{budget}/comparison.json", "summary": report["summary"]}
+            {
+                "max_backtracks": budget,
+                "comparison": f"backtracks_{budget}/comparison.json",
+                "summary": report["summary"],
+                "paired_win_statistics": report["paired_win_statistics"],
+            }
             for budget, report in reports.items()
         ],
     }
@@ -160,7 +192,7 @@ def _compare_at_budgets(
                 "max_steps": max_steps, **budget_settings[budget], "require_holdout": require_holdout,
             },
             "summary": {arm: _summarize([row[arm] for row in rows]) for arm in ARMS},
-            "paired_wins": pairs, "rows": rows,
+            "paired_wins": pairs, "paired_win_statistics": paired_win_statistics(pairs), "rows": rows,
         }
         path = destinations[budget] / "comparison.json"
         path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

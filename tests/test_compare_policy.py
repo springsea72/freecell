@@ -11,6 +11,17 @@ from learned_policy_eval import BacktrackExtension, PlayResult
 
 
 class ComparePolicyTests(unittest.TestCase):
+    def test_paired_statistics_use_discordant_deals_for_exact_probability(self):
+        stats = compare_policy.paired_win_statistics({"control_only": 1, "candidate_only": 7, "both": 2, "neither": 10})
+        self.assertEqual(
+            {"distinct_deals": 20, "discordant_deals": 8, "candidate_minus_control_wins": 6,
+             "candidate_minus_control_win_rate": 0.3, "mcnemar_exact_two_sided_p_value": 0.0703125},
+            stats,
+        )
+        all_ties = compare_policy.paired_win_statistics({"control_only": 0, "candidate_only": 0, "both": 2, "neither": 10})
+        self.assertEqual(0, all_ties["discordant_deals"])
+        self.assertEqual(1.0, all_ties["mcnemar_exact_two_sided_p_value"])
+
     def test_pairs_same_deals_and_settings_and_records_winning_traces(self):
         calls = []
         saved_traces = []
@@ -47,6 +58,7 @@ class ComparePolicyTests(unittest.TestCase):
         order = [(21, "control"), (21, "candidate"), (22, "candidate"), (22, "control")]
         self.assertEqual([(item, options) for item in order], calls)
         self.assertEqual({"control_only": 1, "candidate_only": 1, "both": 0, "neither": 0}, result["paired_wins"])
+        self.assertEqual(1.0, result["paired_win_statistics"]["mcnemar_exact_two_sided_p_value"])
         self.assertEqual(1, result["summary"]["candidate"]["mean_backtracks"])
         self.assertEqual(6, result["settings"]["max_backtracks"])
         self.assertEqual(dict(initial_max_backtracks=4, min_home_cards=8), result["settings"]["backtrack_extension"])
@@ -121,6 +133,7 @@ class ComparePolicyTests(unittest.TestCase):
                     report = json.loads((output / entry["comparison"]).read_text(encoding="utf-8"))
                     self.assertEqual(standalone, report)
                     self.assertEqual(standalone["summary"], entry["summary"])
+                    self.assertEqual(standalone["paired_win_statistics"], entry["paired_win_statistics"])
 
 
 if __name__ == "__main__":
