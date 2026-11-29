@@ -108,15 +108,40 @@ class GuiWindowTests(unittest.TestCase):
         target_x = gui.HOME_LEFT + 20
         app.on_drag(SimpleNamespace(x=target_x, y=20))
         self.assertIsNotNone(app.drag_scroll_after_id)
+        targets = canvas.find_withtag("selection_target")
+        self.assertEqual(5, len(targets))
+        moving_rect = app.card_widgets[app.pressed_selection.cards[0]][0]
+        stacking = canvas.find_all()
+        self.assertTrue(all(stacking.index(target) < stacking.index(moving_rect) for target in targets))
         self.wait_until(lambda: app.drag_scroll_after_id is None)
         self.assertEqual(0, canvas.canvasy(0))
 
         app.on_drag(SimpleNamespace(x=target_x, y=55))
+        self.assertEqual(targets, canvas.find_withtag("selection_target"))
         app.on_release(SimpleNamespace(x=target_x, y=55))
         self.assertEqual((move,), app.history[-1].moves)
         self.assertEqual((), canvas.find_withtag("move_hint"))
+        self.assertEqual((), canvas.find_withtag("selection_target"))
         app.undo()
         self.assertEqual(before, app.game.state_key())
+
+    def test_drag_target_markers_clear_when_dragging_outside_or_cancelling(self):
+        app = self.app
+        before = app.game.state_key()
+        self.set_board_height(600)
+        source = app.game.columns[2][-1]
+        rect, _ = app.card_widgets[source]
+        x, y, _, _ = app.canvas.coords(rect)
+        start = SimpleNamespace(x=x + 16, y=y + 16)
+        outside = SimpleNamespace(x=-20, y=120)
+        for finish in (lambda: app.on_release(outside), app.cancel_selection):
+            app.on_click(start)
+            app.on_drag(outside)
+            self.assertEqual(5, len(app.canvas.find_withtag("selection_target")))
+            finish()
+            self.assertEqual((), app.canvas.find_withtag("selection_target"))
+            self.assertEqual(before, app.game.state_key())
+            self.assertEqual([], app.history)
 
     def test_click_selects_cards_then_moves_to_the_next_clicked_target(self):
         app = self.app

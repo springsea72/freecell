@@ -999,10 +999,15 @@ class GameGUI:
 
         if self.press_point is None:
             return
-        if self.drag_pointer is None and not self._passed_drag_threshold(event.x, event.y):
-            return
+        if self.drag_pointer is None:
+            if not self._passed_drag_threshold(event.x, event.y):
+                return
+            self._clear_click_selection()
+            if self.pressed_selection is not None:
+                self._draw_selection_targets(self.pressed_selection)
+                first_card = self.pressed_selection.cards[0]
+                self.canvas.tag_lower("selection_target", self.card_widgets[first_card][0])
         self.drag_pointer = (event.x, event.y)
-        self._clear_click_selection()
         if self.pressed_selection is not None:
             self._move_drag_to(*self.drag_pointer)
             self._schedule_drag_scroll()
@@ -1054,6 +1059,8 @@ class GameGUI:
         if self.drag_scroll_after_id is not None:
             self.root.after_cancel(self.drag_scroll_after_id)
             self.drag_scroll_after_id = None
+        if self.drag_pointer is not None:
+            self.canvas.delete("selection_target")
         self.drag_pointer = None
 
     def _scroll_mousewheel(self, event):
