@@ -157,6 +157,23 @@ python -B -m benchmarks.policy_first_divergence --report reports/5_58_value_stan
 
 输出 JSON 包含源报告及模型摘要、分歧牌面、两种走法的分数和原始及交换后的完整路径。同环境两次运行的输出逐字节一致。另逐步核对了八条路径的合法走法、访问牌面、归堆张数与终止原因。详见 `reports/5_58_value_standard_archive/first_divergence_s90_96/audit.json`。
 
+### 同一模型对在完整 50 局留出组的复核
+
+沿用相同 checkpoint、评分和预算，重跑发牌 seed 51–100 的全部 100 条原始游玩记录。9 局两侧的动作序列完全相同，保留在全组汇总。其余 41 局的首次分歧在第 1 到第 41 步之间，中位数为第 6 步。只对这 41 局分别交换第一处分歧动作。
+
+| 模型 | 原始胜局（50 局） | 交换前 → 后胜局（同 41 局） | 交换后平均归堆变化 | 归堆增加 / 持平 / 减少 |
+| --- | ---: | ---: | ---: | ---: |
+| 对照组 | 0 | 0 → 0 | +0.07 张 | 5 / 30 / 6 |
+| 价值组 | 2 | 2 → 0 | −2.00 张 | 7 / 30 / 4 |
+
+对照组有 5 局从循环终止变为无合法动作，另有 5 局反向变化。价值组有 6 局从循环终止变为无合法动作，3 局反向变化，原两场胜局各转成其中一种失败。价值组的归堆总变化为 −82 张，其中 seed 90 和 96 合计 −91 张，其余 39 局合计 +9 张。该结果覆盖训练 seed 123 的这对 checkpoint 和这一批留出发牌。
+
+~~~powershell
+python -B -m benchmarks.policy_first_divergence --report reports/5_58_value_standard_archive/s51_100/comparison.json --all-deals
+~~~
+
+全部 100 条原始路径和 82 条交换路径均逐步核验，两场原胜局及上一轮的两个诊断逐字段一致。另用单独的 seed 53 检查只有相同路径的汇总。完整报告重复运行逐字节一致，核验摘要在 `reports/5_58_value_standard_archive/first_divergence_s51_100/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
