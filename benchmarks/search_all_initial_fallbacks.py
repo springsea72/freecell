@@ -45,22 +45,8 @@ def _load_cases(confirmation_path, proof_path):
     return failures, len(all_cases), training, confirmation_data, proof_data
 
 
-def _measure_case(source, case, training, output_dir):
-    seed = case["seed"]
-    board = FreeCellGame(seed=seed)
-    first = solve(board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True)
-    _check_result(first, case["first_stage"])
-    legal = board.generate_legal_moves()
+def _measure_successors(seed, board, legal, output_dir):
     ranks = {move: rank for rank, move in enumerate(_ranked_moves(board, None, None, "heuristic"), 1)}
-    fallback = case["fallback"]
-    archived = {row["index"]: row for row in fallback["successors"]}
-    selected = {method: _branch_index(fallback, method, training) for method in METHODS[1:]}
-    heuristic, _ = second_successor(heuristic_successors(board))
-    if (len(legal) != fallback["legal_moves"] or len(archived) != len(fallback["successors"])
-            or not set(selected.values()) <= archived.keys() or not archived.keys() <= set(range(1, len(legal) + 1))
-            or legal.index(heuristic) + 1 != selected["heuristic"]):
-        raise ValueError("recorded fallback choices do not match the legal successors")
-
     classes, outcomes_by_class = {}, defaultdict(set)
     successors = []
     storage = output_dir / "traces" / f"seed_{seed:06d}"
@@ -73,23 +59,46 @@ def _measure_case(source, case, training, output_dir):
         move_data = move_to_dict(move)
         outcome = _search(seed, child, FALLBACK_NODES, INITIAL_DEPTH - 1, storage / f"move_{index:03d}.json",
                           output_dir, prefix=(move,))
-        old = archived.get(index)
-        if old is not None:
-            if old["move"] != move_data or old["symmetry_class"] != class_id:
-                raise ValueError(f"archived branch {index} has different coordinates or symmetry class")
-            _check_branch(old["outcome"], outcome)
-            if outcome["solved"]:
-                _, payload = _read_reference(source, old["outcome"]["trace"])
-                if (output_dir / outcome["trace"]["path"]).read_bytes() != payload:
-                    raise ValueError(f"archived winning branch {index} has different trace bytes")
         outcomes_by_class[class_id].add(outcome["solved"])
         successors.append({"index": index, "move": move_data, "heuristic_rank": ranks[move],
-                           "symmetry_class": class_id, "matches_archived_branch": old is not None, "outcome": outcome})
+                           "symmetry_class": class_id, "outcome": outcome})
     winning = [row["index"] for row in successors if row["outcome"]["solved"]]
-    return {"seed": seed, "direct_solved": case["baseline_direct"]["solved"], "first_stage_expanded_nodes": first.expanded_nodes,
-            "selected": selected, "successors": successors, "solving_indices": winning,
+    return {"successors": successors, "solving_indices": winning,
             "symmetry_classes": len(classes), "solving_symmetry_classes": sum(True in values for values in outcomes_by_class.values()),
             "mixed_symmetry_classes": [key for key, values in outcomes_by_class.items() if len(values) > 1]}
+
+
+def _measure_case(source, case, training, output_dir):
+    seed = case["seed"]
+    board = FreeCellGame(seed=seed)
+    first = solve(board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True)
+    _check_result(first, case["first_stage"])
+    legal = board.generate_legal_moves()
+    fallback = case["fallback"]
+    archived = {row["index"]: row for row in fallback["successors"]}
+    selected = {method: _branch_index(fallback, method, training) for method in METHODS[1:]}
+    heuristic, _ = second_successor(heuristic_successors(board))
+    if (len(legal) != fallback["legal_moves"] or len(archived) != len(fallback["successors"])
+            or not set(selected.values()) <= archived.keys() or not archived.keys() <= set(range(1, len(legal) + 1))
+            or legal.index(heuristic) + 1 != selected["heuristic"]):
+        raise ValueError("recorded fallback choices do not match the legal successors")
+    measured = _measure_successors(seed, board, legal, output_dir)
+    for branch in measured["successors"]:
+        index = branch["index"]
+        old = archived.get(index)
+        branch["matches_archived_branch"] = old is not None
+        if old is None:
+            continue
+        if any(old[key] != branch[key] for key in ("move", "symmetry_class")):
+            raise ValueError(f"archived branch {index} has different coordinates or symmetry class")
+        outcome = branch["outcome"]
+        _check_branch(old["outcome"], outcome)
+        if outcome["solved"]:
+            _, payload = _read_reference(source, old["outcome"]["trace"])
+            if (output_dir / outcome["trace"]["path"]).read_bytes() != payload:
+                raise ValueError(f"archived winning branch {index} has different trace bytes")
+    return {"seed": seed, "direct_solved": case["baseline_direct"]["solved"], "first_stage_expanded_nodes": first.expanded_nodes,
+            "selected": selected, **measured}
 
 
 def _summarize(rows, total_deals):

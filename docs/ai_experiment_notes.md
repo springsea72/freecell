@@ -606,6 +606,25 @@ python -B -m benchmarks.verify_initial_single_branch_comparison --comparison "$s
 python -B -S -m benchmarks.search_all_initial_fallbacks --confirmation reports/single_branch_comparison_3601_3650/confirmation.json --verification reports/initial_single_branch_verification_3651_3700/verification.json --output-dir reports/all_initial_fallbacks_3501_3700_reproduction
 ~~~
 
+### 两阶段选步的训练证据采集
+
+提交 `7ae094a` 预先固定 seed 3701–3750 为训练采样区间，seed 3751–3800 留作独立评估。采集前核验六份固定 checkpoint 的摘要，确认两个新区间彼此隔离，并与 checkpoint 记录的训练、验证发牌以及既有的 200 个诊断发牌、100 个归档评估发牌无交集。仅对训练采样区间执行搜索。
+
+首轮用 3,750 节点解出 38 局。其余 12 局按实际坐标搜索 414 个合法首步，每支上限 1,250 节点、深度 199。四局同时有可回放的获胜首步和预算内未解出的首步，共有 37 个获胜首步。固定启发式第二名在这一批均未补回。seed 3718 的两个对称类内出现了坐标间的胜负差异。
+
+| 发牌 seed | 合法首步 | 预算内获胜首步 |
+| ---: | ---: | ---: |
+| 3710 | 34 | 17 |
+| 3718 | 35 | 8 |
+| 3722 | 35 | 4 |
+| 3740 | 38 | 8 |
+
+独立重跑全部 50 次首轮和 414 次分支搜索，逐条核对走法、计数、合法回放及 75 份胜局轨迹的摘要。发牌划分、逐局结果和核验记录见 `reports/initial_fallback_training_3701_3750/` 下的 `evidence.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.collect_initial_fallback_training --diagnostic reports/all_initial_fallbacks_3501_3700/successors.json --training-range 3701 3750 --holdout-range 3751 3800 --output-dir reports/initial_fallback_training_3701_3750_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
