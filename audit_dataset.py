@@ -37,9 +37,12 @@ def _same_fields(actual, expected):
     return actual == expected
 
 
-def _parent_state(seed, actions, step):
-    game = FreeCellGame(seed=seed)
-    for action in actions[:step]:
+def _parent_state(seed, actions, step, *, previous=None):
+    if previous is not None and previous[0] <= step:
+        start_step, game = previous
+    else:
+        start_step, game = 0, FreeCellGame(seed=seed)
+    for action in actions[start_step:step]:
         if not game.apply_move(move_from_dict(action)):
             raise ValueError("verified trace has an illegal prefix")
     return game
@@ -68,6 +71,10 @@ def _check_alternatives(row, canonical_actions, index):
 
 
 def check_row(row, index, *, verify_state=False):
+    return _check_row(row, index, {} if verify_state else None)
+
+
+def _check_row(row, index, positions):
     if not isinstance(row, dict):
         return "row_is_not_an_object"
     if "trace_provenance" not in row:
@@ -91,8 +98,9 @@ def check_row(row, index, *, verify_state=False):
         return "action_mismatch"
     if is_pair and row.get("source_sample") != f"{trace_id}:{step}":
         return "source_sample_mismatch"
-    if verify_state:
-        game = _parent_state(seed, actions, step)
+    if positions is not None:
+        game = _parent_state(seed, actions, step, previous=positions.get(trace_id))
+        positions[trace_id] = (step, game)
         if not _same_fields(row.get("state"), state_to_dict(game)):
             return "state_mismatch"
     if "winning_alternatives" in row:
@@ -102,6 +110,7 @@ def check_row(row, index, *, verify_state=False):
 
 def audit_dataset(dataset, trace_paths, *, verify_state=False):
     index = load_trace_index(trace_paths)
+    positions = {} if verify_state else None
     summary = {
         "unique_traces": len(index),
         "rows": 0,
@@ -120,7 +129,7 @@ def audit_dataset(dataset, trace_paths, *, verify_state=False):
             except json.JSONDecodeError:
                 outcome = "invalid_json"
             else:
-                outcome = check_row(row, index, verify_state=verify_state)
+                outcome = _check_row(row, index, positions)
             if outcome in ("verified", "untracked"):
                 summary[f"{outcome}_rows"] += 1
             else:

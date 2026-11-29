@@ -75,6 +75,29 @@ class AuditDatasetTests(unittest.TestCase):
                 self.assertEqual("verified", audit_dataset.check_row(sample, index))
                 self.assertEqual("state_mismatch", audit_dataset.check_row(sample, index, verify_state=True))
 
+    def test_strict_audit_handles_repeated_and_decreasing_step_numbers(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        moves = game.clone().move_available_home_cards()
+        self.assertEqual(2, len(moves))
+        provenance = trace_provenance({"seed": seed}, moves)
+        actions = [move_to_dict(move) for move in moves]
+        rows = []
+        for step, move in enumerate(moves):
+            rows.append({"seed": seed, "step_index": step, "trace_provenance": provenance,
+                         "state": state_to_dict(game), "action": actions[step]})
+            self.assertTrue(game.apply_move(move))
+        index = {provenance["id"]: (seed, provenance, actions)}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "out_of_order.jsonl"
+            dataset.write_text("\n".join(json.dumps(rows[step]) for step in (1, 1, 0, 1)), encoding="utf-8")
+            with patch.object(audit_dataset, "load_trace_index", return_value=index):
+                result = audit_dataset.audit_dataset(dataset, [], verify_state=True)
+
+        self.assertEqual(4, result["verified_rows"])
+        self.assertEqual({}, result["issues"])
+
 
 if __name__ == "__main__":
     unittest.main()
