@@ -98,6 +98,34 @@ foreach ($trainingSeed in 17, 321) {
 python summarize_policy_comparisons.py --comparison reports/5_58_value_standard_archive/s51_100/comparison.json --comparison reports/5_58_value_standard_archive/s51_100_seed_17/comparison.json --comparison reports/5_58_value_standard_archive/s51_100_seed_321/comparison.json --verify-archives --output reports/5_58_value_standard_archive/summary_s51_100.json
 ~~~
 
+同三对 checkpoint 复算发牌 seed 101–150。每对使用相同的组合评分、坐标判定和 500 次落子上限，零回退。该区间 300 条游玩记录与历史逐字段匹配，三对 checkpoint 都是 0 对 0 胜，各对的归堆均值与上表一致。
+
+六份标准报告通过归档核验后一起汇总。seed 51–150 共 100 个不同发牌，每个发牌对应三对 checkpoint，合计 300 次配对。关闭和启用价值损失分别为 0/300 和 2/300 胜，平均归堆 3.90 和 4.03。按发牌等权的平均配对胜率差为 0.67 个百分点。启用组的两胜均来自训练 seed 123 的第一批发牌。该复算结果延续上表中不同训练 seed 和评估区间的波动。
+
+~~~powershell
+$standard = 'reports/5_58_value_standard_archive'
+$original = 'reports/5_58_value_ablation_s50'
+foreach ($trainingSeed in 123, 17, 321) {
+    if ($trainingSeed -eq 123) {
+        $control = "$original/control/models/policy.pt"
+        $value = "$original/value/models/policy.pt"
+    } else {
+        $control = "$original/replicates/$trainingSeed/control.pt"
+        $value = "$original/replicates/$trainingSeed/value.pt"
+    }
+    $archive = "$standard/s101_150_seed_$trainingSeed"
+    python compare_policy.py --control-model $control --candidate-model $value --seed-start 101 --seed-count 50 --max-steps 500 --max-backtracks 0 --scoring combined --device cpu --require-holdout --output-dir $archive
+    python verify_policy_comparison.py --report "$archive/comparison.json" --reproduce-wins --device cpu --output "$archive/verification.json"
+}
+$sourceArgs = foreach ($archive in 's51_100', 's51_100_seed_17', 's51_100_seed_321', 's101_150_seed_123', 's101_150_seed_17', 's101_150_seed_321') {
+    '--comparison'
+    "$standard/$archive/comparison.json"
+}
+python summarize_policy_comparisons.py @sourceArgs --verify-archives --output "$standard/summary_s51_150.json"
+~~~
+
+六份报告的核验记录摘要及两区间的匹配计数保存在 `reports/5_58_value_standard_archive/audit_s51_150.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

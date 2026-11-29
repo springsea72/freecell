@@ -328,6 +328,8 @@ python verify_policy_comparison.py --report reports/policy_compare/comparison.js
 
 汇总带摘要的新档案时可加 `--verify-archives`，核验模型与胜局后才写入结果。输入核验失败时保留已有汇总文件。
 
+用同一批发牌对照多个训练随机 seed 的完整示例见 [5.58 跨训练随机 seed 复核](docs/ai_experiment_notes.md#跨训练随机-seed-复核)。该例将 100 个不同发牌的 300 次配对汇总为逐发牌报告。
+
 ~~~powershell
 python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a/comparison.json --comparison reports/policy_compare_run_b/comparison.json --output reports/policy_by_deal.json
 ~~~
