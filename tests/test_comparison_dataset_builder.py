@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import comparison_dataset_builder
 
@@ -261,6 +262,42 @@ class ComparisonDatasetBuilderTests(unittest.TestCase):
         self.assertEqual("heuristic_bad", rows[0]["negative_strategy"])
         self.assertIn("samples_read: 1", stdout.getvalue())
         self.assertIn("pairs_written: 2", stdout.getvalue())
+
+    def test_bad_last_line_preserves_existing_comparisons(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            dataset = root / "dataset.jsonl"
+            output = root / "pairs.jsonl"
+            dataset.write_text(json.dumps(sample()) + "\n{\n", encoding="utf-8")
+            output.write_bytes(b"existing comparisons\n")
+
+            with self.assertRaisesRegex(ValueError, "line 2"):
+                comparison_dataset_builder.build_comparison_dataset(dataset, output)
+
+            self.assertEqual(b"existing comparisons\n", output.read_bytes())
+            self.assertEqual({dataset, output}, set(root.iterdir()))
+
+    def test_winning_action_filter_requires_the_same_input_for_both_passes(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            dataset = root / "dataset.jsonl"
+            output = root / "pairs.jsonl"
+            source = json.dumps(sample()) + "\n"
+            dataset.write_text(source, encoding="utf-8")
+            output.write_bytes(b"existing comparisons\n")
+            index_actions = comparison_dataset_builder.observed_actions_by_state
+
+            def change_source_after_indexing(samples):
+                actions = index_actions(samples)
+                dataset.write_text(source.replace('"step_index": 12', '"step_index": 13'), encoding="utf-8")
+                return actions
+
+            with patch.object(comparison_dataset_builder, "observed_actions_by_state", change_source_after_indexing):
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    comparison_dataset_builder.build_comparison_dataset(dataset, output, exclude_known_winning_actions=True)
+
+            self.assertEqual(b"existing comparisons\n", output.read_bytes())
+            self.assertEqual({dataset, output}, set(root.iterdir()))
 
 
 if __name__ == "__main__":

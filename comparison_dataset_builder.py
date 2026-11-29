@@ -1,10 +1,11 @@
 import argparse
-import json
 import random
 import sys
 from pathlib import Path
 
+from artifact_integrity import file_fingerprint
 from dataset_builder import observed_actions_by_state, sample_state_key
+from dataset_jsonl import iter_jsonl, write_jsonl as write_jsonl
 from trace_io import move_from_dict
 
 
@@ -16,17 +17,7 @@ NEGATIVE_STRATEGIES = ("random", "heuristic_bad")
 
 
 def load_samples(path) -> list[dict]:
-    samples = []
-    with Path(path).open("r", encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                samples.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"invalid JSON at line {line_number}: {exc}") from exc
-    return samples
+    return list(iter_jsonl(path))
 
 
 def build_comparison_samples(
@@ -37,18 +28,29 @@ def build_comparison_samples(
     *,
     exclude_known_winning_actions=False,
 ):
+    summary = {}
+    pairs = list(_iter_comparison_samples(
+        samples, negatives_per_sample, seed, negative_strategy, summary,
+        known_action_source=samples if exclude_known_winning_actions else None,
+    ))
+    return pairs, summary
+
+
+def _iter_comparison_samples(samples, negatives_per_sample, seed, negative_strategy, summary, *, known_action_source):
     if negatives_per_sample < 1:
         raise ValueError("negatives_per_sample must be >= 1")
     if negative_strategy not in NEGATIVE_STRATEGIES:
         raise ValueError(f"unsupported negative_strategy: {negative_strategy}")
 
     rng = random.Random(seed)
-    pairs = []
-    skipped_no_negative = 0
-    excluded_candidates = 0
-    known_actions = observed_actions_by_state(samples) if exclude_known_winning_actions else None
+    summary.update(samples_read=0, pairs_written=0, skipped_no_negative=0)
+    known_actions = None
+    if known_action_source is not None:
+        known_actions = observed_actions_by_state(known_action_source)
+        summary["known_winning_candidates_excluded"] = 0
 
     for sample in samples:
+        summary["samples_read"] += 1
         legal_moves = sample.get("legal_moves") or []
         preferred_index = sample.get("action_index")
         if not isinstance(preferred_index, int) or preferred_index < 0 or preferred_index >= len(legal_moves):
@@ -56,37 +58,27 @@ def build_comparison_samples(
 
         negative_indices = [idx for idx in range(len(legal_moves)) if idx != preferred_index]
         if not negative_indices:
-            skipped_no_negative += 1
+            summary["skipped_no_negative"] += 1
             continue
 
         ranked_indices = rank_negative_indices(sample, negative_indices, rng, negative_strategy)
         if known_actions is not None:
             winning_actions = known_actions[sample_state_key(sample)]
             allowed = [idx for idx in ranked_indices if move_from_dict(legal_moves[idx]) not in winning_actions]
-            excluded_candidates += len(ranked_indices) - len(allowed)
+            summary["known_winning_candidates_excluded"] += len(ranked_indices) - len(allowed)
             ranked_indices = allowed
             if not ranked_indices:
-                skipped_no_negative += 1
+                summary["skipped_no_negative"] += 1
                 continue
         for rejected_rank, rejected_index in enumerate(ranked_indices[:negatives_per_sample]):
-            pairs.append(
-                comparison_from_sample(
-                    sample,
-                    preferred_index,
-                    rejected_index,
-                    negative_strategy=negative_strategy,
-                    rejected_rank=rejected_rank,
-                )
+            summary["pairs_written"] += 1
+            yield comparison_from_sample(
+                sample,
+                preferred_index,
+                rejected_index,
+                negative_strategy=negative_strategy,
+                rejected_rank=rejected_rank,
             )
-
-    summary = {
-        "samples_read": len(samples),
-        "pairs_written": len(pairs),
-        "skipped_no_negative": skipped_no_negative,
-    }
-    if exclude_known_winning_actions:
-        summary["known_winning_candidates_excluded"] = excluded_candidates
-    return pairs, summary
 
 
 def rank_negative_indices(sample, negative_indices: list[int], rng: random.Random, negative_strategy: str) -> list[int]:
@@ -137,15 +129,6 @@ def comparison_from_sample(
     return pair
 
 
-def write_jsonl(path, rows) -> None:
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-
-
 def build_comparison_dataset(
     dataset_path,
     output_path,
@@ -155,15 +138,16 @@ def build_comparison_dataset(
     *,
     exclude_known_winning_actions=False,
 ) -> dict:
-    samples = load_samples(dataset_path)
-    pairs, summary = build_comparison_samples(
-        samples,
-        negatives_per_sample=negatives_per_sample,
-        seed=seed,
-        negative_strategy=negative_strategy,
-        exclude_known_winning_actions=exclude_known_winning_actions,
-    )
-    write_jsonl(output_path, pairs)
+    expected_sha256 = None
+    known_action_source = None
+    if exclude_known_winning_actions:
+        _, expected_sha256 = file_fingerprint(dataset_path)
+        known_action_source = iter_jsonl(dataset_path, expected_sha256=expected_sha256)
+    summary = {}
+    write_jsonl(output_path, _iter_comparison_samples(
+        iter_jsonl(dataset_path, expected_sha256=expected_sha256),
+        negatives_per_sample, seed, negative_strategy, summary, known_action_source=known_action_source,
+    ))
     return summary
 
 
