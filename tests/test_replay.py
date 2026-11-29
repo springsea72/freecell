@@ -40,6 +40,20 @@ class ReplayTests(unittest.TestCase):
 
         self.assertEqual(1, exit_code)
 
+    def test_replay_cli_handles_json_with_incorrect_trace_shape(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            path.write_text("[]", encoding="utf-8")
+            with redirect_stderr(StringIO()) as stderr:
+                self.assertEqual(1, replay.main([str(path)]))
+            self.assertIn("trace must be a JSON object", stderr.getvalue())
+
+            path.write_text(json.dumps({"version": 1, "seed": 1, "solved": True, "moves": 5, "stats": None}),
+                            encoding="utf-8")
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(1, replay.main([str(path)]))
+            self.assertIn("verified: False", output.getvalue())
+
     def test_reproduce_search_uses_recorded_limits_and_compares_moves(self):
         moves = [Move(MoveType.COL_TO_HOME, 1)]
         trace = {

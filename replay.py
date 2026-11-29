@@ -130,9 +130,10 @@ def main(argv=None):
         return 1
 
     verified = verify_trace(trace)
-    path_length = len(trace.get("moves", []))
-    stats = trace.get("stats", {})
-    if "path_length" in stats:
+    raw_moves = trace.get("moves")
+    path_length = len(raw_moves) if isinstance(raw_moves, list) else 0
+    stats = trace.get("stats")
+    if isinstance(stats, dict) and type(stats.get("path_length")) is int:
         path_length = stats["path_length"]
 
     print(f"seed: {trace.get('seed')}")

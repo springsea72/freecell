@@ -85,6 +85,19 @@ class TraceIoTests(unittest.TestCase):
         with patch("trace_io.FreeCellGame", return_value=two_step_home_game()):
             self.assertFalse(verify_trace(trace))
 
+    def test_verify_rejects_malformed_trace_and_move_field_types(self):
+        actions = [move_to_dict(Move(MoveType.COL_TO_HOME, 0)) for _ in range(2)]
+        valid = {"version": 1, "seed": 123, "solved": True, "moves": actions}
+        malformed = (
+            [], {**valid, "moves": 5}, {**valid, "seed": []}, {**valid, "version": True},
+            {**valid, "moves": [{**actions[0], "count": True}, actions[1]]},
+        )
+        with patch("trace_io.FreeCellGame", side_effect=lambda seed: two_step_home_game()):
+            self.assertTrue(verify_trace(valid))
+            for case in malformed:
+                with self.subTest(case=case):
+                    self.assertFalse(verify_trace(case))
+
     def test_alternative_priority_is_preserved_in_trace_and_provenance(self):
         moves = [Move(MoveType.COL_TO_HOME, 0), Move(MoveType.COL_TO_HOME, 0)]
         result = SolveResult(True, moves, 2, 2, 1, "won")

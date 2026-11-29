@@ -65,7 +65,10 @@ def save_trace(
 
 
 def load_trace(path) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    trace = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(trace, dict):
+        raise ValueError("trace must be a JSON object")
+    return trace
 
 
 def moves_from_trace(trace) -> list[Move]:
@@ -103,11 +106,14 @@ def trace_provenance(trace, moves) -> dict:
 
 
 def verify_trace(trace) -> bool:
-    if trace.get("version") != TRACE_VERSION:
-        return False
-    if not trace.get("solved"):
-        return False
-    if trace.get("seed") is None:
+    if (
+        not isinstance(trace, dict)
+        or type(trace.get("version")) is not int
+        or trace["version"] != TRACE_VERSION
+        or trace.get("solved") is not True
+        or type(trace.get("seed")) is not int
+        or not isinstance(trace.get("moves"), list)
+    ):
         return False
 
     game = FreeCellGame(seed=trace["seed"])
@@ -118,6 +124,11 @@ def verify_trace(trace) -> bool:
         return False
 
     for move in moves:
-        if not game.apply_move(move):
+        if (
+            type(move.from_idx) is not int
+            or (move.to_idx is not None and type(move.to_idx) is not int)
+            or type(move.count) is not int
+            or not game.apply_move(move)
+        ):
             return False
     return game.is_won()
