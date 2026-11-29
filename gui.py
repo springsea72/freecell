@@ -287,6 +287,8 @@ class GameGUI:
             self.set_status("恢复牌局失败")
             messagebox.showerror("恢复牌局失败", str(exc), parent=self.root)
             return False
+        if not self.confirm_replacing_played_deal("恢复牌局", f"要清除这局的操作，并恢复 seed {seed} 的存档吗？"):
+            return False
         self._reset_game(seed, game=game, history=history)
         self.check_victory()
         self.set_status("牌局已恢复")
@@ -313,6 +315,8 @@ class GameGUI:
             messagebox.showerror("加载 trace 失败", str(exc))
             return False
 
+        if not self.confirm_replacing_played_deal("加载 trace", f"要清除这局的操作，并播放 seed {seed} 的解法吗？"):
+            return False
         self._reset_game(seed)
         self.start_playback(moves)
         self.set_status(f"已加载 trace：seed={seed}，path length={len(moves)}")

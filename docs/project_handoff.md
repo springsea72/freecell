@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，465 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，466 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -221,7 +221,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 桌面版可重玩当前发牌。真实窗口已核对 seed 保持、初始牌面恢复、取消重玩和后台提示的取消。
 - 终端版支持 `r` 重玩当前发牌。真实命令用 seed 56 的两步归堆存档核对了取消和确认，分别保留原操作与恢复初始牌面，源文件字节一致。记录见 `reports/same_deal_replay/cli_check.json`。
 - 真实 Tk 窗口重玩 seed 56 后保存初始牌面，终端恢复、归堆一张并另存，窗口再次恢复并撤销。两端重玩得到的存档逐字节一致，撤销后再次保存也得到相同文件。记录见 `reports/same_deal_replay/round_trip_check.json`。
-- 未完成的桌面牌局已有操作时，按 seed 开局会先确认。真实窗口用 seed 56 验证取消保留状态和撤销记录，确认后切换到 seed 0。下一步覆盖恢复牌局和加载 trace 的同类行为。
+- 未完成的桌面牌局已有操作时，按 seed 开局会先确认。真实窗口用 seed 56 验证取消保留状态和撤销记录，确认后切换到 seed 0。
+- 恢复牌局和加载 trace 先校验文件，再确认是否清除当前未完成牌局的操作。真实窗口分别用 seed 56 存档与 seed 1 的 89 步解法验证取消和确认，见 `reports/same_deal_replay/replace_from_file_check.json`。下一步检查关闭窗口时的未保存操作。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -230,4 +231,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上轮完成桌面重玩、终端重玩及两端存档互通复核，文档已更新，未发现待清理的临时文件。本轮完成按 seed 开局的确认，进度为 1/3 步。
+上轮完成桌面重玩、终端重玩及两端存档互通复核，文档已更新，未发现待清理的临时文件。本轮已完成按 seed 开局与从文件替换牌局的确认，进度为 2/3 步。

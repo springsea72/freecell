@@ -735,6 +735,24 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIn("seed=123", app.status_var.get())
         self.assertIn("path length=1", app.status_var.get())
 
+    def test_declining_a_valid_trace_keeps_the_played_position(self):
+        app = make_app(two_move_game())
+        move = Move(MoveType.COL_TO_HOME, 0)
+        self.assertTrue(app.apply_gui_move(move))
+        before = app.game.state_key()
+        trace = {"seed": 123, "moves": [{"move_type": "COL_TO_HOME", "from_idx": 0}]}
+
+        with patch("gui.load_trace", return_value=trace), patch("gui.verify_trace", return_value=True), patch(
+            "gui.messagebox.askyesno", return_value=False,
+        ) as confirm:
+            self.assertFalse(app.load_trace_file("good.json"))
+
+        confirm.assert_called_once()
+        self.assertEqual(1, app.current_seed)
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([(move,)], [turn.moves for turn in app.history])
+        self.assertFalse(app.playback_running)
+
     def test_open_seed_zero_resets_deal_and_cancels_scheduled_playback(self):
         app = make_app(one_move_game())
         app.history.append(gui.Turn(app.game.clone(), (Move(MoveType.COL_TO_HOME, 0),)))
@@ -804,8 +822,18 @@ class GuiAutoplayTests(unittest.TestCase):
             with patch("gui.filedialog.asksaveasfilename", return_value=str(path)):
                 self.assertTrue(app.save_current_session())
             app._reset_game(0)
-            with patch("gui.filedialog.askopenfilename", return_value=str(path)):
+            prior_move = app.game.generate_legal_moves()[0]
+            self.assertTrue(app.apply_gui_move(prior_move))
+            prior_state = app.game.state_key()
+            with patch("gui.filedialog.askopenfilename", return_value=str(path)), patch(
+                "gui.messagebox.askyesno", side_effect=[False, True],
+            ) as confirm:
+                self.assertFalse(app.open_session())
+                self.assertEqual(0, app.current_seed)
+                self.assertEqual(prior_state, app.game.state_key())
+                self.assertEqual([(prior_move,)], [turn.moves for turn in app.history])
                 self.assertTrue(app.open_session())
+            self.assertEqual(2, confirm.call_count)
 
         self.assertEqual("56", app.seed_var.get())
         self.assertEqual(saved, app.game.state_key())
