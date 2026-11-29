@@ -26,6 +26,17 @@ class SolveResult:
 
 
 @dataclass
+class FoundationStats:
+    """Peak among expanded positions, or None before any expansion.
+
+    Use one instance per active search. A fresh search resets the count and its
+    continuation updates the same object.
+    """
+
+    peak_cards: int | None = None
+
+
+@dataclass
 class _SearchNode:
     game: FreeCellGame
     state_key: tuple
@@ -38,10 +49,11 @@ class _SearchNode:
 def solve(
     game: FreeCellGame, max_nodes=50000, max_depth=200, observer=None, *,
     collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
+    foundation_stats: FoundationStats | None = None,
 ) -> SolveResult:
     search = _search_steps(
         game, max_nodes, max_depth, observer, collapse_symmetries=collapse_symmetries,
-        cancel_requested=cancel_requested, search_priority=search_priority, resumable=False,
+        cancel_requested=cancel_requested, search_priority=search_priority, resumable=False, foundation_stats=foundation_stats,
     )
     result, _ = _advance_search(search, None)
     return result
@@ -50,11 +62,12 @@ def solve(
 def solve_with_continuation(
     game: FreeCellGame, max_nodes, max_depth=200, *,
     collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
+    foundation_stats: FoundationStats | None = None,
 ) -> tuple[SolveResult, Optional["SearchContinuation"]]:
     """Keep pending work when a positive node limit interrupts the search."""
     search = _search_steps(
         game, max_nodes, max_depth, None, collapse_symmetries=collapse_symmetries,
-        cancel_requested=cancel_requested, search_priority=search_priority, resumable=True,
+        cancel_requested=cancel_requested, search_priority=search_priority, resumable=True, foundation_stats=foundation_stats,
     )
     result, paused = _advance_search(search, None)
     return result, SearchContinuation(search, max_nodes) if paused else None
@@ -88,10 +101,14 @@ def _advance_search(search, request):
 
 def _search_steps(
     game, max_nodes, max_depth, observer, *, collapse_symmetries, cancel_requested, search_priority, resumable,
+    foundation_stats=None,
 ):
     if search_priority not in SEARCH_PRIORITIES:
         raise ValueError(f"unsupported search priority: {search_priority}")
     score_state = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score
+    peak_cards = -1
+    if foundation_stats is not None:
+        foundation_stats.peak_cards = None
     start = game.clone()
     start_key = start.state_key()
     _notify(observer, "on_start", start_key, max_nodes, max_depth)
@@ -159,6 +176,12 @@ def _search_steps(
 
         legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
         expanded_nodes += 1
+        if foundation_stats is not None:
+            spades, hearts, clubs, diamonds = node.state_key[2]
+            cards = len(spades) + len(hearts) + len(clubs) + len(diamonds)
+            if cards > peak_cards:
+                peak_cards = cards
+                foundation_stats.peak_cards = cards
         _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
         # Observers still receive every probed move and its position-specific child key.
         equivalent_moves = set() if collapse_symmetries and share_untouched_piles else None

@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit, symmetric_state_key
-from solver import SolveResult, solve, solve_with_continuation
+from solver import FoundationStats, SolveResult, solve, solve_with_continuation
 
 
 def card(suit, value):
@@ -85,14 +85,25 @@ class SolverTests(unittest.TestCase):
     def test_search_continuation_preserves_result_across_node_limits(self):
         game = two_step_home_game()
         settings = dict(max_depth=5, collapse_symmetries=True)
-        first, continuation = solve_with_continuation(game, max_nodes=1, **settings)
+        stats = FoundationStats()
+        first, continuation = solve_with_continuation(game, max_nodes=1, foundation_stats=stats, **settings)
         self.assertEqual(solve(game, max_nodes=1, **settings), first)
+        self.assertIsNone(stats.peak_cards)
         with self.assertRaisesRegex(ValueError, "greater node limit"):
             continuation.resume(1)
         self.assertEqual(solve(game, max_nodes=2, **settings), continuation.resume(2))
+        self.assertEqual(50, stats.peak_cards)
         self.assertEqual(solve(game, max_nodes=20, **settings), continuation.resume(20))
+        self.assertEqual(51, stats.peak_cards)
         with self.assertRaisesRegex(ValueError, "already finished"):
             continuation.resume(30)
+
+    def test_foundation_stats_reset_before_a_search_with_no_expansion(self):
+        stats = FoundationStats()
+        solve(two_step_home_game(), foundation_stats=stats)
+        self.assertEqual(51, stats.peak_cards)
+        self.assertTrue(solve(won_game(), foundation_stats=stats).solved)
+        self.assertIsNone(stats.peak_cards)
 
     def test_search_continuation_checks_cancellation_before_next_move(self):
         game = two_step_home_game()
@@ -186,6 +197,13 @@ class SolverTests(unittest.TestCase):
         with patch.object(FreeCellGame, "_clone_search_layout", autospec=True, side_effect=clone_layout) as clone:
             result = solve(game, max_nodes=20, max_depth=5, collapse_symmetries=True)
             probes_without_observer = clone.call_count
+            moves = [call.args[1:] for call in clone.call_args_list]
+            clone.reset_mock()
+            stats = FoundationStats()
+            measured = solve(game, max_nodes=20, max_depth=5, collapse_symmetries=True, foundation_stats=stats)
+            self.assertEqual(moves, [call.args[1:] for call in clone.call_args_list])
+            self.assertEqual(result, measured)
+            self.assertEqual(51, stats.peak_cards)
             clone.reset_mock()
             observed = solve(
                 game, max_nodes=20, max_depth=5, collapse_symmetries=True, observer={"on_child": on_child},

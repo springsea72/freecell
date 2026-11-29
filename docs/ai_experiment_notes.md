@@ -790,6 +790,27 @@ python -B -m benchmarks.verify_initial_fallback_foundation --calibration-verific
 python -B -m benchmarks.audit_initial_foundation_triggers --archive-verification reports/all_initial_fallbacks_3501_3700/verification.json --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --output-dir reports/initial_fallback_foundation_triggers_3501_3700_reproduction
 ~~~
 
+### 求解器的轻量归堆峰值统计
+
+`solve` 和 `solve_with_continuation` 可接收 `FoundationStats`。`peak_cards` 取已展开牌面中的最高归堆张数，新求解开始时重置，完成首轮后可读取，续搜会继续累积同一个对象。零次展开时值为 `None`。统计直接读已有状态键中四个归堆的长度，沿用共享未改动牌堆与等价目标去重。
+
+验证覆盖归档中的 56 局阈值核查、28 局阈值校准和 20 局独立对照首轮失败。计时使用同一批 104 个发牌，按发牌与轮次交替执行开启和关闭峰值统计的首轮搜索。CPU 时间和墙钟时间分别记录。
+
+104 局的首轮和续搜结果逐项一致，峰值与完整牌面观察器一致。3692 和 3776 的胜局轨迹与归档逐字节匹配，3836 精确复现未解出的结果。四轮共计时 832 次搜索。
+
+| 轮次 | 关闭统计的 CPU 秒 | 开启统计的 CPU 秒 | 关闭统计的墙钟秒 | 开启统计的墙钟秒 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 26.50 | 26.28 | 26.55 | 26.37 |
+| 2 | 52.75 | 51.91 | 118.63 | 128.04 |
+| 3 | 32.05 | 32.28 | 32.27 | 32.55 |
+| 4 | 28.88 | 29.00 | 29.05 | 29.21 |
+
+每轮按开启减关闭计算。CPU 配对差中位数为 −0.047 秒，墙钟配对差中位数为 +0.218 秒。CPU 差值在两轮为负、两轮为正，第二轮墙钟时间整体偏高。原始记录和独立汇总见 `reports/solver_foundation_stats/` 下的 `comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.verify_solver_foundation_stats --early-verification reports/initial_fallback_foundation_triggers_3501_3700/verification.json --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --holdout-verification reports/initial_fallback_foundation_holdout_3851_3900/verification.json --output-dir reports/solver_foundation_stats_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

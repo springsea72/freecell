@@ -411,6 +411,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 同批 28 局对照全部 54 个整数阈值后，冻结首轮最高归堆达到 30 张时续搜的规则。回溯补回 4 局，相对模型第二名唯一新增 3776，少展开 412 个节点。剔除 3776 后，固定阈值的胜局与模型第二名相同，多展开 471 个节点。报告和阈值复现见 `reports/initial_fallback_foundation_calibration_3751_3850/verification.json`。
 - 预留 seed 3851–3900 上，30 局首轮解出。余下 20 局最高归堆为 24 张，阈值 30 无触发，逐局结果与始终用模型第二名一致。三组各解出 31 局，续搜独有 3856，模型分支独有 3889。完整报告和 32 份胜局轨迹逐字节复跑。见 `reports/initial_fallback_foundation_holdout_3851_3900/verification.json`。
 - 早期 200 局中的 56 个首轮失败发牌里，阈值 30 仅触发 seed 3692。峰值为 34 张，续搜追加展开 20 个节点后解出，冻结模型第二名追加展开 808 个节点仍未解出。合并预留 50 局后，校准以外共触发 1/250 局。56 个峰值、报告及唯一胜局轨迹均通过复跑。见 `reports/initial_fallback_foundation_triggers_3501_3700/verification.json`。
+- `FoundationStats` 可选统计展开牌面的最高归堆张数，并随续搜累积。已在 104 个归档首轮失败发牌上核对完整观察器、峰值、路径和节点计数。3692 和 3776 的续搜轨迹逐字节匹配归档，3836 复现未解出。见 `reports/solver_foundation_stats/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -434,6 +435,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖追加预算对照、归堆阈值校准和独立 50 局验证。已同步 README、实验记录和交接文档。临时文件、报告临时目录和 Python 缓存扫描均无待清理项。维护计数从 0/3 重新开始。
 
-冻结阈值的归档触发核查已完成，维护计数为 1/3。
+求解器轻量归堆峰值统计已验收，维护计数为 2/3。
 
-下一独立交付为求解器增加轻量的可选最高归堆统计，使用展开时已有的归堆堆长，保留共享未改动牌堆及等价目标去重。用现有报告的 104 个首轮失败发牌逐局对照完整观察器的峰值，并核对启用统计前后的求解结果、展开计数和续搜。以相同布置重复计时，测量统计本身的开销。真实触发发牌用 3692、3776、3836 覆盖可解和未解出的续搜情形。
+下一独立交付把轻量峰值统计接入冻结阈值的两阶段搜索。首轮一次运行同时保留续搜队列与归堆峰值，失败后只执行阈值选中的追加路径。用预留 50 局及 3692、3776、3836 三个真实触发发牌验证实际分流、路径、展开量和轨迹，对照既有报告核算省下的搜索工作。验收后集中维护。
