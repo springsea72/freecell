@@ -4,8 +4,11 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import compare_solver_retries
+from artifact_integrity import file_fingerprint
 from game_model import FreeCellGame
 from learned_policy_eval import PlayResult
+from replay import reproduce_search
+from trace_io import load_trace, moves_from_trace, verify_trace
 
 
 class CompareSolverRetriesTests(unittest.TestCase):
@@ -72,3 +75,34 @@ class CompareSolverRetriesTests(unittest.TestCase):
         self.assertEqual([], report["summary"]["priority_6000"]["winning_seeds"])
         self.assertEqual(12, report["summary"]["priority_7500"]["expanded_nodes"])
         self.assertEqual([1], report["summary"]["priority_7500"]["winning_seeds"])
+
+    def test_exported_rewind_trace_keeps_the_played_prefix_and_search_offset(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        moves = list(game.move_available_home_cards())
+        self.assertEqual(2, len(moves))
+        played = PlayResult(seed, "learned", False, 2, "max_steps", 2, 2)
+
+        with TemporaryDirectory() as tmpdir:
+            model = Path(tmpdir) / "model.pt"
+            model.write_bytes(b"test checkpoint")
+            output = Path(tmpdir) / "comparison"
+            with patch("learned_policy.load_model"), patch(
+                "learned_policy_eval._play_game_with_moves", return_value=(played, moves),
+            ):
+                report = compare_solver_retries.compare_retries(
+                    [seed], output, first_nodes=1, total_nodes=5001, model_path=model, rewind_moves=1, save_traces=True,
+                )
+            stage = report["games"][0]["rewind_retry"]
+            reference = stage["trace"]
+            path = output / reference["path"]
+            self.assertEqual((reference["size_bytes"], reference["sha256"]), file_fingerprint(path))
+            trace = load_trace(path)
+
+        self.assertEqual(5000, trace["max_nodes"])
+        self.assertEqual(1, trace["search_start_step"])
+        self.assertEqual(moves[:1], moves_from_trace(trace)[:1])
+        self.assertTrue(verify_trace(trace))
+        repeated = reproduce_search(trace)
+        self.assertEqual(moves_from_trace(trace), repeated.moves)
+        self.assertEqual(stage["expanded_nodes"], repeated.expanded_nodes)

@@ -3,13 +3,16 @@ import json
 import sys
 from dataclasses import asdict
 from hashlib import sha256
+from os import linesep
 from pathlib import Path
 from time import perf_counter
 
+from artifact_integrity import file_fingerprint, write_text_atomically
 from autoplay import verify_solution
+from benchmark import trace_filename
 from game_model import FreeCellGame
-from solver import BURIED_FIRST_SEARCH_PRIORITY, solve
-from trace_io import move_to_dict
+from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
+from trace_io import move_from_dict, move_to_dict, save_trace
 
 
 def _search(start, max_nodes, max_depth, *, search_priority="default", prefix=()):
@@ -102,9 +105,49 @@ def _summarize(games, include_model, priority_retry_budgets=()):
     return summary
 
 
+def _trace_stage_settings(report):
+    stages = {
+        "single": (report["total_nodes"], DEFAULT_SEARCH_PRIORITY),
+        "first": (report["first_nodes"], DEFAULT_SEARCH_PRIORITY),
+        "priority_retry": (report["retry_nodes"], report["retry_priority"]),
+        "rewind_retry": (report["retry_nodes"], DEFAULT_SEARCH_PRIORITY),
+    }
+    for budget in report.get("additional_priority_retry_budgets", ()):
+        stages[f"priority_retry_{budget}"] = (budget, report["retry_priority"])
+    return stages
+
+
+def _trace_moves(game, stage):
+    prefix_length = stage["prefix_length"]
+    prefix = game["policy"]["moves"][:prefix_length] if prefix_length else []
+    return [move_from_dict(move) for move in (*prefix, *stage["moves"])]
+
+
+def _save_winning_traces(output_dir, report):
+    stages = _trace_stage_settings(report)
+    for game in report["games"]:
+        seed = game["seed"]
+        for name, (budget, priority) in stages.items():
+            stage = game[name]
+            if stage is None or not stage["solved"]:
+                continue
+            result = SolveResult(
+                solved=True, moves=_trace_moves(game, stage), explored_nodes=stage["explored_nodes"],
+                generated_nodes=stage["generated_nodes"], max_frontier=stage["max_frontier"],
+                reason=stage["reason"], expanded_nodes=stage["expanded_nodes"],
+            )
+            path = output_dir / "traces" / name / trace_filename(seed)
+            save_trace(
+                path, seed, budget, report["max_depth"], result, collapse_symmetries=report["collapse_symmetries"],
+                search_priority=priority, search_start_step=stage["prefix_length"] or None,
+            )
+            size, digest = file_fingerprint(path)
+            stage["trace"] = {"path": path.relative_to(output_dir).as_posix(), "size_bytes": size, "sha256": digest}
+
+
 def compare_retries(
     seeds, output_dir, *, total_nodes=10000, first_nodes=5000, max_depth=200,
-    model_path=None, max_steps=500, rewind_moves=4, priority_retry_budgets=(),
+    model_path=None, max_steps=500, rewind_moves=4, priority_retry_budgets=(), save_traces=False,
 ):
     if not 0 < first_nodes < total_nodes:
         raise ValueError("first node budget must be positive and smaller than the total")
@@ -149,7 +192,10 @@ def compare_retries(
     }
     if priority_retry_budgets:
         report["additional_priority_retry_budgets"] = priority_retry_budgets
-    (output_dir / "comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if save_traces:
+        _save_winning_traces(output_dir, report)
+        report["saved_traces"] = True
+    write_text_atomically(output_dir / "comparison.json", json.dumps(report, indent=2) + "\n", newline=linesep)
     return report
 
 
@@ -165,6 +211,7 @@ def main(argv=None):
         "--priority-retry-budgets", type=int, nargs="+", default=(),
         help="Also compare these low-card-first retry budgets after the shared first search.",
     )
+    parser.add_argument("--save-traces", action="store_true", help="Save replayable winning solver stages.")
     parser.add_argument("--model", type=Path, help="Also compare a retry from a rewound CPU policy play.")
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--rewind-moves", type=int, default=4)
@@ -177,7 +224,7 @@ def main(argv=None):
             range(args.seed_start, args.seed_start + args.seed_count), args.output_dir, total_nodes=args.total_nodes,
             first_nodes=args.first_nodes, max_depth=args.max_depth, model_path=args.model,
             max_steps=args.model_max_steps, rewind_moves=args.rewind_moves,
-            priority_retry_budgets=args.priority_retry_budgets,
+            priority_retry_budgets=args.priority_retry_budgets, save_traces=args.save_traces,
         )
     except (OSError, ModuleNotFoundError, RuntimeError, ValueError) as exc:
         print(f"retry comparison failed: {exc}", file=sys.stderr)
