@@ -43,7 +43,7 @@ def main(seed=None, resume_path=None, save_path=None):
             print("当前没有合法动作，可以撤销、重玩或退出。")
 
         try:
-            cmd = input("\n请输入动作编号（u 撤销，r 重玩，q 退出）：").strip().lower()
+            cmd = input("\n请输入动作编号（a 批量归堆，u 撤销，r 重玩，q 退出）：").strip().lower()
             if cmd == "r" and history:
                 confirm = input("清除本局操作并从同一发牌重玩？[y/N] ").strip().lower()
                 if confirm not in ("y", "yes"):
@@ -55,6 +55,15 @@ def main(seed=None, resume_path=None, save_path=None):
         if cmd == "q":
             print("退出游戏。")
             break
+        if cmd == "a":
+            before = game.clone()
+            home_moves = game.move_available_home_cards()
+            if home_moves:
+                history.append(Turn(before, home_moves))
+                print(f"已将 {len(home_moves)} 张牌归堆。")
+            else:
+                print("当前没有可归堆的牌。")
+            continue
         if cmd == "u":
             if history:
                 game = history.pop().before

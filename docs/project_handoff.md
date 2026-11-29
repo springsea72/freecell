@@ -241,7 +241,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `reproduce_experiment.py` 把核验、重跑与产物比对接在同一入口。实际验证能分别报告完整匹配与仅报告内容不同，并保护原实验目录，见 `reports/full_experiment_reproduction/verification.json`。
 - checkpoint 写完后再替换目标。训练命令在 Windows 文件占用后保留旧 checkpoint，释放后重试得到相同的元数据和权重。
 - 实验文本和 JSON 报告分别完整写入后替换目标。实测被占用的报告保持原字节，重试后的两种报告与旧序列化逐字节相同。
-- 实验在求解前检查附加比较缺失和输出覆盖输入的冲突。真实命令两种错误均未生成轨迹，原比较保持完整；该文件仅作为输入时实验成功。下一轮补齐终端版的批量归堆和走牌提示。
+- 实验在求解前检查附加比较缺失和输出覆盖输入的冲突。真实命令两种错误均未生成轨迹，原比较保持完整；该文件仅作为输入时实验成功。
+- 终端支持按 `a` 批量归堆。用 seed 56 实测一次操作包含两张牌，终端和桌面都可一次撤销。详见 `reports/cli_batch_home/verification.json`。下一步补齐终端走牌提示。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -250,4 +251,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成 checkpoint 保存保护、实验报告写入保护和实验输入检查。已更新 README、交接文档和 AI 实验记录，未发现待清理的临时文件，下一轮从 0/3 步开始。
+上轮完成 checkpoint 保存保护、实验报告写入保护和实验输入检查，文档已更新，未发现待清理的临时文件。本轮完成终端批量归堆，进度为 1/3 步。

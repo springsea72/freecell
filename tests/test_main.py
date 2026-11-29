@@ -40,7 +40,7 @@ class CommandLineGameTests(unittest.TestCase):
         read.assert_called_once()
         self.assertIn("退出游戏", output.getvalue())
 
-    def test_resume_and_undo_a_grouped_turn_then_write_new_session(self):
+    def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56
         game = FreeCellGame(seed=seed)
         start = game.clone()
@@ -49,7 +49,10 @@ class CommandLineGameTests(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             source = Path(tmpdir) / "source.json"
             target = Path(tmpdir) / "updated.json"
-            save_session(source, seed, [Turn(start, moves)])
+            with patch("builtins.input", side_effect=["a", "a", "q"]), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=source))
+            self.assertIn("已将 2 张牌归堆", output.getvalue())
+            self.assertIn("当前没有可归堆的牌", output.getvalue())
             with patch("builtins.input", side_effect=["u", "q"]), redirect_stdout(io.StringIO()):
                 self.assertEqual(0, main.main(resume_path=source, save_path=target))
             saved_seed, saved_game, saved_history = load_session(target)
@@ -60,6 +63,7 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual([], saved_history)
         self.assertEqual(seed, original_seed)
         self.assertEqual(game.state_key(), original_game.state_key())
+        self.assertEqual(1, len(original_history))
         self.assertEqual(moves, original_history[0].moves)
 
     def test_replay_a_saved_deal_only_after_confirmation(self):
