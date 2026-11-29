@@ -2,6 +2,8 @@ import argparse
 import json
 import sys
 from dataclasses import replace
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
@@ -18,6 +20,25 @@ from trace_io import save_trace
 
 # Bind deserialization to the exact checkpoint used to calibrate the rule.
 FOUNDATION_MODEL_SHA256 = "12af560a5226d3ae65c331d62564a63b824c7ffc372c7a6198db02864772f1d1"
+
+
+def _frozen_model_scorer(model_path):
+    payload = model_path.read_bytes()
+    if sha256(payload).hexdigest() != FOUNDATION_MODEL_SHA256:
+        raise ValueError(f"checkpoint SHA-256 mismatch for {model_path}")
+    scorer = None
+
+    def score(game, legal_moves, *, state_key=None):
+        nonlocal scorer
+        if scorer is None:
+            from learned_policy import _import_torch, load_model, prepare_legal_move_scorer
+
+            bundle = load_model(BytesIO(payload), device="cpu")
+            _import_torch().set_num_threads(1)
+            scorer = prepare_legal_move_scorer(bundle, "cpu")
+        return scorer(game, legal_moves, state_key=state_key)
+
+    return score
 
 
 def _foundation_scorer(verification, model_path, trace_path):
@@ -44,11 +65,7 @@ def _foundation_scorer(verification, model_path, trace_path):
             if same_file_path(trace_path, source):
                 raise ValueError(f"--save-trace must use a different path from the foundation routing input {source}")
 
-    from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
-
-    bundle, _ = load_checkpoint(model_path, "cpu", expected_sha256=FOUNDATION_MODEL_SHA256)
-    _import_torch().set_num_threads(1)
-    return prepare_legal_move_scorer(bundle, "cpu")
+    return _frozen_model_scorer(model_path)
 
 
 def verify_solution(game, moves):
@@ -107,7 +124,7 @@ def main(argv=None):
     if foundation_routed:
         try:
             scorer = _foundation_scorer(args.foundation_routed, args.model, args.save_trace)
-        except (OSError, ValueError, TypeError, KeyError, RuntimeError, ModuleNotFoundError) as exc:
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             print(f"failed to load foundation routing: {exc}", file=sys.stderr)
             return 1
 
@@ -131,7 +148,11 @@ def main(argv=None):
     max_depth = args.max_depth
     collapse_symmetries = args.collapse_symmetries
     if foundation_routed:
-        routed = solve_foundation_routed_initial(game, scorer)
+        try:
+            routed = solve_foundation_routed_initial(game, scorer)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            print(f"failed to run foundation routing: {exc}", file=sys.stderr)
+            return 1
         result = routed.result
         max_nodes = FIRST_STAGE_NODES
         collapse_symmetries = True

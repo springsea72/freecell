@@ -2,6 +2,7 @@ import io
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -37,6 +38,38 @@ def two_step_home_game():
 
 
 class AutoplayTests(unittest.TestCase):
+    def test_frozen_model_loads_verified_bytes_only_on_first_score(self):
+        payload = b"checkpoint"
+        game = FreeCellGame(seed=1)
+        moves = game.generate_legal_moves()
+        key = game.state_key()
+        scores = [(moves[0], 1.0)]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            checkpoint = Path(tmpdir) / "policy.pt"
+            checkpoint.write_bytes(payload)
+            with (
+                patch("autoplay.FOUNDATION_MODEL_SHA256", sha256(payload).hexdigest()),
+                patch("learned_policy._import_torch") as torch,
+                patch("learned_policy.load_model") as load,
+                patch("learned_policy.prepare_legal_move_scorer") as prepare,
+            ):
+                prepare.return_value.return_value = scores
+                score = autoplay._frozen_model_scorer(checkpoint)
+                load.assert_not_called()
+                torch.assert_not_called()
+                prepare.assert_not_called()
+                checkpoint.write_bytes(b"a different snapshot")
+                self.assertEqual(scores, score(game, moves, state_key=key))
+                self.assertEqual(scores, score(game, moves, state_key=key))
+                load.assert_called_once()
+                self.assertEqual(payload, load.call_args.args[0].getvalue())
+                self.assertEqual({"device": "cpu"}, load.call_args.kwargs)
+                torch.return_value.set_num_threads.assert_called_once_with(1)
+                prepare.assert_called_once_with(load.return_value, "cpu")
+                prepare.return_value.assert_called_with(game, moves, state_key=key)
+                with self.assertRaisesRegex(ValueError, "checkpoint SHA-256 mismatch"):
+                    autoplay._frozen_model_scorer(checkpoint)
+
     def test_foundation_routing_saves_the_stage_budget_and_original_path(self):
         moves = [Move(MoveType.COL_TO_HOME, 0)] * 2
         first = SolveResult(False, [], 100, 100, 10, "max_nodes_exceeded", expanded_nodes=70)

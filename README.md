@@ -120,7 +120,7 @@ python replay.py traces/seed_003618_staged.json --reproduce-search
 
 输出中的 `expanded_nodes` 是最后一次搜索的展开数，`total_expanded_nodes` 是两阶段的累计展开数。分支胜局的 trace 包含完整走法，重跑从首步落子后的牌面开始。求解命令与交互提示均已在 150 个归档发牌上逐局核对。[验收与复现命令](docs/ai_experiment_notes.md#终端两阶段入口的-150-局验收)
 
-可用 `--foundation-routed` 从发牌试用冻结的归堆阈值规则。传入校准核验记录和对应的 `--model` checkpoint，需要 [可选 PyTorch 依赖](requirements-ml.txt)。首轮用 3,750 节点。未解出时，峰值达到 30 张便续搜原队列至总上限 5,000 节点，否则给模型选出的第二个对称不等价后继 1,250 节点。
+可用 `--foundation-routed` 从发牌试用冻结的归堆阈值规则。传入校准核验记录和对应的 `--model` checkpoint，搜索前会校验两者。首轮用 3,750 节点。未解出时，峰值达到 30 张便续搜原队列至总上限 5,000 节点，否则给模型选出的第二个对称不等价后继 1,250 节点。只有实际进入模型分支时才需要 [可选 PyTorch 依赖](requirements-ml.txt) 并加载模型权重。
 
 ~~~powershell
 python autoplay.py --seed 3692 --foundation-routed reports/initial_fallback_foundation_calibration_3751_3850/verification.json --model reports/initial_fallback_ablation_123/original_no_value/policy.pt --save-trace traces/seed_003692_routed.json
