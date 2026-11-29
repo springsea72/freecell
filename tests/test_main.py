@@ -62,6 +62,33 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(game.state_key(), original_game.state_key())
         self.assertEqual(moves, original_history[0].moves)
 
+    def test_replay_a_saved_deal_only_after_confirmation(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        start = game.clone()
+        moves = game.move_available_home_cards()
+        with TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "source.json"
+            cancelled = Path(tmpdir) / "cancelled.json"
+            replayed = Path(tmpdir) / "replayed.json"
+            save_session(source, seed, [Turn(start, moves)])
+            original = source.read_bytes()
+
+            for confirmation, target in (("n", cancelled), ("yes", replayed)):
+                with patch("builtins.input", side_effect=["r", confirmation, "q"]), redirect_stdout(io.StringIO()):
+                    self.assertEqual(0, main.main(resume_path=source, save_path=target))
+
+            cancelled_seed, cancelled_game, cancelled_history = load_session(cancelled)
+            replayed_seed, replayed_game, replayed_history = load_session(replayed)
+            self.assertEqual(original, source.read_bytes())
+
+        self.assertEqual(seed, cancelled_seed)
+        self.assertEqual(game.state_key(), cancelled_game.state_key())
+        self.assertEqual([moves], [turn.moves for turn in cancelled_history])
+        self.assertEqual(seed, replayed_seed)
+        self.assertEqual(start.state_key(), replayed_game.state_key())
+        self.assertEqual([], replayed_history)
+
 
 if __name__ == "__main__":
     unittest.main()

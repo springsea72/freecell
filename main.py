@@ -40,10 +40,15 @@ def main(seed=None, resume_path=None, save_path=None):
             for idx, move in enumerate(moves):
                 print(f"{idx}: {move}")
         else:
-            print("当前没有合法动作，可以撤销或退出。")
+            print("当前没有合法动作，可以撤销、重玩或退出。")
 
         try:
-            cmd = input("\n请输入动作编号（u 撤销，q 退出）：").strip().lower()
+            cmd = input("\n请输入动作编号（u 撤销，r 重玩，q 退出）：").strip().lower()
+            if cmd == "r" and history:
+                confirm = input("清除本局操作并从同一发牌重玩？[y/N] ").strip().lower()
+                if confirm not in ("y", "yes"):
+                    print("已取消重玩。")
+                    continue
         except (EOFError, KeyboardInterrupt):
             print("\n退出游戏。")
             break
@@ -55,6 +60,11 @@ def main(seed=None, resume_path=None, save_path=None):
                 game = history.pop().before
             else:
                 print("没有可撤销的操作。")
+            continue
+        if cmd == "r":
+            game = FreeCellGame(seed=seed)
+            history.clear()
+            print("已从同一发牌重玩。")
             continue
 
         try:
