@@ -65,6 +65,8 @@ def main(argv=None):
 
     print(f"solved: {result.solved}")
     print(f"explored_nodes: {result.explored_nodes}")
+    if result.expanded_nodes is not None:
+        print(f"expanded_nodes: {result.expanded_nodes}")
     print(f"generated_nodes: {result.generated_nodes}")
     print(f"max_frontier: {result.max_frontier}")
     print(f"path_length: {len(result.moves)}")

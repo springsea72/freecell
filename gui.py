@@ -379,9 +379,11 @@ class GameGUI:
             summary = f"已找到解法：{path_length} 步"
         else:
             summary = f"未找到解法：{result.reason}"
+        expanded = "" if result.expanded_nodes is None else f"expanded_nodes={result.expanded_nodes}，"
         return (
             f"{label}: {summary}，reason={result.reason}，"
             f"explored_nodes={result.explored_nodes}，"
+            f"{expanded}"
             f"generated_nodes={result.generated_nodes}，"
             f"max_frontier={result.max_frontier}，"
             f"path length={path_length}"

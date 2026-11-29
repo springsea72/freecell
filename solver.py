@@ -20,6 +20,7 @@ class SolveResult:
     generated_nodes: int
     max_frontier: int
     reason: str
+    expanded_nodes: int | None = None
 
 
 @dataclass
@@ -94,12 +95,12 @@ def _search_steps(
     _notify(observer, "on_start", start_key, max_nodes, max_depth)
 
     if cancel_requested is not None and cancel_requested():
-        return _finish(SolveResult(False, [], 0, 0, 0, "cancelled"), observer)
+        return _finish(SolveResult(False, [], 0, 0, 0, "cancelled", expanded_nodes=0), observer)
     if start.is_won():
-        return _finish(SolveResult(True, [], 0, 0, 0, "won"), observer)
+        return _finish(SolveResult(True, [], 0, 0, 0, "won", expanded_nodes=0), observer)
 
     if max_nodes <= 0:
-        return _finish(SolveResult(False, [], 0, 0, 0, "max_nodes_exceeded"), observer)
+        return _finish(SolveResult(False, [], 0, 0, 0, "max_nodes_exceeded", expanded_nodes=0), observer)
 
     frontier = []
     sequence = count()
@@ -109,6 +110,7 @@ def _search_steps(
     heapq.heappush(frontier, (score_state(start_key, 0), 0, next(sequence), 0))
 
     explored_nodes = 0
+    expanded_nodes = 0
     generated_nodes = 0
     max_frontier = 1
     reached_node_limit = False
@@ -119,6 +121,7 @@ def _search_steps(
         if cancel_requested is not None and cancel_requested():
             return _finish(SolveResult(
                 False, [], explored_nodes, generated_nodes, max_frontier, "cancelled",
+                expanded_nodes=expanded_nodes,
             ), observer)
         _, _, _, node_idx = heapq.heappop(frontier)
         node = nodes[node_idx]
@@ -135,6 +138,7 @@ def _search_steps(
                 generated_nodes,
                 max_frontier,
                 "won",
+                expanded_nodes=expanded_nodes,
             ), observer)
 
         if node.depth >= max_depth:
@@ -146,12 +150,13 @@ def _search_steps(
                 reached_node_limit = True
                 continue
             max_nodes, cancel_requested = yield _node_limit_result(
-                nodes, frontier, explored_nodes, generated_nodes, max_frontier,
+                nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
             )
             if cancel_requested is not None and cancel_requested():
-                return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled")
+                return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
 
         legal_moves = _ordered_moves(current.generate_legal_moves(), node.state_key, node.move)
+        expanded_nodes += 1
         _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
         # Observers still receive every probed move and its position-specific child key.
         equivalent_moves = set() if collapse_symmetries and share_untouched_piles else None
@@ -162,10 +167,10 @@ def _search_steps(
                     reached_node_limit = True
                     break
                 max_nodes, cancel_requested = yield _node_limit_result(
-                    nodes, frontier, explored_nodes, generated_nodes, max_frontier,
+                    nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
                 )
                 if cancel_requested is not None and cancel_requested():
-                    return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled")
+                    return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
 
             if equivalent_moves is not None and _is_redundant_destination(move, node.state_key[0], equivalent_moves):
                 continue
@@ -200,6 +205,7 @@ def _search_steps(
                     generated_nodes,
                     max_frontier,
                     "won",
+                    expanded_nodes=expanded_nodes,
                 ), observer)
 
             heapq.heappush(
@@ -214,13 +220,13 @@ def _search_steps(
         reason = "max_depth_exceeded"
     else:
         reason = "frontier_exhausted"
-    return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason), observer)
+    return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason, expanded_nodes), observer)
 
 
-def _node_limit_result(nodes, frontier, explored_nodes, generated_nodes, max_frontier):
+def _node_limit_result(nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes):
     # A bounded solve drains these entries without expanding them. Keep them for the continuation.
     pending_nodes = sum(not nodes[node_idx].superseded for _, _, _, node_idx in frontier)
-    return SolveResult(False, [], explored_nodes + pending_nodes, generated_nodes, max_frontier, "max_nodes_exceeded")
+    return SolveResult(False, [], explored_nodes + pending_nodes, generated_nodes, max_frontier, "max_nodes_exceeded", expanded_nodes)
 
 
 def _is_redundant_destination(move: Move, columns: tuple, representatives: set) -> bool:

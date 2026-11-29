@@ -35,6 +35,7 @@ class SolverTests(unittest.TestCase):
         self.assertTrue(result.solved)
         self.assertEqual([], result.moves)
         self.assertEqual("won", result.reason)
+        self.assertEqual(0, result.expanded_nodes)
 
     def test_solver_solves_simple_home_position(self):
         result = solve(two_step_home_game(), max_nodes=20, max_depth=5)
@@ -78,6 +79,8 @@ class SolverTests(unittest.TestCase):
         self.assertEqual([], result.moves)
         self.assertEqual("max_nodes_exceeded", result.reason)
         self.assertLessEqual(result.generated_nodes + 1, 1)
+        self.assertEqual(1, result.explored_nodes)
+        self.assertEqual(0, result.expanded_nodes)
 
     def test_search_continuation_preserves_result_across_node_limits(self):
         game = two_step_home_game()
@@ -99,6 +102,7 @@ class SolverTests(unittest.TestCase):
             cancelled = continuation.resume(20, cancel_requested=lambda: True)
         self.assertEqual("cancelled", cancelled.reason)
         self.assertEqual(first.generated_nodes, cancelled.generated_nodes)
+        self.assertEqual(first.expanded_nodes, cancelled.expanded_nodes)
         with self.assertRaisesRegex(ValueError, "already finished"):
             continuation.resume(30)
 
@@ -120,6 +124,7 @@ class SolverTests(unittest.TestCase):
 
         self.assertEqual([0], expanded)
         self.assertEqual(1, result.explored_nodes)
+        self.assertEqual(len(expanded), result.expanded_nodes)
         self.assertEqual("cancelled", result.reason)
         self.assertFalse(result.solved)
         self.assertEqual([], result.moves)
