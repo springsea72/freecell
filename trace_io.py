@@ -8,6 +8,7 @@ from game_model import FreeCellGame, Move, MoveType
 
 
 TRACE_VERSION = 1
+TRACE_STEP_METAVAR = "STEP|search-start|before-intervention"
 
 
 def move_to_dict(move: Move) -> dict:
@@ -101,6 +102,24 @@ def trace_policy_intervention(trace):
     if move != path_move:
         raise ValueError(f"trace intervention move does not match the recorded action at step {step}")
     return step, move
+
+
+def parse_trace_step(value):
+    if value in ("search-start", "before-intervention"):
+        return value
+    return int(value)
+
+
+def resolve_trace_step(step, move_count, *, search_start_step=0, intervention_step=None):
+    if step == "search-start":
+        step = search_start_step
+    elif step == "before-intervention":
+        if intervention_step is None:
+            raise ValueError("--at-step before-intervention requires a valid recorded intervention")
+        step = intervention_step - 1
+    if type(step) is not int or not 0 <= step <= move_count:
+        raise ValueError(f"--at-step must be between 0 and {move_count}")
+    return step
 
 
 def trace_provenance(trace, moves) -> dict:

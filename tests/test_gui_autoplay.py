@@ -184,12 +184,25 @@ class GuiAutoplayTests(unittest.TestCase):
             tk_root.return_value.mainloop.assert_called_once()
 
     def test_startup_passes_the_loaded_trace_path_to_the_window(self):
-        moves = [Move(MoveType.COL_TO_HOME, 0)]
-        with patch("gui.load_playable_trace", return_value=(56, moves, 1, 1)), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
-            self.assertEqual(0, gui.main(["--trace", "solutions/solved.json", "--at-step", "0"]))
+        moves = [Move(MoveType.COL_TO_HOME, 0)] * 3
+        for selector, step in (("0", 0), ("search-start", 2), ("before-intervention", 1)):
+            with self.subTest(selector=selector), patch(
+                "gui.load_playable_trace", return_value=(56, moves, 2, 2),
+            ), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
+                self.assertEqual(0, gui.main(["--trace", "solutions/solved.json", "--at-step", selector]))
 
-        self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
-        window.return_value.play_loaded_trace.assert_called_once_with(moves, at_step=0, search_start_step=1, intervention_step=1)
+            self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
+            window.return_value.play_loaded_trace.assert_called_once_with(
+                moves, at_step=step, search_start_step=2, intervention_step=2,
+            )
+
+    def test_startup_requires_a_matching_intervention_for_named_pause(self):
+        with patch("gui.load_playable_trace", return_value=(56, [], 0, None)), patch("gui.tk.Tk") as tk_root:
+            with redirect_stderr(io.StringIO()) as output:
+                self.assertEqual(1, gui.main(["--trace", "ordinary.json", "--at-step", "before-intervention"]))
+
+        tk_root.assert_not_called()
+        self.assertIn("requires a valid recorded intervention", output.getvalue())
 
     def test_startup_rejects_invalid_session_or_trace_before_opening_a_window(self):
         with TemporaryDirectory() as tmpdir:

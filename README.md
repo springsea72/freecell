@@ -163,6 +163,13 @@ python main.py --resume game-at-step-16.json
 
 桌面可以用 `python gui.py --trace traces/resumed.json --at-step 16` 直接打开并暂停在第 16 步，然后前进、后退或继续播放。
 
+两个命令的 `--at-step` 均可使用 `search-start` 或 `before-intervention`。`search-start` 采用记录的续搜起点，普通解法从第 0 步开始。`before-intervention` 需要与路径相符的干预记录，定位到该动作之前。
+
+~~~powershell
+python gui.py --trace traces/resumed.json --at-step search-start
+python replay.py traces/intervention.json --at-step before-intervention --save-session before-intervention.json
+~~~
+
 在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
 
 ~~~powershell

@@ -16,7 +16,10 @@ from solver import (
     INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, SolveResult, solve, solve_with_continuation,
 )
 from tkinter import filedialog, messagebox, simpledialog
-from trace_io import load_trace, moves_from_trace, save_trace, trace_policy_intervention, trace_search_start_step, verify_trace
+from trace_io import (
+    TRACE_STEP_METAVAR, load_trace, moves_from_trace, parse_trace_step, resolve_trace_step, save_trace,
+    trace_policy_intervention, trace_search_start_step, verify_trace,
+)
 
 
 CARD_WIDTH = 60
@@ -1586,13 +1589,15 @@ def main(argv=None):
     source.add_argument("--seed", type=int, help="用指定 seed 开局。")
     source.add_argument("--resume", help="直接打开牌局存档。")
     source.add_argument("--trace", help="核验解法并从原发牌开始播放。")
-    parser.add_argument("--at-step", type=int, help="从解法的指定步号打开并暂停。")
+    parser.add_argument("--at-step", type=parse_trace_step, metavar=TRACE_STEP_METAVAR,
+                        help="在数字步号、续搜起点（search-start）或干预前（before-intervention）打开并暂停。")
     args = parser.parse_args(argv)
     if args.at_step is not None and args.trace is None:
         parser.error("--at-step requires --trace")
     seed = args.seed
     session = None
     trace_moves = None
+    at_step = None
     if args.resume is not None:
         try:
             session = load_session(args.resume)
@@ -1602,8 +1607,10 @@ def main(argv=None):
     if args.trace is not None:
         try:
             seed, trace_moves, search_start_step, intervention_step = load_playable_trace(args.trace)
-            if args.at_step is not None and not 0 <= args.at_step <= len(trace_moves):
-                raise ValueError(f"步号必须在 0 到 {len(trace_moves)} 之间")
+            if args.at_step is not None:
+                at_step = resolve_trace_step(
+                    args.at_step, len(trace_moves), search_start_step=search_start_step, intervention_step=intervention_step,
+                )
         except (OSError, ValueError) as exc:
             print(f"加载 trace 失败：{exc}", file=sys.stderr)
             return 1
@@ -1612,7 +1619,7 @@ def main(argv=None):
     app = GameGUI(root, seed=seed, session=session, session_path=args.resume, trace_path=args.trace)
     if trace_moves is not None:
         app.play_loaded_trace(
-            trace_moves, at_step=args.at_step, search_start_step=search_start_step, intervention_step=intervention_step,
+            trace_moves, at_step=at_step, search_start_step=search_start_step, intervention_step=intervention_step,
         )
     root.mainloop()
     return 0

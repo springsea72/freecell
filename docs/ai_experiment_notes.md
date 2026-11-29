@@ -216,6 +216,8 @@ python -B replay.py "$output/candidate/seed_000117.json" --reproduce-policy --mo
 
 改写干预步号或走法后，核验在加载模型前定位到动作不符。把干预移到第 3 步并改用与轨迹相符的走法，或移除干预记录，两种副本均重跑到原来的 37 步失败结果，路径比对返回失败。换用另一份 checkpoint 也会被摘要校验拒绝。普通模型胜局 seed 90 和 96 继续精确复现。六份首次分歧报告在改用同一套干预重跑逻辑后，600 条原始及 492 条交换路径与旧报告逐字节一致。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/intervention_traces/verification.json` 及同批归档的 `intervention_evaluator_regression.json`。
 
+查看 seed 117 的干预前牌面时可用 `--at-step before-intervention`，由 trace 的第 4 步干预记录自动定位到第 3 步。桌面启动和终端导出都已用原 trace 验证，保存结果与数字步号和桌面按钮一致。续搜 trace 则可用 `--at-step search-start`，例如 seed 137 的第 5 步。详见 `reports/trace_named_steps/verification.json`。
+
 ### 三场胜负变化的分歧后继续搜
 
 从诊断归档重放 seed 90、96 和 117 的共同前缀。每局分别落下两组模型在首次分歧时的走法，得到两个归堆数相同、在列和空当交换后仍不等价的后继。六个后继均以相同参数重新搜索，启用对称去重，使用默认排序和深度 200。500 节点档全部耗尽预算。2,000 节点档全部解出，5,000 节点档复现相同的续走动作及搜索计数。

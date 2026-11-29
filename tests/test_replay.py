@@ -96,6 +96,31 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual([(move,) for move in result.moves[:5]], [turn.moves for turn in history])
         self.assertIn("session_saved_at_step: 5", output.getvalue())
 
+    def test_named_session_export_matches_numeric_steps_and_preserves_output_on_invalid_marker(self):
+        result = solve(FreeCellGame(seed=1), max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(result.solved)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source = root / "trace.json"
+            destination = root / "session.json"
+            marker = {"step": 4, "move": move_to_dict(result.moves[3])}
+            save_trace(source, 1, 5000, 200, result, search_start_step=5, policy_play={"intervention": marker})
+            arguments = [str(source), "--save-session", str(destination), "--at-step"]
+            for selector, number in (("search-start", "5"), ("before-intervention", "3")):
+                with self.subTest(selector=selector), redirect_stdout(StringIO()) as output:
+                    self.assertEqual(0, replay.main([*arguments, number]))
+                    expected = destination.read_bytes()
+                    self.assertEqual(0, replay.main([*arguments, selector]))
+                    self.assertEqual(expected, destination.read_bytes())
+                    self.assertIn(f"session_saved_at_step: {number}", output.getvalue())
+
+            marker["step"] = 0
+            save_trace(source, 1, 5000, 200, result, policy_play={"intervention": marker})
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error:
+                self.assertEqual(1, replay.main([*arguments, "before-intervention"]))
+            self.assertIn("trace intervention step must be within the recorded path", error.getvalue())
+            self.assertEqual(expected, destination.read_bytes())
+
     def test_reproduce_search_uses_recorded_limits_and_compares_moves(self):
         moves = [Move(MoveType.COL_TO_HOME, 1)]
         trace = {
