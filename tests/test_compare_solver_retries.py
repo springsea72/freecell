@@ -1,5 +1,7 @@
+import io
 import json
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -133,3 +135,21 @@ class CompareSolverRetriesTests(unittest.TestCase):
         self.assertEqual("first", invalid["issues"][0]["stage"])
         self.assertIn("SHA-256 mismatch", invalid["issues"][0]["reason"])
         self.assertEqual({"reason": "summary differs from the game records"}, invalid["issues"][1])
+
+    def test_cli_accepts_fixed_nonconsecutive_seeds_and_rejects_repeated_entries(self):
+        with TemporaryDirectory() as tmpdir:
+            seeds = Path(tmpdir) / "seeds.txt"
+            output = Path(tmpdir) / "output"
+            arguments = ["--seed-file", str(seeds), "--output-dir", str(output)]
+            seeds.write_text("# chosen deals\n3041\n\n3005 # second\n3012\n", encoding="utf-8-sig")
+            with patch("compare_solver_retries.compare_retries", return_value={"summary": {}}) as compare, redirect_stdout(
+                io.StringIO(),
+            ):
+                self.assertEqual(0, compare_solver_retries.main(arguments))
+            self.assertEqual(([3041, 3005, 3012], output), compare.call_args.args)
+
+            seeds.write_text("3041\n3041\n", encoding="utf-8")
+            with redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, compare_solver_retries.main(arguments))
+            self.assertIn("duplicate seed 3041", error.getvalue())
+            self.assertFalse(output.exists())

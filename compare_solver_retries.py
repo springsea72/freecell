@@ -10,6 +10,7 @@ from time import perf_counter
 from artifact_integrity import file_fingerprint, write_text_atomically
 from autoplay import verify_solution
 from benchmark import trace_filename
+from compare_solver import load_seeds
 from game_model import FreeCellGame
 from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
 from trace_io import move_from_dict, move_to_dict, save_trace
@@ -201,8 +202,10 @@ def compare_retries(
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Compare single and staged FreeCell search under the same node budget.")
-    parser.add_argument("--seed-start", type=int, required=True)
-    parser.add_argument("--seed-count", type=int, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--seed-start", type=int)
+    source.add_argument("--seed-file", type=Path, help="Read fixed seeds in file order, one per line.")
+    parser.add_argument("--seed-count", type=int, help="Number of consecutive seeds for --seed-start.")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--total-nodes", type=int, default=10000)
     parser.add_argument("--first-nodes", type=int, default=5000)
@@ -216,12 +219,15 @@ def main(argv=None):
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--rewind-moves", type=int, default=4)
     args = parser.parse_args(argv)
-    if args.seed_count < 1:
-        parser.error("--seed-count must be positive")
+    if args.seed_file is not None and args.seed_count is not None:
+        parser.error("--seed-count requires --seed-start")
+    if args.seed_start is not None and (args.seed_count is None or args.seed_count < 1):
+        parser.error("--seed-count must be positive with --seed-start")
 
     try:
+        seeds = load_seeds(args.seed_file) if args.seed_file is not None else range(args.seed_start, args.seed_start + args.seed_count)
         report = compare_retries(
-            range(args.seed_start, args.seed_start + args.seed_count), args.output_dir, total_nodes=args.total_nodes,
+            seeds, args.output_dir, total_nodes=args.total_nodes,
             first_nodes=args.first_nodes, max_depth=args.max_depth, model_path=args.model,
             max_steps=args.model_max_steps, rewind_moves=args.rewind_moves,
             priority_retry_budgets=args.priority_retry_budgets, save_traces=args.save_traces,
