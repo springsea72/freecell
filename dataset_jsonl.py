@@ -2,7 +2,8 @@ import json
 from contextlib import closing, contextmanager
 from hashlib import sha256
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+
+from artifact_integrity import atomic_output
 
 
 def iter_jsonl(path, *, expected_sha256=None):
@@ -42,7 +43,7 @@ def _checked_utf8_lines(path: Path, expected_sha256: str):
 
 def write_jsonl(path, rows, *, checksum=False) -> str | None:
     digest = sha256() if checksum else None
-    with _atomic_output(path) as handle:
+    with atomic_output(path) as handle:
         for row in rows:
             line = (json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
             handle.write(line)
@@ -53,22 +54,5 @@ def write_jsonl(path, rows, *, checksum=False) -> str | None:
 
 def write_json(path, data, *, sort_keys=True, newline="\n") -> None:
     content = json.dumps(data, ensure_ascii=False, sort_keys=sort_keys, indent=2) + "\n"
-    with _atomic_output(path) as handle:
+    with atomic_output(path) as handle:
         handle.write(content.replace("\n", newline).encode("utf-8"))
-
-
-@contextmanager
-def _atomic_output(path):
-    target = Path(path).resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = None
-    try:
-        with NamedTemporaryFile(
-            mode="wb", dir=target.parent, prefix=".dataset-", suffix=".partial", delete=False,
-        ) as handle:
-            temporary = Path(handle.name)
-            yield handle
-        temporary.replace(target)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)

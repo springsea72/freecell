@@ -117,6 +117,26 @@ class LearnedPolicyTests(unittest.TestCase):
         self.assertTrue(torch.equal(model(live_inputs), model(trace_inputs)))
         self.assertEqual(1.0, trace_inputs[0, learned_policy.STATE_REMAINING_MOVES_IDX].item())
 
+    def test_partial_checkpoint_write_keeps_the_previously_saved_model(self):
+        bundle = learned_policy.create_model_bundle(seed=1, device="cpu", hidden_size=8)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "policy.pt"
+            learned_policy.save_model(path, bundle.model, bundle.metadata)
+            original = path.read_bytes()
+
+            def incomplete_save(_state, handle):
+                handle.write(b"incomplete checkpoint")
+                raise OSError("checkpoint write failed")
+
+            with patch.object(torch, "save", incomplete_save):
+                with self.assertRaisesRegex(OSError, "checkpoint write failed"):
+                    learned_policy.save_model(path, bundle.model, bundle.metadata)
+
+            self.assertEqual(original, path.read_bytes())
+            self.assertEqual([path], list(Path(tmpdir).iterdir()))
+            restored = learned_policy.load_model(path, device="cpu")
+            self.assertEqual(bundle.metadata, restored.metadata)
+
     def test_previous_checkpoints_preserve_scores_and_choose_legal_moves(self):
         game = FreeCellGame(seed=1)
         for model_type in (learned_policy.LEGACY_MODEL_TYPE, learned_policy.INDEPENDENT_VALUE_MODEL_TYPE):

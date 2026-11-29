@@ -1318,3 +1318,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 一次命令完成整轮实验复现与比对
 
 `reproduce_experiment.py` 核验原清单，在新目录重跑并核验输出。固定验证实验的两份数据、两条轨迹、模型权重和报告均匹配。报告比对忽略模型路径与求解用时。将参考报告副本的一项命中计数改动并更新摘要后，只有报告检查失败。用原实验路径作为输出时，命令返回失败且原清单保持相同摘要。详见 `reports/full_experiment_reproduction/verification.json`。
+
+### 训练完成后替换 checkpoint
+
+固定验证训练的目标 checkpoint 在 Windows 上被占用时，实测命令返回失败，旧文件仍逐字节完整。解除占用后重试，元数据和每个权重张量均与基准一致，无临时文件残留。原文件名参与 PyTorch 归档的方式随序列化入口不同，归档字节摘要因此不同；整轮复现比较的是权重张量。明细见 `reports/atomic_checkpoint_save/verification.json`。

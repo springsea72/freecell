@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
+from artifact_integrity import atomic_output
 from dataset_builder import state_to_dict
 from game_model import Move
 from policy_features import (
@@ -64,10 +65,8 @@ def load_checkpoint(path, device=None, *, expected_sha256=None) -> tuple[ModelBu
 
 def save_model(path, model, metadata: dict) -> None:
     torch = _import_torch()
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"metadata": metadata, "model_state": model.state_dict()}, target)
+    with atomic_output(path) as handle:
+        torch.save({"metadata": metadata, "model_state": model.state_dict()}, handle)
 
 
 def create_model_bundle(seed=None, device=None, hidden_size=DEFAULT_HIDDEN_SIZE) -> ModelBundle:

@@ -1,6 +1,8 @@
+from contextlib import contextmanager
 from hashlib import sha256
 from os.path import relpath
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 def file_fingerprint(path) -> tuple[int, str]:
@@ -20,3 +22,20 @@ def manifest_file_reference(path, manifest_path) -> str:
         return Path(relpath(absolute, directory)).as_posix()
     except ValueError:  # Windows paths on different drives cannot be relative.
         return absolute.as_posix()
+
+
+@contextmanager
+def atomic_output(path):
+    target = Path(path).resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile(
+            mode="wb", dir=target.parent, prefix=".freecell-", suffix=".partial", delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            yield handle
+        temporary.replace(target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
