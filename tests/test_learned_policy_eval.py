@@ -383,9 +383,11 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
     def test_heuristic_scoring_cli_uses_no_model_and_emits_json(self):
         output = io.StringIO()
-        with patch("learned_policy.load_model") as load, patch("learned_policy.prepare_legal_move_scorer") as prepare, redirect_stdout(output):
+        with patch("learned_policy.load_model") as load, patch(
+            "learned_policy.prepare_legal_move_scorer"
+        ) as prepare, redirect_stdout(output), redirect_stderr(io.StringIO()) as progress:
             exit_code = learned_policy_eval.main([
-                "--scoring", "heuristic", "--seed", "1", "--max-steps", "2", "--format", "json",
+                "--scoring", "heuristic", "--seeds", "5", "1", "--max-steps", "2", "--format", "json", "--progress",
             ])
 
         load.assert_not_called()
@@ -397,6 +399,8 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertEqual(2, summary["max_steps"])
         self.assertEqual("heuristic", summary["results"][0]["policy"])
         self.assertEqual(2, summary["results"][0]["steps"])
+        self.assertEqual([5, 1], [result["seed"] for result in summary["results"]])
+        self.assertEqual(["learned_policy 1/2 seed 5", "learned_policy 2/2 seed 1"], progress.getvalue().splitlines())
 
     def test_save_won_traces_saves_verified_trace_for_won_seed(self):
         move = Move(MoveType.COL_TO_HOME, 0)

@@ -137,12 +137,13 @@ class PolicyPlayerTests(unittest.TestCase):
 
         with patch("policy_player.play_game", return_value=result):
             stdout = io.StringIO()
-            with redirect_stdout(stdout):
-                exit_code = policy_player.main(["--seed", "1", "--policy", "heuristic", "--max-steps", "3"])
+            with redirect_stdout(stdout), redirect_stderr(io.StringIO()) as progress:
+                exit_code = policy_player.main(["--seed", "1", "--policy", "heuristic", "--max-steps", "3", "--progress"])
 
         self.assertEqual(0, exit_code)
         self.assertIn("summary", stdout.getvalue())
         self.assertIn("policy: heuristic", stdout.getvalue())
+        self.assertEqual(["policy_player 1/1 seed 1"], progress.getvalue().splitlines())
 
     def test_cli_unknown_policy_returns_nonzero(self):
         stderr = io.StringIO()

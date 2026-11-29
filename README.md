@@ -260,6 +260,8 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 `learned_policy_eval.py` 直接游玩默认用 `--scoring combined`，将模型评分与启发式调整相加。`--scoring model` 只使用模型分数，`--scoring heuristic` 只使用同一套启发式调整，可直接运行且无需提供 `--model`。用 `--format json` 可导出逐局结果。
 
+独立游玩时，`policy_player.py` 和 `learned_policy_eval.py` 都支持 `--progress`，逐局在标准错误流显示已完成数量和 seed。游玩结果可从标准输出单独保存。
+
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 
 用生成该胜局时的 checkpoint，可以按 trace 中的设置重新运行策略。

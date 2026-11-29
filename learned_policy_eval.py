@@ -516,6 +516,7 @@ def parse_args(argv=None):
     add_backtrack_extension_argument(parser)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--progress", action="store_true", help="Show completed games on standard error in play mode.")
     parser.add_argument("--save-won-traces")
     parser.add_argument(
         "--collapse-symmetries", action="store_true",
@@ -531,6 +532,8 @@ def parse_args(argv=None):
         parser.error("--model is required for model scoring or dataset evaluation")
     if args.dataset is not None and args.save_won_traces is not None:
         parser.error("--save-won-traces is only valid in play mode")
+    if args.dataset is not None and args.progress:
+        parser.error("--progress is only valid in play mode")
     if args.dataset is not None and args.collapse_symmetries:
         parser.error("--collapse-symmetries is only valid in play mode")
     if args.dataset is not None and args.max_backtracks:
@@ -571,8 +574,13 @@ def main(argv=None):
         if args.dataset is not None:
             summary = evaluate_file(args.dataset, args.model, device=args.device)
         else:
+            seeds = seeds_from_args(args)
+
+            def announce_game(index, seed):
+                print(f"learned_policy {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)
+
             summary = evaluate_seeds(
-                seeds_from_args(args),
+                seeds,
                 args.model,
                 max_steps=args.max_steps,
                 device=args.device,
@@ -581,6 +589,7 @@ def main(argv=None):
                 max_backtracks=args.max_backtracks,
                 scoring=args.scoring,
                 backtrack_extension=BacktrackExtension(*args.extend_backtracks) if args.extend_backtracks else None,
+                on_game_finished=announce_game if args.progress else None,
             )
         if args.format == "json":
             if "results" in summary:

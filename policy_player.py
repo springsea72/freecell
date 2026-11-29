@@ -114,6 +114,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--policy", default="heuristic")
     parser.add_argument("--max-steps", type=int, default=500)
+    parser.add_argument("--progress", action="store_true", help="Show completed games on standard error.")
     args = parser.parse_args(argv)
 
     if args.seed_start is not None and args.seed_count is None:
@@ -137,8 +138,16 @@ def seeds_from_args(args):
 
 def main(argv=None):
     args = parse_args(argv)
+    seeds = seeds_from_args(args)
+
+    def announce_game(index, seed):
+        print(f"policy_player {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)
+
     try:
-        summary = evaluate_seeds(seeds_from_args(args), policy=args.policy, max_steps=args.max_steps)
+        summary = evaluate_seeds(
+            seeds, policy=args.policy, max_steps=args.max_steps,
+            on_game_finished=announce_game if args.progress else None,
+        )
     except ValueError as exc:
         print(f"failed to play policy: {exc}", file=sys.stderr)
         return 1
