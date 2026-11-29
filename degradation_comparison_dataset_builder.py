@@ -2,7 +2,10 @@ import argparse
 import json
 import sys
 from collections import defaultdict
+from contextlib import closing
 from pathlib import Path
+
+from dataset_jsonl import iter_jsonl, write_jsonl
 
 
 DEGRADATION_COMPARISON_VERSION = 1
@@ -13,64 +16,61 @@ POLICY = "learned"
 
 
 def load_jsonl(path) -> list[dict]:
-    rows = []
-    with Path(path).open("r", encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"invalid JSON at line {line_number}: {exc}") from exc
-    return rows
+    return list(iter_jsonl(path))
 
 
 def build_degradation_comparison_samples(
     rows,
     max_pairs_per_sample=DEFAULT_MAX_PAIRS_PER_SAMPLE,
 ) -> tuple[list[dict], dict]:
+    pairs, summary = _prepare_pairs(rows, max_pairs_per_sample)
+    return list(pairs), summary
+
+
+def _prepare_pairs(rows, max_pairs_per_sample):
     if max_pairs_per_sample < 1:
         raise ValueError("max_pairs_per_sample must be >= 1")
 
-    pairs = []
-    candidate_rows = 0
-    skipped_no_alternative = 0
-    by_terminal_reason = defaultdict(lambda: {"candidate_rows": 0, "pairs_written": 0, "skipped_no_alternative": 0})
+    summary = {
+        "rows_read": 0,
+        "candidate_rows": 0,
+        "pairs_written": 0,
+        "skipped_no_alternative": 0,
+        "by_terminal_reason": {},
+    }
+    return _iter_pairs(rows, max_pairs_per_sample, summary), summary
 
+
+def _iter_pairs(rows, max_pairs_per_sample, summary):
+    by_terminal_reason = defaultdict(lambda: {"candidate_rows": 0, "pairs_written": 0, "skipped_no_alternative": 0})
     for row in rows:
+        summary["rows_read"] += 1
         if not is_degradation_candidate(row):
             continue
 
-        candidate_rows += 1
-        terminal_reason = row.get("terminal_reason", "unknown")
-        by_terminal_reason[terminal_reason]["candidate_rows"] += 1
+        summary["candidate_rows"] += 1
+        reason_counts = by_terminal_reason[row.get("terminal_reason", "unknown")]
+        reason_counts["candidate_rows"] += 1
 
         legal_moves = row.get("legal_moves") or []
         model_scores = row.get("model_scores") or []
         rejected_index = row.get("chosen_action_index")
-        if not _valid_index(rejected_index, legal_moves):
-            skipped_no_alternative += 1
-            by_terminal_reason[terminal_reason]["skipped_no_alternative"] += 1
-            continue
-
-        preferred_indices = _preferred_indices(legal_moves, model_scores, rejected_index)
+        preferred_indices = (
+            _preferred_indices(legal_moves, model_scores, rejected_index)
+            if _valid_index(rejected_index, legal_moves)
+            else []
+        )
         if not preferred_indices:
-            skipped_no_alternative += 1
-            by_terminal_reason[terminal_reason]["skipped_no_alternative"] += 1
+            summary["skipped_no_alternative"] += 1
+            reason_counts["skipped_no_alternative"] += 1
             continue
 
         for preferred_index in preferred_indices[:max_pairs_per_sample]:
-            pairs.append(pair_from_row(row, preferred_index, rejected_index))
-            by_terminal_reason[terminal_reason]["pairs_written"] += 1
+            yield pair_from_row(row, preferred_index, rejected_index)
+            summary["pairs_written"] += 1
+            reason_counts["pairs_written"] += 1
 
-    return pairs, {
-        "rows_read": len(rows),
-        "candidate_rows": candidate_rows,
-        "pairs_written": len(pairs),
-        "skipped_no_alternative": skipped_no_alternative,
-        "by_terminal_reason": dict(sorted(by_terminal_reason.items())),
-    }
+    summary["by_terminal_reason"] = dict(sorted(by_terminal_reason.items()))
 
 
 def is_degradation_candidate(row: dict) -> bool:
@@ -113,19 +113,10 @@ def build_degradation_comparison_dataset(
     output_path,
     max_pairs_per_sample=DEFAULT_MAX_PAIRS_PER_SAMPLE,
 ) -> dict:
-    rows = load_jsonl(failure_dataset_path)
-    pairs, summary = build_degradation_comparison_samples(rows, max_pairs_per_sample=max_pairs_per_sample)
-    write_jsonl(output_path, pairs)
+    with closing(iter_jsonl(failure_dataset_path)) as rows:
+        pairs, summary = _prepare_pairs(rows, max_pairs_per_sample)
+        write_jsonl(output_path, pairs)
     return summary
-
-
-def write_jsonl(path, rows) -> None:
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
 
 def _preferred_indices(legal_moves, model_scores, rejected_index: int) -> list[int]:
