@@ -49,8 +49,12 @@ def play_game(seed, policy="heuristic", max_steps=500) -> PlayResult:
     return _result(seed, policy, game.is_won(), steps, "max_steps", game, visited)
 
 
-def evaluate_seeds(seeds, policy="heuristic", max_steps=500) -> dict:
-    results = [play_game(seed, policy=policy, max_steps=max_steps) for seed in seeds]
+def evaluate_seeds(seeds, policy="heuristic", max_steps=500, *, on_game_finished=None) -> dict:
+    results = []
+    for index, seed in enumerate(seeds, start=1):
+        results.append(play_game(seed, policy=policy, max_steps=max_steps))
+        if on_game_finished is not None:
+            on_game_finished(index, seed)
     games = len(results)
     won = sum(1 for result in results if result.won)
     return {

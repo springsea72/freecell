@@ -104,7 +104,7 @@ class ReportTests(unittest.TestCase):
         ), patch("report.policy_player.evaluate_seeds", return_value=player_summary) as evaluate:
             result = report.build_report([1, 2], 1000, 100, player_policy="first_legal", max_steps=300)
 
-        evaluate.assert_called_once_with([1, 2], policy="first_legal", max_steps=300)
+        evaluate.assert_called_once_with([1, 2], policy="first_legal", max_steps=300, on_game_finished=None)
         self.assertEqual(2, result["policy_player"]["games"])
         self.assertEqual(0.5, result["policy_player"]["win_rate"])
 
@@ -167,7 +167,10 @@ class ReportTests(unittest.TestCase):
                 "--seeds", "56", "15", "--max-nodes", "1", "--max-steps", "0", "--format", "json", "--progress",
             ]))
 
-        self.assertEqual(["solver 1/2 seed 56", "solver 2/2 seed 15"], progress.getvalue().splitlines())
+        self.assertEqual(
+            ["solver 1/2 seed 56", "solver 2/2 seed 15", "policy_player 1/2 seed 56", "policy_player 2/2 seed 15"],
+            progress.getvalue().splitlines(),
+        )
         self.assertEqual(2, json.loads(output.getvalue())["solver"]["games"])
 
     def test_cli_missing_dataset_returns_nonzero(self):
@@ -243,6 +246,7 @@ class ReportTests(unittest.TestCase):
             collapse_symmetries=True,
             max_backtracks=16,
             backtrack_extension=None,
+            on_game_finished=None,
         )
         self.assertEqual(0.5, result["learned_policy"]["dataset"]["accuracy"])
         self.assertEqual(0.5, result["learned_policy"]["play"]["win_rate"])
@@ -299,6 +303,7 @@ class ReportTests(unittest.TestCase):
         evaluate.assert_called_once_with(
             [1], model_path="model.pt", device="cpu", max_steps=200, collapse_symmetries=True, max_backtracks=16,
             backtrack_extension=extension,
+            on_game_finished=None,
         )
         self.assertFalse(result["solver"]["collapse_symmetries"])
         play = result["learned_policy"]["play"]

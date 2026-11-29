@@ -35,16 +35,21 @@ def build_report(
             raise ValueError("model backtrack extension requires a model")
         learned_policy_eval._backtrack_settings(model_max_backtracks, model_backtrack_extension)
     seeds = list(seeds)
-    if solver_records is None:
-        def report_solver_progress(index, seed):
-            on_progress("solver", index, len(seeds), seed)
 
+    def progress_for(stage):
+        if on_progress is None:
+            return None
+        return lambda index, seed: on_progress(stage, index, len(seeds), seed)
+
+    if solver_records is None:
         solver_records = benchmark.run_benchmark(
             seeds, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries,
-            on_game_finished=report_solver_progress if on_progress is not None else None,
+            on_game_finished=progress_for("solver"),
         )
     solver_summary = benchmark.summarize(solver_records)
-    player_summary = policy_player.evaluate_seeds(seeds, policy=player_policy, max_steps=max_steps)
+    player_summary = policy_player.evaluate_seeds(
+        seeds, policy=player_policy, max_steps=max_steps, on_game_finished=progress_for("policy_player"),
+    )
 
     if dataset is None:
         baseline_summary = {
@@ -74,6 +79,7 @@ def build_report(
             collapse_symmetries=model_collapse_symmetries,
             max_backtracks=model_max_backtracks,
             backtrack_extension=model_backtrack_extension,
+            on_game_finished=progress_for("learned_policy"),
         )
 
     return result
@@ -291,6 +297,7 @@ def _player_summary_to_dict(summary) -> dict:
 def _build_learned_policy_summary(
     seeds, model_path, dataset=None, device="auto", max_steps=500, *, collapse_symmetries=False, max_backtracks=0,
     backtrack_extension: learned_policy_eval.BacktrackExtension | None = None,
+    on_game_finished=None,
 ) -> dict:
     play_summary = learned_policy_eval.evaluate_seeds(
         seeds,
@@ -300,6 +307,7 @@ def _build_learned_policy_summary(
         collapse_symmetries=collapse_symmetries,
         max_backtracks=max_backtracks,
         backtrack_extension=backtrack_extension,
+        on_game_finished=on_game_finished,
     )
 
     if dataset is None:

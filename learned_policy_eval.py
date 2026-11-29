@@ -218,6 +218,7 @@ def evaluate_seeds(
     seeds, model_path, max_steps=500, device="auto", save_won_traces=None, *,
     collapse_symmetries=False, max_backtracks=0, scoring="combined",
     backtrack_extension: BacktrackExtension | None = None,
+    on_game_finished=None,
 ) -> dict:
     backtrack_settings = _backtrack_settings(max_backtracks, backtrack_extension)
     trace_dir = Path(save_won_traces) if save_won_traces is not None else None
@@ -240,7 +241,7 @@ def evaluate_seeds(
     total_backtracks = 0
     visited_identity = "symmetric" if collapse_symmetries else "exact"
 
-    for seed in seeds:
+    for index, seed in enumerate(seeds, start=1):
         result, moves = _play_game_with_moves(
             seed, model_bundle, max_steps=max_steps, device=device,
             collapse_symmetries=collapse_symmetries, max_backtracks=max_backtracks, scoring=scoring,
@@ -256,6 +257,8 @@ def evaluate_seeds(
                 checkpoint_sha256=checkpoint_sha256,
             )
             won_traces_saved += 1
+        if on_game_finished is not None:
+            on_game_finished(index, seed)
 
     games = len(results)
     won = sum(1 for result in results if result.won)
