@@ -635,6 +635,27 @@ python -B -S -m benchmarks.collect_initial_fallback_training --diagnostic report
 python -B -S -m benchmarks.build_initial_fallback_comparisons --verification reports/initial_fallback_training_3701_3750/verification.json --output-dir reports/initial_fallback_comparisons_3701_3750_reproduction
 ~~~
 
+### 首步比较与价值损失的四组配平训练
+
+提交 `3cc8dad` 预先固定训练随机 seed 123、两套比较数据和两个价值损失权重。等量替换按发牌升序从原训练部分选择前 16 个发牌的首步比较，在原行位置写入 16 条已审核的首步比较。两套数据各 3,578 条，其中 687 条属于原验证发牌，由训练加载器排除。四组共用 3,012 条监督训练样本、708 条监督验证样本和原七个验证发牌。
+
+四组沿用 5.58 的五轮训练、批大小 4、隐藏宽度 128、学习率 0.001，以及比较和进度损失权重 0.1。本次统一使用单线程 CPU。两个价值权重为 0.1 的训练各读取 57,698 行价值数据，排除 11,263 行验证数据，最终各取样 15,060 次。发牌 seed 3751–3800 预留给冻结后的独立对照。
+
+| 比较数据 | 价值权重 | 监督验证动作准确率 | 16 条训练证据上正例分数更高 |
+| --- | ---: | ---: | ---: |
+| 原数据 | 0 | 62.85% | 8 |
+| 原数据 | 0.1 | 62.57% | 9 |
+| 等量替换 | 0 | 63.42% | 9 |
+| 等量替换 | 0.1 | 63.28% | 9 |
+
+独立核验比对了两套数据的逐行差异与来源，重载四份 checkpoint 并核对各自的训练发牌。在四个训练证据牌面上，两套比较数据都各有 142 个合法动作的原始分数随价值权重变化。该评分核验使用训练证据牌面，之后用独立 50 局衡量求解覆盖。
+
+四份 checkpoint、逐组训练记录与输入摘要见 `reports/initial_fallback_ablation_123/manifest.json`，核验见同目录的 `verification.json`。使用同一份 5.58 归档及上一节样本可重跑。
+
+~~~powershell
+python -B -m benchmarks.train_initial_fallback_ablation --archive-dir reports/5_58_value_ablation_s50 --comparison-manifest reports/initial_fallback_comparisons_3701_3750/manifest.json --value-dataset experiments/solver_value_s50/value_dataset.jsonl --output-dir reports/initial_fallback_ablation_123_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
