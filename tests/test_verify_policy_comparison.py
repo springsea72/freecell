@@ -119,8 +119,12 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         with patch("verify_policy_comparison.load_checkpoint", return_value=(object(), "unused")) as load, patch(
             "verify_policy_comparison._play_game_with_moves",
             side_effect=[(won, list(reversed(moves))), (wrong_loss, moves[:4])],
-        ) as play, redirect_stdout(io.StringIO()) as stdout:
-            self.assertEqual(1, main(["--report", str(self.report), "--reproduce-all-games", "--output", str(receipt)]))
+        ) as play, redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as progress:
+            self.assertEqual(1, main(["--report", str(self.report), "--reproduce-all-games", "--output", str(receipt), "--progress"]))
+        self.assertEqual([
+            "checking checkpoints and traces", "checked 1/1 seed 1", "loading control checkpoint",
+            "replayed control 1/1 seed 1", "loading candidate checkpoint", "replayed candidate 1/1 seed 1",
+        ], progress.getvalue().splitlines())
 
         self.assertEqual(2, load.call_count)
         for call, arm in zip(load.call_args_list, ("control", "candidate"), strict=True):
@@ -157,8 +161,12 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertIn("missing.json", result["budgets"][1]["error"])
 
         receipt = self.report.parent / "receipt.json"
-        with redirect_stdout(io.StringIO()) as stdout:
-            self.assertEqual(1, main(["--sweep", str(index), "--output", str(receipt)]))
+        with redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as progress:
+            self.assertEqual(1, main(["--sweep", str(index), "--output", str(receipt), "--progress"]))
+        self.assertEqual([
+            "budget 32 (1/2) checking report", "budget 32 (1/2) checking checkpoints and traces",
+            "budget 32 (1/2) checked 1/1 seed 1", "budget 64 (2/2) checking report",
+        ], progress.getvalue().splitlines())
         recorded = json.loads(receipt.read_bytes())
         size, digest = file_fingerprint(index)
         report_size, report_digest = file_fingerprint(self.report)

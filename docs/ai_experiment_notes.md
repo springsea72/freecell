@@ -1533,3 +1533,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 以固定四局验证旧格式兼容。求解对照的五条胜局全部重新回放和精确重跑。模型对照的四份 JSON 与旧归档逐字节相同。模拟第二个回退档报告或索引发布失败后，已发布报告中的胜局分别精确重跑 1 条和 3 条。详见 `reports/atomic_comparison_writes/solver_verification.json` 和 `reports/atomic_comparison_writes/policy/verification.json`。
 
 用 `verify_policy_comparison.py --output` 核验已搬移的模型归档。单报告与两档索引分别重跑 1 条和 3 条胜局。三份核验记录的来源和分档摘要均与对应文件匹配，命令标准输出与默认模式一致。故障归档返回 1，记录保留逐档问题。详见 `reports/policy_verification_records/verification.json`。
+
+真实单报告中重跑 100 条游玩记录时，`--progress` 输出 153 条阶段和逐局事件。两档扫描整批重跑、只重跑胜局、只检查归档分别输出 32、15、12 条。四种试跑的首条标准错误流事件均在退出前可读，启用前后标准输出和核验记录逐字节一致。详见 `reports/policy_verification_progress/audit.json`。

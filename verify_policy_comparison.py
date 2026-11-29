@@ -15,11 +15,14 @@ from learned_policy_eval import BacktrackExtension, _backtrack_settings, _play_g
 from trace_io import moves_from_trace, verify_trace
 
 
-def verify_comparison(report_path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", _inputs=None) -> dict:
+def verify_comparison(
+    report_path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", on_progress=None, _inputs=None,
+) -> dict:
     report_path = Path(report_path).resolve()
     report = _read_comparison(report_path, _inputs)
     return verify_comparison_data(
         report, report_path.parent, reproduce_wins=reproduce_wins, reproduce_all_games=reproduce_all_games, device=device,
+        on_progress=on_progress,
     )
 
 
@@ -61,7 +64,9 @@ def _record_referenced_paths(container, field, directory, inputs):
             inputs.setdefault((directory / reference).resolve(), None)
 
 
-def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu"):
+def verify_comparison_data(
+    report, directory: Path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", on_progress=None,
+):
     if reproduce_wins and reproduce_all_games:
         raise ValueError("select only one policy reproduction mode")
     settings, checkpoints, deals, rows = (report.get(name) for name in ("settings", "checkpoints", "deals", "rows"))
@@ -71,6 +76,8 @@ def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, rep
             or len(set(deals)) != len(deals) or not isinstance(rows, list) or len(rows) != len(deals)):
         raise ValueError("comparison report must have one row per distinct integer deal seed")
 
+    if on_progress is not None:
+        on_progress("checking checkpoints and traces")
     issues = []
     for arm in ARMS:
         checkpoint = checkpoints.get(arm)
@@ -91,7 +98,7 @@ def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, rep
 
     traces = 0
     wins_to_reproduce = []
-    for seed, row in zip(deals, rows, strict=True):
+    for index, (seed, row) in enumerate(zip(deals, rows, strict=True), start=1):
         if not isinstance(row, dict) or type(row.get("deal_seed")) is not int or row["deal_seed"] != seed:
             raise ValueError(f"comparison row does not match deal seed {seed}")
         for arm in ARMS:
@@ -114,6 +121,8 @@ def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, rep
                 issues.append({"role": "trace", "arm": arm, "deal_seed": seed, "path": reference, "reason": reason})
             elif reproduce_wins:
                 wins_to_reproduce.append((arm, seed, path, result))
+        if on_progress is not None:
+            on_progress(f"checked {index}/{len(deals)} seed {seed}")
 
     files = len(ARMS) + traces
     verification = {
@@ -121,13 +130,15 @@ def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, rep
         "verified_files": files - len(issues), "issues": issues,
     }
     if reproduce_wins and not issues:
-        verification["reproduction"] = _reproduce_wins(wins_to_reproduce, checkpoints, directory, device)
+        verification["reproduction"] = _reproduce_wins(wins_to_reproduce, checkpoints, directory, device, on_progress)
     if reproduce_all_games and not issues:
-        verification["game_reproduction"] = _reproduce_games(rows, checkpoints, settings, directory, device)
+        verification["game_reproduction"] = _reproduce_games(rows, checkpoints, settings, directory, device, on_progress)
     return verification
 
 
-def verify_sweep(index_path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", _inputs=None) -> dict:
+def verify_sweep(
+    index_path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", on_progress=None, _inputs=None,
+) -> dict:
     index_path = Path(index_path).resolve()
     directory = index_path.parent
     index = _read_report(index_path, "policy comparison sweep", _inputs)
@@ -137,7 +148,7 @@ def verify_sweep(index_path, *, reproduce_wins=False, reproduce_all_games=False,
     previous = -1
     checks = []
     sweep_identity = None
-    for entry in budgets:
+    for index, entry in enumerate(budgets, start=1):
         budget = entry.get("max_backtracks") if isinstance(entry, dict) else None
         if type(budget) is not int or budget <= previous:
             raise ValueError("policy sweep budgets must be non-negative and strictly increasing")
@@ -150,6 +161,13 @@ def verify_sweep(index_path, *, reproduce_wins=False, reproduce_all_games=False,
             raise ValueError(f"comparison reference escapes sweep directory: {reference}")
         check = {"max_backtracks": budget, "comparison": reference, "verified": False}
         checks.append(check)
+        prefix = f"budget {budget} ({index}/{len(budgets)})"
+
+        def budget_progress(message):
+            on_progress(f"{prefix} {message}")
+
+        if on_progress is not None:
+            budget_progress("checking report")
         try:
             report = _read_comparison(path, _inputs)
             settings = report.get("settings")
@@ -161,6 +179,7 @@ def verify_sweep(index_path, *, reproduce_wins=False, reproduce_all_games=False,
                     raise ValueError(f"comparison {field} does not match the sweep index")
             result = verify_comparison_data(
                 report, path.parent, reproduce_wins=reproduce_wins, reproduce_all_games=reproduce_all_games, device=device,
+                on_progress=budget_progress if on_progress is not None else None,
             )
             identity = (
                 report["deals"], {name: value for name, value in settings.items() if name != "max_backtracks"},
@@ -229,11 +248,13 @@ def _inspect_trace(path, seed, result, model_digest, settings):
     return None
 
 
-def _reproduce_wins(wins, checkpoints, directory, device):
+def _reproduce_wins(wins, checkpoints, directory, device, on_progress):
     from replay import reproduce_policy
 
     checks = []
-    for arm, seed, path, result in wins:
+    for index, (arm, seed, path, result) in enumerate(wins, start=1):
+        if on_progress is not None:
+            on_progress(f"replaying win {index}/{len(wins)} {arm} seed {seed}")
         check = {"arm": arm, "deal_seed": seed, "path": result["won_trace"], "same_path": False, "same_counts": False}
         checks.append(check)
         trace, reason = _load_verified_trace(path, result)
@@ -271,24 +292,28 @@ def _recorded_play_options(settings):
             "scoring": scoring, "backtrack_extension": extension}
 
 
-def _reproduce_games(rows, checkpoints, settings, directory, device):
+def _reproduce_games(rows, checkpoints, settings, directory, device, on_progress):
     options = _recorded_play_options(settings)
     issues = []
     matched = 0
     for arm in ARMS:
         checkpoint = checkpoints[arm]
+        if on_progress is not None:
+            on_progress(f"loading {arm} checkpoint")
         try:
             bundle, _ = load_checkpoint(directory / checkpoint["reference"], device=device, expected_sha256=checkpoint["sha256"])
         except (OSError, ValueError, RuntimeError, ModuleNotFoundError, EOFError, UnpicklingError, KeyError, TypeError) as exc:
             issues.append({"arm": arm, "reason": "checkpoint_load_failed", "detail": str(exc)})
             continue
-        for row in rows:
+        for index, row in enumerate(rows, start=1):
             seed = row["deal_seed"]
             issue = _compare_reproduced_game(seed, bundle, row[arm], directory, options)
             if issue is None:
                 matched += 1
             else:
                 issues.append({"arm": arm, "deal_seed": seed, **issue})
+            if on_progress is not None:
+                on_progress(f"replayed {arm} {index}/{len(rows)} seed {seed}")
     return {"games": len(ARMS) * len(rows), "matched": matched, "issues": issues}
 
 
@@ -317,6 +342,7 @@ def main(argv=None):
     source.add_argument("--report", type=Path)
     source.add_argument("--sweep", type=Path, help="Verify all comparison reports referenced by a sweep index.")
     parser.add_argument("--output", type=Path, help="Save the verification and source fingerprints as JSON.")
+    parser.add_argument("--progress", action="store_true", help="Show verification and reproduction progress on standard error.")
     reproduction = parser.add_mutually_exclusive_group()
     reproduction.add_argument("--reproduce-wins", action="store_true", help="Also rerun the model for each verified win.")
     reproduction.add_argument("--reproduce-all-games", action="store_true", help="Rerun both models on every archived deal.")
@@ -324,10 +350,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.device is not None and not (args.reproduce_wins or args.reproduce_all_games):
         parser.error("--device requires a reproduction mode")
+
+    def show_progress(message):
+        print(message, file=sys.stderr, flush=True)
+
     action, path = (verify_sweep, args.sweep) if args.sweep is not None else (verify_comparison, args.report)
     try:
         options = {"reproduce_wins": args.reproduce_wins, "reproduce_all_games": args.reproduce_all_games,
-                   "device": args.device or "cpu"}
+                   "device": args.device or "cpu", "on_progress": show_progress if args.progress else None}
         if args.output is None:
             result = action(path, **options)
         else:

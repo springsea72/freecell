@@ -367,6 +367,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 三对 5.58 checkpoint 在发牌 seed 101–150 的 300 条游玩记录与历史逐字段匹配。两个区间合计 100 个不同发牌、300 次配对，关闭和启用状态价值损失分别为 0 和 2 胜，平均归堆 3.90 和 4.03。六份报告通过归档核验，见 `reports/5_58_value_standard_archive/audit_s51_150.json`。
 - `verify_policy_comparison.py --reproduce-all-games` 可重跑胜局和未获胜局。真实单报告复现 8/8，两档索引各 8/8，选择性回退报告 8/8。改写未获胜局的结束原因和访问数后，记录定位到具体 seed 和模型侧。缺少 PyTorch 时记录模型加载失败。见 `reports/policy_full_reproduction/audit.json`。
 - 5.58 的六份标准报告通过整批重跑。六份 checkpoint 在 100 个不同发牌上的 600 条游玩记录全部匹配，两条胜局的完整动作序列也一致。总记录及各报告摘要见 `reports/5_58_value_standard_archive/full_reproduction_s51_150.json`。
+- `verify_policy_comparison.py --progress` 显示归档核验、逐局重跑和多预算分档。单报告、两档整批重跑、两档胜局重跑及只检查归档的四组试跑，首条进度均在退出前可读，开启前后的标准输出与核验记录逐字节一致。见 `reports/policy_verification_progress/audit.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -377,4 +378,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮完成 5.58 的历史复算、标准归档与集中维护。本轮整批重跑功能及 5.58 六份报告的独立核验已验收，进度为 2/3。下一独立交付为模型对照核验增加可选的实时进度，覆盖单报告和多预算重跑，并保持标准输出与核验记录的 JSON 可独立读取。交付后完成本轮集中维护。
+本轮完成模型整批重跑、5.58 六份报告的独立核验和核验进度，进度为 3/3。已同步 README、交接文档和 AI 实验记录，待清理临时文件为 0 项。下一独立交付补齐 `summarize_policy_comparisons.py` 的输入保护，核对汇总目标与对照报告、模型或胜局路径重合时的快速退出，以及合法汇总的兼容性。
