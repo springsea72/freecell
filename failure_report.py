@@ -3,9 +3,9 @@ import json
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from pathlib import Path
 
 from dataset_jsonl import iter_jsonl
+from failure_manifest import add_failure_source_arguments, resolve_failure_source
 
 
 DIAGNOSTIC_AVERAGE_FIELDS = (
@@ -181,20 +181,19 @@ def _chosen_move_type(row: dict):
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Summarize learned-policy failure-window JSONL.")
-    parser.add_argument("--failure-dataset", required=True)
+    add_failure_source_arguments(parser)
     parser.add_argument("--format", choices=("text", "json"), default="text")
     return parser.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
-    path = Path(args.failure_dataset)
-    if not path.exists():
-        print(f"failure dataset does not exist: {path}", file=sys.stderr)
-        return 1
-
     try:
-        report = build_report(iter_jsonl(path))
+        path, expected_sha256 = resolve_failure_source(args.failure_dataset, args.failure_manifest)
+        if not path.exists():
+            print(f"failure dataset does not exist: {path}", file=sys.stderr)
+            return 1
+        report = build_report(iter_jsonl(path, expected_sha256=expected_sha256))
     except (OSError, ValueError) as exc:
         print(f"failed to read failure dataset: {exc}", file=sys.stderr)
         return 1

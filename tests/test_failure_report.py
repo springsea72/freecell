@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import failure_report
 
@@ -175,6 +176,23 @@ class FailureReportTests(unittest.TestCase):
 
         self.assertEqual(0, exit_code)
         self.assertEqual(0, json.loads(stdout.getvalue())["samples"])
+
+    def test_cli_does_not_print_a_report_if_manifest_checksum_fails(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "failure.jsonl"
+            path.write_text(json.dumps(row()) + "\n", encoding="utf-8")
+            stdout, stderr = io.StringIO(), io.StringIO()
+
+            with (
+                patch.object(failure_report, "resolve_failure_source", return_value=(path, "0" * 64)),
+                redirect_stdout(stdout),
+                redirect_stderr(stderr),
+            ):
+                code = failure_report.main(["--failure-manifest", "manifest.json", "--format", "json"])
+
+            self.assertEqual(1, code)
+            self.assertIn("dataset SHA-256 mismatch", stderr.getvalue())
+            self.assertEqual("", stdout.getvalue())
 
     def test_source_does_not_import_solver_or_torch(self):
         source = Path("failure_report.py").read_text(encoding="utf-8")
