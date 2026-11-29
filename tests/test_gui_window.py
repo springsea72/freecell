@@ -533,6 +533,26 @@ class GuiWindowTests(unittest.TestCase):
         confirm.assert_not_called()
         destroy.assert_called_once()
 
+    def test_open_file_shortcuts_follow_their_buttons_and_playback_guard(self):
+        app = self.app
+        self.assertIn("open_session", self.root.bind("<Control-o>"))
+        self.assertIn("load_trace_and_play", self.root.bind("<Control-Shift-O>"))
+        event = SimpleNamespace(widget=app.canvas)
+        with patch.object(gui.filedialog, "askopenfilename", side_effect=["saved.json", "trace.json"]) as dialog, patch.object(
+            app, "load_session_file", return_value=True,
+        ) as load_session, patch.object(app, "load_trace_file", return_value=True) as load_trace:
+            self.assertTrue(app.open_session(event))
+            self.assertTrue(app.load_trace_and_play(event))
+            load_session.assert_called_once_with("saved.json")
+            load_trace.assert_called_once_with("trace.json")
+
+            app.start_playback(app.game.clone().move_available_home_cards(), paused=True)
+            self.assertEqual(tk.DISABLED, app.load_session_button.cget("state"))
+            self.assertEqual(tk.DISABLED, app.load_trace_button.cget("state"))
+            self.assertFalse(app.open_session(event))
+            self.assertFalse(app.load_trace_and_play(event))
+            self.assertEqual(2, dialog.call_count)
+
     def test_seek_dialog_can_target_the_end_and_keeps_playback_paused(self):
         app = self.app
         for shortcut in ("<Control-g>", "<Control-p>", "<Control-Left>", "<Control-Right>"):

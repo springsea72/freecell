@@ -224,6 +224,8 @@ class GameGUI:
         self.root.bind("<Control-z>", self.undo, add="+")
         self.root.bind("<Control-y>", self.redo, add="+")
         self.root.bind("<Control-s>", self.save_current_session, add="+")
+        self.root.bind("<Control-o>", self.open_session, add="+")
+        self.root.bind("<Control-Shift-O>", self.load_trace_and_play, add="+")
         self.root.bind("<Control-g>", self.choose_playback_step, add="+")
         self.root.bind("<Control-p>", self.toggle_playback_pause, add="+")
         self.root.bind("<Control-Left>", self.step_playback_back, add="+")
@@ -313,7 +315,7 @@ class GameGUI:
         self.update_playback_controls()
         return True
 
-    def load_trace_and_play(self):
+    def load_trace_and_play(self, _event=None):
         if self.is_autoplay_active():
             self.set_status("自动求解/播放中，无法加载 trace")
             return False
@@ -368,7 +370,9 @@ class GameGUI:
         self.set_status("牌局已保存")
         return True
 
-    def open_session(self):
+    def open_session(self, _event=None):
+        if self.is_autoplay_active():
+            return False
         location = {"initialdir": str(self.session_directory)} if self.session_directory is not None else {}
         path = filedialog.askopenfilename(
             parent=self.root,
