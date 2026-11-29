@@ -51,10 +51,10 @@ def write_jsonl(path, rows, *, checksum=False) -> str | None:
     return digest.hexdigest() if digest is not None else None
 
 
-def write_json(path, data) -> None:
-    encoded = (json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+def write_json(path, data, *, sort_keys=True, newline="\n") -> None:
+    content = json.dumps(data, ensure_ascii=False, sort_keys=sort_keys, indent=2) + "\n"
     with _atomic_output(path) as handle:
-        handle.write(encoded)
+        handle.write(content.replace("\n", newline).encode("utf-8"))
 
 
 @contextmanager

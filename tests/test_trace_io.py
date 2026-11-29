@@ -66,6 +66,22 @@ class TraceIoTests(unittest.TestCase):
                     with patch("trace_io.FreeCellGame", return_value=two_step_home_game()):
                         self.assertTrue(verify_trace(trace))
 
+    def test_failed_trace_replacement_keeps_existing_file_and_cleans_temp(self):
+        moves = [Move(MoveType.COL_TO_HOME, 0), Move(MoveType.COL_TO_HOME, 0)]
+        result = SolveResult(True, moves, 2, 2, 1, "won")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            save_trace(path, 123, 20, 5, result)
+            existing = path.read_bytes()
+            with patch.object(Path, "replace", side_effect=PermissionError("destination is in use")):
+                with self.assertRaises(PermissionError):
+                    save_trace(path, 124, 20, 5, result)
+
+            self.assertEqual(existing, path.read_bytes())
+            self.assertEqual([path], list(Path(tmpdir).iterdir()))
+            save_trace(path, 124, 20, 5, result)
+            self.assertEqual(124, load_trace(path)["seed"])
+
     def test_tampered_move_fails_verify(self):
         result = SolveResult(
             True,

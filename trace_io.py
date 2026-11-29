@@ -1,7 +1,9 @@
 import hashlib
 import json
+from os import linesep
 from pathlib import Path
 
+from dataset_jsonl import write_json
 from game_model import FreeCellGame, Move, MoveType
 
 
@@ -58,10 +60,7 @@ def save_trace(
         trace["search_start_step"] = search_start_step
         trace_search_start_step(trace, len(result.moves))
 
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(trace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json(path, trace, sort_keys=False, newline=linesep)
 
 
 def load_trace(path) -> dict:
