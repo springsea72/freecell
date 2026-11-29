@@ -720,6 +720,26 @@ python -B -m benchmarks.analyze_initial_fallback_holdout --verification reports/
 python -B -m benchmarks.compare_initial_fallback_ranks --diagnostic-verification reports/initial_fallback_holdout_successors_3751_3800/verification.json --output-dir reports/initial_fallback_rank_comparison_3801_3850_reproduction
 ~~~
 
+### 首轮失败后追加预算的三种用法
+
+沿用 seed 3751–3850 中首轮 3,750 节点未解出的 28 局。首轮合计展开 80,358 个节点。追加 1,250 节点时，比较原队列续搜、从发牌起点换成低牌压埋优先，以及从已有第二名后继搜索。续搜与换排序深度为 200，单分支深度为 199，均启用对称去重。
+
+| 追加预算用法 | 补回的发牌 | 追加展开 | 首轮已展开的实际牌面 | 首轮已展开的等价牌面 |
+| --- | --- | ---: | ---: | ---: |
+| 原队列续搜 | 3776、3835 | 27,447 | 3,696 | 5,729 |
+| 低牌压埋优先重搜 | 3835 | 20,452 | 2,227 | 2,507 |
+| 启发式第二名 | 3799、3843 | 21,944 | 9,130 | 11,854 |
+| 原比较模型第二名，价值权重 0 | 3772、3835、3843 | 20,969 | 9,255 | 12,979 |
+| 原比较模型第二名，价值权重 0.1 | 3772、3835、3843 | 21,253 | 6,996 | 12,831 |
+
+两种重复量均按追加阶段的展开事件计数。实际牌面比较原坐标，等价牌面允许交换牌列与空当。续搜逐局复现归档直接搜索的结果、路径和计数。完整搜索的展开序列以首轮为前缀，独立用观察器核对了实际续搜的追加展开及重复量。3776 在原队列追加展开 22 个节点后找到解；两份模型的第二名都补回 3772、3835、3843。
+
+五种方案的逐局结果与追加开销见 `reports/initial_fallback_budget_3751_3850/comparison.json`。140 项方案结果复核通过，完整报告和 7 份不同的胜局轨迹复跑逐字节一致。验收见同目录的 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_initial_fallback_budget --holdout-verification reports/initial_fallback_holdout_3751_3800/verification.json --rank-verification reports/initial_fallback_rank_comparison_3801_3850/verification.json --output-dir reports/initial_fallback_budget_3751_3850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
