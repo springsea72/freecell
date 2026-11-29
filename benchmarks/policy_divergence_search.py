@@ -17,7 +17,7 @@ from dataset_builder import state_to_dict
 from dataset_jsonl import write_json
 from game_model import FreeCellGame, symmetric_state_key
 from replay import reproduce_search
-from solver import DEFAULT_SEARCH_PRIORITY, SolveResult, solve
+from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
 from trace_io import load_trace, move_from_dict, move_to_dict, save_trace, verify_trace
 
 
@@ -26,6 +26,7 @@ TOTAL_BUDGETS = (2000, 5000)
 STAGED_TOTAL_BUDGET = 5000
 STAGED_DIRECT_BUDGET = STAGED_TOTAL_BUDGET // 2
 STAGED_BRANCH_BUDGET = STAGED_TOTAL_BUDGET // 4
+ALTERNATE_RETRY_BUDGET = STAGED_TOTAL_BUDGET - STAGED_DIRECT_BUDGET
 MAX_DEPTH = 200
 
 
@@ -62,13 +63,15 @@ def _decision_pair(case):
     return DecisionPair(seed, prefix, *choices, common_home_cards), parent, symmetric, home_cards
 
 
-def _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir, *, max_depth=MAX_DEPTH):
+def _save_and_reproduce(
+    outcome, prefix, seed, budget, target, output_dir, *, max_depth=MAX_DEPTH, search_priority=DEFAULT_SEARCH_PRIORITY,
+):
     stats = {key: value for key, value in outcome.items() if key != "observed"}
     stats["moves"] = [*prefix, *map(move_from_dict, stats["moves"])]
     result = SolveResult(**stats)
     save_trace(
         target, seed, budget, max_depth, result, collapse_symmetries=True,
-        search_priority=DEFAULT_SEARCH_PRIORITY, search_start_step=len(prefix),
+        search_priority=search_priority, search_start_step=len(prefix),
     )
     trace = load_trace(target)
     if not verify_trace(trace) or reproduce_search(trace) != result:
@@ -106,12 +109,17 @@ def _probe_case(case, training_seed, output_dir):
     return report
 
 
-def _measure_direct(pair, parent, training_seed, output_dir, budget):
-    result = solve(parent, max_nodes=budget, max_depth=MAX_DEPTH, collapse_symmetries=True)
+def _measure_direct(pair, parent, training_seed, output_dir, budget, *, search_priority=DEFAULT_SEARCH_PRIORITY):
+    result = solve(
+        parent, max_nodes=budget, max_depth=MAX_DEPTH, collapse_symmetries=True, search_priority=search_priority,
+    )
     outcome = {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
     if result.solved:
-        target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"direct_{budget}.json"
-        outcome["trace"] = _save_and_reproduce(outcome, pair.prefix, pair.seed, budget, target, output_dir)
+        strategy = "direct" if search_priority == DEFAULT_SEARCH_PRIORITY else search_priority
+        target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"{strategy}_{budget}.json"
+        outcome["trace"] = _save_and_reproduce(
+            outcome, pair.prefix, pair.seed, budget, target, output_dir, search_priority=search_priority,
+        )
     return outcome
 
 
@@ -153,6 +161,28 @@ def _probe_staged_case(case, training_seed, output_dir, baseline):
         "choices": case["choices"], "direct": direct, "fallback": fallback, "baseline": baseline,
         "solved": direct["solved"] or fallback["solved"],
         "expanded_nodes": direct["expanded_nodes"] + (fallback["expanded_nodes"] if fallback is not None else 0),
+    }
+
+
+def _probe_alternate_case(case, training_seed, output_dir, staged):
+    pair, parent, _, _ = _decision_pair(case)
+    direct = _measure_direct(pair, parent, training_seed, output_dir, STAGED_DIRECT_BUDGET)
+    comparison = {key: value for key, value in direct.items() if key != "trace"}
+    expected = {key: value for key, value in staged["direct"].items() if key != "trace"}
+    if comparison != expected:
+        raise ValueError(f"seed {pair.seed}: first search does not match the two-stage report")
+
+    retry = None
+    if not direct["solved"]:
+        retry = _measure_direct(
+            pair, parent, training_seed, output_dir, ALTERNATE_RETRY_BUDGET, search_priority=BURIED_FIRST_SEARCH_PRIORITY,
+        )
+    return {
+        "training_seed": training_seed, "seed": pair.seed, "common_prefix": list(map(move_to_dict, pair.prefix)),
+        "choices": case["choices"], "direct": direct, "retry": retry,
+        "baseline": {**staged["baseline"], "staged": {key: staged[key] for key in ("solved", "expanded_nodes")}},
+        "solved": retry["solved"] if retry is not None else direct["solved"],
+        "expanded_nodes": direct["expanded_nodes"] + (retry["expanded_nodes"] if retry is not None else 0),
     }
 
 
@@ -271,19 +301,9 @@ def _load_staged_baseline(path, source_payload, cases):
             or settings["max_depth"] != MAX_DEPTH or settings["split_depth"] != MAX_DEPTH - 1
             or settings["search_priority"] != DEFAULT_SEARCH_PRIORITY or settings["collapse_symmetries"] is not True):
         raise ValueError("staged comparison requires the matching fixed-total search settings")
-    if (report["source_summary"]["size_bytes"] != len(source_payload)
-            or report["source_summary"]["sha256"] != sha256(source_payload).hexdigest()):
-        raise ValueError("the fixed-total baseline uses a different source summary")
-    rows = {(row["training_seed"], row["seed"]): row for row in report["cases"]}
-    if len(rows) != len(report["cases"]) or set(rows) != set(cases):
-        raise ValueError("the fixed-total baseline must cover the same cases")
-
+    rows = _matching_baseline_rows(report, source_payload, cases, "fixed-total baseline")
     baseline = {}
-    for key, case in cases.items():
-        row = rows[key]
-        prefix = case["original"]["control"]["moves"][:case["common_prefix_steps"]]
-        if row["common_prefix"] != prefix or row["choices"] != case["choices"]:
-            raise ValueError(f"the fixed-total baseline does not match the archived first difference for {key}")
+    for key, row in rows.items():
         search = row["outcomes"][str(STAGED_TOTAL_BUDGET)]
         if search["split"]["budget_per_branch"] * 2 != STAGED_TOTAL_BUDGET:
             raise ValueError(f"the fixed-total baseline has a different split budget for {key}")
@@ -292,6 +312,49 @@ def _load_staged_baseline(path, source_payload, cases):
             for method in ("direct", "split")
         }
     return baseline, {"size_bytes": len(payload), "sha256": sha256(payload).hexdigest()}
+
+
+def _matching_baseline_rows(report, source_payload, cases, name):
+    if (report["source_summary"]["size_bytes"] != len(source_payload)
+            or report["source_summary"]["sha256"] != sha256(source_payload).hexdigest()):
+        raise ValueError(f"the {name} uses a different source summary")
+    rows = {(row["training_seed"], row["seed"]): row for row in report["cases"]}
+    if len(rows) != len(report["cases"]) or set(rows) != set(cases):
+        raise ValueError(f"the {name} must cover the same cases")
+    for key, case in cases.items():
+        row = rows[key]
+        prefix = case["original"]["control"]["moves"][:case["common_prefix_steps"]]
+        if row["common_prefix"] != prefix or row["choices"] != case["choices"]:
+            raise ValueError(f"the {name} does not match the archived first difference for {key}")
+    return rows
+
+
+def _load_alternate_baseline(path, source_payload, cases):
+    payload = path.read_bytes()
+    report = json.loads(payload)
+    settings = report["settings"]
+    expected = {
+        "mode": "staged", "budgets": [STAGED_TOTAL_BUDGET], "direct_budget": STAGED_DIRECT_BUDGET,
+        "fallback_budget_per_branch": STAGED_BRANCH_BUDGET, "max_depth": MAX_DEPTH, "fallback_depth": MAX_DEPTH - 1,
+        "search_priority": DEFAULT_SEARCH_PRIORITY,
+    }
+    if any(settings.get(key) != value for key, value in expected.items()) or settings["collapse_symmetries"] is not True:
+        raise ValueError("alternate comparison requires matching two-stage search settings")
+    rows = _matching_baseline_rows(report, source_payload, cases, "two-stage baseline")
+    reference = report["baseline_report"]
+    fixed_path = path.parent / reference["path"]
+    fixed, fingerprint = _load_staged_baseline(fixed_path, source_payload, cases)
+    if any(reference.get(key) != value for key, value in fingerprint.items()):
+        raise ValueError("the fixed-total report does not match the two-stage baseline fingerprint")
+    for key, row in rows.items():
+        if row["baseline"] != fixed[key]:
+            raise ValueError(f"the two-stage baseline has different fixed-total results for {key}")
+    if _summarize_staged(report["cases"]) != report["summary"]:
+        raise ValueError("the two-stage summary does not match its cases")
+    return rows, {
+        "fixed_total": (fixed_path, fingerprint),
+        "staged": (path, {"size_bytes": len(payload), "sha256": sha256(payload).hexdigest()}),
+    }
 
 
 def _summarize_staged(cases):
@@ -321,6 +384,35 @@ def _summarize_staged(cases):
     }
 
 
+def _summarize_alternate(cases):
+    comparisons = {}
+    for method in ("direct", "split", "staged"):
+        paired = Counter((row["baseline"][method]["solved"], row["solved"]) for row in cases)
+        comparisons[method] = {
+            "solved": paired[True, True] + paired[True, False],
+            "expanded_nodes": sum(row["baseline"][method]["expanded_nodes"] for row in cases),
+            "coverage": {"both": paired[True, True], "baseline_only": paired[True, False],
+                         "alternate_only": paired[False, True], "neither": paired[False, False]},
+            "baseline_only_deals": [
+                row["seed"] for row in cases if row["baseline"][method]["solved"] and not row["solved"]
+            ],
+            "alternate_only_deals": [
+                row["seed"] for row in cases if row["solved"] and not row["baseline"][method]["solved"]
+            ],
+        }
+    retries = [row for row in cases if row["retry"] is not None]
+    return {
+        "pairs": len(cases), "solved": sum(row["solved"] for row in cases),
+        "expanded_nodes": sum(row["expanded_nodes"] for row in cases),
+        "first_stage": {"solved": sum(row["direct"]["solved"] for row in cases),
+                        "expanded_nodes": sum(row["direct"]["expanded_nodes"] for row in cases)},
+        "retry": {"attempted": len(retries), "solved": sum(row["retry"]["solved"] for row in retries),
+                  "expanded_nodes": sum(row["retry"]["expanded_nodes"] for row in retries),
+                  "solved_deals": [row["seed"] for row in retries if row["retry"]["solved"]]},
+        "comparisons": comparisons,
+    }
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -331,6 +423,7 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--compare-total-budgets", action="store_true", help="Compare direct search with two equal shares")
     mode.add_argument("--staged-against", type=Path, help="Compare a two-stage search against a matching fixed-total report")
+    mode.add_argument("--alternate-against", type=Path, help="Compare same-board alternate ordering against a two-stage report")
     args = parser.parse_args(argv)
     try:
         summary_bytes = args.summary.read_bytes()
@@ -341,12 +434,17 @@ def main(argv=None):
             cases, sources, selection = _load_group_cases(args.summary, summary, args.group)
         if args.staged_against is not None:
             baseline, baseline_fingerprint = _load_staged_baseline(args.staged_against, summary_bytes, cases)
+        if args.alternate_against is not None:
+            baseline, baseline_reports = _load_alternate_baseline(args.alternate_against, summary_bytes, cases)
         args.output_dir.mkdir(parents=True, exist_ok=False)
         target = args.output_dir / "comparison.json"
         budgets = TOTAL_BUDGETS if args.compare_total_budgets else BUDGETS
         if args.staged_against is not None:
             budgets = (STAGED_TOTAL_BUDGET,)
             results = [_probe_staged_case(cases[key], key[0], args.output_dir, baseline[key]) for key in sorted(cases)]
+        elif args.alternate_against is not None:
+            budgets = (STAGED_TOTAL_BUDGET,)
+            results = [_probe_alternate_case(cases[key], key[0], args.output_dir, baseline[key]) for key in sorted(cases)]
         else:
             probe = _probe_total_case if args.compare_total_budgets else _probe_case
             results = [probe(cases[key], key[0], args.output_dir) for key in sorted(cases)]
@@ -365,6 +463,14 @@ def main(argv=None):
                                       fallback_budget_per_branch=STAGED_BRANCH_BUDGET, fallback_depth=MAX_DEPTH - 1)
             report["baseline_report"] = {"path": manifest_file_reference(args.staged_against, target), **baseline_fingerprint}
             report["summary"] = _summarize_staged(results)
+        elif args.alternate_against is not None:
+            report["settings"].update(mode="alternate", direct_budget=STAGED_DIRECT_BUDGET,
+                                      retry_budget=ALTERNATE_RETRY_BUDGET, retry_priority=BURIED_FIRST_SEARCH_PRIORITY)
+            report["baseline_reports"] = {
+                role: {"path": manifest_file_reference(path, target), **fingerprint}
+                for role, (path, fingerprint) in baseline_reports.items()
+            }
+            report["summary"] = _summarize_alternate(results)
         elif args.compare_total_budgets:
             report["settings"].update(mode="fixed_total", split_depth=MAX_DEPTH - 1)
             report["summary"] = _summarize_total_budgets(report["cases"])

@@ -313,6 +313,27 @@ python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.jso
 
 桌面可原样另存已加载的实验轨迹。用第二批 seed 137 的 107 步搜索轨迹和 seed 117 的 255 步干预轨迹验证，两个副本的 SHA-256 与原件一致，保留搜索起点与干预记录。重新打开副本可定位到相应牌面，终端按各自记录的搜索预算和固定 checkpoint 精确复现。文件摘要与重跑结果见 `reports/gui_loaded_trace_save/verification.json`。
 
+### 共同牌面的换排序对照
+
+沿用训练 seed 123 的两批 79 个首次分歧牌面。换排序方案先从共同牌面用默认排序搜索 2,500 节点，首轮失败时从同一牌面用低牌压埋优先再搜 2,500 节点。各次搜索启用对称去重，从共同牌面起深度上限为 200。表中每格为解出局数和实际展开节点数，合计包括首轮失败的开销。
+
+| 发牌 seed | 分歧牌面 | 直接 | 平分 | 两阶段 | 换排序 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 51–100 | 41 | 30 / 62,681 | 26 / 69,651 | 27 / 58,957 | 28 / 60,363 |
+| 101–150 | 38 | 29 / 45,934 | 28 / 57,956 | 27 / 50,007 | 24 / 52,044 |
+| 合计 | 79 | 59 / 108,615 | 54 / 127,607 | 54 / 108,964 | 52 / 112,407 |
+
+换排序首轮解出 48 局，31 次重试补回 seed 66、69、89、110。直接搜索覆盖换排序解出的全部 52 局，还解出 seed 56、87、103、104、106、114、139，合计少展开 3,792 个节点。和两阶段方案配对有 49 局都解出、5 局仅两阶段解出、3 局仅换排序解出。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group 123 51 --alternate-against "$archive/staged_s51_100_seed_123/comparison.json" --output-dir "$archive/alternate_s51_100_reproduction"
+if ($LASTEXITCODE -ne 0) { throw '第一批换排序对照失败' }
+python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group 123 101 --alternate-against "$archive/staged_s101_150_seed_123/comparison.json" --output-dir "$archive/alternate_s101_150_reproduction"
+~~~
+
+已从发牌独立重建 79 个共同牌面，复核 110 次搜索和 52 份胜局 trace 的走法和计数。逐发牌配对、来源摘要及异常归档检查见 `reports/5_58_value_standard_archive/first_divergence_s51_150/alternate_budget_replication_seed_123.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

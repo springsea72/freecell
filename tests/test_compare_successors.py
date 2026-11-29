@@ -1,16 +1,17 @@
 import json
+from dataclasses import asdict
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from autoplay import verify_solution
-from benchmarks.policy_divergence_search import _probe_case, _summarize_searches
+from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from compare_successors import compare_successors
 from dataset_builder import state_to_dict
 from game_model import FreeCellGame, MoveType, symmetric_state_key
 from learned_policy_eval import PlayResult
-from solver import solve
+from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
 from trace_io import move_from_dict, move_to_dict
 
 
@@ -88,3 +89,31 @@ class CompareSuccessorsTests(unittest.TestCase):
         self.assertEqual(1, _summarize_searches([measured])["pairs"])
         for budget in ("500", "2000", "5000"):
             self.assertEqual({"control", "candidate"}, set(measured["outcomes"][budget]))
+
+    def test_alternate_retry_restarts_from_the_same_shared_prefix_with_a_separate_budget(self):
+        game = FreeCellGame(seed=56)
+        move = next(move for move in game.generate_legal_moves() if move.move_type == MoveType.COL_TO_HOME)
+        self.assertTrue(game.apply_move(move))
+        prefix = [move_to_dict(move)]
+        control, candidate = map(move_to_dict, game.generate_legal_moves()[:2])
+        choices = {"control": control, "candidate": candidate}
+        case = {
+            "seed": 56, "first_different_step": 2, "common_prefix_steps": 1, "board": state_to_dict(game),
+            "original": {arm: {"moves": [*prefix, choice]} for arm, choice in choices.items()}, "choices": choices,
+        }
+        first = SolveResult(False, [], 2500, 2500, 900, "max_nodes_exceeded", expanded_nodes=1100)
+        retry = SolveResult(False, [], 2500, 2500, 800, "max_nodes_exceeded", expanded_nodes=1300)
+        staged = {"direct": asdict(first), "baseline": {}, "solved": False, "expanded_nodes": 2200}
+
+        with patch("benchmarks.policy_divergence_search.solve", side_effect=[first, retry]) as search:
+            measured = _probe_alternate_case(case, 123, Path("unused"), staged)
+
+        self.assertEqual(2, search.call_count)
+        for call, priority in zip(search.call_args_list, (DEFAULT_SEARCH_PRIORITY, BURIED_FIRST_SEARCH_PRIORITY), strict=True):
+            self.assertEqual(game.state_key(), call.args[0].state_key())
+            self.assertEqual(
+                {"max_nodes": 2500, "max_depth": 200, "collapse_symmetries": True, "search_priority": priority}, call.kwargs,
+            )
+        self.assertEqual(prefix, measured["common_prefix"])
+        self.assertEqual(2400, measured["expanded_nodes"])
+        self.assertEqual(asdict(retry), measured["retry"])
