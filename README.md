@@ -95,6 +95,8 @@ Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,
 
 `report.py --progress` 会把逐局求解、基线策略游玩和所选模型游玩的进度输出到标准错误流，标准输出可以独立读取为 JSON。
 
+`report.py --seed-file benchmarks/paired_seeds.txt` 可用与批量求解相同的发牌清单，求解和各策略游玩都按清单顺序运行。
+
 运行 `experiment.py` 时也可加 `--progress`，从标准错误流查看求解、数据构建、训练、报告评估和写出清单的进度。标准输出保留实验摘要。
 
 新保存的求解器 trace 会记录实际搜索模式，`replay.py` 会在验证结果旁显示它。

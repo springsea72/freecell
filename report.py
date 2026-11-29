@@ -8,6 +8,7 @@ import benchmark
 import learned_policy_eval
 import policy_baseline
 import policy_player
+from benchmark import seeds_from_args
 
 
 def build_report(
@@ -181,6 +182,7 @@ def parse_args(argv=None):
     seed_group = parser.add_mutually_exclusive_group(required=True)
     seed_group.add_argument("--seeds", type=int, nargs="+")
     seed_group.add_argument("--seed-start", type=int)
+    seed_group.add_argument("--seed-file", type=Path, help="Read fixed seeds in file order, one per line.")
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--max-nodes", type=int, default=5000)
     parser.add_argument("--max-depth", type=int, default=200)
@@ -219,12 +221,6 @@ def parse_args(argv=None):
     if args.model_extend_backtracks is not None and args.model is None:
         parser.error("--model-extend-backtracks requires --model")
     return args
-
-
-def seeds_from_args(args):
-    if args.seeds is not None:
-        return list(args.seeds)
-    return list(range(args.seed_start, args.seed_start + args.seed_count))
 
 
 def main(argv=None):

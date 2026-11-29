@@ -162,9 +162,11 @@ class ReportTests(unittest.TestCase):
         self.assertIn("policy_baseline", stdout.getvalue())
 
     def test_cli_shows_solver_progress_without_changing_the_json_stream(self):
-        with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as progress:
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as progress:
+            seed_file = Path(directory) / "deals.txt"
+            seed_file.write_text("56 # first\n15\n", encoding="utf-8-sig")
             self.assertEqual(0, report.main([
-                "--seeds", "56", "15", "--max-nodes", "1", "--max-steps", "0", "--format", "json", "--progress",
+                "--seed-file", str(seed_file), "--max-nodes", "1", "--max-steps", "0", "--format", "json", "--progress",
             ]))
 
         self.assertEqual(
