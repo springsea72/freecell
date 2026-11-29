@@ -656,6 +656,30 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(path.name, dialog.call_args.kwargs["initialfile"])
         self.assertEqual(str(path.parent), dialog.call_args.kwargs["initialdir"])
 
+    def test_switching_wrong_file_types_guides_the_player_and_keeps_the_current_game(self):
+        app = self.app
+        app.on_right_click(None)
+        state, history = app.game.state_key(), tuple(app.history)
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            session = root / "session.json"
+            trace = root / "trace.json"
+            gui.save_session(session, 15, [])
+            solved = gui.solve(FreeCellGame(seed=56), 5000, collapse_symmetries=True)
+            gui.save_trace(trace, 56, 5000, 200, solved, collapse_symmetries=True)
+            with patch.object(gui.messagebox, "showerror") as error, patch.object(
+                gui.messagebox, "askyesnocancel",
+            ) as confirm:
+                self.assertFalse(app.load_trace_file(session))
+                self.assertFalse(app.load_session_file(trace))
+            confirm.assert_not_called()
+            self.assertIn("恢复牌局", error.call_args_list[0].args[1])
+            self.assertIn("加载 trace", error.call_args_list[1].args[1])
+
+        self.assertEqual(56, app.current_seed)
+        self.assertEqual(state, app.game.state_key())
+        self.assertEqual(history, tuple(app.history))
+
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)

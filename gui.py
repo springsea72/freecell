@@ -10,7 +10,7 @@ from queue import Empty, SimpleQueue
 
 from console_io import configure_console_encoding
 from game_model import FreeCellGame, Card, Move, MoveType
-from session_io import Turn, load_session, save_session, session_moves
+from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
     INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve, solve_with_continuation,
@@ -46,6 +46,8 @@ DRAG_DISTANCE = 4
 
 def load_playable_trace(path):
     trace = load_trace(path)
+    if trace.get("format") == SESSION_FORMAT:
+        raise ValueError("这是牌局存档。请使用「恢复牌局」，或用 gui.py --resume 打开。")
     if not verify_trace(trace):
         raise ValueError("trace 验证失败")
     return trace["seed"], moves_from_trace(trace)

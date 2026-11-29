@@ -105,6 +105,8 @@ python replay.py traces/seed_000001.json --reproduce-search
 
 如果误用 `--resume` 打开解法 trace，程序会提示用 `replay.py` 回放，或在桌面选择「加载 trace」。如果把牌局存档传给 `replay.py`，程序会提示用 `main.py --resume` 或 `gui.py --resume` 继续游玩。
 
+桌面选错「恢复牌局」或「加载 trace」时，会提示对应入口，并保留当前牌面和回合记录。
+
 保存解法时，程序先在同目录写完临时文件，再替换目标。目标文件被占用导致保存失败时，原先的解法文件会保留。
 
 若 trace 记录了 `search_start_step`，重跑时会先走完这段动作前缀，再从该牌面使用记录的节点上限、深度和排序继续搜索。完整回放仍从原发牌开始。
