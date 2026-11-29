@@ -421,6 +421,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在其中 31 个模型分流发牌上，加入价值监督后有 5 局改选首步。两份冻结模型均补回 seed 3889，完整 100 局的胜局发牌相同。 [模型分支的价值监督对照](docs/ai_experiment_notes.md#冻结分流中的价值监督对照)
 
+对两个模型均未补回的 30 局逐一搜索合法首步。在相同分支预算下，12 局共有 77 个首步能解出，固定启发式第二名补回了其中 3 局。 [合法首步与排序名次](docs/ai_experiment_notes.md#两份冻结模型共同漏过的合法首步)
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)

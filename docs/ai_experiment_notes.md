@@ -905,6 +905,22 @@ python -B -m benchmarks.compare_foundation_routing_pooled --calibration-verifica
 python -B -m benchmarks.compare_foundation_routing_value --pooled-verification reports/foundation_routing_pooled_3851_3950/verification.json --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/foundation_routing_value_3851_3950_reproduction
 ~~~
 
+### 两份冻结模型共同漏过的合法首步
+
+选取 31 个模型分流发牌中两份模型均未解出的 30 局。从每个合法首步的实际坐标独立搜索，分支上限为 1,250 节点、深度 199，沿用默认搜索排序与搜索内部的对称去重。同一对称类的多个首步各自运行，记录原坐标的胜负。用已校验的原始模型分数重建两个组合排序，并同时计算启发式排序。
+
+名次记录区分每个原坐标在完整排序中的位置、其所属对称类的顺位，以及该坐标本身作为代表时的去重后名次。首次获胜的实际代表名次用于核对能否被固定排名的策略选中。
+
+共搜索 1,044 个合法首步。12 局有同预算可解首步，共 77 个，分布在 26 个对称类中。其余 18 局的所有首步均未在分支预算内解出。固定启发式第二名补回 3856、3882 和 3916，其余 9 局的可解首步都被三种固定第二名选择漏过。
+
+324 个对称类中有 7 个出现原坐标胜负不同，涉及 3882、3895、3929 和 3940。3929 有 4 个可解坐标，三种排序各自保留的对称类代表均在预算内未解出。在同一批诊断发牌上，两个模型的去重后第七名分别覆盖 4 和 5 局。该名次将作为下一批独立发牌的固定对照。
+
+报告与全部 77 份胜局轨迹独立复跑逐字节一致。另用两个 checkpoint 和实际启发式排序独立复核 3,132 个名次条目、90 个归档方案结果和全部胜局轨迹。逐局结果见 `reports/foundation_routing_successors_3851_3950/`。
+
+~~~powershell
+python -B -S -m benchmarks.analyze_foundation_routing_successors --value-verification reports/foundation_routing_value_3851_3950/verification.json --output-dir reports/foundation_routing_successors_3851_3950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
