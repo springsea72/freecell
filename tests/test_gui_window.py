@@ -98,7 +98,8 @@ class GuiWindowTests(unittest.TestCase):
         canvas = app.canvas
         self.set_board_height(240)
         before = app.game.state_key()
-        app.hint_button.invoke()
+        self.assertIn("request_hint", self.root.bind("<F1>"))
+        app.request_hint(SimpleNamespace(widget=canvas))
         self.wait_until(lambda: not app.solve_running)
 
         move = Move(MoveType.COL_TO_HOME, 2)

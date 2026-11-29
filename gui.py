@@ -227,6 +227,7 @@ class GameGUI:
         self.root.bind("<Control-z>", self.undo, add="+")
         self.root.bind("<Control-y>", self.redo, add="+")
         self.root.bind("<Control-h>", self.move_safe_cards_home, add="+")
+        self.root.bind("<F1>", self.request_hint, add="+")
         self.root.bind("<Control-s>", self.save_current_session, add="+")
         self.root.bind("<Control-o>", self.open_session, add="+")
         self.root.bind("<Control-Shift-O>", self.load_trace_and_play, add="+")
@@ -519,7 +520,7 @@ class GameGUI:
     def solve_and_play(self):
         self._start_solve()
 
-    def request_hint(self):
+    def request_hint(self, _event=None):
         self._start_solve(hint=True)
 
     def retry_search(self, *, search_priority=DEFAULT_SEARCH_PRIORITY):
