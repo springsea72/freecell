@@ -740,6 +740,26 @@ python -B -m benchmarks.compare_initial_fallback_ranks --diagnostic-verification
 python -B -S -m benchmarks.compare_initial_fallback_budget --holdout-verification reports/initial_fallback_holdout_3751_3800/verification.json --rank-verification reports/initial_fallback_rank_comparison_3801_3850/verification.json --output-dir reports/initial_fallback_budget_3751_3850_reproduction
 ~~~
 
+### 用首轮归堆进度决定追加搜索
+
+在上节 28 个发牌上，重跑首轮 3,750 节点，记录已展开牌面中最多归堆的张数。逐个测试整数阈值 0–53，达到阈值时沿首轮队列续搜，其余发牌用原比较对照模型的第二名后继。两种追加搜索都沿用 1,250 节点。择优顺序为补回局数由多到少、追加展开由少到多、阈值由高到低。
+
+阈值 16–30 均补回 4 局，28–30 的追加展开最少，按约定冻结阈值 30。该规则只有 3776、3836 两局走续搜，其中 3776 解出。模型分支补回 3772、3835、3843。28 个发牌累计追加展开 20,557 个节点。
+
+| 方案 | 补回的发牌 | 追加展开 |
+| --- | --- | ---: |
+| 始终续搜 | 3776、3835 | 27,447 |
+| 始终选模型第二名 | 3772、3835、3843 | 20,969 |
+| 归堆张数达到 30 时续搜 | 3772、3776、3835、3843 | 20,557 |
+
+相对始终选模型第二名，本批新增的胜局只有 3776。剔除 3776 后，保持阈值 30 得到相同胜局，多展开 471 个节点。在其余 27 局重新校准则选中始终走模型分支。逐局报告记录了最高归堆数、模型实际坐标、两个既有结果，以及全部阈值的覆盖和展开量。seed 3851–3900 预留给冻结规则后的独立验证。
+
+使用牌面观察器独立核对全部 28 个归堆峰值和 54 个阈值，重复构建报告逐字节一致。见 `reports/initial_fallback_foundation_calibration_3751_3850/` 下的 `calibration.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.calibrate_initial_fallback_foundation --verification reports/initial_fallback_budget_3751_3850/verification.json --output-dir reports/initial_fallback_foundation_calibration_3751_3850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
