@@ -531,6 +531,9 @@ class GameGUI:
             if state == self.game.state_key():
                 self._show_hint(move)
                 return
+        if self.retry_hint is True:
+            self._show_no_hint()
+            return
         self._start_solve(hint=True)
 
     def retry_search(self, _event=None, *, search_priority=DEFAULT_SEARCH_PRIORITY):
@@ -679,11 +682,14 @@ class GameGUI:
             self.cached_hint = self.game.state_key(), move
             self._show_hint(move)
         else:
-            status = "当前求解预算内未找到走牌提示"
-            if self.retry_hint is not None:
-                status = f"{status}，可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
-            self.set_status(status)
+            self._show_no_hint()
         self.update_playback_controls()
+
+    def _show_no_hint(self):
+        status = "当前求解预算内未找到走牌提示"
+        if self.retry_hint is True:
+            status = f"{status}，可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
+        self.set_status(status)
 
     def _show_hint(self, move):
         self.set_status(self._describe_hint(move))

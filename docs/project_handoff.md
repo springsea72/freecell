@@ -371,6 +371,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 模型对照汇总保护来源报告、checkpoint 和胜局轨迹。真实归档副本中的六组重合路径和旧格式 checkpoint 路径均被拒绝。有效的 5.58 六份报告汇总与历史结果逐字节一致。见 `reports/policy_summary_input_protection/audit.json`。
 - 模型对照汇总保存各源报告实际读入的字节数和 SHA-256，发布前复查。5.58 六份报告的摘要均与文件匹配，原有汇总字段全部一致。等长改写一份已通过归档核验的报告副本后，命令返回 1，已有汇总逐字节完整。见 `reports/policy_summary_provenance/audit.json`。
 - `summarize_policy_comparisons.py --verify-summary` 核对来源摘要并重算总体及逐发牌结果。已从另一工作目录复核 5.58 的六份报告。故障副本分别诊断汇总和逐发牌改写、等长来源改写及旧汇总缺失摘要。见 `reports/policy_summary_verification/audit.json`。
+- 桌面重复请求提示时保留可用重试上下文。真实 seed 2007 首轮达到 5,000 节点，三次 `F1` 回调仍只有一次首轮搜索。加预算沿同一搜索继续到 10,000 节点，得到 A♣ 归堆提示。落子、换局分别触发新搜索。见 `reports/gui_hint_retry_preservation/audit.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -381,4 +382,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成模型对照汇总的输入保护、来源摘要和独立复核，进度为 3/3。已同步 README、交接文档与 AI 实验记录，待清理临时文件为 0 项。下一独立交付回到桌面走牌提示。当前牌面已有可用重试时，重复请求提示应复用现有重试上下文和已展开搜索，再在真实牌局上验证换局和落子的边界。
+上一轮已完成模型对照汇总的输入保护、来源摘要、独立复核和集中维护。本轮重复提示保留重试已验收，进度为 1/3。下一独立交付让同一牌面的成功提示复用完整解法启动播放，并核对导出 trace 的原搜索预算、排序和起点。

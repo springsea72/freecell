@@ -677,6 +677,12 @@ class GuiAutoplayTests(unittest.TestCase):
                     self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
                     self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
 
+                    if hint:
+                        app.set_status("牌局已保存")
+                        app.request_hint(FakeEvent())
+                        self.assertEqual(1, thread.call_count)
+                        self.assertIs(continuation, app.retry_continuation)
+                        self.assertIn("可用 10,000 节点重试", app.status_var.get())
                     app.retry_search(FakeEvent())
                     worker = thread.call_args.kwargs
                     self.assertEqual(gui.GUI_RETRY_MAX_NODES, worker["args"][-1])
@@ -767,6 +773,9 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertIsNone(thread.call_args.kwargs["kwargs"]["continuation"])
             thread.call_args.kwargs["args"][2].put((limit, None, None))
             app.root.run(app.solve_poll_id)
+            self.assertEqual((gui.DEFAULT_SEARCH_PRIORITY,), app.retry_priorities)
+            app.request_hint(FakeEvent())
+            self.assertEqual(2, thread.call_count)
             self.assertEqual((gui.DEFAULT_SEARCH_PRIORITY,), app.retry_priorities)
             app.retry_search()
             self.assertIs(continuation, thread.call_args.kwargs["kwargs"]["continuation"])
