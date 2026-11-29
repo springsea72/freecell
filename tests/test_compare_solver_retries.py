@@ -153,3 +153,33 @@ class CompareSolverRetriesTests(unittest.TestCase):
                 self.assertEqual(1, compare_solver_retries.main(arguments))
             self.assertIn("duplicate seed 3041", error.getvalue())
             self.assertFalse(output.exists())
+
+    def test_reusing_priority_search_preserves_stage_results_and_trace_bytes(self):
+        seeds = [3012, 3005]
+        budgets = (10000, 4000, 6000, 7500)
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            direct = compare_solver_retries.compare_retries(
+                seeds, root / "direct", priority_retry_budgets=budgets, save_traces=True,
+            )
+            shared = compare_solver_retries.compare_retries(
+                seeds, root / "shared", priority_retry_budgets=budgets, save_traces=True, reuse_priority_search=True,
+            )
+            for expected, actual in zip(direct["games"], shared["games"], strict=True):
+                for name in compare_solver_retries._trace_stage_settings(shared):
+                    if expected[name] is None:
+                        self.assertIsNone(actual[name])
+                        continue
+                    old, new = expected[name].copy(), actual[name].copy()
+                    old.pop("elapsed_seconds")
+                    new.pop("elapsed_seconds")
+                    self.assertEqual(old, new, (actual["seed"], name))
+                    if "trace" in new:
+                        relative = new["trace"]["path"]
+                        self.assertEqual((root / "direct" / relative).read_bytes(), (root / "shared" / relative).read_bytes())
+
+        self.assertTrue(shared["priority_retry_reuses_search"])
+        early_win = shared["games"][0]
+        self.assertTrue(early_win["priority_retry_6000"]["solved"])
+        self.assertEqual(early_win["priority_retry_6000"]["elapsed_seconds"],
+                         early_win["priority_retry_10000"]["elapsed_seconds"])

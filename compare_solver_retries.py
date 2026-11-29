@@ -12,7 +12,7 @@ from autoplay import verify_solution
 from benchmark import trace_filename
 from compare_solver import load_seeds
 from game_model import FreeCellGame
-from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
+from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve, solve_with_continuation
 from trace_io import move_from_dict, move_to_dict, save_trace
 
 
@@ -26,7 +26,10 @@ def _search(start, max_nodes, max_depth, *, search_priority="default", prefix=()
         position, max_nodes=max_nodes, max_depth=max_depth,
         collapse_symmetries=True, search_priority=search_priority,
     )
-    elapsed_seconds = perf_counter() - started
+    return _record_search_result(start, result, perf_counter() - started, prefix)
+
+
+def _record_search_result(start, result, elapsed_seconds, prefix=()):
     if result.solved and not verify_solution(start, (*prefix, *result.moves)):
         raise ValueError("solver returned a path that does not replay to a win")
     return {
@@ -37,7 +40,28 @@ def _search(start, max_nodes, max_depth, *, search_priority="default", prefix=()
     }
 
 
-def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets=()):
+def _shared_priority_retries(start, budgets, max_depth):
+    limits = iter(sorted(budgets))
+    first_limit = next(limits)
+    started = perf_counter()
+    result, continuation = solve_with_continuation(
+        start, first_limit, max_depth=max_depth, collapse_symmetries=True,
+        search_priority=BURIED_FIRST_SEARCH_PRIORITY,
+    )
+    elapsed_seconds = perf_counter() - started
+    yield first_limit, _record_search_result(start, result, elapsed_seconds)
+    for limit in limits:
+        if result.reason == "max_nodes_exceeded":
+            started = perf_counter()
+            result = continuation.resume(limit)
+            elapsed_seconds += perf_counter() - started
+        yield limit, _record_search_result(start, result, elapsed_seconds)
+
+
+def _single_deal(
+    seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets=(),
+    *, reuse_priority_search=False,
+):
     deal = FreeCellGame(seed=seed)
     retry_nodes = total_nodes - first_nodes
     if seed % 2:
@@ -47,14 +71,18 @@ def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_
         first = _search(deal, first_nodes, max_depth)
         single = _search(deal, total_nodes, max_depth)
     row = {"seed": seed, "single": single, "first": first, "priority_retry": None, "policy": None, "rewind_retry": None}
-    for budget in priority_retry_budgets:
-        row[f"priority_retry_{budget}"] = None
+    priority_stages = {retry_nodes: "priority_retry"}
+    priority_stages.update({budget: f"priority_retry_{budget}" for budget in priority_retry_budgets})
+    row.update(dict.fromkeys(priority_stages.values()))
     if first["solved"]:
         return row
 
-    row["priority_retry"] = _search(deal, retry_nodes, max_depth, search_priority=BURIED_FIRST_SEARCH_PRIORITY)
-    for budget in priority_retry_budgets:
-        row[f"priority_retry_{budget}"] = _search(deal, budget, max_depth, search_priority=BURIED_FIRST_SEARCH_PRIORITY)
+    if reuse_priority_search:
+        for budget, result in _shared_priority_retries(deal, priority_stages, max_depth):
+            row[priority_stages[budget]] = result
+    else:
+        for budget, stage in priority_stages.items():
+            row[stage] = _search(deal, budget, max_depth, search_priority=BURIED_FIRST_SEARCH_PRIORITY)
     if policy_play is not None:
         started = perf_counter()
         result, moves = policy_play(seed)
@@ -149,6 +177,7 @@ def _save_winning_traces(output_dir, report):
 def compare_retries(
     seeds, output_dir, *, total_nodes=10000, first_nodes=5000, max_depth=200,
     model_path=None, max_steps=500, rewind_moves=4, priority_retry_budgets=(), save_traces=False,
+    reuse_priority_search=False,
 ):
     if not 0 < first_nodes < total_nodes:
         raise ValueError("first node budget must be positive and smaller than the total")
@@ -159,6 +188,7 @@ def compare_retries(
         raise ValueError("priority retry budgets must be positive integers")
     retry_nodes = total_nodes - first_nodes
     priority_retry_budgets = sorted(set(priority_retry_budgets) - {retry_nodes})
+    reuse_priority_search = bool(reuse_priority_search and priority_retry_budgets)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=False)
     model_info, policy_play = None, None
@@ -182,7 +212,10 @@ def compare_retries(
             )
 
     games = [
-        _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets)
+        _single_deal(
+            seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets,
+            reuse_priority_search=reuse_priority_search,
+        )
         for seed in seeds
     ]
     report = {
@@ -193,6 +226,8 @@ def compare_retries(
     }
     if priority_retry_budgets:
         report["additional_priority_retry_budgets"] = priority_retry_budgets
+    if reuse_priority_search:
+        report["priority_retry_reuses_search"] = True
     if save_traces:
         _save_winning_traces(output_dir, report)
         report["saved_traces"] = True
@@ -215,6 +250,10 @@ def main(argv=None):
         help="Also compare these low-card-first retry budgets after the shared first search.",
     )
     parser.add_argument("--save-traces", action="store_true", help="Save replayable winning solver stages.")
+    parser.add_argument(
+        "--reuse-priority-search", action="store_true",
+        help="Reuse one search for multiple alternate-priority budgets and report cumulative time per stage.",
+    )
     parser.add_argument("--model", type=Path, help="Also compare a retry from a rewound CPU policy play.")
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--rewind-moves", type=int, default=4)
@@ -231,6 +270,7 @@ def main(argv=None):
             first_nodes=args.first_nodes, max_depth=args.max_depth, model_path=args.model,
             max_steps=args.model_max_steps, rewind_moves=args.rewind_moves,
             priority_retry_budgets=args.priority_retry_budgets, save_traces=args.save_traces,
+            reuse_priority_search=args.reuse_priority_search,
         )
     except (OSError, ModuleNotFoundError, RuntimeError, ValueError) as exc:
         print(f"retry comparison failed: {exc}", file=sys.stderr)

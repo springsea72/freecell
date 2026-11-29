@@ -123,6 +123,8 @@ python compare_solver_retries.py --seed-start 901 --seed-count 50 --output-dir r
 
 可用 `--priority-retry-budgets 6000 7500 10000` 加入三个换排序预算档。额外档共用首轮，每档分别将其预算加在首轮上限之后。报告按档给出胜局、发牌 seed 和实际展开量。
 
+跑多个换排序预算时，可以加 `--reuse-priority-search`，按预算从小到大延续同一次搜索。每档记录该档的动作和节点结果，耗时是换排序搜索累计运行到该档所用的时间。
+
 要复跑固定发牌，可使用 `--seed-file benchmarks/paired_seeds.txt` 代替 `--seed-start` 与 `--seed-count`。清单每行一个 seed，支持空行和 `#` 注释，报告按清单顺序记录。
 
 添加 `--save-traces` 可将各求解阶段的胜局写到输出目录的 `traces/`，报告记录相对路径、大小和 SHA-256。模型回退续搜的胜局会包含走到起点的前缀，`replay.py --reproduce-search` 可从记录的续搜位置重跑。
