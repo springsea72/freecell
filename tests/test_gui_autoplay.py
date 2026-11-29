@@ -112,6 +112,7 @@ def make_app(game):
     app.saved_session_moves = ()
     app.saved_session_path = None
     app.session_directory = None
+    app.trace_directory = None
     app.playback_moves = []
     app.playback_index = 0
     app.playback_running = False
@@ -163,7 +164,7 @@ class GuiAutoplayTests(unittest.TestCase):
         with patch("gui.tk.Tk") as tk_root, patch("gui.GameGUI") as make_window:
             self.assertEqual(0, gui.main(["--seed", "0"]))
 
-        make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None, session_path=None)
+        make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None, session_path=None, trace_path=None)
         tk_root.return_value.mainloop.assert_called_once()
 
     def test_startup_passes_the_loaded_session_path_to_the_window(self):
@@ -176,6 +177,14 @@ class GuiAutoplayTests(unittest.TestCase):
             loaded_seed, _, _ = make_window.call_args.kwargs["session"]
             self.assertEqual(56, loaded_seed)
             tk_root.return_value.mainloop.assert_called_once()
+
+    def test_startup_passes_the_loaded_trace_path_to_the_window(self):
+        moves = [Move(MoveType.COL_TO_HOME, 0)]
+        with patch("gui.load_playable_trace", return_value=(56, moves)), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
+            self.assertEqual(0, gui.main(["--trace", "solutions/solved.json", "--at-step", "0"]))
+
+        self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
+        window.return_value.play_loaded_trace.assert_called_once_with(moves, at_step=0)
 
     def test_startup_rejects_invalid_session_or_trace_before_opening_a_window(self):
         with TemporaryDirectory() as tmpdir:
@@ -911,9 +920,11 @@ class GuiAutoplayTests(unittest.TestCase):
             "trace.json", 123, 5000, 200, result, collapse_symmetries=True,
             search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY, search_start_step=None,
         )
+        self.assertEqual(Path("trace.json").absolute().parent, app.trace_directory)
 
     def test_load_invalid_trace_does_not_change_game(self):
         app = make_app(one_move_game())
+        app.trace_directory = Path("previous-solutions").absolute()
         before = app.game.state_key()
         started = []
         app.start_playback = lambda moves: started.append(moves)
@@ -926,6 +937,7 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual(before, app.game.state_key())
         self.assertEqual([], started)
         self.assertIn("验证失败", app.status_var.get())
+        self.assertEqual(Path("previous-solutions").absolute(), app.trace_directory)
 
     def test_load_valid_trace_rebuilds_seed_game_and_starts_playback(self):
         app = make_app(one_move_game())

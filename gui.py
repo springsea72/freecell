@@ -60,7 +60,7 @@ class SelectedCards:
     from_free_cell: bool
 
 class GameGUI:
-    def __init__(self, root, *, seed=None, session=None, session_path=None):
+    def __init__(self, root, *, seed=None, session=None, session_path=None, trace_path=None):
         self.root = root
         self.root.title("空当接龙 FreeCell")
         self.root.columnconfigure(0, weight=1)
@@ -101,6 +101,7 @@ class GameGUI:
         self.saved_session_moves = self._current_turn_moves()
         self.session_directory = None
         self._remember_session_path(session_path)
+        self.trace_directory = None if trace_path is None else Path(trace_path).absolute().parent
         self.playback_moves = []
         self.playback_index = 0
         self.playback_running = False
@@ -288,9 +289,13 @@ class GameGUI:
             self.set_status("当前牌局缺少可复现解法，无法保存 trace")
             return False
 
+        location = {"initialdir": str(self.trace_directory)} if self.trace_directory is not None else {}
         path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="保存 trace",
             defaultextension=".json",
             filetypes=[("JSON trace", "*.json"), ("All files", "*.*")],
+            **location,
         )
         if not path:
             return False
@@ -308,9 +313,10 @@ class GameGUI:
             )
         except Exception as exc:
             self.set_status(f"保存 trace 失败：{exc}")
-            messagebox.showerror("保存 trace 失败", str(exc))
+            messagebox.showerror("保存 trace 失败", str(exc), parent=self.root)
             return False
 
+        self.trace_directory = Path(path).absolute().parent
         self.set_status(f"trace 已保存：{path}")
         self.update_playback_controls()
         return True
@@ -320,8 +326,12 @@ class GameGUI:
             self.set_status("自动求解/播放中，无法加载 trace")
             return False
 
+        location = {"initialdir": str(self.trace_directory)} if self.trace_directory is not None else {}
         path = filedialog.askopenfilename(
+            parent=self.root,
+            title="加载 trace",
             filetypes=[("JSON trace", "*.json"), ("All files", "*.*")],
+            **location,
         )
         if not path:
             return False
@@ -411,6 +421,7 @@ class GameGUI:
             return False
         self._reset_game(seed)
         self.play_loaded_trace(moves, at_step=0 if self.pause_loaded_trace_var.get() else None)
+        self.trace_directory = Path(path).absolute().parent
         return True
 
     def play_loaded_trace(self, moves, *, at_step=None):
@@ -1472,7 +1483,7 @@ def main(argv=None):
             return 1
 
     root = tk.Tk()
-    app = GameGUI(root, seed=seed, session=session, session_path=args.resume)
+    app = GameGUI(root, seed=seed, session=session, session_path=args.resume, trace_path=args.trace)
     if trace_moves is not None:
         app.play_loaded_trace(trace_moves, at_step=args.at_step)
     root.mainloop()
