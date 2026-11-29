@@ -136,6 +136,7 @@ def make_app(game):
     app.playback_progress_var = FakeVar(0)
     app.pause_loaded_trace_var = FakeVar(False)
     app.hint_move = None
+    app.cached_hint = None
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.safe_home_button = FakeButton()
     app.solve_button = FakeButton()
@@ -518,10 +519,20 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual(before, app.game.state_key())
         self.assertEqual([], app.history)
         self.assertIs(result, app.last_solve_result)
+        app.set_status("牌局已保存")
+        self.assertIsNone(app.hint_move)
+        with patch("gui.threading.Thread") as repeat:
+            app.request_hint()
+        repeat.assert_not_called()
+        self.assertEqual(move, app.hint_move)
+
         self.assertTrue(app.apply_gui_move(move))
         self.assertEqual("空闲", app.status_var.get())
         self.assertIsNone(app.hint_move)
         app.canvas.delete.assert_called_with("move_hint")
+        with patch.object(app, "_start_solve") as start:
+            app.request_hint()
+        start.assert_called_once_with(hint=True)
 
     def test_hint_outlines_a_movable_run_and_the_last_card_of_the_target_column(self):
         game = FreeCellGame(deal=empty_deal())

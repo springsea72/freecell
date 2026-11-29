@@ -117,6 +117,7 @@ class GameGUI:
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="牌局已恢复" if session is not None else "空闲")
         self.hint_move = None
+        self.cached_hint = None
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
         self.home_progress_var = tk.StringVar()
@@ -521,6 +522,13 @@ class GameGUI:
         self._start_solve()
 
     def request_hint(self, _event=None):
+        if self.is_autoplay_active():
+            return
+        if self.cached_hint is not None:
+            state, move = self.cached_hint
+            if state == self.game.state_key():
+                self._show_hint(move)
+                return
         self._start_solve(hint=True)
 
     def retry_search(self, *, search_priority=DEFAULT_SEARCH_PRIORITY):
@@ -663,16 +671,20 @@ class GameGUI:
         self.solve_running = False
         if result.solved and result.moves and self.game.can_apply_move(result.moves[0]):
             move = result.moves[0]
-            self.set_status(self._describe_hint(move))
-            self.hint_move = move
-            self._draw_hint()
-            self._reveal_hint()
+            self.cached_hint = self.game.state_key(), move
+            self._show_hint(move)
         else:
             status = "当前求解预算内未找到走牌提示"
             if self.retry_hint is not None:
                 status = f"{status}，可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
             self.set_status(status)
         self.update_playback_controls()
+
+    def _show_hint(self, move):
+        self.set_status(self._describe_hint(move))
+        self.hint_move = move
+        self._draw_hint()
+        self._reveal_hint()
 
     def _describe_hint(self, move):
         if move.move_type in (MoveType.FREE_TO_COL, MoveType.FREE_TO_HOME):
