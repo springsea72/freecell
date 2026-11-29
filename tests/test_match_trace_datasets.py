@@ -1,6 +1,8 @@
+import json
 import tempfile
 import unittest
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 
 from comparison_dataset_builder import load_samples
@@ -94,6 +96,34 @@ class MatchTraceDatasetsTests(unittest.TestCase):
         self.assertEqual(76, details["selection_seed"])
         self.assertEqual((0, "COL_TO_HOME", 1), details["pairs"][0]["group"])
         self.assertEqual([8, 9], [row["seed"] for row in details["excluded"]])
+
+    def test_shared_comparison_is_preserved_and_cannot_include_candidate_only_deals(self):
+        primary = sample(1, "primary", 0)
+        candidate = sample(7, "candidate", 0)
+        actions = primary["legal_moves"]
+        pair = {"seed": 1, "state": primary["state"], "preferred_action": actions[0], "rejected_action": actions[1]}
+        payload = b"  " + json.dumps(pair).encode("utf-8") + b"\r\n\r\n"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            first, second, comparison = (root / name for name in ("first.jsonl", "second.jsonl", "shared.jsonl"))
+            write_jsonl(first, [primary])
+            write_jsonl(second, [candidate])
+            comparison.write_bytes(payload)
+
+            result = prepare(first, second, root / "out", match_total_rows=True, common_comparison_input=comparison)
+
+            self.assertEqual(payload, (root / "out" / "common_comparison.jsonl").read_bytes())
+            self.assertEqual(sha256(payload).hexdigest(), result["comparison_source"]["sha256"])
+            self.assertEqual(1, result["common_comparison_rows"])
+            for changed, message in (
+                ({**pair, "seed": 7}, "candidate-only deal 7"),
+                ({**pair, "preferred_action": actions[1], "rejected_action": actions[0]}, "known winning action"),
+            ):
+                with self.subTest(message=message):
+                    comparison.write_text(json.dumps(changed) + "\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, message):
+                        prepare(first, second, root / "invalid", match_total_rows=True, common_comparison_input=comparison)
+                    self.assertFalse((root / "invalid").exists())
 
 
 if __name__ == "__main__":

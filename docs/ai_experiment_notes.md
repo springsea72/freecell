@@ -1244,3 +1244,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 通过命令复现覆盖配平
 
 使用 `match_trace_datasets.py --match-progress-actions --selection-seed 91427` 重建 seed 9、14 的覆盖对照。281 个匹配位置和三条未配平记录均复现，两份各 5,146 行的监督输出 SHA-256 与原实验一致。此命令从当前基础轨迹重新生成 4,697 条公共比较，原实验使用的 4,281 条公共比较另行保存。重建明细见 `reports/policy_coverage_expansion_9_14/reproduced_match/`。
+
+加 `--common-comparison-input` 选取原实验已锁定的 4,281 条公共比较后，三个输入文件全部逐字节复现。回归测试覆盖了原文件空白与行尾的保留、候选独有发牌进入共同输入、以及已知获胜动作被拒绝的情况。完整复现目录是 `reports/policy_coverage_expansion_9_14/reproduced_full_match/`。

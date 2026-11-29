@@ -118,6 +118,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 `--match-progress-actions` 会按归堆张数、动作类型和搬牌张数逐条匹配新增发牌，每条既有记录最多抽取一次。清单保留按 `--selection-seed` 抽取的匹配关系和未能配平的记录。
 
+用 `--common-comparison-input <原比较 JSONL>` 可以复用两组共用的一份比较数据。程序检查只在候选组出现的发牌和已知获胜动作，再按原字节保存该文件及其 SHA-256。
+
 等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
 
 同一牌面有多个经回放验证的获胜动作时，可构建等量训练对照。

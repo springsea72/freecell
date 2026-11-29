@@ -4,11 +4,13 @@ import random
 import sys
 from collections import Counter, defaultdict, deque
 from hashlib import sha256
+from io import BytesIO
 from itertools import cycle, islice
 from pathlib import Path
 
 from comparison_dataset_builder import build_comparison_samples, load_samples
-from dataset_builder import sample_state_key, write_jsonl
+from dataset_builder import observed_actions_by_state, sample_state_key, write_jsonl
+from policy_features import features_from_state_and_moves
 from trace_io import move_from_dict
 
 
@@ -95,8 +97,37 @@ def make_progress_matched_rows(primary, alternative, selection_seed):
     }
 
 
+def _preserved_comparisons(path, baseline, sample_pool):
+    payload = Path(path).read_bytes()
+    known_wins = observed_actions_by_state(sample_pool)
+    candidate_deals = {row["seed"] for row in sample_pool} - {row["seed"] for row in baseline}
+    rows = 0
+    for line_number, line in enumerate(BytesIO(payload), start=1):
+        if not line.strip():
+            continue
+        try:
+            pair = json.loads(line.decode("utf-8"))
+            if type(pair["seed"]) is not int:
+                raise ValueError("comparison requires an integer deal seed")
+            if pair["seed"] in candidate_deals:
+                raise ValueError(f"comparison includes candidate-only deal {pair['seed']}")
+            preferred, rejected = pair["preferred_action"], pair["rejected_action"]
+            if move_from_dict(preferred) == move_from_dict(rejected):
+                raise ValueError("preferred and rejected actions must be distinct")
+            if move_from_dict(rejected) in known_wins.get(sample_state_key(pair), ()):
+                raise ValueError("comparison rejects a known winning action")
+            features_from_state_and_moves(pair["state"], [preferred, rejected])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"invalid shared comparison in {path} at line {line_number}: {exc}") from exc
+        rows += 1
+    if not rows:
+        raise ValueError("shared comparison input contains no samples")
+    return payload, {"path": str(path), "sha256": sha256(payload).hexdigest(), "rows": rows}
+
+
 def prepare(
-    primary_path, alternative_path, output_dir, *, match_total_rows=False, match_progress_actions=False, selection_seed=123,
+    primary_path, alternative_path, output_dir, *, match_total_rows=False, match_progress_actions=False,
+    selection_seed=123, common_comparison_input=None,
 ):
     primary = load_samples(primary_path)
     alternative = load_samples(alternative_path)
@@ -120,12 +151,19 @@ def prepare(
     if matching == "per_deal" and counts != baseline_counts:
         raise ValueError("the two datasets do not have the same deal-seed row counts")
 
-    baseline_ids = {_trace_id(row) for row in baseline}
-    pairs, pair_summary = build_comparison_samples(
-        combined, negatives_per_sample=1, negative_strategy="heuristic_bad", seed=123,
-        exclude_known_winning_actions=True,
-    )
-    common_pairs = [pair for pair in pairs if _trace_id(pair) in baseline_ids]
+    preserved = None
+    if common_comparison_input is None:
+        baseline_ids = {_trace_id(row) for row in baseline}
+        pairs, pair_summary = build_comparison_samples(
+            combined, negatives_per_sample=1, negative_strategy="heuristic_bad", seed=123,
+            exclude_known_winning_actions=True,
+        )
+        common_pairs = [pair for pair in pairs if _trace_id(pair) in baseline_ids]
+        comparison_count = len(common_pairs)
+    else:
+        preserved, comparison_source = _preserved_comparisons(common_comparison_input, baseline, primary + alternative)
+        pair_summary = None
+        comparison_count = comparison_source["rows"]
     summary = {
         "input_paths": {"primary": str(primary_path), "alternative": str(alternative_path)},
         "matching": matching,
@@ -137,8 +175,10 @@ def prepare(
             "combined": len({sample_state_key(row) for row in combined}),
         },
         "comparison_generation": pair_summary,
-        "common_comparison_rows": len(common_pairs),
+        "common_comparison_rows": comparison_count,
     }
+    if preserved is not None:
+        summary["comparison_source"] = comparison_source
     if match_details is not None:
         summary["progress_action_matches"] = match_details
     output_dir = Path(output_dir)
@@ -146,13 +186,18 @@ def prepare(
     outputs = {
         "matched_repeats.jsonl": baseline,
         "combined.jsonl": combined,
-        "common_comparison.jsonl": common_pairs,
     }
     hashes = {}
     for name, rows in outputs.items():
         path = output_dir / name
         write_jsonl(path, rows)
         hashes[name] = sha256(path.read_bytes()).hexdigest()
+    comparison_path = output_dir / "common_comparison.jsonl"
+    if preserved is None:
+        write_jsonl(comparison_path, common_pairs)
+    else:
+        comparison_path.write_bytes(preserved)
+    hashes[comparison_path.name] = sha256(comparison_path.read_bytes()).hexdigest()
     summary["sha256"] = hashes
     (output_dir / "manifest.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
@@ -173,6 +218,7 @@ def main(argv=None):
         help="Compare disjoint deal seeds with the same home-card count, action type, and move count per added row.",
     )
     parser.add_argument("--selection-seed", type=int, help="Seed for progress and action matching (default: 123).")
+    parser.add_argument("--common-comparison-input", type=Path, help="Reuse a verified shared comparison JSONL.")
     args = parser.parse_args(argv)
     if args.selection_seed is not None and not args.match_progress_actions:
         parser.error("--selection-seed requires --match-progress-actions")
@@ -181,6 +227,7 @@ def main(argv=None):
             args.primary, args.alternative, args.output_dir,
             match_total_rows=args.match_total_rows, match_progress_actions=args.match_progress_actions,
             selection_seed=123 if args.selection_seed is None else args.selection_seed,
+            common_comparison_input=args.common_comparison_input,
         )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"dataset preparation failed: {exc}", file=sys.stderr)
