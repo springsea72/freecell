@@ -21,7 +21,7 @@ class DecisionPair:
     prefix: tuple[Move, ...]
     trace_move: Move
     alternative: Move
-    home_cards_after_move: int
+    home_cards_after_move: int | None
 
 
 def _home_count(game):
@@ -80,7 +80,9 @@ def _probe_pair(pair, budgets, max_depth):
     children = {}
     for name, move in (("trace_move", pair.trace_move), ("alternative", pair.alternative)):
         child = parent.clone()
-        if not child.apply_move(move) or _home_count(child) != pair.home_cards_after_move:
+        if not child.apply_move(move) or (
+            pair.home_cards_after_move is not None and _home_count(child) != pair.home_cards_after_move
+        ):
             raise ValueError(f"invalid {name} for seed {pair.seed} at step {len(pair.prefix)}")
         children[name] = (child, move)
 

@@ -1,13 +1,15 @@
-"""Compare solver continuations after the first different moves in archived win changes."""
+"""Compare solver continuations after the first different moves in archived policy play."""
 
 import argparse
 import json
 import sys
+from collections import Counter
 from hashlib import sha256
 from pathlib import Path
+from statistics import mean, median
 
 from artifact_integrity import file_fingerprint, manifest_file_reference
-from compare_policy import ARMS
+from compare_policy import ARMS, WIN_OUTCOMES
 from compare_successors import DecisionPair, _probe_pair
 from console_io import configure_console_encoding
 from dataset_builder import state_to_dict
@@ -49,9 +51,10 @@ def _decision_pair(case):
         if move not in legal or not child.apply_move(move):
             raise ValueError(f"seed {seed}: illegal branch move at step {step}")
         successors.append(child)
-    home_cards = sum(map(len, successors[0].home_cells.values()))
+    home_cards = {arm: sum(map(len, child.home_cells.values())) for arm, child in zip(ARMS, successors, strict=True)}
+    common_home_cards = home_cards["control"] if home_cards["control"] == home_cards["candidate"] else None
     symmetric = symmetric_state_key(successors[0].state_key()) == symmetric_state_key(successors[1].state_key())
-    return DecisionPair(seed, prefix, *choices, home_cards), symmetric
+    return DecisionPair(seed, prefix, *choices, common_home_cards), symmetric, home_cards
 
 
 def _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir):
@@ -70,7 +73,7 @@ def _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir):
 
 
 def _probe_case(case, training_seed, output_dir):
-    pair, symmetric = _decision_pair(case)
+    pair, symmetric, home_cards = _decision_pair(case)
     measured = _probe_pair(pair, BUDGETS, MAX_DEPTH)
     outcomes = {}
     for budget in BUDGETS:
@@ -81,11 +84,23 @@ def _probe_case(case, training_seed, output_dir):
                 target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"{arm}_{budget}.json"
                 outcome["trace"] = _save_and_reproduce(outcome, (*pair.prefix, move), pair.seed, budget, target, output_dir)
             outcomes[str(budget)][arm] = outcome
-    return {
+    report = {
         "training_seed": training_seed, "seed": pair.seed, "search_start_step": len(pair.prefix) + 1,
         "common_prefix": measured["prefix"], "home_cards_after_move": measured["home_cards_after_move"],
         "symmetric_successors": symmetric, "choices": case["choices"], "outcomes": outcomes,
     }
+    if pair.home_cards_after_move is None:
+        report["home_cards_by_arm"] = home_cards
+    return report
+
+
+def _read_group(summary_path, group):
+    reference = group["divergence_report"]
+    source = summary_path.parent / reference["path"]
+    payload = source.read_bytes()
+    if len(payload) != reference["size_bytes"] or sha256(payload).hexdigest() != reference["sha256"]:
+        raise ValueError(f"source divergence report does not match the summary fingerprint: {source}")
+    return source, json.loads(payload)
 
 
 def _load_cases(summary_path, summary):
@@ -102,13 +117,9 @@ def _load_cases(summary_path, summary):
         }
         if not selected:
             continue
-        reference = group["divergence_report"]
-        source = summary_path.parent / reference["path"]
-        payload = source.read_bytes()
-        if len(payload) != reference["size_bytes"] or sha256(payload).hexdigest() != reference["sha256"]:
-            raise ValueError(f"source divergence report does not match the summary fingerprint: {source}")
+        source, report = _read_group(summary_path, group)
         sources.append(source)
-        for case in json.loads(payload)["cases"]:
+        for case in report["cases"]:
             if case["seed"] in selected:
                 key = (training_seed, case["seed"])
                 if key in cases:
@@ -123,16 +134,68 @@ def _load_cases(summary_path, summary):
     return cases, sources
 
 
+def _load_group_cases(summary_path, summary, group_key):
+    training_seed, first_deal = group_key
+    groups = [group for group in summary["groups"] if (group["training_seed"], group["first_deal"]) == (training_seed, first_deal)]
+    if len(groups) != 1:
+        raise ValueError(f"expected one archived group for training seed {training_seed} and first deal {first_deal}")
+    group, = groups
+    source, report = _read_group(summary_path, group)
+    cases = {}
+    seen = set()
+    for case in report["cases"]:
+        seed = case["seed"]
+        if seed in seen or not first_deal <= seed <= group["last_deal"]:
+            raise ValueError(f"unexpected or duplicate deal {seed} in {source}")
+        seen.add(seed)
+        if case["first_different_step"] is not None:
+            cases[(training_seed, seed)] = case
+    if len(seen) != group["summary"]["paired_observations"] or len(cases) != group["summary"]["divergent_paths"]:
+        raise ValueError(f"case counts do not match the archived group summary: {source}")
+    return cases, [source], {
+        "training_seed": training_seed, "first_deal": first_deal, "last_deal": group["last_deal"],
+        "deals_in_source": len(seen), "identical_paths_in_source": len(seen) - len(cases),
+    }
+
+
+def _summarize_searches(cases):
+    budgets = {}
+    for budget in map(str, BUDGETS):
+        outcomes = Counter()
+        deltas = []
+        for case in cases:
+            control, candidate = (case["outcomes"][budget][arm] for arm in ARMS)
+            outcomes[WIN_OUTCOMES[control["solved"], candidate["solved"]]] += 1
+            if control["solved"] and candidate["solved"]:
+                deltas.append(candidate["expanded_nodes"] - control["expanded_nodes"])
+        budgets[budget] = {
+            "control_solved": outcomes["both"] + outcomes["control_only"],
+            "candidate_solved": outcomes["both"] + outcomes["candidate_only"],
+            "coverage": {label: outcomes[label] for label in WIN_OUTCOMES.values()},
+            "mean_candidate_minus_control_expanded_when_both_solved": mean(deltas) if deltas else None,
+            "median_candidate_minus_control_expanded_when_both_solved": median(deltas) if deltas else None,
+            "candidate_expanded_fewer": sum(delta < 0 for delta in deltas),
+            "same_expanded": deltas.count(0),
+            "candidate_expanded_more": sum(delta > 0 for delta in deltas),
+        }
+    return {"pairs": len(cases), "symmetric_successors": sum(case["symmetric_successors"] for case in cases), "budgets": budgets}
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--summary", type=Path, required=True, help="Cross-checkpoint divergence summary")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for the comparison and traces")
+    parser.add_argument("--group", type=int, nargs=2, metavar=("TRAINING_SEED", "FIRST_DEAL"),
+                        help="Probe all first differences in one archived group instead of just win changes")
     args = parser.parse_args(argv)
     try:
         summary_bytes = args.summary.read_bytes()
         summary = json.loads(summary_bytes)
-        cases, sources = _load_cases(args.summary, summary)
+        if args.group is None:
+            cases, sources = _load_cases(args.summary, summary)
+        else:
+            cases, sources, selection = _load_group_cases(args.summary, summary, args.group)
         args.output_dir.mkdir(parents=True, exist_ok=False)
         target = args.output_dir / "comparison.json"
         report = {
@@ -143,6 +206,15 @@ def main(argv=None):
                          "search_priority": DEFAULT_SEARCH_PRIORITY},
             "cases": [_probe_case(cases[key], key[0], args.output_dir) for key in sorted(cases)],
         }
+        if args.group is not None:
+            same = [case for case in report["cases"] if case["home_cards_after_move"] is not None]
+            different = [case for case in report["cases"] if case["home_cards_after_move"] is None]
+            report["selection"] = selection
+            report["summary"] = {
+                "all": _summarize_searches(report["cases"]),
+                "same_home_cards": _summarize_searches(same),
+                "different_home_cards": _summarize_searches(different),
+            }
         write_json(target, report)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"successor search failed: {exc}", file=sys.stderr)

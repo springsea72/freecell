@@ -234,6 +234,24 @@ python -B -m benchmarks.policy_divergence_search --summary reports/5_58_value_st
 
 18 次搜索均独立重跑。12 份胜局 trace 记录从分歧动作落下后续搜，分别经 `replay.py --reproduce-search` 核对。再次生成的 12 份 trace 逐字节一致，报告也逐字段一致，来源引用按各自输出位置解析。摘要不符的来源被拒绝，已有输出目录中的报告保持原样。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search/verification.json`。
 
+### 首批留出组全部分歧的后继续搜
+
+训练 seed 123 的发牌 seed 51–100 有 41 局出现首次分歧，全部进入续搜对照。其余 9 局的完整动作序列相同。两侧归堆数均相同的分组有 41 对，归堆数不同的分组为空。所有后继均通过合法动作检查，也确认每对的两个后继在列和空当交换后仍不等价。一个额外回归用 seed 56 的真实合法动作构造归堆数为 1 和 0 的两个后继，验证两侧都能保留并完成搜索。
+
+| 每侧节点预算 | 对照组走法解出 | 价值组走法解出 | 两侧均解出 | 仅对照 / 仅价值 | 展开差均值 / 中位数 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 0 | 0 | 0 | 0 / 0 | — |
+| 2,000 | 19 | 20 | 13 | 6 / 7 | +53.15 / +3 |
+| 5,000 | 28 | 24 | 21 | 7 / 3 | −174.67 / +1 |
+
+展开差在每一档两侧均解出的牌局中计算，为价值组走法的实际展开数减去对照组走法的实际展开数。5,000 节点档的 21 对中，价值组走法有 9 对展开较少、12 对较多。seed 80、88、91 分别少展开 2,057、1,472、1,421 个节点，拉低了均值。结果覆盖一个训练 seed 的留出组，每个分支均获得表中列出的完整预算。
+
+~~~powershell
+python -B -m benchmarks.policy_divergence_search --summary reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json --group 123 51 --output-dir reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search_s51_100_reproduction
+~~~
+
+246 次搜索及分组汇总均独立重算，91 份胜局 trace 从记录的分歧后继精确重跑。上一轮的三组报告及其 12 份轨迹也通过回归。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search_s51_100_seed_123/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
