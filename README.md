@@ -249,6 +249,12 @@ python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 
 加 `--arguments-for <新输出目录>` 可查看重建实验所需的 `experiment_arguments` 参数数组。附加比较、价值数据和验证发牌列表通过清单中的文件引用定位。实验内生成的比较由重跑重新构建。
 
+也可以重新运行整个实验并对比产物。复现目录由命令新建，`reproduction.json` 记录数据和轨迹摘要、模型权重以及报告的比对结果。报告比对略过用时和模型路径。
+
+~~~powershell
+python reproduce_experiment.py --manifest reports/my_experiment/manifest.json --output-dir reports/my_experiment_reproduced
+~~~
+
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 
 `train_policy.py` 与 `experiment.py` 都支持 `--validation-seed-file <文件>`，每行写一个 seed，支持 `#` 注释。配对训练可使用同一文件，验证发牌的监督、比较和价值记录都会从训练中排除。

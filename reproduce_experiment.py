@@ -1,0 +1,114 @@
+import argparse
+import json
+import pickle
+import sys
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+
+import experiment
+from autoplay import configure_console_encoding
+from dataset_jsonl import write_json
+from experiment_manifest import experiment_arguments, load_experiment_manifest, verify_manifest_files
+
+
+DATA_AND_TRACE_ROLES = ("supervision", "comparison", "value", "validation_seeds", "solver_traces")
+
+
+def reproduce_experiment(manifest_path, output_dir) -> dict:
+    source = Path(manifest_path).resolve()
+    destination = Path(output_dir).resolve()
+    manifest = load_experiment_manifest(source)
+    verified = verify_manifest_files(manifest, source.parent)
+    if not verified["verified"]:
+        return {"matched": False, "source_verification": verified}
+
+    args = experiment.parse_args(experiment_arguments(manifest, source.parent, destination))
+    original_artifacts = manifest["artifacts"]
+    original_weights = _checkpoint_weights(source.parent, original_artifacts["checkpoint"])
+    original_reports = _normalized_reports(source.parent, original_artifacts["reports"])
+
+    destination.mkdir(parents=True, exist_ok=False)
+    summary = experiment.run_experiment(args)
+    rebuilt = Path(summary["manifest_path"])
+    new_manifest = load_experiment_manifest(rebuilt)
+    new_verification = verify_manifest_files(new_manifest, rebuilt.parent)
+    if not new_verification["verified"]:
+        return {"matched": False, "source_verification": verified, "reproduction_verification": new_verification}
+
+    rebuilt_artifacts = new_manifest["artifacts"]
+    new_weights = _checkpoint_weights(rebuilt.parent, rebuilt_artifacts["checkpoint"])
+    checks = {
+        role: _digests(original_artifacts.get(role, [])) == _digests(rebuilt_artifacts.get(role, []))
+        for role in DATA_AND_TRACE_ROLES
+    }
+    checks["checkpoint_weights"] = _same_weights(original_weights, new_weights)
+    checks["reports"] = original_reports == _normalized_reports(rebuilt.parent, rebuilt_artifacts["reports"])
+    result = {
+        "matched": all(checks.values()), "checks": checks,
+        "source_manifest": str(source), "reproduced_manifest": str(rebuilt),
+        "source_verification": verified, "reproduction_verification": new_verification,
+    }
+    write_json(destination / "reproduction.json", result)
+    return result
+
+
+def _checked_bytes(directory, record):
+    path = directory / record["path"]
+    content = path.read_bytes()
+    if len(content) != record["bytes"] or sha256(content).hexdigest() != record["sha256"]:
+        raise ValueError(f"artifact changed while reproducing the experiment: {path}")
+    return content
+
+
+def _digests(records):
+    return [(item["bytes"], item["sha256"]) for item in records]
+
+
+def _checkpoint_weights(directory, records):
+    import torch
+
+    record, = records
+    content = _checked_bytes(directory, record)
+    return torch.load(BytesIO(content), map_location="cpu", weights_only=True)["model_state"]
+
+
+def _same_weights(original, rebuilt):
+    return original.keys() == rebuilt.keys() and all(
+        tensor.dtype == rebuilt[name].dtype and tensor.equal(rebuilt[name])
+        for name, tensor in original.items()
+    )
+
+
+def _normalized_reports(directory, records):
+    reports = []
+    for record in records:
+        content = _checked_bytes(directory, record).decode("utf-8")
+        suffix = Path(record["path"]).suffix
+        if suffix == ".json":
+            data = json.loads(content)
+            data["solver"].pop("average_elapsed_seconds", None)
+            data["learned_policy"].pop("model_path", None)
+        else:
+            data = [line for line in content.splitlines() if not line.startswith(("average_elapsed_seconds:", "model_path:"))]
+        reports.append((suffix, data))
+    return reports
+
+
+def main(argv=None):
+    configure_console_encoding()
+    parser = argparse.ArgumentParser(description="Reproduce a FreeCell experiment and compare its results.")
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True, help="A new directory for the reproduced experiment.")
+    args = parser.parse_args(argv)
+    try:
+        result = reproduce_experiment(args.manifest, args.output_dir)
+    except (OSError, ValueError, RuntimeError, ModuleNotFoundError, pickle.UnpicklingError, KeyError, TypeError) as exc:
+        print(f"failed to reproduce experiment: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0 if result["matched"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -22,7 +22,18 @@ EXPERIMENT_SWITCHES = ("collapse_symmetries", "model_collapse_symmetries")
 
 def verify_experiment_artifacts(manifest_path, *, reproduce_search=False, argument_output_dir=None) -> dict:
     manifest_path = Path(manifest_path).resolve()
-    with manifest_path.open(encoding="utf-8") as handle:
+    manifest = load_experiment_manifest(manifest_path)
+    directory = manifest_path.parent
+    result = verify_manifest_files(manifest, directory)
+    if reproduce_search and result["verified"]:
+        result["search_reproduction"] = _reproduce_searches(manifest["artifacts"]["solver_traces"], directory)
+    if argument_output_dir is not None and result["verified"]:
+        result["experiment_arguments"] = experiment_arguments(manifest, directory, argument_output_dir)
+    return result
+
+
+def load_experiment_manifest(path) -> dict:
+    with Path(path).open(encoding="utf-8") as handle:
         manifest = json.load(handle)
     if (
         not isinstance(manifest, dict)
@@ -36,16 +47,19 @@ def verify_experiment_artifacts(manifest_path, *, reproduce_search=False, argume
     for role in REQUIRED_ARTIFACTS:
         if not artifacts.get(role):
             raise ValueError(f"manifest has no {role} artifacts")
+    return manifest
 
+
+def verify_manifest_files(manifest, directory: Path) -> dict:
     file_count = 0
     issues = []
-    for role, records in artifacts.items():
+    for role, records in manifest["artifacts"].items():
         if not isinstance(records, list):
             raise ValueError(f"invalid artifact list for {role}")
         for record in records:
             file_count += 1
             name, expected_size, expected_digest = _read_artifact_record(role, record)
-            path = manifest_path.parent / name
+            path = directory / name
             issue = {"role": role, "path": name}
             try:
                 size, digest = file_fingerprint(path)
@@ -61,12 +75,7 @@ def verify_experiment_artifacts(manifest_path, *, reproduce_search=False, argume
                     "expected_bytes": expected_size, "actual_bytes": size,
                     "expected_sha256": expected_digest, "actual_sha256": digest,
                 })
-    result = {"verified": not issues, "files": file_count, "verified_files": file_count - len(issues), "issues": issues}
-    if reproduce_search and not issues:
-        result["search_reproduction"] = _reproduce_searches(artifacts["solver_traces"], manifest_path.parent)
-    if argument_output_dir is not None and not issues:
-        result["experiment_arguments"] = _experiment_arguments(manifest, manifest_path.parent, argument_output_dir)
-    return result
+    return {"verified": not issues, "files": file_count, "verified_files": file_count - len(issues), "issues": issues}
 
 
 def _read_artifact_record(role, record):
@@ -104,15 +113,13 @@ def _reproduce_searches(records, directory):
             check["same_path"] = search.solved and search.moves == moves_from_trace(trace)
             if not check["same_path"]:
                 check["reason"] = "path_mismatch" if search.solved else "search_not_solved"
-            if not check["same_path"]:
-                check["reason"] = "path_mismatch" if search.solved else "search_not_solved"
         except (OSError, ValueError) as exc:
             check["reason"] = "reproduction_failed"
             check["detail"] = str(exc)
     return {"traces": len(checks), "matched": sum(item["same_path"] for item in checks), "results": checks}
 
 
-def _experiment_arguments(manifest, directory: Path, output_dir) -> list[str]:
+def experiment_arguments(manifest, directory: Path, output_dir) -> list[str]:
     parameters = manifest.get("parameters")
     seed_range = manifest.get("seed_range")
     if not isinstance(parameters, dict) or not isinstance(seed_range, dict):

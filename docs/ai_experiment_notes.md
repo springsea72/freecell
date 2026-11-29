@@ -1314,3 +1314,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 从清单恢复整轮实验参数
 
 `experiment_manifest.py --arguments-for` 在核验后导出可直接交给 `experiment.py` 的参数数组。实际从另一工作目录恢复固定验证实验，验证列表仍选中 seed 3，监督、比较和两条轨迹逐字节相同，checkpoint 权重逐项相同。测试另覆盖附加比较、价值输入及回退扩展。明细见 `reports/experiment_parameter_rebuild/verification.json`。
+
+### 一次命令完成整轮实验复现与比对
+
+`reproduce_experiment.py` 核验原清单，在新目录重跑并核验输出。固定验证实验的两份数据、两条轨迹、模型权重和报告均匹配。报告比对忽略模型路径与求解用时。将参考报告副本的一项命中计数改动并更新摘要后，只有报告检查失败。用原实验路径作为输出时，命令返回失败且原清单保持相同摘要。详见 `reports/full_experiment_reproduction/verification.json`。

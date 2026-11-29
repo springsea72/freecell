@@ -5,10 +5,12 @@ import unittest
 from contextlib import redirect_stdout
 from hashlib import sha256
 from pathlib import Path
+from unittest.mock import patch
 
 import experiment_manifest
 from experiment import parse_args as parse_experiment_args
 from game_model import FreeCellGame
+from reproduce_experiment import reproduce_experiment
 from solver import solve
 from trace_io import load_trace, save_trace
 
@@ -124,3 +126,14 @@ class ExperimentManifestTests(unittest.TestCase):
         self.assertTrue(rebuilt["verified"])
         self.assertEqual(args, parse_experiment_args(rebuilt["experiment_arguments"]))
         self.assertFalse(output_dir.exists())
+
+    def test_reproduction_stops_before_training_and_creating_output_if_inputs_changed(self):
+        (self.bundle / "dataset.jsonl").write_bytes(b"edit")
+        destination = self.bundle.parent / "reproduction"
+        with patch("experiment.run_experiment") as run:
+            result = reproduce_experiment(self.manifest, destination)
+
+        self.assertFalse(result["matched"])
+        self.assertEqual("content_mismatch", result["source_verification"]["issues"][0]["reason"])
+        run.assert_not_called()
+        self.assertFalse(destination.exists())
