@@ -1,13 +1,18 @@
 import json
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
-def iter_jsonl(path):
-    with Path(path).open("r", encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, start=1):
+def iter_jsonl(path, *, expected_sha256=None):
+    path = Path(path)
+    if expected_sha256 is None:
+        lines = path.open("r", encoding="utf-8")
+    else:
+        lines = _checked_utf8_lines(path, expected_sha256)
+    with closing(lines):
+        for line_number, line in enumerate(lines, start=1):
             line = line.strip()
             if not line:
                 continue
@@ -16,6 +21,17 @@ def iter_jsonl(path):
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid JSON at line {line_number}: {exc}") from exc
             yield row
+
+
+def _checked_utf8_lines(path: Path, expected_sha256: str):
+    digest = sha256()
+    with path.open("rb") as handle:
+        for line in handle:
+            digest.update(line)
+            yield line.decode("utf-8")
+    actual_sha256 = digest.hexdigest()
+    if actual_sha256 != expected_sha256:
+        raise ValueError(f"dataset SHA-256 mismatch for {path}: expected {expected_sha256}, got {actual_sha256}")
 
 
 def write_jsonl(path, rows, *, checksum=False) -> str | None:

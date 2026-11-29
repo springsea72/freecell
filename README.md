@@ -174,13 +174,15 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 ~~~powershell
 python failure_dataset_builder.py --model models/policy.pt --seed-start 2251 --seed-count 3 --device cpu --window-size 12 --output reports/failure_windows.jsonl --manifest reports/failure_windows_manifest.json
 python failure_report.py --failure-dataset reports/failure_windows.jsonl --format json
-python loop_comparison_dataset_builder.py --failure-dataset reports/failure_windows.jsonl --output reports/loop_comparisons.jsonl
+python loop_comparison_dataset_builder.py --failure-manifest reports/failure_windows_manifest.json --output reports/loop_comparisons.jsonl
 python degradation_comparison_dataset_builder.py --failure-dataset reports/failure_windows.jsonl --output reports/degradation_comparisons.jsonl
 ~~~
 
 失败窗口逐局写入，报告和对比逐行读取窗口。采集和对比生成各自在成功后替换目标文件。循环对比使用实际选中并走到新牌面的动作，以及此前因后继已访问而跳过的候选动作。用旧版采集的失败窗口生成对比时，请先按原牌局和模型重新采集查重证据。报告的 `rows_without_evidence` 会统计缺少该字段的输入行。
 
 可选的 `--manifest` 会写出模型和窗口数据的 SHA-256、发牌 seed 顺序、运行参数和采集计数。引用路径相对于清单所在目录，Windows 跨盘符的引用使用绝对路径。
+
+循环对比可用 `--failure-manifest` 边读边校验原始窗口的 SHA-256，匹配后才发布对比。也可用 `--failure-dataset` 直接读取 JSONL。
 
 可以根据清单重新采集窗口。程序校验 checkpoint，并在新的窗口 SHA-256 和采集计数都匹配后替换输出。checkpoint 移动后可用 `--model` 指定新位置。
 

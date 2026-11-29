@@ -10,12 +10,11 @@ import learned_policy
 import learned_policy_eval
 from dataset_jsonl import write_json, write_jsonl
 from dataset_builder import home_card_count, state_to_dict
+from failure_manifest import FAILURE_DATASET_VERSION, FAILURE_MANIFEST_VERSION
 from game_model import FreeCellGame, Move, MoveType, Suit
 from trace_io import move_to_dict
 
 
-FAILURE_DATASET_VERSION = 1
-FAILURE_MANIFEST_VERSION = 1
 POLICY_NAME = "learned"
 DEFAULT_MAX_STEPS = 500
 DEFAULT_WINDOW_SIZE = 10

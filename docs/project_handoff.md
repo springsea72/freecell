@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，446 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，447 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -192,7 +192,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 窄窗口会自动换行显示状态。已在 733 像素宽的真实窗口核对完整的求解计数、重试消息和长保存路径。
 - 桌面版支持先点选牌再点目标，`Esc` 取消选择。点选与拖放共用规则校验，列内只能拿取合法的完整末段。真实 Tkinter 事件覆盖五类动作和逐步撤销，明细见 `reports/gui_click_selection/`。
 - 失败窗口可选输出清单，记录准确的 checkpoint 和窗口 SHA-256、发牌顺序与运行参数。seed 2601–2650 的 489 条窗口与旧输出逐字节一致。
-- `reproduce_failure_dataset.py` 可以根据清单重采窗口，校验 checkpoint、输出摘要和计数后发布结果。已在另一工作目录重跑 489 条窗口。下一步让循环对比直接校验清单所指窗口，再生成训练对比。
+- `reproduce_failure_dataset.py` 可以根据清单重采窗口，校验 checkpoint、输出摘要和计数后发布结果。已在另一工作目录重跑 489 条窗口。
+- 循环对比可按清单逐行核验窗口 SHA-256 后发布。用同一清单得出的 83 对与直接读取逐字节一致。下一步让结构退化对比和失败报告使用同一种已核验输入。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -201,4 +202,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成了桌面点选走牌、失败窗口清单和按清单复现三步。维护时更新了 README、交接和实验记录，未发现待清理的临时文件。失败窗口的真实复现留存在 `reports/policy_failure_manifest/`。
+上轮完成了桌面点选走牌、失败窗口清单和按清单复现，维护时更新文档、检查了临时文件。本轮已完成循环对比的清单校验，进度为 1/3 步。真实复现与验收输出留存在 `reports/policy_failure_manifest/`。

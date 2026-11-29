@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from pathlib import Path
 
 import loop_comparison_dataset_builder
@@ -210,6 +211,40 @@ class LoopComparisonDatasetBuilderTests(unittest.TestCase):
 
             self.assertEqual(expected_summary, summary)
             self.assertEqual(expected, loop_comparison_dataset_builder.load_jsonl(dataset))
+
+    def test_manifest_checks_window_bytes_before_replacing_pairs(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            output = root / "pairs.jsonl"
+            dataset = root / "windows.jsonl"
+            manifest_path = root / "metadata" / "manifest.json"
+            manifest_path.parent.mkdir()
+            data = (json.dumps(row()) + "\n").encode("utf-8")
+            dataset.write_bytes(data)
+            manifest = {
+                "version": 1,
+                "dataset_version": 1,
+                "checkpoint": {"path": "../model-not-needed.pt", "sha256": "0" * 64},
+                "dataset": {"path": "../windows.jsonl", "sha256": sha256(data).hexdigest()},
+                "config": {"seeds": [32], "max_steps": 50, "window_size": 10,
+                           "device_resolved": "cpu", "scoring": "combined", "visit_key": "exact"},
+                "summary": {"samples_written": 1},
+            }
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            args = ["--failure-manifest", str(manifest_path), "--output", str(output)]
+
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(0, loop_comparison_dataset_builder.main(args))
+            expected = output.read_bytes()
+            self.assertEqual(1, len(expected.splitlines()))
+            dataset.write_bytes(data + b"\n")
+
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                self.assertEqual(1, loop_comparison_dataset_builder.main(args))
+            self.assertIn("dataset SHA-256 mismatch", stderr.getvalue())
+            self.assertEqual(expected, output.read_bytes())
+            self.assertEqual([], list(root.glob("*.partial")))
 
 
 if __name__ == "__main__":
