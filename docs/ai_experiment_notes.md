@@ -543,6 +543,29 @@ python -B -m benchmarks.compare_staged_initial_branches --comparison "$initial/c
 
 独立重跑新批 50 次直接搜索、50 次首轮搜索和 59 条单支比较涉及的实际坐标分支，核验 38 份胜局轨迹。初始牌面输入对照另有 178 条分支通过重跑。逐局结果、独立验收和两批汇总见 `reports/single_branch_comparison_3551_3600/` 下的 `comparison.json`、`verification.json` 和 `replication.json`。
 
+### 预先选定方案的第三批发牌复核
+
+提交 `ae91be8` 在运行前固定 seed 3601–3650，以及训练 seed 123 的对照组、价值组和纯启发式的第二名后继。沿用 3,750＋1,250 节点、默认排序和对称去重，与 5,000 节点直接搜索配对。六份 checkpoint 摘要与前两批一致，新发牌与前两批、历史归档评估和六份模型的训练及验证发牌无交集。表中每格为解出局数和实际展开节点。
+
+| 预先选定方案 | 第三批 50 局 | 三批共 150 局 |
+| --- | ---: | ---: |
+| 5,000 节点直接搜索 | 40 / 67,072 | 112 / 222,839 |
+| 启发式第二名 | 41 / 64,142 | 113 / 211,837 |
+| 训练 seed 123 对照组第二名 | 39 / 65,087 | 113 / 212,248 |
+| 训练 seed 123 价值组第二名 | 39 / 65,048 | 113 / 212,177 |
+
+第三批的 3,750 节点首轮解出 39 局。启发式第二名补回 3618 和 3643，三种单分支主方案均漏掉直接搜索解出的 3634。其余模型和名次作为补充对照，第三批均解出首轮的 39 局。三批合计，训练 seed 123 的对照组和价值组解出的 113 个发牌完全相同，两组补回的 3513、3571 与启发式补回的 3618、3643 不同。启发式方案比直接搜索少展开 11,002 个节点。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json'
+$initial = 'reports/initial_branch_comparison_3601_3650_reproduction'
+python -B -m benchmarks.compare_initial_branches --archive $archive --seed-start 3601 --seed-count 50 --output-dir $initial
+if ($LASTEXITCODE -ne 0) { throw '初始牌面对照失败' }
+python -B -m benchmarks.compare_staged_initial_branches --comparison "$initial/comparison.json" --single-branch --output-dir reports/single_branch_comparison_3601_3650_reproduction
+~~~
+
+独立重跑第三批的 50 次直接搜索、50 次首轮搜索和 37 条实际坐标分支，核验 41 份胜局轨迹。初始牌面输入对照的 177 条分支也通过重跑。逐局结果和三批汇总见 `reports/single_branch_comparison_3601_3650/` 下的 `comparison.json`、`confirmation.json` 和 `verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
