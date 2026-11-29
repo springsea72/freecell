@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import learned_policy
 from dataset_builder import winning_action_indices
+from dataset_jsonl import iter_jsonl
 from game_model import FreeCellGame, MoveType, symmetric_state_key
-from policy_baseline import load_jsonl
 from policy_features import features_from_sample
 from trace_io import save_trace
 
@@ -62,8 +62,10 @@ def _backtrack_settings(max_backtracks, extension):
 
 def evaluate_samples(samples, model_bundle, device=None) -> dict:
     correct = 0
+    total = 0
     score_candidates = None
     for sample in samples:
+        total += 1
         state_features, move_features, _ = features_from_sample(sample)
         if score_candidates is None:
             score_candidates = learned_policy.prepare_candidate_scorer(model_bundle, device)
@@ -71,7 +73,6 @@ def evaluate_samples(samples, model_bundle, device=None) -> dict:
         predicted_index = max(range(len(scores)), key=lambda idx: scores[idx])
         correct += int(predicted_index in winning_action_indices(sample))
 
-    total = len(samples)
     return {
         "mode": "dataset",
         "samples": total,
@@ -83,7 +84,7 @@ def evaluate_samples(samples, model_bundle, device=None) -> dict:
 
 def evaluate_file(dataset_path, model_path, device="auto") -> dict:
     model_bundle = learned_policy.load_model(model_path, device=device)
-    summary = evaluate_samples(load_jsonl(dataset_path), model_bundle, device=device)
+    summary = evaluate_samples(iter_jsonl(dataset_path), model_bundle, device=device)
     summary["model_path"] = str(model_path)
     return summary
 
@@ -586,7 +587,7 @@ def main(argv=None):
             print_dataset_summary(summary)
         else:
             print_play_summary(summary)
-    except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
+    except (ModuleNotFoundError, OSError, ValueError, RuntimeError) as exc:
         print(f"failed to evaluate learned policy: {exc}", file=sys.stderr)
         return 1
     return 0

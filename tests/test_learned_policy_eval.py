@@ -13,14 +13,6 @@ import trace_io
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 
 
-try:
-    import torch  # noqa: F401
-
-    TORCH_AVAILABLE = True
-except ModuleNotFoundError:
-    TORCH_AVAILABLE = False
-
-
 def sample(action_index=1):
     legal_moves = [
         {"move_type": "COL_TO_FREE", "from_idx": 0, "to_idx": 0, "count": 1},
@@ -139,7 +131,7 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         with patch("learned_policy.prepare_candidate_scorer", return_value=score) as prepare, patch(
             "learned_policy_eval.features_from_sample", wraps=learned_policy_eval.features_from_sample,
         ) as encode:
-            summary = learned_policy_eval.evaluate_samples(samples, model_bundle=bundle)
+            summary = learned_policy_eval.evaluate_samples(iter(samples), model_bundle=bundle)
 
         prepare.assert_called_once_with(bundle, None)
         self.assertEqual(2, score.call_count)
@@ -521,12 +513,14 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertTrue(verified)
         self.assertEqual(before, existing_game.state_key())
 
-    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
     def test_evaluate_file_loads_model_and_reports_accuracy(self):
-        with patch("learned_policy_eval.load_jsonl", return_value=[sample(action_index=1)]), patch(
-            "learned_policy.load_model", return_value=type("Bundle", (), {"device": "cpu"})()
-        ), patch("learned_policy.prepare_candidate_scorer", return_value=lambda state, moves: [0.1, 0.9]):
-            summary = learned_policy_eval.evaluate_file("dataset.jsonl", "model.pt", device="cpu")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "dataset.jsonl"
+            dataset.write_text(json.dumps(sample(action_index=1)) + "\n", encoding="utf-8")
+            with patch("learned_policy.load_model", return_value=type("Bundle", (), {"device": "cpu"})()), patch(
+                "learned_policy.prepare_candidate_scorer", return_value=lambda state, moves: [0.1, 0.9],
+            ):
+                summary = learned_policy_eval.evaluate_file(dataset, "model.pt", device="cpu")
 
         self.assertEqual("model.pt", summary["model_path"])
         self.assertEqual(1.0, summary["accuracy"])
