@@ -10,9 +10,13 @@ from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
 
 
-def _validate_settings(report):
-    if (not isinstance(report, dict) or type(report.get("version")) is not int or report["version"] != 1
-            or report.get("saved_traces") is not True):
+def _validate_settings(report, *, allow_trace_free=False):
+    if not isinstance(report, dict) or type(report.get("version")) is not int or report["version"] != 1:
+        raise ValueError("unsupported retry comparison report")
+    saved_traces = report.get("saved_traces", False)
+    if type(saved_traces) is not bool:
+        raise ValueError("invalid saved_traces flag in retry report")
+    if not saved_traces and not allow_trace_free:
         raise ValueError("expected a retry comparison report produced with --save-traces")
     first, total, retry, depth = (report.get(key) for key in ("first_nodes", "total_nodes", "retry_nodes", "max_depth"))
     if (any(type(budget) is not int for budget in (first, total, retry, depth)) or not 0 < first < total
@@ -62,12 +66,15 @@ def _verify_trace(directory, report, game, stage, budget, priority, reproduce):
             raise ValueError(f"reproduced moves or counters differ from the report: {relative}")
 
 
-def _verify_failed_search(report, game, stage, budget, priority):
+def _verify_reproduced_search(report, game, stage, budget, priority, *, allow_legacy_counts=False):
     result = _search(
         FreeCellGame(seed=game["seed"]), budget, report["max_depth"],
         search_priority=priority, prefix=_search_prefix(game, stage),
     )
-    differences = [key for key, value in result.items() if key != "elapsed_seconds" and stage.get(key) != value]
+    result.pop("elapsed_seconds")
+    if allow_legacy_counts and "expanded_nodes" not in stage:
+        result.pop("expanded_nodes")
+    differences = [key for key, value in result.items() if stage.get(key) != value]
     if differences:
         raise ValueError(f"reproduced search differs in {', '.join(differences)}")
 
@@ -75,18 +82,19 @@ def _verify_failed_search(report, game, stage, budget, priority):
 def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=False):
     path = Path(path).resolve()
     report = json.loads(path.read_text(encoding="utf-8"))
-    budgets = _validate_settings(report)
+    budgets = _validate_settings(report, allow_trace_free=reproduce_all_searches)
+    archived = report.get("saved_traces") is True
     games = report.get("games")
     if not isinstance(games, list) or any(not isinstance(game, dict) or type(game.get("seed")) is not int for game in games):
         raise ValueError("retry report must contain a list of games with integer seeds")
     stages = _trace_stage_settings(report)
     reproduce = None
-    if reproduce_search or reproduce_all_searches:
+    if archived and (reproduce_search or reproduce_all_searches):
         from replay import reproduce_search as reproduce
 
     issues = []
     traces = verified = 0
-    reproduced_failures = 0
+    reproduced_records = reproduced_failures = 0
     for game in games:
         if game["single"] is None or game["first"] is None:
             raise ValueError(f"missing primary search for seed {game['seed']}")
@@ -96,7 +104,7 @@ def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=
                 continue
             if not isinstance(stage, dict) or type(stage.get("solved")) is not bool:
                 raise ValueError(f"invalid {name} stage for seed {game['seed']}")
-            if stage["solved"]:
+            if stage["solved"] and archived:
                 traces += 1
                 try:
                     _verify_trace(path.parent, report, game, stage, budget, priority, reproduce)
@@ -105,22 +113,31 @@ def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=
                 else:
                     verified += 1
             elif stage.get("trace") is not None:
-                issues.append({"seed": game["seed"], "stage": name, "reason": "non-winning stage has a trace"})
+                reason = "non-winning stage has a trace" if not stage["solved"] else "trace archive flag is missing"
+                issues.append({"seed": game["seed"], "stage": name, "reason": reason})
             elif reproduce_all_searches:
                 try:
-                    _verify_failed_search(report, game, stage, budget, priority)
+                    _verify_reproduced_search(report, game, stage, budget, priority, allow_legacy_counts=not archived)
                 except (OSError, KeyError, TypeError, ValueError) as exc:
                     issues.append({"seed": game["seed"], "stage": name, "reason": str(exc)})
                 else:
-                    reproduced_failures += 1
-    if _summarize(games, report.get("model") is not None, budgets) != report.get("summary"):
+                    reproduced_records += 1
+                    reproduced_failures += not stage["solved"]
+    summary = _summarize(games, report.get("model") is not None, budgets)
+    reported_summary = report.get("summary")
+    if not archived and isinstance(reported_summary, dict):
+        for name, item in summary.items():
+            recorded = reported_summary.get(name)
+            if item["expanded_nodes"] is None and isinstance(recorded, dict) and "expanded_nodes" not in recorded:
+                del item["expanded_nodes"]
+    if summary != reported_summary:
         issues.append({"reason": "summary differs from the game records"})
     result = {
         "verified": not issues, "games": len(games), "winning_traces": traces,
         "verified_traces": verified, "reproduced_traces": verified if reproduce is not None else 0, "issues": issues,
     }
     if reproduce_all_searches:
-        result["reproduced_searches"] = verified + reproduced_failures
+        result["reproduced_searches"] = verified + reproduced_records
         result["reproduced_failures"] = reproduced_failures
     return result
 
@@ -130,7 +147,10 @@ def main(argv=None):
     parser.add_argument("--report", type=Path, required=True)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reproduce-search", action="store_true", help="Repeat each winning search and compare its results.")
-    mode.add_argument("--reproduce-all-searches", action="store_true", help="Also repeat searches that did not win.")
+    mode.add_argument(
+        "--reproduce-all-searches", action="store_true",
+        help="Repeat every solver search, including reports without archived traces.",
+    )
     args = parser.parse_args(argv)
     try:
         result = verify_retry_report(

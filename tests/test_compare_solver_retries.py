@@ -174,6 +174,29 @@ class CompareSolverRetriesTests(unittest.TestCase):
         self.assertEqual(3, result["reproduced_searches"])
         self.assertEqual([{"seed": 56, "stage": "first", "reason": "reproduced search differs in reason"}], result["issues"])
 
+    def test_full_reproduction_supports_legacy_reports_without_traces_or_expansions(self):
+        with TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "retry"
+            report = compare_solver_retries.compare_retries([56], output)
+            for stage in report["games"][0].values():
+                if isinstance(stage, dict):
+                    stage.pop("expanded_nodes")
+            for summary in report["summary"].values():
+                summary.pop("expanded_nodes")
+            path = output / "comparison.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            verified = verify_retry_report(path, reproduce_all_searches=True)
+            self.assertTrue(verified["verified"])
+            self.assertEqual(2, verified["reproduced_searches"])
+            self.assertEqual(0, verified["winning_traces"])
+
+            report["games"][0]["first"]["moves"][0]["count"] = 9
+            path.write_text(json.dumps(report), encoding="utf-8")
+            invalid = verify_retry_report(path, reproduce_all_searches=True)
+
+        self.assertFalse(invalid["verified"])
+        self.assertEqual([{"seed": 56, "stage": "first", "reason": "reproduced search differs in moves"}], invalid["issues"])
+
     def test_reusing_priority_search_preserves_stage_results_and_trace_bytes(self):
         seeds = [56]
         budgets = (5000, 200, 4200)
