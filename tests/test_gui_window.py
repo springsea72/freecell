@@ -432,20 +432,23 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual("归堆 52/52", app.home_progress_var.get())
         self.assertEqual(1, len(canvas.find_withtag("victory_text")))
 
-    def test_safe_home_button_groups_moves_and_is_disabled_during_playback(self):
+    def test_safe_home_button_and_shortcut_group_moves_and_respect_playback(self):
         app = self.app
+        self.assertIn("move_safe_cards_home", self.root.bind("<Control-h>"))
+        event = SimpleNamespace(widget=app.canvas)
         app._reset_game(15)
         original = app.game.state_key()
         safe_moves = app.game.clone().move_available_home_cards(safe_only=True)
         app.start_playback(app.game.generate_legal_moves()[:1])
         self.assertEqual(tk.DISABLED, app.safe_home_button.cget("state"))
         app.safe_home_button.invoke()
+        app.move_safe_cards_home(event)
         self.assertEqual(original, app.game.state_key())
         self.assertEqual([], app.history)
         app.stop_playback()
 
         self.assertEqual(tk.NORMAL, app.safe_home_button.cget("state"))
-        app.safe_home_button.invoke()
+        app.move_safe_cards_home(event)
         self.assertEqual([safe_moves], [turn.moves for turn in app.history])
         self.assertEqual("归堆 2/52", app.home_progress_var.get())
         self.assertEqual("已安全归堆 2 张牌", app.status_var.get())

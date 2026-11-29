@@ -138,7 +138,7 @@ class GameGUI:
         self.redo_button = tk.Button(deal_controls, text="重做", command=self.redo)
         self.redo_button.pack(side=tk.LEFT, padx=4)
         self.safe_home_button = tk.Button(
-            deal_controls, text="安全归堆", command=lambda: self.auto_move_to_home(safe_only=True),
+            deal_controls, text="安全归堆", command=self.move_safe_cards_home,
         )
         self.safe_home_button.pack(side=tk.LEFT, padx=4)
         tk.Label(deal_controls, textvariable=self.home_progress_var).pack(side=tk.LEFT, padx=4)
@@ -226,6 +226,7 @@ class GameGUI:
         self.root.bind("<Configure>", self._wrap_status, add="+")
         self.root.bind("<Control-z>", self.undo, add="+")
         self.root.bind("<Control-y>", self.redo, add="+")
+        self.root.bind("<Control-h>", self.move_safe_cards_home, add="+")
         self.root.bind("<Control-s>", self.save_current_session, add="+")
         self.root.bind("<Control-o>", self.open_session, add="+")
         self.root.bind("<Control-Shift-O>", self.load_trace_and_play, add="+")
@@ -1384,6 +1385,9 @@ class GameGUI:
 
     def on_right_click(self, event):
         self.auto_move_to_home()
+
+    def move_safe_cards_home(self, _event=None):
+        self.auto_move_to_home(safe_only=True)
 
 
     def restart_game(self):
