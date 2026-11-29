@@ -263,6 +263,22 @@ class CommandLineGameTests(unittest.TestCase):
             self.assertIn("保存牌局失败", error.getvalue())
             self.assertEqual(b"existing file", parent.read_bytes())
 
+    def test_manual_save_then_continue_playing_preserves_the_saved_checkpoint(self):
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "new" / "checkpoint.json"
+            commands = ["a", "w", "", "w", str(path), "u", "q"]
+            with patch("builtins.input", side_effect=commands), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=56))
+            seed, game, history = load_session(path)
+
+        self.assertEqual(56, seed)
+        self.assertEqual(2, game.home_card_count())
+        self.assertEqual([2], [len(turn.moves) for turn in history])
+        self.assertIn("已取消保存", output.getvalue())
+        self.assertEqual(1, output.getvalue().count("牌局已保存"))
+        progress = [line for line in output.getvalue().splitlines() if line.startswith("归堆 ")]
+        self.assertEqual("归堆 0/52", progress[-1])
+
     def test_replay_a_saved_deal_only_after_confirmation(self):
         seed = 56
         game = FreeCellGame(seed=seed)

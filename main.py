@@ -26,7 +26,7 @@ def read_play_command(game, legal_moves, prompt) -> str | Move:
     while True:
         cmd = input(prompt).strip().lower()
         if cmd not in ("h", "h+", "h2"):
-            if cmd in ("a", "s", "u", "d", "r", "q"):
+            if cmd in ("a", "s", "u", "d", "r", "w", "q"):
                 return cmd
             try:
                 index = int(cmd)
@@ -68,6 +68,24 @@ def read_play_command(game, legal_moves, prompt) -> str | Move:
         print(hints[cmd])
 
 
+def write_current_session(path, seed, history):
+    try:
+        save_session(path, seed, history)
+    except (OSError, ValueError) as exc:
+        print(f"保存牌局失败：{exc}", file=sys.stderr)
+        return False
+    print("牌局已保存。")
+    return True
+
+
+def ask_session_path(default=None):
+    prompt = "保存路径（回车取消）：" if default is None else f"保存路径 [{default}]（回车采用此路径）："
+    try:
+        return input(prompt).strip() or default
+    except (EOFError, KeyboardInterrupt):
+        return None
+
+
 def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
     configure_console_encoding()
     if resume_path is None:
@@ -84,9 +102,9 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
     redo = []
     prompt = (
         "\n请输入动作编号（a 批量归堆，s 安全归堆，h 提示，h+ 加预算，h2 换排序，"
-        "u 撤销，d 重做，r 重玩，q 退出）："
+        "u 撤销，d 重做，r 重玩，w 保存，q 退出）："
     )
-    won_prompt = "\n获胜后可选（u 撤销，r 重玩，q 退出）："
+    won_prompt = "\n获胜后可选（u 撤销，r 重玩，w 保存，q 退出）："
 
     while True:
         print("\n======= 当前牌局状态 =======")
@@ -121,6 +139,13 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
         if cmd == "q":
             print("退出游戏。")
             break
+        if cmd == "w":
+            path = ask_session_path(save_path if save_path is not None else resume_path)
+            if path is None:
+                print("已取消保存。")
+            else:
+                write_current_session(path, seed, history)
+            continue
         if cmd == "u":
             if history:
                 turn = history.pop()
@@ -136,7 +161,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
             print("已从同一发牌重玩。")
             continue
         if won:
-            print("请输入 u 撤销、r 重玩或 q 退出。")
+            print("请输入 u 撤销、r 重玩、w 保存或 q 退出。")
             continue
         if cmd == "d":
             if redo:
@@ -165,13 +190,8 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
         else:
             print("执行失败，可能是非法状态。")
 
-    if save_path is not None:
-        try:
-            save_session(save_path, seed, history)
-        except OSError as exc:
-            print(f"保存牌局失败：{exc}", file=sys.stderr)
-            return 1
-        print("牌局已保存。")
+    if save_path is not None and not write_current_session(save_path, seed, history):
+        return 1
     return 0
 
 
