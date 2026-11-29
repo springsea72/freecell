@@ -613,6 +613,18 @@ python -B -m benchmarks.time_initial_branch_search --confirmation reports/single
 python -B -S -m benchmarks.verify_staged_initial_cli --confirmation reports/single_branch_comparison_3601_3650/confirmation.json --output-dir reports/terminal_staged_cli_3501_3650_reproduction
 ~~~
 
+### 桌面两阶段入口的 150 局验收
+
+在真实 Tk 8.6.15 窗口逐局触发「两阶段求解」，覆盖 seed 3501–3650。搜索阶段、完成状态、路径长度及累计展开的 211,837 个节点均与终端验收一致。113 局用「保存 trace」写出的文件逐字节匹配归档，并用跳步和最后一步单步操作走到获胜牌面，完整动作历史与归档一致。
+
+分支补回的 3586、3618、3643 三局均能用「跳到续搜起点」进入第 1 步，牌面与归档首步落子后相同。110 个首轮胜局禁用该按钮。37 局未解出时，牌面保持初始状态，trace 保存入口停用，普通牌局仍可保存并读回。脚本为文件对话框和步号输入提供固定值，求解、按钮状态和文件写入由桌面程序处理。
+
+需要可用的 Tk 图形会话及上节的终端验收报告。逐局结果见 `reports/desktop_staged_gui_3501_3650/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.verify_staged_initial_gui --terminal-verification reports/terminal_staged_cli_3501_3650/verification.json --output-dir reports/desktop_staged_gui_3501_3650_reproduction
+~~~
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

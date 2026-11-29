@@ -398,6 +398,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 桌面发牌起点可点「两阶段求解」。真实 Tk 窗口保存的 seed 3502 和 3618 胜局轨迹与终端逐字节一致，分支解法能跳到第 1 步。首轮或分支取消后牌面完整，走牌后停用，全部撤销后重新启用。见 `reports/gui_staged_initial/verification.json`。
 - 终端交互 `hs` 用两阶段方案给出发牌起点的首步提示。seed 3502 和 3618 提示动作 22 和 0。真实落子、恢复、撤销及无解牌面已核对，模拟取消覆盖首轮与分支，重复请求只执行一次成功搜索。见 `reports/terminal_staged_hint/verification.json`。
 - 真实终端入口已逐局验收 seed 3501–3650。`autoplay.py --staged-initial` 解出 113 局，展开 211,837 个节点，与归档一致。113 份胜局轨迹均逐字节匹配并完成精确重跑。`hs` 的 113 个提示均实际落子并核对存档，37 个未解出的发牌均保持原始牌面。见 `reports/terminal_staged_cli_3501_3650/verification.json`。
+- 桌面「两阶段求解」已用真实 Tk 窗口验收同一批 150 局。113 局完成回放，导出的 trace 与终端归档逐字节匹配。三局分支胜局均跳到正确的第 1 步。37 局用完预算后，trace 保存入口保持停用，普通牌局均已保存并读回。见 `reports/desktop_staged_gui_3501_3650/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -421,4 +422,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖桌面两阶段求解、终端交互 `hs` 和 150 局终端验收。已同步 README、实验记录和交接文档，清理一份摘要相同的重复验收输出。临时文件和 Python 缓存扫描无其他待清理项。维护计数从 0/3 重新开始。
 
-下一独立交付用真实 Tk 窗口在同一批 seed 3501–3650 上验收「两阶段求解」。逐局核对完成状态及牌面，比较 113 局保存的 trace 与终端归档，检查分支胜局能否跳到第 1 步续搜起点，并验证 37 局未解出时的牌面和保存入口。
+150 局桌面验收已完成，维护计数为 1/3。
+
+下一独立交付使用新发牌 seed 3651–3700，核对已接入客户端的启发式两阶段方案在同等预算下的覆盖，以及固定价值模型是否提供额外胜局。四个主方案预先固定为 5,000 节点直接搜索，以及 3,750＋1,250 节点的启发式、训练 seed 123 对照组和价值组各自第二个对称不等价后继。使用默认搜索排序及对称去重。运行前核对发牌与归档评估、训练和验证区间的隔离以及 checkpoint 摘要，验收逐局覆盖、相对直接搜索的新增和丢失、展开节点与胜局可重跑性。
