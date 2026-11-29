@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，555 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，556 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -365,6 +365,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 原 5.58 两份 checkpoint 的独立 seed 51–100 对照已复算为标准归档。100 条游玩记录与历史逐字段一致，各输入 seed 划分均通过评估发牌的隔离检查。两条胜局所用动作与历史一致，并通过核验器精确重跑。见 `reports/5_58_value_standard_archive/s51_100/historical_match.json`。
 - 同批发牌复算训练 seed 17 和 321 的两组 5.58 checkpoint，200 条记录逐字段匹配，所有模型输入划分均通过隔离检查。三个 checkpoint 对照合计 50 个独立发牌、150 次配对，两侧分别胜 0 和 2 局。见 `reports/5_58_value_standard_archive/summary_s51_100.json`。
 - 三对 5.58 checkpoint 在发牌 seed 101–150 的 300 条游玩记录与历史逐字段匹配。两个区间合计 100 个不同发牌、300 次配对，关闭和启用状态价值损失分别为 0 和 2 胜，平均归堆 3.90 和 4.03。六份报告通过归档核验，见 `reports/5_58_value_standard_archive/audit_s51_150.json`。
+- `verify_policy_comparison.py --reproduce-all-games` 可重跑胜局和未获胜局。真实单报告复现 8/8，两档索引各 8/8，选择性回退报告 8/8。改写未获胜局的结束原因和访问数后，记录定位到具体 seed 和模型侧。缺少 PyTorch 时记录模型加载失败。见 `reports/policy_full_reproduction/audit.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -375,4 +376,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成 5.58 的三项历史复算和标准归档，进度为 3/3。已同步 README、交接文档和 AI 实验记录，待清理临时文件为 0 项。下一独立交付为模型对照核验增加整批重跑，按归档设定比较每局的结局、结束原因和计数，并精确核对胜局动作。先用小批真实归档核对单报告、多预算入口和故障诊断。
+上一轮完成 5.58 的历史复算、标准归档与集中维护。本轮模型报告整批重跑已验收，进度为 1/3。下一独立交付用 `--reproduce-all-games` 独立核验 5.58 的六份标准报告，把 600 条游玩记录和两份胜局的核验结果归档。

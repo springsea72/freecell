@@ -2,19 +2,25 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
+from pickle import UnpicklingError
 
 from artifact_integrity import file_fingerprint, manifest_file_reference
-from compare_policy import ARMS
+from compare_policy import ARMS, MODEL_SCORING
 from dataset_jsonl import write_json
+from learned_policy import load_checkpoint
+from learned_policy_eval import BacktrackExtension, _backtrack_settings, _play_game_with_moves
 from trace_io import moves_from_trace, verify_trace
 
 
-def verify_comparison(report_path, *, reproduce_wins=False, device="cpu", _inputs=None) -> dict:
+def verify_comparison(report_path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", _inputs=None) -> dict:
     report_path = Path(report_path).resolve()
     report = _read_comparison(report_path, _inputs)
-    return verify_comparison_data(report, report_path.parent, reproduce_wins=reproduce_wins, device=device)
+    return verify_comparison_data(
+        report, report_path.parent, reproduce_wins=reproduce_wins, reproduce_all_games=reproduce_all_games, device=device,
+    )
 
 
 def _read_report(path, kind, inputs):
@@ -55,7 +61,9 @@ def _record_referenced_paths(container, field, directory, inputs):
             inputs.setdefault((directory / reference).resolve(), None)
 
 
-def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, device="cpu"):
+def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu"):
+    if reproduce_wins and reproduce_all_games:
+        raise ValueError("select only one policy reproduction mode")
     settings, checkpoints, deals, rows = (report.get(name) for name in ("settings", "checkpoints", "deals", "rows"))
     if not isinstance(settings, dict) or not isinstance(checkpoints, dict):
         raise ValueError("comparison report is missing settings or checkpoints")
@@ -114,10 +122,12 @@ def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, dev
     }
     if reproduce_wins and not issues:
         verification["reproduction"] = _reproduce_wins(wins_to_reproduce, checkpoints, directory, device)
+    if reproduce_all_games and not issues:
+        verification["game_reproduction"] = _reproduce_games(rows, checkpoints, settings, directory, device)
     return verification
 
 
-def verify_sweep(index_path, *, reproduce_wins=False, device="cpu", _inputs=None) -> dict:
+def verify_sweep(index_path, *, reproduce_wins=False, reproduce_all_games=False, device="cpu", _inputs=None) -> dict:
     index_path = Path(index_path).resolve()
     directory = index_path.parent
     index = _read_report(index_path, "policy comparison sweep", _inputs)
@@ -149,7 +159,9 @@ def verify_sweep(index_path, *, reproduce_wins=False, device="cpu", _inputs=None
             for field in ("summary", "paired_win_statistics"):
                 if not isinstance(entry.get(field), dict) or entry[field] != report.get(field):
                     raise ValueError(f"comparison {field} does not match the sweep index")
-            result = verify_comparison_data(report, path.parent, reproduce_wins=reproduce_wins, device=device)
+            result = verify_comparison_data(
+                report, path.parent, reproduce_wins=reproduce_wins, reproduce_all_games=reproduce_all_games, device=device,
+            )
             identity = (
                 report["deals"], {name: value for name, value in settings.items() if name != "max_backtracks"},
                 tuple(report["checkpoints"][arm]["sha256"] for arm in ARMS),
@@ -239,28 +251,91 @@ def _reproduce_wins(wins, checkpoints, directory, device):
     return {"traces": len(checks), "matched": sum(item["same_path"] and item["same_counts"] for item in checks), "results": checks}
 
 
+def _recorded_play_options(settings):
+    max_steps = settings.get("max_steps")
+    identity, scoring = settings.get("visited_identity"), settings.get("scoring")
+    if type(max_steps) is not int or max_steps < 0:
+        raise ValueError("comparison report requires a non-negative max_steps")
+    if identity not in ("exact", "symmetric") or scoring not in MODEL_SCORING:
+        raise ValueError("comparison report requires a valid visited identity and model scoring mode")
+    max_backtracks = settings.get("max_backtracks")
+    extension = None
+    if "backtrack_extension" in settings:
+        rules = settings["backtrack_extension"]
+        if not isinstance(rules, dict):
+            raise ValueError("comparison report has invalid backtrack extension settings")
+        extension = BacktrackExtension(max_backtracks, rules.get("min_home_cards"))
+        max_backtracks = rules.get("initial_max_backtracks")
+    _backtrack_settings(max_backtracks, extension)
+    return {"max_steps": max_steps, "max_backtracks": max_backtracks, "collapse_symmetries": identity == "symmetric",
+            "scoring": scoring, "backtrack_extension": extension}
+
+
+def _reproduce_games(rows, checkpoints, settings, directory, device):
+    options = _recorded_play_options(settings)
+    issues = []
+    matched = 0
+    for arm in ARMS:
+        checkpoint = checkpoints[arm]
+        try:
+            bundle, _ = load_checkpoint(directory / checkpoint["reference"], device=device, expected_sha256=checkpoint["sha256"])
+        except (OSError, ValueError, RuntimeError, ModuleNotFoundError, EOFError, UnpicklingError, KeyError, TypeError) as exc:
+            issues.append({"arm": arm, "reason": "checkpoint_load_failed", "detail": str(exc)})
+            continue
+        for row in rows:
+            seed = row["deal_seed"]
+            issue = _compare_reproduced_game(seed, bundle, row[arm], directory, options)
+            if issue is None:
+                matched += 1
+            else:
+                issues.append({"arm": arm, "deal_seed": seed, **issue})
+    return {"games": len(ARMS) * len(rows), "matched": matched, "issues": issues}
+
+
+def _compare_reproduced_game(seed, bundle, expected, directory, options):
+    try:
+        played, moves = _play_game_with_moves(seed, bundle, **options)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return {"reason": "reproduction_failed", "detail": str(exc)}
+
+    actual = {**asdict(played), "backtracks": played.steps - len(moves)}
+    differences = {field: {"expected": expected.get(field), "actual": value} for field, value in actual.items()
+                   if type(expected.get(field)) is not type(value) or expected[field] != value}
+    if expected["won"]:
+        reference = expected["won_trace"]
+        trace, reason = _load_verified_trace(directory / reference, expected)
+        if reason is not None or moves != moves_from_trace(trace):
+            return {"reason": reason or "path_mismatch", "path": reference, "differences": differences}
+    if differences:
+        return {"reason": "result_mismatch", "differences": differences}
+    return None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify a FreeCell policy comparison and its winning traces.")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--report", type=Path)
     source.add_argument("--sweep", type=Path, help="Verify all comparison reports referenced by a sweep index.")
     parser.add_argument("--output", type=Path, help="Save the verification and source fingerprints as JSON.")
-    parser.add_argument("--reproduce-wins", action="store_true", help="Also rerun the model for each verified win.")
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for --reproduce-wins, default CPU.")
+    reproduction = parser.add_mutually_exclusive_group()
+    reproduction.add_argument("--reproduce-wins", action="store_true", help="Also rerun the model for each verified win.")
+    reproduction.add_argument("--reproduce-all-games", action="store_true", help="Rerun both models on every archived deal.")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for reproduction, default CPU.")
     args = parser.parse_args(argv)
-    if args.device is not None and not args.reproduce_wins:
-        parser.error("--device requires --reproduce-wins")
+    if args.device is not None and not (args.reproduce_wins or args.reproduce_all_games):
+        parser.error("--device requires a reproduction mode")
     action, path = (verify_sweep, args.sweep) if args.sweep is not None else (verify_comparison, args.report)
     try:
-        device = args.device or "cpu"
+        options = {"reproduce_wins": args.reproduce_wins, "reproduce_all_games": args.reproduce_all_games,
+                   "device": args.device or "cpu"}
         if args.output is None:
-            result = action(path, reproduce_wins=args.reproduce_wins, device=device)
+            result = action(path, **options)
         else:
             path, output = path.resolve(), args.output.resolve()
             if path == output:
                 raise ValueError("verification output must differ from every archive input")
             inputs = {}
-            result = action(path, reproduce_wins=args.reproduce_wins, device=device, _inputs=inputs)
+            result = action(path, _inputs=inputs, **options)
             _write_verification_record(output, path, args, inputs, result)
     except (OSError, ValueError) as exc:
         print(f"failed to verify policy comparison: {exc}", file=sys.stderr)
@@ -281,12 +356,17 @@ def _write_verification_record(output, source, args, inputs, result):
             reports[path] = {"path": manifest_file_reference(path, output), "size_bytes": size, "sha256": digest}
 
     source_kind = "sweep" if args.sweep is not None else "report"
+    mode = "replay"
+    if args.reproduce_all_games:
+        mode = "reproduce_all_games"
+    elif args.reproduce_wins:
+        mode = "reproduce_wins"
     write_json(output, {
         "version": 1,
         "source": {"kind": source_kind, **reports.pop(source)},
         "reports": list(reports.values()),
-        "mode": "reproduce_wins" if args.reproduce_wins else "replay",
-        "device": (args.device or "cpu") if args.reproduce_wins else None,
+        "mode": mode,
+        "device": (args.device or "cpu") if mode != "replay" else None,
         "matched": _matches(result),
         **result,
     })
@@ -294,8 +374,10 @@ def _write_verification_record(output, source, args, inputs, result):
 
 def _matches(result):
     reproduction = result.get("reproduction")
+    games = result.get("game_reproduction")
     return (result["verified"] and result.get("matched", True)
-            and (reproduction is None or reproduction["matched"] == reproduction["traces"]))
+            and (reproduction is None or reproduction["matched"] == reproduction["traces"])
+            and (games is None or games["matched"] == games["games"]))
 
 
 if __name__ == "__main__":

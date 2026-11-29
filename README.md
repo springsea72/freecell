@@ -322,6 +322,8 @@ python verify_policy_comparison.py --report reports/policy_compare/comparison.js
 
 加 `--reproduce-wins` 会在核验后使用归档中的 checkpoint 重跑每份胜局，核对动作序列、落子数和回退数。重跑需要 PyTorch，默认使用 CPU。
 
+使用 `--reproduce-all-games` 可按报告中保存的评分、访问牌面判定、步数和回退预算重跑双方的每局游玩。它核对胜负、结束原因、落子、回退、归堆和访问计数，并对胜局再核对完整动作。`game_reproduction` 给出重跑匹配数和逐局差异。
+
 `paired_win_statistics` 记录发牌数、只有一方获胜的发牌数、候选减基线的胜率差和双侧精确 McNemar p 值。p 值以当前两份 checkpoint 在独立发牌上的配对为单位。跨训练种子或回退预算重复使用同一发牌时，应按原发牌追踪这些结果。 [McNemar 精确条件检验](https://link.springer.com/article/10.1186/1471-2288-13-91)
 
 `summarize_policy_comparisons.py` 可重复传入 `--comparison` 来汇总基线和候选定义相同的多份报告。每组给出两方总胜局和以 `paired_observations` 为分母的胜率。`mean_deal_win_rate_difference` 先对每个发牌计算差异，再给各发牌等权计算平均值。
@@ -336,7 +338,7 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
-核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可同时使用 `--reproduce-wins`。
+核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可选择 `--reproduce-wins` 或 `--reproduce-all-games`。
 
 单报告和扫描索引核验都可加 `--output <记录.json>`。记录含来源和已读分档报告的字节数与 SHA-256、核验模式、重跑请求的设备及完整结果。发现归档不一致时也会写下具体问题，并返回退出码 `1`。请为记录使用独立于报告、模型和轨迹的路径。
 

@@ -3,12 +3,14 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from artifact_integrity import file_fingerprint
 from game_model import FreeCellGame
+from learned_policy_eval import BacktrackExtension, PlayResult
 from solver import solve
 from trace_io import load_trace, moves_from_trace, save_trace
 from verify_policy_comparison import main, verify_comparison, verify_sweep
@@ -96,6 +98,48 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertEqual("reproduce_wins", recorded["mode"])
         self.assertEqual("cpu", recorded["device"])
         self.assertFalse(recorded["matched"])
+
+    def test_full_reproduction_checks_losses_and_exact_winning_actions(self):
+        trace = load_trace(self.trace)
+        moves = moves_from_trace(trace)
+        won = PlayResult(1, "learned", True, len(moves) + 2, "won", 52, 100)
+        lost = PlayResult(1, "learned", False, 4, "loop_detected", 1, 5)
+        extension = {"initial_max_backtracks": 16, "min_home_cards": 8}
+        self.data["settings"]["backtrack_extension"] = extension
+        trace["policy_play"]["backtrack_extension"] = extension
+        self.trace.write_text(json.dumps(trace), encoding="utf-8")
+        size, digest = file_fingerprint(self.trace)
+        row = self.data["rows"][0]
+        row["control"].update(asdict(won), won_trace_fingerprint={"bytes": size, "sha256": digest})
+        row["candidate"].update(asdict(lost), backtracks=0)
+        self.report.write_text(json.dumps(self.data), encoding="utf-8")
+
+        receipt = self.report.parent / "receipt.json"
+        wrong_loss = PlayResult(1, "learned", False, 4, "no_legal_moves", 1, 5)
+        with patch("verify_policy_comparison.load_checkpoint", return_value=(object(), "unused")) as load, patch(
+            "verify_policy_comparison._play_game_with_moves",
+            side_effect=[(won, list(reversed(moves))), (wrong_loss, moves[:4])],
+        ) as play, redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(1, main(["--report", str(self.report), "--reproduce-all-games", "--output", str(receipt)]))
+
+        self.assertEqual(2, load.call_count)
+        for call, arm in zip(load.call_args_list, ("control", "candidate"), strict=True):
+            self.assertEqual(self.data["checkpoints"][arm]["sha256"], call.kwargs["expected_sha256"])
+        for call in play.call_args_list:
+            self.assertEqual({"max_steps": 500, "max_backtracks": 16, "scoring": "combined",
+                              "collapse_symmetries": False, "backtrack_extension": BacktrackExtension(32, 8)}, call.kwargs)
+        result = json.loads(stdout.getvalue())
+        self.assertTrue(result["verified"])
+        reproduced = result["game_reproduction"]
+        self.assertEqual((2, 0), (reproduced["games"], reproduced["matched"]))
+        path_issue, loss_issue = reproduced["issues"]
+        self.assertEqual(("control", 1, "path_mismatch"), (path_issue["arm"], path_issue["deal_seed"], path_issue["reason"]))
+        self.assertEqual(("candidate", 1, "result_mismatch"), (loss_issue["arm"], loss_issue["deal_seed"], loss_issue["reason"]))
+        self.assertEqual({"reason": {"expected": "loop_detected", "actual": "no_legal_moves"}}, loss_issue["differences"])
+        recorded = json.loads(receipt.read_bytes())
+        self.assertEqual("reproduce_all_games", recorded["mode"])
+        self.assertFalse(recorded["matched"])
+        self.assertEqual(reproduced, recorded["game_reproduction"])
 
     def test_sweep_keeps_verified_budgets_when_another_report_is_missing(self):
         metadata = {field: self.data[field] for field in ("summary", "paired_win_statistics")}
