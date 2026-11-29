@@ -366,6 +366,9 @@ class FreeCellGame:
             return previous_key[:len(pile)]
         return previous_key + tuple(map(self._card_key, pile[len(previous_key):]))
 
+    def home_card_count(self) -> int:
+        return sum(len(stack) for stack in self.home_cells.values())
+
     def is_won(self) -> bool:
         return all(len(self.home_cells[suit]) == 13 for suit in Suit)
 

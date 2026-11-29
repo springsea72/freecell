@@ -46,6 +46,7 @@ def main(seed=None, resume_path=None, save_path=None):
 
     while True:
         print("\n======= 当前牌局状态 =======")
+        print(f"归堆 {game.home_card_count()}/52")
         game.display()
 
         if game.is_won():

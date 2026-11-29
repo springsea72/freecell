@@ -94,6 +94,7 @@ class GameGUI:
         self.hint_move = None
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
+        self.home_progress_var = tk.StringVar()
 
         deal_controls = tk.Frame(self.root)
         deal_controls.grid(row=1, column=0, pady=8)
@@ -106,6 +107,7 @@ class GameGUI:
         tk.Button(deal_controls, text="按 seed 开局", command=self.start_seeded_game).pack(side=tk.LEFT, padx=4)
         self.undo_button = tk.Button(deal_controls, text="撤销", command=self.undo)
         self.undo_button.pack(side=tk.LEFT, padx=4)
+        tk.Label(deal_controls, textvariable=self.home_progress_var).pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -704,6 +706,7 @@ class GameGUI:
 
     def render(self):
         self.undo_button.configure(state=tk.NORMAL if self.history else tk.DISABLED)
+        self.home_progress_var.set(f"归堆 {self.game.home_card_count()}/52")
         self.canvas.delete("all")
         self.card_widgets.clear()
 

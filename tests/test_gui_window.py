@@ -186,9 +186,11 @@ class GuiWindowTests(unittest.TestCase):
         app = self.app
         before = app.game.state_key()
         self.assertEqual(tk.DISABLED, app.undo_button.cget("state"))
+        self.assertEqual("归堆 0/52", app.home_progress_var.get())
 
         app.on_right_click(None)
         self.assertEqual(2, len(app.history[0].moves))
+        self.assertEqual("归堆 2/52", app.home_progress_var.get())
         self.assertEqual(tk.NORMAL, app.undo_button.cget("state"))
         app.start_playback(app.game.generate_legal_moves()[:1])
         self.assertTrue(app.playback_running)
@@ -199,6 +201,7 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(before, app.game.state_key())
         self.assertEqual([], app.history)
         self.assertEqual(tk.DISABLED, app.undo_button.cget("state"))
+        self.assertEqual("归堆 0/52", app.home_progress_var.get())
         self.assertEqual("已撤销，播放已停止", app.status_var.get())
 
     def test_victory_stays_in_the_visible_board_until_undo(self):
@@ -212,6 +215,7 @@ class GuiWindowTests(unittest.TestCase):
         self.assertFalse(app.game.is_won())
         app.on_right_click(None)
         self.assertTrue(app.game.is_won())
+        self.assertEqual("归堆 52/52", app.home_progress_var.get())
 
         for height in (240, 600):
             self.set_board_height(height)
@@ -223,6 +227,7 @@ class GuiWindowTests(unittest.TestCase):
 
         app.undo_button.invoke()
         self.assertFalse(app.game.is_won())
+        self.assertEqual("归堆 51/52", app.home_progress_var.get())
         self.assertFalse(canvas.find_withtag("victory_text"))
 
     def test_save_trace_after_a_manual_turn_reproduces_the_suffix(self):

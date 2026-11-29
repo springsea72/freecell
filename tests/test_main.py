@@ -76,8 +76,12 @@ class CommandLineGameTests(unittest.TestCase):
                 self.assertEqual(0, main.main(seed=seed, save_path=source))
             self.assertIn("已将 2 张牌归堆", output.getvalue())
             self.assertIn("当前没有可归堆的牌", output.getvalue())
-            with patch("builtins.input", side_effect=["u", "q"]), redirect_stdout(io.StringIO()):
+            self.assertIn("归堆 0/52", output.getvalue())
+            self.assertIn("归堆 2/52", output.getvalue())
+            with patch("builtins.input", side_effect=["u", "q"]), redirect_stdout(io.StringIO()) as restored_output:
                 self.assertEqual(0, main.main(resume_path=source, save_path=target))
+            progress = [line for line in restored_output.getvalue().splitlines() if line.startswith("归堆 ")]
+            self.assertEqual(["归堆 2/52", "归堆 0/52"], progress)
             saved_seed, saved_game, saved_history = load_session(target)
             original_seed, original_game, original_history = load_session(source)
 
