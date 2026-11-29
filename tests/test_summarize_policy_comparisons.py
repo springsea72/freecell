@@ -1,0 +1,61 @@
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
+
+import summarize_policy_comparisons as summaries
+
+
+def write_report(path, pair, games, budget=32):
+    data = {
+        "version": 1,
+        "settings": {"scoring": "combined", "max_backtracks": budget},
+        "checkpoints": {"control": {"sha256": pair[0] * 64}, "candidate": {"sha256": pair[1] * 64}},
+        "deals": list(games),
+        "rows": [
+            {"deal_seed": seed, "control": {"won": control}, "candidate": {"won": candidate}}
+            for seed, (control, candidate) in games.items()
+        ],
+    }
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+class SummarizePolicyComparisonsTests(unittest.TestCase):
+    def test_groups_repeated_deals_and_keeps_budgets_separate(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            first, second, larger = (Path(tmpdir) / name for name in ("first.json", "second.json", "larger.json"))
+            write_report(first, ("a", "b"), {41: (False, True), 42: (True, False), 43: (False, False)})
+            write_report(second, ("c", "d"), {41: (True, False), 42: (False, False), 44: (True, True)})
+            write_report(larger, ("a", "b"), {41: (False, True)}, budget=64)
+
+            fixed, higher_budget = summaries.summarize_policy_comparisons([first, second, larger])["groups"]
+
+        self.assertEqual(
+            {"distinct_deals": 4, "distinct_checkpoint_pairs": 2, "paired_observations": 6,
+             "deals_with_more_candidate_wins": 0, "deals_with_more_control_wins": 1, "deals_with_equal_wins": 3,
+             "deals_with_both_exclusive_win_directions": 1, "mean_deal_win_rate_difference": -0.125},
+            fixed["summary"],
+        )
+        self.assertEqual({"neither": 0, "both": 0, "control_only": 1, "candidate_only": 1}, fixed["deals"][0]["paired_wins"])
+        self.assertEqual(2, fixed["deals"][0]["checkpoint_pairs"])
+        self.assertEqual(1, higher_budget["summary"]["distinct_deals"])
+        self.assertEqual(64, higher_budget["settings"]["max_backtracks"])
+
+    def test_repeated_checkpoint_on_same_deal_preserves_existing_output(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "source.json"
+            output = source.parent / "output.json"
+            write_report(source, ("a", "b"), {41: (False, True)})
+            output.write_bytes(b"previous")
+            stderr = io.StringIO()
+
+            with redirect_stderr(stderr):
+                code = summaries.main([
+                    "--comparison", str(source), "--comparison", str(source), "--output", str(output),
+                ])
+
+            self.assertEqual(1, code)
+            self.assertIn("checkpoint pair already counted for deal seed 41", stderr.getvalue())
+            self.assertEqual(b"previous", output.read_bytes())

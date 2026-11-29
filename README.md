@@ -169,6 +169,12 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 
 `paired_win_statistics` 记录发牌数、只有一方获胜的发牌数、候选减基线的胜率差和双侧精确 McNemar p 值。p 值以当前两份 checkpoint 在独立发牌上的配对为单位。跨训练种子或回退预算重复使用同一发牌时，应按原发牌追踪这些结果。 [McNemar 精确条件检验](https://link.springer.com/article/10.1186/1471-2288-13-91)
 
+`summarize_policy_comparisons.py` 可重复传入 `--comparison` 来汇总基线和候选定义相同的多份报告。它按回退与评分设置分组，每个发牌保留 checkpoint 对数和两方胜局差，汇总中每个发牌等权。
+
+~~~powershell
+python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a/comparison.json --comparison reports/policy_compare_run_b/comparison.json --output reports/policy_by_deal.json
+~~~
+
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
 要分析模型在死路附近的选择，可采集未获胜牌局末尾的候选分数、牌面和结构诊断。`--window-size` 指定每局最多保留的记录数。
