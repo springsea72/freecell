@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
+from dataset_jsonl import write_jsonl as write_jsonl
 from game_model import FreeCellGame, Suit
 from trace_io import load_trace, move_from_dict, move_to_dict, moves_from_trace, trace_provenance
 
@@ -111,6 +112,8 @@ def home_card_count(game) -> int:
 
 
 def samples_from_trace(trace, source_trace=None) -> list[dict]:
+    if not isinstance(trace, dict):
+        raise ValueError("trace must be a JSON object")
     if not trace.get("solved"):
         raise ValueError("trace is not solved")
     seed = trace.get("seed")
@@ -141,15 +144,6 @@ def samples_from_trace(trace, source_trace=None) -> list[dict]:
     return samples
 
 
-def write_jsonl(path, samples) -> None:
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
-        for sample in samples:
-            handle.write(json.dumps(sample, ensure_ascii=False, sort_keys=True) + "\n")
-
-
 def build_dataset(trace_paths: Iterable, output_path, skip_invalid=False) -> dict:
     summary = {
         "traces_read": 0,
@@ -157,25 +151,25 @@ def build_dataset(trace_paths: Iterable, output_path, skip_invalid=False) -> dic
         "invalid_traces": 0,
         "samples_written": 0,
     }
-    all_samples = []
 
-    for trace_path in trace_paths:
-        path = Path(trace_path)
-        summary["traces_read"] += 1
-        try:
-            trace = load_trace(path)
-            samples = samples_from_trace(trace, source_trace=path.name)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            summary["invalid_traces"] += 1
-            if skip_invalid:
-                continue
-            raise ValueError(f"invalid trace {path}: {exc}") from exc
+    def rows():
+        for trace_path in trace_paths:
+            path = Path(trace_path)
+            summary["traces_read"] += 1
+            try:
+                trace = load_trace(path)
+                samples = samples_from_trace(trace, source_trace=path.name)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                summary["invalid_traces"] += 1
+                if skip_invalid:
+                    continue
+                raise ValueError(f"invalid trace {path}: {exc}") from exc
 
-        summary["traces_used"] += 1
-        all_samples.extend(samples)
+            summary["traces_used"] += 1
+            summary["samples_written"] += len(samples)
+            yield from samples
 
-    write_jsonl(output_path, all_samples)
-    summary["samples_written"] = len(all_samples)
+    write_jsonl(output_path, rows())
     return summary
 
 
@@ -207,7 +201,7 @@ def main(argv=None):
             args.output,
             skip_invalid=args.skip_invalid,
         )
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         print(f"failed to build dataset: {exc}", file=sys.stderr)
         return 1
 

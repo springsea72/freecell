@@ -1278,3 +1278,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 用同一个固定验证发牌的端到端实验复核新清单。监督、公共比较、验证列表与 checkpoint 各一个文件，另有两份报告和两条轨迹，共八个文件的字节数和 SHA-256 逐项匹配。验证列表可按相对清单目录的路径找到。清单见 `reports/policy_fixed_validation/orchestrated_with_hashes/manifest.json`。
 
 将真实实验复制到新的目录和名称，在另一工作目录用 `experiment_manifest.py` 核验，八个文件全部通过，并重跑两条求解轨迹到相同行动。改写副本内同等大小的报告并移除副本中的比较输入后，命令分别给出内容不一致和缺失两项，原实验的所有摘要保持一致。明细见 `reports/policy_fixed_validation/orchestrated_portability.json`。
+
+### 监督样本逐局导出
+
+对同一批 37 条历史胜局，修改前后均导出 3,720 行，输出 SHA-256 和计数完全一致。Python 分配峰值从 58,040,725 字节降至 3,924,394 字节，带分配跟踪的 CPU 用时为 6.64 对 7.19 秒。输出会在整批结束后替换目标文件。遇到晚到的坏轨迹时保留已有输出，选择 `--skip-invalid` 时也不会写入该轨迹的任何行。测量见 `reports/supervision_streaming/verification.json`。

@@ -224,6 +224,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 未完成的桌面牌局已有操作时，按 seed 开局会先确认。真实窗口用 seed 56 验证取消保留状态和撤销记录，确认后切换到 seed 0。
 - 恢复牌局和加载 trace 先校验文件，再确认是否清除当前未完成牌局的操作。真实窗口分别用 seed 56 存档与 seed 1 的 89 步解法验证取消和确认，见 `reports/same_deal_replay/replace_from_file_check.json`。
 - 关闭桌面窗口前会确认是否丢弃未保存的操作。真实窗口确认取消可继续游玩，保存后直接关闭；回归测试覆盖撤销后另走一步、操作数相同但存档已过时的情况。验收见 `reports/same_deal_replay/close_window_check.json`。
+- 监督样本导出按胜局验证并写入临时文件。37 局的 3,720 行与旧版逐字节一致，Python 分配峰值从 58.0 MB 降到 3.9 MB。下一步核对对比样本是否可逐行生成，并保持已知获胜动作过滤。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -232,4 +233,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成按 seed 开局、从文件替换牌局与关闭窗口的确认。已复核 README、交接文档和 AI 实验记录，未发现待清理的临时文件，下一轮从 0/3 步开始。
+上轮完成按 seed 开局、从文件替换牌局与关闭窗口的确认，已更新文档，未发现待清理的临时文件。本轮完成监督样本逐局导出，进度为 1/3 步。

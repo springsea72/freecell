@@ -221,19 +221,28 @@ class DatasetBuilderTests(unittest.TestCase):
 
     def test_tampered_trace_fails_by_default(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            trace_path = Path(tmpdir) / "bad.json"
-            output_path = Path(tmpdir) / "dataset.jsonl"
-            trace_path.write_text(json.dumps(invalid_trace()), encoding="utf-8")
+            root = Path(tmpdir)
+            good = root / "good.json"
+            bad = root / "bad.json"
+            output_path = root / "dataset.jsonl"
+            good.write_text(json.dumps(solved_trace()), encoding="utf-8")
+            bad.write_text(json.dumps(invalid_trace()), encoding="utf-8")
+            output_path.write_bytes(b"existing output\n")
 
             with patch("dataset_builder.FreeCellGame", side_effect=lambda seed=None: two_step_home_game()):
-                with self.assertRaises(ValueError):
-                    dataset_builder.build_dataset([trace_path], output_path)
+                with self.assertRaisesRegex(ValueError, "invalid trace.*bad.json"):
+                    dataset_builder.build_dataset(iter((good, bad)), output_path)
+
+            self.assertEqual(b"existing output\n", output_path.read_bytes())
+            self.assertEqual({good, bad, output_path}, set(root.iterdir()))
 
     def test_skip_invalid_skips_bad_trace(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             trace_path = Path(tmpdir) / "bad.json"
             output_path = Path(tmpdir) / "dataset.jsonl"
-            trace_path.write_text(json.dumps(invalid_trace()), encoding="utf-8")
+            incomplete = solved_trace()
+            incomplete["moves"].pop()
+            trace_path.write_text(json.dumps(incomplete), encoding="utf-8")
 
             with patch("dataset_builder.FreeCellGame", side_effect=lambda seed=None: two_step_home_game()):
                 summary = dataset_builder.build_dataset([trace_path], output_path, skip_invalid=True)
