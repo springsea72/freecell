@@ -6,8 +6,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import main
-from game_model import Card, FreeCellGame, MoveType, Suit
+from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from session_io import Turn, load_session, save_session
+from solver import SolveResult
 
 
 class CommandLineGameTests(unittest.TestCase):
@@ -39,6 +40,28 @@ class CommandLineGameTests(unittest.TestCase):
 
         read.assert_called_once()
         self.assertIn("退出游戏", output.getvalue())
+
+    def test_hints_keep_the_current_position_and_report_a_selectable_number(self):
+        seed = 56
+        initial = FreeCellGame(seed=seed)
+        hint = Move(MoveType.COL_TO_HOME, 2)
+        index = initial.generate_legal_moves().index(hint)
+        solved = SolveResult(True, [hint], 1, 1, 1, "won")
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "game.json"
+            with patch("main.solve", side_effect=[KeyboardInterrupt, solved]), patch(
+                "builtins.input", side_effect=["h", "h", "q"],
+            ), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=path))
+            saved_seed, game, history = load_session(path)
+
+        self.assertEqual(seed, saved_seed)
+        self.assertEqual(initial.state_key(), game.state_key())
+        self.assertEqual([], history)
+        self.assertIn("已取消走牌提示", output.getvalue())
+        self.assertIn(f"走牌提示：输入 {index}，{hint}", output.getvalue())
+        self.assertEqual(1, output.getvalue().count("当前牌局状态"))
 
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56

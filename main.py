@@ -4,12 +4,29 @@ import sys
 
 from game_model import FreeCellGame
 from session_io import Turn, load_session, save_session
+from solver import INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve
 
 
 def configure_console_encoding():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
+
+
+def move_hint(game, legal_moves):
+    if not legal_moves:
+        return "当前没有合法动作。"
+    try:
+        result = solve(
+            game, max_nodes=INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
+            collapse_symmetries=True,
+        )
+    except KeyboardInterrupt:
+        return "\n已取消走牌提示。"
+    if result.solved and result.moves and result.moves[0] in legal_moves:
+        move = result.moves[0]
+        return f"走牌提示：输入 {legal_moves.index(move)}，{move}。"
+    return "当前求解预算内未找到走牌提示。"
 
 
 def main(seed=None, resume_path=None, save_path=None):
@@ -25,6 +42,7 @@ def main(seed=None, resume_path=None, save_path=None):
             print(f"恢复牌局失败：{exc}", file=sys.stderr)
             return 1
     print(f"发牌 seed {seed}")
+    prompt = "\n请输入动作编号（a 批量归堆，h 提示，u 撤销，r 重玩，q 退出）："
 
     while True:
         print("\n======= 当前牌局状态 =======")
@@ -43,7 +61,10 @@ def main(seed=None, resume_path=None, save_path=None):
             print("当前没有合法动作，可以撤销、重玩或退出。")
 
         try:
-            cmd = input("\n请输入动作编号（a 批量归堆，u 撤销，r 重玩，q 退出）：").strip().lower()
+            cmd = input(prompt).strip().lower()
+            while cmd == "h":
+                print(move_hint(game, moves))
+                cmd = input(prompt).strip().lower()
             if cmd == "r" and history:
                 confirm = input("清除本局操作并从同一发牌重玩？[y/N] ").strip().lower()
                 if confirm not in ("y", "yes"):

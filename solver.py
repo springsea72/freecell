@@ -8,6 +8,8 @@ from game_model import FreeCellGame, Move, MoveType, symmetric_state_key
 
 DEFAULT_SEARCH_PRIORITY = "default"
 SEARCH_PRIORITIES = (DEFAULT_SEARCH_PRIORITY, "buried-first")
+INTERACTIVE_SOLVE_MAX_NODES = 5000
+INTERACTIVE_SOLVE_MAX_DEPTH = 200
 
 
 @dataclass

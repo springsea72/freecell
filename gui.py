@@ -6,7 +6,9 @@ from dataclasses import dataclass, replace
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import Turn, load_session, save_session, session_moves
-from solver import DEFAULT_SEARCH_PRIORITY, solve, solve_with_continuation
+from solver import (
+    DEFAULT_SEARCH_PRIORITY, INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve, solve_with_continuation,
+)
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
 
@@ -23,10 +25,10 @@ SLOT_TOP = 20
 START_Y = 100
 BOARD_PADDING = 12
 BG_COLOR = "#357960"
-GUI_SOLVE_MAX_NODES = 5000
+GUI_SOLVE_MAX_NODES = INTERACTIVE_SOLVE_MAX_NODES
 GUI_RETRY_MAX_NODES = 10000
 GUI_ALTERNATE_RETRY_PRIORITY = "buried-first"
-GUI_SOLVE_MAX_DEPTH = 200
+GUI_SOLVE_MAX_DEPTH = INTERACTIVE_SOLVE_MAX_DEPTH
 GUI_COLLAPSE_SYMMETRIES = True
 SOLVE_POLL_INTERVAL_MS = 25
 PLAYBACK_INTERVAL_MS = 200
