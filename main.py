@@ -86,7 +86,7 @@ def ask_session_path(default=None):
         return None
 
 
-def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
+def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False, retry_save_on_exit=False):
     configure_console_encoding()
     if resume_path is None:
         seed = random.randrange(1, 2**31) if seed is None else seed
@@ -190,8 +190,15 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
         else:
             print("执行失败，可能是非法状态。")
 
-    if save_path is not None and not write_current_session(save_path, seed, history):
-        return 1
+    while save_path is not None:
+        if write_current_session(save_path, seed, history):
+            break
+        if not retry_save_on_exit:
+            return 1
+        print("可以改用其他路径保存当前牌局。")
+        save_path = ask_session_path()
+        if save_path is None:
+            return 1
     return 0
 
 
@@ -202,7 +209,8 @@ if __name__ == "__main__":
     source.add_argument("--resume", help="从一个牌局存档继续。")
     parser.add_argument("--save-session", help="结束时将当前牌局保存到此路径。")
     args = parser.parse_args()
+    interactive = sys.stdin is not None and sys.stdin.isatty()
     sys.exit(main(
         seed=args.seed, resume_path=args.resume, save_path=args.save_session,
-        stay_on_win=sys.stdin is not None and sys.stdin.isatty(),
+        stay_on_win=interactive, retry_save_on_exit=interactive,
     ))

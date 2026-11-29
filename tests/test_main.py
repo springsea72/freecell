@@ -279,6 +279,27 @@ class CommandLineGameTests(unittest.TestCase):
         progress = [line for line in output.getvalue().splitlines() if line.startswith("归堆 ")]
         self.assertEqual("归堆 0/52", progress[-1])
 
+    def test_interactive_exit_can_choose_another_destination_after_save_failures(self):
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            parent = root / "occupied"
+            parent.write_bytes(b"existing file")
+            blocked = parent / "game.json"
+            recovered = root / "backup" / "game.json"
+            commands = ["a", "q", str(blocked), str(recovered)]
+            with patch("builtins.input", side_effect=commands), redirect_stdout(io.StringIO()) as output, redirect_stderr(
+                io.StringIO(),
+            ) as error:
+                self.assertEqual(0, main.main(seed=56, save_path=blocked, retry_save_on_exit=True))
+            self.assertEqual(b"existing file", parent.read_bytes())
+            seed, game, history = load_session(recovered)
+
+        self.assertEqual(2, error.getvalue().count("保存牌局失败"))
+        self.assertEqual(1, output.getvalue().count("牌局已保存"))
+        self.assertEqual(56, seed)
+        self.assertEqual(2, game.home_card_count())
+        self.assertEqual([2], [len(turn.moves) for turn in history])
+
     def test_replay_a_saved_deal_only_after_confirmation(self):
         seed = 56
         game = FreeCellGame(seed=seed)
