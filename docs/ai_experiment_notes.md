@@ -126,6 +126,12 @@ python summarize_policy_comparisons.py @sourceArgs --verify-archives --output "$
 
 六份报告的核验记录摘要及两区间的匹配计数保存在 `reports/5_58_value_standard_archive/audit_s51_150.json`。
 
+使用 `verify_policy_comparison.py --reproduce-all-games --device cpu` 逐份独立重跑六份标准报告。600 条游玩的原始记录均与重跑结果匹配，包含 598 条未获胜记录。seed 90 与 96 的 138 步和 187 步胜局也通过完整动作比较。六份 `full_reproduction.json` 均绑定各自来源报告的字节数和 SHA-256，其摘要与两条胜局的归档路径保存在 `reports/5_58_value_standard_archive/full_reproduction_s51_150.json`。
+
+~~~powershell
+python verify_policy_comparison.py --report reports/5_58_value_standard_archive/s51_100/comparison.json --reproduce-all-games --device cpu --output reports/5_58_value_standard_archive/s51_100/full_reproduction.json
+~~~
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
