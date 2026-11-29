@@ -382,6 +382,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 首批留出组的 41 个首次分歧后继对已全部续搜。两侧归堆数均相同。2,000 节点档解出 19 对照、20 价值，5,000 节点档解出 28 对照、24 价值。246 次搜索及 91 份胜局 trace 均独立重跑。另用 seed 56 验证归堆数不同的后继也能保留。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search_s51_100_seed_123/verification.json`。
 - 首批 41 个共同起点已完成固定总预算对照。总上限 2,000 节点时直接和平分分别解出 24 与 11 局，5,000 节点时分别解出 30 与 26 局。平分独有解在两档分别为 1 与 3 局。246 次搜索和 112 份胜局 trace 均独立重跑。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_total_s51_100_seed_123/verification.json`。
 - 首批 41 个共同起点的两阶段方案解出 27 局，实际展开 58,957 个节点。首轮解出 25 局，余下 16 局的后继搜索补回 seed 51、94。73 次搜索及 27 份胜局 trace 独立重跑。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/staged_s51_100_seed_123/verification.json`。
+- 第二批独立发牌有 38 个首次分歧。5,000 节点上限下，直接、平分、两阶段分别解出 29、28、27 局，实际展开 45,934、57,956、50,007 个节点。296 次搜索及 144 份胜局 trace 均独立重跑。两批配对和报告摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_replication_seed_123.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -392,6 +393,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-前一轮完成两条原胜局诊断、首个 50 局区间和六份标准归档的复核。本轮完成单步干预胜局的导出、三组首次分歧后继的续搜，以及首批全部 41 对分歧的续搜。已集中同步 README 与实验文档，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
+前一轮完成单步干预胜局的导出和分歧后继续搜。本轮完成首批固定总预算对照、两阶段对照和第二批独立发牌复核。已集中同步 README、实验文档和交接记录，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-本轮已验收首批 41 个共同起点的固定总预算及两阶段对照，维护进度为 2/3。下一独立交付在训练 seed 123 的第二批独立发牌 seed 101–150 上复核，保留全部 38 个首次分歧。使用同一 5,000 节点上限比较直接、平分和两阶段方案，逐发牌核对胜局覆盖、后继回收及实际展开量，分别报告两个区间的结果。验收后集中维护。
+下一独立交付让桌面回放识别 trace 记录的 `search_start_step`，提供跳到续搜起点的入口。用本轮归档的 seed 137 对照走法验证第 5 步牌面、暂停后的存档和继续播放，并用普通解法核对现有加载与回放流程。

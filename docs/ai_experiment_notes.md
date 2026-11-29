@@ -288,6 +288,27 @@ python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.jso
 
 对两阶段方案的 73 次搜索和 27 份胜局 trace 独立重跑，逐局核对预算、首轮成功后结束、展开计数和完整动作序列。另用副本验证来源摘要不同、缺少发牌、改变平分预算都会在搜索前返回失败。既有固定总预算报告及 112 份胜局 trace 通过回归。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/staged_s51_100_seed_123/verification.json`。
 
+### 第二批留出牌面的固定总预算复核
+
+仍用训练 seed 123 的同一对模型，保留发牌 seed 101–150 的全部 38 个首次分歧牌面。第二批 12 局走法完全相同。三种搜索方案沿用 5,000 节点总上限、默认排序、对称去重和从共同牌面起最多 200 步。表中每格显示解出局数和实际展开总数。
+
+| 发牌 seed | 分歧牌面 | 直接 | 平分 | 两阶段 |
+| --- | ---: | ---: | ---: | ---: |
+| 51–100 | 41 | 30 / 62,681 | 26 / 69,651 | 27 / 58,957 |
+| 101–150 | 38 | 29 / 45,934 | 28 / 57,956 | 27 / 50,007 |
+
+直接搜索在两批均解出最多。第一批两阶段的展开量最少，第二批直接搜索的展开量最少。第二批两阶段首轮解出 23 局，余下 15 局中有 4 局通过后继搜索解出。和直接方案配对，有 25 局都解出、4 局仅直接解出、2 局仅两阶段解出。第二批平分的三条独有解中，两阶段保留 seed 137、138，遗漏 seed 150。两批合计 79 个分歧牌面，直接解出 59 局，平分和两阶段各解出 54 局。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+$fixed = "$archive/fixed_total_s101_150_reproduction"
+python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group 123 101 --compare-total-budgets --output-dir $fixed
+if ($LASTEXITCODE -ne 0) { throw '固定总预算对照失败' }
+python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group 123 101 --staged-against "$fixed/comparison.json" --output-dir "$archive/staged_s101_150_reproduction"
+~~~
+
+两份新报告保存固定预算的两档结果及首轮失败后的回收情况。已独立重算第二批的 228 次固定预算搜索及 68 次两阶段搜索，共精确重跑 144 份胜局 trace。两批汇总保留四份报告的摘要、逐局覆盖差异和回收发牌。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_replication_seed_123.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

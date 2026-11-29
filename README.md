@@ -348,7 +348,7 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 对于采用组合评分、实际坐标和零回退的归档，`python -B -m benchmarks.policy_first_divergence --report reports/policy_compare/comparison.json --all-deals` 可以重跑原始路径，并在双方首次选择不同时各交换一步。其后继续由各自模型选步，保留访问历史和原步数上限。用 `--seeds` 加发牌编号可只检查指定牌局。结果包含走法名次、完整路径和配对汇总。 [六份归档的诊断](docs/ai_experiment_notes.md#六份标准归档的单步交换复核)
 
-取得首次分歧诊断汇总后，可用 `benchmarks.policy_divergence_search --group 123 51` 选择训练 seed 123、发牌从 51 开始的归档组，对每个首次分歧的两侧走法分别续搜。报告按归堆数是否相同分组，并保存从分歧后继精确重跑的胜局 trace。 [完整命令和结果](docs/ai_experiment_notes.md#首批留出组全部分歧的后继续搜)
+取得首次分歧诊断汇总后，可用 `python -m benchmarks.policy_divergence_search` 对已归档的两个分歧后继分别续搜。`--group 123 51` 选择训练 seed 123、发牌从 51 开始的归档组。`--compare-total-budgets` 比较直接搜索与双分支平分。`--staged-against <固定总预算报告>` 使用同一批牌面复核两阶段方案。各模式保存可按记录起点精确重跑的胜局 trace。 [完整命令和两批留出结果](docs/ai_experiment_notes.md#第二批留出牌面的固定总预算复核)
 
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
