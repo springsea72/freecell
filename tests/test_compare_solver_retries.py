@@ -7,6 +7,19 @@ from learned_policy_eval import PlayResult
 
 
 class CompareSolverRetriesTests(unittest.TestCase):
+    def test_summary_counts_solver_expansions_across_stages(self):
+        def stage(generated, expanded, solved=False):
+            return {"generated_nodes": generated, "expanded_nodes": expanded, "solved": solved, "elapsed_seconds": 0.1}
+
+        row = {
+            "seed": 1, "single": stage(6, 4), "first": stage(3, 2), "priority_retry": stage(4, 3, solved=True),
+            "policy": {"won": False, "elapsed_seconds": 0.2}, "rewind_retry": stage(3, 2, solved=True),
+        }
+        summary = compare_solver_retries._summarize([row], include_model=True)
+
+        self.assertEqual({"single": 4, "priority": 5, "model": 4}, {key: value["expanded_nodes"] for key, value in summary.items()})
+        self.assertEqual({"single": 6, "priority": 7, "model": 6}, {key: value["generated_nodes"] for key, value in summary.items()})
+
     def test_retries_share_a_failed_first_search_and_use_the_remaining_budget(self):
         seed = 1
         game = FreeCellGame(seed=seed)

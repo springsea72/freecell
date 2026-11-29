@@ -107,7 +107,7 @@ python compare_solver.py --output-dir reports/solver_paired
 
 默认使用 `benchmarks/paired_seeds.txt`，每局预算为 5,000 节点、深度 200。每次运行使用新的输出目录，避免把上一轮的轨迹混入结果。
 
-`compare_solver_retries.py` 对照单次搜索与共享总节点上限的分阶段搜索。默认先搜索 5,000 节点，未解出时改用低牌压埋优先顺序再搜 5,000 节点。可加 `--model models/policy.pt`，同时评估从模型轨迹末尾回退四步的牌面续搜。报告会保存动作、节点数、搜索耗时及额外推理耗时。
+`compare_solver_retries.py` 对照单次搜索与共享总节点上限的分阶段搜索。默认先搜索 5,000 节点，未解出时改用低牌压埋优先顺序再搜 5,000 节点。可加 `--model models/policy.pt`，同时评估从模型轨迹末尾回退四步的牌面续搜。报告保存动作、生成与实际展开节点数、搜索耗时及额外推理耗时。
 
 ~~~powershell
 python compare_solver_retries.py --seed-start 901 --seed-count 50 --output-dir reports/solver_retries

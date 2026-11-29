@@ -69,6 +69,7 @@ def _summarize(games, include_model):
     for solution, stages in progress.items():
         wins, stage_wins = [], dict.fromkeys(stages, 0)
         nodes = 0
+        expanded_nodes = 0
         elapsed_seconds = 0.0
         policy_seconds = 0.0
         for game in games:
@@ -79,13 +80,18 @@ def _summarize(games, include_model):
                 elapsed_seconds += result["elapsed_seconds"]
                 if stage == "policy":
                     policy_seconds += result["elapsed_seconds"]
-                nodes += result.get("generated_nodes", 0)
+                else:
+                    nodes += result["generated_nodes"]
+                    if expanded_nodes is not None:
+                        count = result.get("expanded_nodes")
+                        expanded_nodes = None if count is None else expanded_nodes + count
                 if result.get("solved", result.get("won", False)):
                     wins.append(game["seed"])
                     stage_wins[stage] += 1
         summary[solution] = {
             "games": len(games), "won": len(wins), "winning_seeds": wins, "stage_wins": stage_wins,
-            "generated_nodes": nodes, "elapsed_seconds": elapsed_seconds, "policy_seconds": policy_seconds,
+            "generated_nodes": nodes, "expanded_nodes": expanded_nodes,
+            "elapsed_seconds": elapsed_seconds, "policy_seconds": policy_seconds,
         }
     return summary
 
@@ -156,7 +162,7 @@ def main(argv=None):
         print(f"retry comparison failed: {exc}", file=sys.stderr)
         return 1
     for name, stats in report["summary"].items():
-        print(f"{name}: {stats['won']}/{stats['games']} solved")
+        print(f"{name}: {stats['won']}/{stats['games']} solved, {stats['expanded_nodes']} nodes expanded")
     print(f"report: {args.output_dir / 'comparison.json'}")
     return 0
 
