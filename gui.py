@@ -20,6 +20,7 @@ BOARD_LEFT = 20
 HOME_LEFT = 400
 SLOT_TOP = 20
 START_Y = 100
+BOARD_PADDING = 12
 BG_COLOR = "#357960"
 GUI_SOLVE_MAX_NODES = 5000
 GUI_RETRY_MAX_NODES = 10000
@@ -33,10 +34,12 @@ class GameGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("空当接龙 FreeCell")
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
 
         # 主体框架
         self.main_frame = tk.Frame(root)
-        self.main_frame.pack()
+        self.main_frame.grid(row=0, column=0, sticky="nsew")
 
         # 游戏画布
         self.canvas = tk.Canvas(
@@ -45,7 +48,7 @@ class GameGUI:
         scrollbar = tk.Scrollbar(self.main_frame, orient=tk.VERTICAL, command=self.canvas.yview)
         self.canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        self.canvas.pack(side=tk.LEFT)
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # 初始化游戏逻辑和界面状态
         self.current_seed = self.new_game_seed()
@@ -83,7 +86,7 @@ class GameGUI:
         self.seed_var = tk.StringVar(value=str(self.current_seed))
 
         deal_controls = tk.Frame(self.root)
-        deal_controls.pack(pady=8)
+        deal_controls.grid(row=1, column=0, pady=8)
         tk.Label(deal_controls, text="牌局 seed").pack(side=tk.LEFT, padx=4)
         tk.Label(deal_controls, textvariable=self.seed_var).pack(side=tk.LEFT, padx=4)
         self.restart_button = tk.Button(deal_controls, text="重开一局", command=self.restart_game)
@@ -91,7 +94,7 @@ class GameGUI:
         tk.Button(deal_controls, text="按 seed 开局", command=self.start_seeded_game).pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
-        self.playback_controls_frame.pack(pady=4)
+        self.playback_controls_frame.grid(row=2, column=0, pady=4)
         self.solve_button = tk.Button(self.playback_controls_frame, text="求解播放", command=self.solve_and_play)
         self.solve_button.pack(side=tk.LEFT, padx=4)
         self.hint_button = tk.Button(self.playback_controls_frame, text="走牌提示", command=self.request_hint)
@@ -116,12 +119,12 @@ class GameGUI:
         self.load_session_button = tk.Button(self.playback_controls_frame, text="恢复牌局", command=self.open_session)
         self.load_session_button.pack(side=tk.LEFT, padx=4)
         self.status_label = tk.Label(self.root, textvariable=self.status_var)
-        self.status_label.pack()
+        self.status_label.grid(row=3, column=0)
         self.params_label = tk.Label(
             self.root,
             text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
         )
-        self.params_label.pack()
+        self.params_label.grid(row=4, column=0)
         self.speed_scale = tk.Scale(
             self.root,
             from_=50,
@@ -131,7 +134,7 @@ class GameGUI:
             label="播放间隔(ms)",
             variable=self.playback_speed_var,
         )
-        self.speed_scale.pack()
+        self.speed_scale.grid(row=5, column=0)
         self.update_playback_controls()
 
         # 绑定鼠标和键盘事件
@@ -142,10 +145,16 @@ class GameGUI:
         self.canvas.bind("<MouseWheel>", self._scroll_mousewheel)
         self.canvas.bind("<Button-4>", lambda event: self.canvas.yview_scroll(-1, "units"))
         self.canvas.bind("<Button-5>", lambda event: self.canvas.yview_scroll(1, "units"))
+        self.canvas.bind("<Configure>", self._update_scroll_region)
         self.root.bind_all("<Control-z>", self.undo)
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
         self.render()
+        self.root.update_idletasks()
+        board_width = BOARD_LEFT + 7 * SPACING_X + CARD_WIDTH + BOARD_PADDING + scrollbar.winfo_reqwidth()
+        min_width = max(board_width, self.playback_controls_frame.winfo_reqwidth())
+        controls_height = self.root.winfo_reqheight() - CANVAS_HEIGHT
+        self.root.minsize(min_width, controls_height + START_Y + CARD_HEIGHT + BOARD_PADDING)
 
 
 
@@ -660,9 +669,7 @@ class GameGUI:
         self.canvas.delete("all")
         self.card_widgets.clear()
 
-        longest_column = max(map(len, self.game.columns), default=0)
-        board_bottom = START_Y + max(0, longest_column - 1) * SPACING_Y + CARD_HEIGHT + 12
-        self.canvas.configure(scrollregion=(0, 0, CANVAS_WIDTH, max(CANVAS_HEIGHT, board_bottom)))
+        self._update_scroll_region()
 
         # 空当 & home 显示
         for i in range(4):
@@ -682,6 +689,13 @@ class GameGUI:
                 y = START_Y + row_idx * SPACING_Y
                 self.draw_card(card, x, y)
         self._draw_hint()
+
+    def _update_scroll_region(self, _event=None):
+        longest_column = max(map(len, self.game.columns), default=0)
+        board_bottom = START_Y + max(0, longest_column - 1) * SPACING_Y + CARD_HEIGHT + BOARD_PADDING
+        self.canvas.configure(scrollregion=(
+            0, 0, self.canvas.winfo_width(), max(self.canvas.winfo_height(), board_bottom),
+        ))
 
     def _draw_hint(self):
         move = self.hint_move
