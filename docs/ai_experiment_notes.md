@@ -1030,3 +1030,7 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 ### 构造同发牌、同归堆张数的替换对照
 
 两组都加入相同的 225 条已审计循环对比，覆盖 37 个发牌 seed，并保持相同监督输入、对比总数和逐发牌样本数。按归堆张数匹配的一组保留原对比集完整的逐发牌归堆分布。按发牌随机替换的一组，移出的对比平均归堆 20.16 张，整批对比均值降至 18.43 张。两份数据及 manifest 均通过逐字节重建校验。输入摘要、替换行号及脚本见 `reports/policy_loop_phase_matched_training/`。
+
+### 归堆进度对照的成对训练
+
+以训练随机种子 71、211、509 完成六份 CPU 模型。两组使用相同的 4,865 条监督样本和各 4,281 条对比，逐对核对了输入摘要、模型摘要及数据划分。独立发牌 seed 为 2551–2600，主配置沿用选择性回退，另记录固定 32 步和 64 步。六份 checkpoint 与预先记录的评估设置见 `reports/policy_loop_phase_matched_training/`。
