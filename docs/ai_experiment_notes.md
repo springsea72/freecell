@@ -760,6 +760,24 @@ python -B -S -m benchmarks.compare_initial_fallback_budget --holdout-verificatio
 python -B -S -m benchmarks.calibrate_initial_fallback_foundation --verification reports/initial_fallback_budget_3751_3850/verification.json --output-dir reports/initial_fallback_foundation_calibration_3751_3850_reproduction
 ~~~
 
+### 冻结归堆阈值的独立 50 局验证
+
+提交 `e8f4866` 冻结阈值 30、原比较对照模型和预留的 seed 3851–3900。本批沿用 3,750＋1,250 节点预算，与始终续搜及始终选模型第二名逐局配对。运行前检查校准报告摘要、checkpoint 和发牌隔离。
+
+首轮解出 30 局。20 个首轮失败的发牌中，最高归堆峰值是 seed 3870 的 24 张，阈值 30 未触发。阈值规则与模型第二名的逐局胜负、动作选择和累计展开一致。
+
+| 方案 | 解出局数 | 首轮之外解出的发牌 | 总展开 |
+| --- | ---: | --- | ---: |
+| 始终续搜 | 31 | 3856 | 94,273 |
+| 始终选模型第二名 | 31 | 3889 | 90,582 |
+| 归堆达到 30 张时续搜 | 31 | 3889 | 90,582 |
+
+续搜补回的 seed 3856 首轮最高归堆 22 张，低于冻结阈值。本批提供了阈值触发频率的独立记录。逐局峰值、分支、续搜结果和两组配对差异见 `reports/initial_fallback_foundation_holdout_3851_3900/comparison.json`，完整报告和 32 份胜局轨迹复跑逐字节一致，见同目录的 `verification.json`。
+
+~~~powershell
+python -B -m benchmarks.verify_initial_fallback_foundation --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --output-dir reports/initial_fallback_foundation_holdout_3851_3900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
