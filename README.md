@@ -125,6 +125,13 @@ python compare_solver_retries.py --seed-start 901 --seed-count 50 --output-dir r
 
 添加 `--save-traces` 可将各求解阶段的胜局写到输出目录的 `traces/`，报告记录相对路径、大小和 SHA-256。模型回退续搜的胜局会包含走到起点的前缀，`replay.py --reproduce-search` 可从记录的续搜位置重跑。
 
+整个输出目录可一起搬移，`verify_solver_retries.py` 会核对报告汇总、轨迹摘要、牌面回放和搜索设置。加 `--reproduce-search` 会精确比较各阶段的动作与节点计数。回退续搜使用归档中的前缀，重跑只需标准库。
+
+~~~powershell
+python compare_solver_retries.py --seed-start 3001 --seed-count 5 --priority-retry-budgets 6000 7500 10000 --save-traces --output-dir reports/solver_retry_archive
+python verify_solver_retries.py --report reports/solver_retry_archive/comparison.json --reproduce-search
+~~~
+
 要在同一批决策牌面比较两个等归堆的合法后继，可运行：
 
 ~~~powershell

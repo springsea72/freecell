@@ -1416,3 +1416,9 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 | 10,000 | 43 | 159,927 | 0 | 无 |
 
 7,500 档少展开约 9.8%，10,000 档多解出 seed 3005。保留交互入口的 10,000 节点。合并结论、来源报告摘要和逐档差异见 `reports/solver_alternate_mid_budget_3001_3025/combined.json`，同目录 `merge.py` 可重建。
+
+### 用批量入口复现并归档
+
+用 `compare_solver_retries.py --priority-retry-budgets 6000 7500 10000` 复算同 50 局。164 个阶段的动作、结束原因和四项节点或队列计数与两份原始报告一致，包含 97 次阶段胜局。额外加 `--save-traces` 后，97 份胜局均可独立核验。模型对照另在 seed 905 归档带 22 步前缀的回退胜局，重跑的动作和节点与报告一致。
+
+把 50 局归档搬移到另外的目录，由第三方包禁用的进程核验，97 份文件全部通过。改写一份轨迹但保持大小、移除另一份并改动汇总后，核验分别报告三处问题，另外 95 份轨迹仍通过。详见 `reports/solver_alternate_mid_budget_cli_traces_3001_3050/archive_verification.json` 和 `reports/solver_retry_trace_model_905/verification.json`。

@@ -1,0 +1,120 @@
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from artifact_integrity import file_fingerprint
+from compare_solver_retries import _summarize, _trace_moves, _trace_stage_settings
+from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY
+from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
+
+
+def _validate_settings(report):
+    if (not isinstance(report, dict) or type(report.get("version")) is not int or report["version"] != 1
+            or report.get("saved_traces") is not True):
+        raise ValueError("expected a retry comparison report produced with --save-traces")
+    first, total, retry, depth = (report.get(key) for key in ("first_nodes", "total_nodes", "retry_nodes", "max_depth"))
+    if (any(type(budget) is not int for budget in (first, total, retry, depth)) or not 0 < first < total
+            or retry != total - first or depth < 0 or report.get("collapse_symmetries") is not True
+            or report.get("retry_priority") != BURIED_FIRST_SEARCH_PRIORITY):
+        raise ValueError("invalid retry comparison search settings")
+    extra = report.get("additional_priority_retry_budgets", [])
+    if (not isinstance(extra, list) or any(type(budget) is not int or budget <= 0 for budget in extra)
+            or extra != sorted(set(extra)) or retry in extra):
+        raise ValueError("invalid additional retry budgets")
+    return extra
+
+
+def _verify_trace(directory, report, game, stage, budget, priority, reproduce):
+    reference = stage.get("trace")
+    relative = reference.get("path") if isinstance(reference, dict) else None
+    if not isinstance(relative, str) or not relative or Path(relative).is_absolute():
+        raise ValueError("missing relative trace reference")
+    path = (directory / relative).resolve()
+    if directory not in path.parents:
+        raise ValueError(f"trace reference escapes the report directory: {relative}")
+    size, digest = reference.get("size_bytes"), reference.get("sha256")
+    if type(size) is not int or file_fingerprint(path) != (size, digest):
+        raise ValueError(f"trace size or SHA-256 mismatch: {relative}")
+    trace = load_trace(path)
+    if not verify_trace(trace):
+        raise ValueError(f"trace cannot be replayed to a win: {relative}")
+    moves = moves_from_trace(trace)
+    if (trace["seed"] != game["seed"] or type(trace.get("max_nodes")) is not int or trace["max_nodes"] != budget
+            or type(trace.get("max_depth")) is not int or trace["max_depth"] != report["max_depth"]
+            or trace.get("collapse_symmetries") is not True or type(stage.get("prefix_length")) is not int
+            or trace.get("search_priority", DEFAULT_SEARCH_PRIORITY) != priority
+            or trace_search_start_step(trace, len(moves)) != stage["prefix_length"]
+            or moves != _trace_moves(game, stage) or trace.get("reason") != stage["reason"]):
+        raise ValueError(f"trace settings or moves differ from the report: {relative}")
+
+    counters = ("explored_nodes", "generated_nodes", "max_frontier")
+    expected_stats = {"path_length": len(moves), **{key: stage[key] for key in counters}}
+    stats = trace.get("stats")
+    if (not isinstance(stats, dict) or any(type(value) is not int or type(stats.get(key)) is not int
+                                          or stats[key] != value for key, value in expected_stats.items())):
+        raise ValueError(f"trace counters differ from the report: {relative}")
+    if reproduce is not None:
+        result = reproduce(trace)
+        if (not result.solved or result.moves != moves or result.reason != stage["reason"]
+                or any(getattr(result, key) != stage[key] for key in (*counters, "expanded_nodes"))):
+            raise ValueError(f"reproduced moves or counters differ from the report: {relative}")
+
+
+def verify_retry_report(path, *, reproduce_search=False):
+    path = Path(path).resolve()
+    report = json.loads(path.read_text(encoding="utf-8"))
+    budgets = _validate_settings(report)
+    games = report.get("games")
+    if not isinstance(games, list) or any(not isinstance(game, dict) or type(game.get("seed")) is not int for game in games):
+        raise ValueError("retry report must contain a list of games with integer seeds")
+    stages = _trace_stage_settings(report)
+    reproduce = None
+    if reproduce_search:
+        from replay import reproduce_search as reproduce
+
+    issues = []
+    traces = verified = 0
+    for game in games:
+        if game["single"] is None or game["first"] is None:
+            raise ValueError(f"missing primary search for seed {game['seed']}")
+        for name, (budget, priority) in stages.items():
+            stage = game[name]
+            if stage is None:
+                continue
+            if not isinstance(stage, dict) or type(stage.get("solved")) is not bool:
+                raise ValueError(f"invalid {name} stage for seed {game['seed']}")
+            if stage["solved"]:
+                traces += 1
+                try:
+                    _verify_trace(path.parent, report, game, stage, budget, priority, reproduce)
+                except (OSError, KeyError, TypeError, ValueError) as exc:
+                    issues.append({"seed": game["seed"], "stage": name, "reason": str(exc)})
+                else:
+                    verified += 1
+            elif stage.get("trace") is not None:
+                issues.append({"seed": game["seed"], "stage": name, "reason": "non-winning stage has a trace"})
+    if _summarize(games, report.get("model") is not None, budgets) != report.get("summary"):
+        issues.append({"reason": "summary differs from the game records"})
+    return {
+        "verified": not issues, "games": len(games), "winning_traces": traces,
+        "verified_traces": verified, "reproduced_traces": verified if reproduce_search else 0, "issues": issues,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Verify a solver retry report and its archived winning traces.")
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--reproduce-search", action="store_true", help="Repeat each winning search and compare its results.")
+    args = parser.parse_args(argv)
+    try:
+        result = verify_retry_report(args.report, reproduce_search=args.reproduce_search)
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        print(f"retry archive verification failed: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0 if result["verified"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

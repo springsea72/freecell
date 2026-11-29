@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from game_model import FreeCellGame
 from learned_policy_eval import PlayResult
 from replay import reproduce_search
 from trace_io import load_trace, moves_from_trace, verify_trace
+from verify_solver_retries import verify_retry_report
 
 
 class CompareSolverRetriesTests(unittest.TestCase):
@@ -106,3 +108,28 @@ class CompareSolverRetriesTests(unittest.TestCase):
         repeated = reproduce_search(trace)
         self.assertEqual(moves_from_trace(trace), repeated.moves)
         self.assertEqual(stage["expanded_nodes"], repeated.expanded_nodes)
+
+    def test_retry_archive_can_move_and_detects_trace_and_summary_changes(self):
+        with TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "original"
+            report = compare_solver_retries.compare_retries([56], output, save_traces=True)
+            moved = output.rename(Path(tmpdir) / "moved")
+            report_path = moved / "comparison.json"
+            result = verify_retry_report(report_path, reproduce_search=True)
+            self.assertTrue(result["verified"])
+            self.assertEqual(2, result["reproduced_traces"])
+
+            trace_path = moved / report["games"][0]["first"]["trace"]["path"]
+            saved = trace_path.read_bytes()
+            altered = saved.replace(b'"version": 1', b'"version": 2', 1)
+            self.assertNotEqual(saved, altered)
+            trace_path.write_bytes(altered)
+            report["summary"]["priority"]["won"] = 0
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            invalid = verify_retry_report(report_path)
+
+        self.assertFalse(invalid["verified"])
+        self.assertEqual(1, invalid["verified_traces"])
+        self.assertEqual("first", invalid["issues"][0]["stage"])
+        self.assertIn("SHA-256 mismatch", invalid["issues"][0]["reason"])
+        self.assertEqual({"reason": "summary differs from the game records"}, invalid["issues"][1])
