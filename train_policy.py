@@ -45,11 +45,11 @@ def comparison_dataset_paths(value) -> list:
 
 
 def load_comparison_samples(path_or_paths) -> list[dict]:
-    paths = comparison_dataset_paths(path_or_paths)
-    if not paths:
-        return []
-    samples = []
-    for path in paths:
+    return [pair for pair, _ in _read_comparison_samples(path_or_paths)]
+
+
+def _read_comparison_samples(path_or_paths):
+    for path in comparison_dataset_paths(path_or_paths):
         with Path(path).open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
                 line = line.strip()
@@ -57,11 +57,30 @@ def load_comparison_samples(path_or_paths) -> list[dict]:
                     continue
                 try:
                     pair = json.loads(line)
-                    comparison_features_from_pair(pair)
+                    features = comparison_features_from_pair(pair)
                 except (json.JSONDecodeError, ValueError, KeyError, TypeError) as exc:
                     raise ValueError(f"invalid comparison sample in {path} at line {line_number}: {exc}") from exc
-                samples.append(pair)
-    return samples
+                yield pair, features
+
+
+def _load_training_comparisons(paths, validation_seeds, device, torch, *, prepare_inputs):
+    pairs = []
+    rows = 0
+    inputs = [] if prepare_inputs and device.type == "cpu" else None
+    features_per_action = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE
+    bytes_per_pair = 2 * features_per_action * 4  # Two float32 feature vectors.
+    capacity = COMPARISON_INPUT_CACHE_BYTES // bytes_per_pair
+    for pair, features in _read_comparison_samples(paths):
+        rows += 1
+        if validation_seeds and _sample_seed(pair, required=True) in validation_seeds:
+            continue
+        pairs.append(pair)
+        if inputs is not None:
+            if len(pairs) > capacity:
+                inputs = None
+            else:
+                inputs.append(_comparison_model_input(features, device, torch))
+    return pairs, rows, inputs
 
 
 def load_value_samples(path_or_paths, validation_seeds=()) -> tuple[list[dict], int, int]:
@@ -179,12 +198,9 @@ def train(args) -> dict:
     comparison_loss_weight = getattr(args, "comparison_loss_weight", 0.0)
     if comparison_loss_weight < 0:
         raise ValueError("comparison_loss_weight must be >= 0")
-    comparison_samples = load_comparison_samples(comparison_datasets)
-    comparison_rows = len(comparison_samples)
-    if validation_seeds:
-        comparison_samples = [
-            pair for pair in comparison_samples if _sample_seed(pair, required=True) not in validation_seeds
-        ]
+    comparison_samples, comparison_rows, comparison_inputs = _load_training_comparisons(
+        comparison_datasets, validation_seeds, device, torch, prepare_inputs=comparison_loss_weight > 0,
+    )
     value_datasets = comparison_dataset_paths(getattr(args, "value_dataset", None))
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
     if value_loss_weight < 0:
@@ -201,8 +217,8 @@ def train(args) -> dict:
         "value_train_seeds": _deal_seeds(value_samples),
         "value_validation_rows_excluded": value_validation_rows,
     }
-    if comparison_loss_weight > 0:
-        comparison_samples = _prepare_comparison_inputs(comparison_samples, device, torch)
+    if comparison_inputs is not None:
+        comparison_samples = comparison_inputs
 
     model = learned_policy.create_model(hidden_size=hidden_size, torch=torch).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -443,7 +459,7 @@ def _action_supervision_loss(scores, targets, set_weight, torch):
 
 
 def _comparison_loss(model, pair, device, torch):
-    model_input = pair if torch.is_tensor(pair) else _comparison_model_input(pair, device, torch)
+    model_input = pair if torch.is_tensor(pair) else _comparison_model_input(comparison_features_from_pair(pair), device, torch)
     outputs = model(model_input)
     action_scores = learned_policy.action_scores_from_output(outputs)
     score_diff = action_scores[0] - action_scores[1]
@@ -452,17 +468,8 @@ def _comparison_loss(model, pair, device, torch):
     return loss, bool(score_diff.detach().cpu().item() > 0)
 
 
-def _prepare_comparison_inputs(pairs, device, torch):
-    # Keep the dense float32 comparison inputs on CPU within a fixed memory budget.
-    features_per_action = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE
-    bytes_per_pair = 2 * features_per_action * 4
-    if device.type != "cpu" or len(pairs) * bytes_per_pair > COMPARISON_INPUT_CACHE_BYTES:
-        return pairs
-    return [_comparison_model_input(pair, device, torch) for pair in pairs]
-
-
-def _comparison_model_input(pair, device, torch):
-    state_features, preferred_features, rejected_features = comparison_features_from_pair(pair)
+def _comparison_model_input(features, device, torch):
+    state_features, preferred_features, rejected_features = features
     return learned_policy.candidate_model_input(
         state_features, [preferred_features, rejected_features], device=device, torch=torch,
     )

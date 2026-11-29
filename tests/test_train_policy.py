@@ -729,19 +729,30 @@ class TrainPolicyTests(unittest.TestCase):
 
     @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
     def test_cpu_comparison_inputs_reuse_the_same_loss_and_respect_cache_budget(self):
-        pairs = [comparison_pair()]
+        pairs = [dict(comparison_pair(), seed=1), dict(comparison_pair(), seed=2)]
         device = torch.device("cpu")
-        prepared = train_policy._prepare_comparison_inputs(pairs, device, torch)
-        model = learned_policy.create_model(hidden_size=16, torch=torch).eval()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "comparisons.jsonl"
+            write_jsonl_file(path, pairs)
+            with patch.object(train_policy, "_comparison_model_input", wraps=train_policy._comparison_model_input) as encode:
+                retained, rows, prepared = train_policy._load_training_comparisons(
+                    [path], {2}, device, torch, prepare_inputs=True,
+                )
+                encode.assert_called_once()
+            with patch.object(train_policy, "COMPARISON_INPUT_CACHE_BYTES", 0):
+                uncached = train_policy._load_training_comparisons([path], {2}, device, torch, prepare_inputs=True)
+            other_device = train_policy._load_training_comparisons([path], {2}, torch.device("cuda"), torch, prepare_inputs=True)
 
+        self.assertEqual(pairs[:1], retained)
+        self.assertEqual(2, rows)
+        self.assertEqual((retained, rows, None), uncached)
+        self.assertEqual((retained, rows, None), other_device)
+        model = learned_policy.create_model(hidden_size=16, torch=torch).eval()
         self.assertTrue(torch.is_tensor(prepared[0]))
         self.assertEqual(
-            train_policy._evaluate_comparison_samples(model, pairs, device, torch),
+            train_policy._evaluate_comparison_samples(model, retained, device, torch),
             train_policy._evaluate_comparison_samples(model, prepared, device, torch),
         )
-        with patch.object(train_policy, "COMPARISON_INPUT_CACHE_BYTES", 0):
-            self.assertIs(pairs, train_policy._prepare_comparison_inputs(pairs, device, torch))
-        self.assertIs(pairs, train_policy._prepare_comparison_inputs(pairs, torch.device("cuda"), torch))
 
     def test_cli_rejects_negative_comparison_loss_weight(self):
         with tempfile.TemporaryDirectory() as tmpdir:
