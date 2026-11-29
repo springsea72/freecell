@@ -3,9 +3,11 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from hashlib import sha256
 from pathlib import Path
 from statistics import mean
 
+from artifact_integrity import file_fingerprint
 from compare_policy import ARMS, WIN_OUTCOMES
 from dataset_jsonl import write_json
 from verify_policy_comparison import comparison_artifact_paths, verify_comparison_data
@@ -17,14 +19,22 @@ def summarize_policy_comparisons(paths, *, verify_archives=False, output_path=No
     if output is not None and output in {path.resolve() for path in paths}:
         raise ValueError("output must be distinct from the comparison reports")
     groups = {}
+    snapshots = {}
     for path in paths:
         resolved_path = path.resolve()
-        with resolved_path.open(encoding="utf-8") as handle:
-            report = json.load(handle)
+        content = resolved_path.read_bytes()
+        size, digest = len(content), sha256(content).hexdigest()
+        snapshot = (resolved_path, size, digest)
+        if snapshots.setdefault(path, snapshot) != snapshot:
+            raise ValueError(f"source comparison report changed during summarizing: {path}")
+        report = json.loads(content.decode("utf-8"))
         settings, checkpoints = _report_identity(report, path)
         if output is not None and output in comparison_artifact_paths(report, resolved_path.parent):
             raise ValueError(f"output must be distinct from the checkpoints and winning traces referenced by {path}")
-        source = {"path": str(path), "checkpoint_sha256": dict(zip(ARMS, checkpoints, strict=True))}
+        source = {
+            "path": str(path), "report_size_bytes": size, "report_sha256": digest,
+            "checkpoint_sha256": dict(zip(ARMS, checkpoints, strict=True)),
+        }
         if verify_archives:
             try:
                 verified = verify_comparison_data(report, resolved_path.parent)
@@ -49,7 +59,11 @@ def summarize_policy_comparisons(paths, *, verify_archives=False, output_path=No
             observations[checkpoints] = outcome
     if not groups:
         raise ValueError("at least one comparison report is required")
-    return {"version": 1, "groups": [_summarize_group(group) for group in groups.values()]}
+    result = {"version": 1, "groups": [_summarize_group(group) for group in groups.values()]}
+    for path, (resolved_path, size, digest) in snapshots.items():
+        if path.resolve() != resolved_path or file_fingerprint(resolved_path) != (size, digest):
+            raise ValueError(f"source comparison report changed during summarizing: {path}")
+    return result
 
 
 def _report_identity(report, path):

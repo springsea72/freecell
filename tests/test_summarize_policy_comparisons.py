@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -30,9 +31,15 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
             write_report(first, ("a", "b"), {41: (False, True), 42: (True, False), 43: (False, False)})
             write_report(second, ("c", "d"), {41: (True, False), 42: (False, False), 44: (True, True)})
             write_report(larger, ("a", "b"), {41: (False, True)}, budget=64)
+            content = first.read_bytes() + b"\r\n"
+            first.write_bytes(content)
 
             fixed, higher_budget = summaries.summarize_policy_comparisons([first, second, larger])["groups"]
 
+        source = fixed["sources"][0]
+        self.assertEqual(str(first), source["path"])
+        self.assertEqual(len(content), source["report_size_bytes"])
+        self.assertEqual(sha256(content).hexdigest(), source["report_sha256"])
         self.assertEqual(
             {"distinct_deals": 4, "distinct_checkpoint_pairs": 2, "paired_observations": 6,
              "control_wins": 3, "candidate_wins": 2, "control_win_rate": 0.5, "candidate_win_rate": 2 / 6,
@@ -107,3 +114,24 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
                 self.assertIn("output must be distinct", stderr.getvalue())
                 self.assertEqual(before, target.read_bytes())
                 verify.assert_not_called()
+
+    def test_same_size_report_change_preserves_existing_summary(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "source.json"
+            output = source.parent / "output.json"
+            write_report(source, ("a", "b"), {41: (False, True)})
+            content = source.read_bytes()
+            output.write_bytes(b"previous summary")
+            summarize = summaries._summarize_group
+
+            def change_source(group):
+                source.write_bytes(content.replace(b"41", b"42"))
+                return summarize(group)
+
+            with patch.object(summaries, "_summarize_group", side_effect=change_source), redirect_stderr(io.StringIO()) as stderr:
+                code = summaries.main(["--comparison", str(source), "--output", str(output)])
+
+            self.assertEqual(1, code)
+            self.assertIn("source comparison report changed", stderr.getvalue())
+            self.assertEqual(len(content), source.stat().st_size)
+            self.assertEqual(b"previous summary", output.read_bytes())
