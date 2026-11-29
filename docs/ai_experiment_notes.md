@@ -374,6 +374,31 @@ python -B -m benchmarks.summarize_divergence_search --summary "$archive/summary.
 
 新增四组共独立重跑 1,474 次搜索和 793 份胜局轨迹，覆盖固定总预算报告里的两档节点设置。六组汇总的逐组胜局、实际展开、配对差异及牌面复用数均已复算。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_all_groups/summary.json` 及同目录的 `verification.json`。
 
+### 启发式双分支对照
+
+沿用六组 246 条首次分歧记录。从共同牌面使用策略游玩的纯启发式评分，按分数取前两个对称不等价的合法后继，同分沿用合法走法的原顺序。每支用 2,500 节点和 199 步深度，采用默认搜索排序及对称去重。246 条记录都找到两个这样的后继。
+
+| 方案 | 解出记录数 | 实际展开节点 | 直接搜索失败的 55 条中补回 |
+| --- | ---: | ---: | ---: |
+| 直接搜索 | 191 | 315,918 | — |
+| 模型选步双分支 | 180 | 401,810 | 11 |
+| 启发式双分支 | 181 | 390,971 | 7 |
+
+双分支间配对有 171 条都解出、10 条仅启发式解出、9 条仅模型选步解出、56 条均未解出。直接搜索失败的 55 条里，两种选步都补回 7 条，模型选步另补回 4 条。四条记录的训练 seed 和发牌 seed 分别为 `(17, 66)`、`(17, 135)`、`(123, 94)`、`(123, 137)`。模型选步在 6 条记录中选到对称等价的后继，这 6 条均已被三种方案解出。其余 240 条中，启发式和模型选步分别解出 175 和 174 条，直接搜索失败后的补救数仍为 7 和 11。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+$fixed = @(foreach ($training in 17, 123, 321) {
+    foreach ($first in 51, 101) {
+        $last = $first + 49
+        "$archive/fixed_total_s${first}_${last}_seed_${training}/comparison.json"
+    }
+})
+python -B -m benchmarks.compare_heuristic_branches --summary "$archive/summary.json" --output-dir "$archive/heuristic_branches_reproduction" @fixed
+~~~
+
+从原发牌独立重建全部起点，按启发式分数重新选步并重跑 492 次搜索，核对 326 份胜局轨迹的完整走法、搜索起点和计数。逐组结果、逐条配对与来源摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/heuristic_branches_all_groups/comparison.json`，验收明细见同目录的 `verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

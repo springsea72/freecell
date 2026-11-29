@@ -26,9 +26,9 @@ SETTINGS = {
 }
 
 
-def _tally(rows):
+def _tally(rows, *, methods=METHODS):
     totals = {}
-    for method in METHODS:
+    for method in methods:
         paired = Counter((row["direct"]["solved"], row[method]["solved"]) for row in rows)
         totals[method] = {
             "solved": paired[True, True] + paired[False, True],

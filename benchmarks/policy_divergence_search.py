@@ -295,7 +295,12 @@ def _summarize_total_budgets(cases):
 
 def _load_staged_baseline(path, source_payload, cases):
     payload = path.read_bytes()
-    report = json.loads(payload)
+    return _fixed_total_baseline(json.loads(payload), source_payload, cases), {
+        "size_bytes": len(payload), "sha256": sha256(payload).hexdigest(),
+    }
+
+
+def _fixed_total_baseline(report, source_payload, cases):
     settings = report["settings"]
     if (settings["mode"] != "fixed_total" or STAGED_TOTAL_BUDGET not in settings["budgets"]
             or settings["max_depth"] != MAX_DEPTH or settings["split_depth"] != MAX_DEPTH - 1
@@ -311,7 +316,7 @@ def _load_staged_baseline(path, source_payload, cases):
             method: {field: search[method][field] for field in ("solved", "expanded_nodes")}
             for method in ("direct", "split")
         }
-    return baseline, {"size_bytes": len(payload), "sha256": sha256(payload).hexdigest()}
+    return baseline
 
 
 def _matching_baseline_rows(report, source_payload, cases, name):

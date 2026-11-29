@@ -7,19 +7,37 @@ from unittest.mock import patch
 
 from artifact_integrity import file_fingerprint
 from autoplay import verify_solution
+from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from benchmarks.policy_divergence_search import main as search_main
 from benchmarks.summarize_divergence_search import summarize_search_reports
 from compare_successors import compare_successors
 from dataset_builder import state_to_dict
 from dataset_jsonl import write_json
-from game_model import FreeCellGame, MoveType, symmetric_state_key
+from game_model import FreeCellGame, Move, MoveType, symmetric_state_key
 from learned_policy_eval import PlayResult
 from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
 from trace_io import move_from_dict, move_to_dict
 
 
 class CompareSuccessorsTests(unittest.TestCase):
+    def test_heuristic_branches_skip_reordered_free_cells_before_taking_the_second_choice(self):
+        board = FreeCellGame(seed=1)
+        start = board.state_key()
+        first = Move(MoveType.COL_TO_FREE, 0, 0)
+        second = Move(MoveType.COL_TO_FREE, 2, 0)
+        alternate_free_cell = board.clone()
+        self.assertTrue(alternate_free_cell.apply_move(Move(MoveType.COL_TO_FREE, 0, 1)))
+
+        choices = _distinct_heuristic_successors(board)
+        first_move, first_child = next(choices)
+        second_move, second_child = next(choices)
+
+        self.assertEqual((first, second), (first_move, second_move))
+        self.assertEqual(symmetric_state_key(alternate_free_cell.state_key()), symmetric_state_key(first_child.state_key()))
+        self.assertNotEqual(symmetric_state_key(first_child.state_key()), symmetric_state_key(second_child.state_key()))
+        self.assertEqual(start, board.state_key())
+
     def test_both_budgets_use_the_same_distinct_legal_successors(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "comparison"
