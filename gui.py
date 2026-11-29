@@ -750,20 +750,23 @@ class GameGUI:
         self.set_status("空闲")
         self.update_playback_controls()
 
+    def _confirm_save_before(self, title, action):
+        choice = messagebox.askyesnocancel(
+            title, f"要在{action}前保存当前牌局吗？",
+            detail=f"选择「是」保存后{action}，「否」直接{action}，「取消」继续当前牌局。",
+            default=messagebox.CANCEL, parent=self.root,
+        )
+        if choice is None:
+            return False
+        if not choice:
+            return True
+        if not self.can_save_session():
+            self.stop_playback()
+        return self.save_current_session()
+
     def close_window(self):
-        if self._has_unsaved_session_changes():
-            choice = messagebox.askyesnocancel(
-                "关闭游戏", "要在关闭前保存当前牌局吗？",
-                detail="选择「是」保存并关闭，「否」直接关闭，「取消」继续游戏。",
-                default=messagebox.CANCEL, parent=self.root,
-            )
-            if choice is None:
-                return
-            if choice:
-                if not self.can_save_session():
-                    self.stop_playback()
-                if not self.save_current_session():
-                    return
+        if self._has_unsaved_session_changes() and not self._confirm_save_before("关闭游戏", "关闭"):
+            return
         self.stop_playback()
         self.root.destroy()
 
@@ -1203,15 +1206,17 @@ class GameGUI:
 
     def restart_game(self):
         if not self.game.is_won():
-            # 弹出确认对话框
-            confirm = messagebox.askyesno("确认", "是否要开启一局新游戏？")
+            if self._has_unsaved_session_changes():
+                confirm = self._confirm_save_before("随机开局", "开新局")
+            else:
+                confirm = messagebox.askyesno("随机开局", "是否要开启一局新游戏？", parent=self.root)
             if not confirm:
-                return  # 用户选择否，取消重开
+                return
 
         self._reset_game(self.new_game_seed())
 
     def replay_current_deal(self):
-        if self.confirm_replacing_played_deal("重玩此局", "要清除这局的操作并从同一发牌重玩吗？"):
+        if self.confirm_replacing_played_deal("重玩此局", "要清除这局的操作并从同一发牌重玩吗？", offer_save=True):
             self._reset_game(self.current_seed)
 
     def start_seeded_game(self):
@@ -1219,12 +1224,17 @@ class GameGUI:
             "按 seed 开局", "输入发牌 seed", initialvalue=self.current_seed, parent=self.root,
         )
         if seed is not None and self.confirm_replacing_played_deal(
-            "按 seed 开局", f"要清除这局的操作，并用 seed {seed} 开局吗？",
+            "按 seed 开局", f"要清除这局的操作，并用 seed {seed} 开局吗？", offer_save=True,
         ):
             self._reset_game(seed)
 
-    def confirm_replacing_played_deal(self, title, prompt):
-        if self.game.is_won() or (not self.history and not self._has_unsaved_session_changes()):
+    def confirm_replacing_played_deal(self, title, prompt, *, offer_save=False):
+        if self.game.is_won():
+            return True
+        changed = self._has_unsaved_session_changes()
+        if offer_save and changed:
+            return self._confirm_save_before(title, "切换牌局")
+        if not self.history and not changed:
             return True
         return messagebox.askyesno(title, prompt, parent=self.root)
 

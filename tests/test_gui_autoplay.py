@@ -913,7 +913,7 @@ class GuiAutoplayTests(unittest.TestCase):
         old_callback = app.playback_after_id
 
         with patch("gui.simpledialog.askinteger", return_value=0), patch(
-            "gui.messagebox.askyesno", return_value=True,
+            "gui.messagebox.askyesnocancel", return_value=False,
         ) as confirm:
             app.start_seeded_game()
         app.root.run(old_callback)

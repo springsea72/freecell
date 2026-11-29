@@ -223,7 +223,7 @@ class GuiWindowTests(unittest.TestCase):
         self.assertTrue(app.apply_gui_move(Move(MoveType.COL_TO_HOME, 2)))
         after_move = app.game.state_key()
 
-        with patch.object(gui.messagebox, "askyesno", side_effect=[False, True]):
+        with patch.object(gui.messagebox, "askyesnocancel", side_effect=[None, False]):
             app.replay_deal_button.invoke()
             self.assertEqual(after_move, app.game.state_key())
             self.assertEqual(1, len(app.history))
@@ -236,7 +236,7 @@ class GuiWindowTests(unittest.TestCase):
 
         app.hint_button.invoke()
         self.assertTrue(app.solve_running)
-        with patch.object(gui.messagebox, "askyesno") as confirm:
+        with patch.object(gui.messagebox, "askyesnocancel") as confirm:
             app.replay_deal_button.invoke()
         confirm.assert_not_called()
         self.assertFalse(app.solve_running)
@@ -250,7 +250,7 @@ class GuiWindowTests(unittest.TestCase):
         after_move = app.game.state_key()
 
         with patch.object(gui.simpledialog, "askinteger", return_value=0), patch.object(
-            gui.messagebox, "askyesno", side_effect=[False, True],
+            gui.messagebox, "askyesnocancel", side_effect=[None, False],
         ) as confirm:
             app.start_seeded_game()
             self.assertEqual(56, app.current_seed)
@@ -276,7 +276,7 @@ class GuiWindowTests(unittest.TestCase):
             app.undo_button.invoke()
             self.assertEqual([], app.history)
             with patch.object(gui.simpledialog, "askinteger", return_value=0), patch.object(
-                gui.messagebox, "askyesno", side_effect=[False, True],
+                gui.messagebox, "askyesnocancel", side_effect=[None, False],
             ) as confirm:
                 app.start_seeded_game()
                 self.assertEqual(56, app.current_seed)
@@ -288,6 +288,31 @@ class GuiWindowTests(unittest.TestCase):
 
         self.assertEqual(0, app.current_seed)
         self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
+
+    def test_random_deal_saves_the_current_game_before_switching(self):
+        app = self.app
+        app.on_right_click(None)
+        original = app.game.state_key()
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            path = root / "backup.json"
+            with patch.object(gui.messagebox, "askyesnocancel", return_value=True), patch.object(
+                gui.filedialog, "asksaveasfilename", side_effect=["", str(root), str(path)],
+            ), patch.object(gui.messagebox, "showerror") as error, patch.object(app, "new_game_seed", return_value=0):
+                for _ in range(2):
+                    app.restart_button.invoke()
+                    self.assertEqual(56, app.current_seed)
+                    self.assertEqual(original, app.game.state_key())
+                error.assert_called_once()
+                app.restart_button.invoke()
+
+            saved_seed, saved, history = gui.load_session(path)
+
+        self.assertEqual(0, app.current_seed)
+        self.assertEqual([], app.history)
+        self.assertEqual(56, saved_seed)
+        self.assertEqual(original, saved.state_key())
+        self.assertEqual([2], [len(turn.moves) for turn in history])
 
     def test_undo_button_restores_a_grouped_turn_and_stops_playback(self):
         app = self.app
