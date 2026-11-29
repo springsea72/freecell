@@ -523,7 +523,8 @@ class GuiWindowTests(unittest.TestCase):
 
     def test_seek_dialog_can_target_the_end_and_keeps_playback_paused(self):
         app = self.app
-        self.assertTrue(self.root.bind("<Control-g>"))
+        for shortcut in ("<Control-g>", "<Control-p>", "<Control-Left>", "<Control-Right>"):
+            self.assertTrue(self.root.bind(shortcut))
         self.assertIn(str(self.root), app.canvas.bindtags())
         popup = tk.Toplevel(self.root)
         popup.withdraw()
@@ -553,6 +554,16 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(original, app.game.state_key())
         self.assertEqual([], app.history)
         self.assertTrue(app.playback_paused)
+
+        event = SimpleNamespace(widget=app.canvas)
+        app.step_playback_once(event)
+        self.assertEqual(1, app.playback_index)
+        app.step_playback_back(event)
+        self.assertEqual(original, app.game.state_key())
+        app.toggle_playback_pause(event)
+        self.assertIsNotNone(app.playback_after_id)
+        app.step_playback_once(event)
+        self.assertEqual(0, app.playback_index)
 
     def test_finished_playback_can_be_reviewed_after_redoing_its_final_turn(self):
         app = self.app
