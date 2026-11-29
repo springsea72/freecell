@@ -60,7 +60,29 @@ def load_playable_trace(path):
     except ValueError:
         intervention = None
     intervention_step = intervention[0] if intervention is not None else None
-    return trace["seed"], moves, trace_search_start_step(trace, len(moves)), intervention_step
+    return trace["seed"], moves, trace_search_start_step(trace, len(moves)), intervention_step, format_trace_search_details(trace)
+
+
+def format_trace_search_details(trace):
+    if "policy_play" in trace:
+        return ""
+    details = []
+    max_nodes, max_depth = trace.get("max_nodes"), trace.get("max_depth")
+    has_nodes = type(max_nodes) is int and max_nodes > 0
+    has_depth = type(max_depth) is int and max_depth >= 0
+    if has_nodes:
+        details.append(f"上限 {max_nodes:,} 节点")
+    if has_depth:
+        details.append(f"深度 {max_depth}")
+
+    priority = trace.get("search_priority")
+    if "search_priority" not in trace and has_nodes and has_depth and type(trace.get("collapse_symmetries")) is bool:
+        priority = DEFAULT_SEARCH_PRIORITY
+    if priority == DEFAULT_SEARCH_PRIORITY:
+        details.append("默认排序")
+    elif priority == BURIED_FIRST_SEARCH_PRIORITY:
+        details.append("低牌压埋优先")
+    return "解法搜索 · " + " · ".join(details) if details else "解法未记录搜索参数"
 
 
 @dataclass(frozen=True)
@@ -125,6 +147,7 @@ class GameGUI:
         self.playback_index = 0
         self.playback_search_start_step = 0
         self.playback_intervention_step = None
+        self.playback_search_details = ""
         self.playback_running = False
         self.playback_paused = False
         self.completed_playback_turn = None
@@ -144,6 +167,7 @@ class GameGUI:
         self.home_progress_var = tk.StringVar()
         self.playback_position_var = tk.StringVar()
         self.playback_progress_var = tk.IntVar(value=0)
+        self.trace_search_var = tk.StringVar()
         self.pause_loaded_trace_var = tk.BooleanVar(value=False)
 
         deal_controls = tk.Frame(self.root)
@@ -207,8 +231,11 @@ class GameGUI:
             self.root, textvariable=self.status_var, justify=tk.LEFT, padx=0, borderwidth=0,
         )
         self.status_label.grid(row=4, column=0, sticky="ew", padx=BOARD_PADDING)
+        self.trace_search_label = tk.Label(self.root, textvariable=self.trace_search_var, anchor="w", justify=tk.LEFT)
+        self.trace_search_label.grid(row=5, column=0, sticky="ew", padx=BOARD_PADDING)
+        self.trace_search_label.grid_remove()
         self.playback_info_frame = tk.Frame(self.root)
-        self.playback_info_frame.grid(row=5, column=0)
+        self.playback_info_frame.grid(row=6, column=0)
         self.params_label = tk.Label(
             self.playback_info_frame,
             text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
@@ -441,7 +468,7 @@ class GameGUI:
 
     def load_trace_file(self, path):
         try:
-            seed, moves, search_start_step, intervention_step = load_playable_trace(path)
+            seed, moves, search_start_step, intervention_step, search_details = load_playable_trace(path)
         except (OSError, ValueError) as exc:
             self.set_status(f"加载 trace 失败：{exc}")
             messagebox.showerror("加载 trace 失败", str(exc), parent=self.root)
@@ -454,14 +481,17 @@ class GameGUI:
         self._reset_game(seed)
         self.play_loaded_trace(
             moves, at_step=0 if self.pause_loaded_trace_var.get() else None, search_start_step=search_start_step,
-            intervention_step=intervention_step,
+            intervention_step=intervention_step, search_details=search_details,
         )
         self.trace_directory = Path(path).absolute().parent
         return True
 
-    def play_loaded_trace(self, moves, *, at_step=None, search_start_step=0, intervention_step=None):
+    def play_loaded_trace(self, moves, *, at_step=None, search_start_step=0, intervention_step=None, search_details=""):
         if at_step is None:
-            self.start_playback(moves, search_start_step=search_start_step, intervention_step=intervention_step)
+            self.start_playback(
+                moves, search_start_step=search_start_step, intervention_step=intervention_step,
+                search_details=search_details,
+            )
             self.set_status(f"已加载 trace：seed={self.current_seed}，path length={len(moves)}")
             return
         for move in moves[:at_step]:
@@ -469,7 +499,7 @@ class GameGUI:
         self.render()
         self.start_playback(
             moves, start_index=at_step, paused=True, search_start_step=search_start_step,
-            intervention_step=intervention_step,
+            intervention_step=intervention_step, search_details=search_details,
         )
 
 
@@ -482,7 +512,9 @@ class GameGUI:
 
     def _wrap_status(self, event):
         if event.widget is self.root:
-            self.status_label.configure(wraplength=max(1, event.width - 2 * BOARD_PADDING))
+            wraplength = max(1, event.width - 2 * BOARD_PADDING)
+            self.status_label.configure(wraplength=wraplength)
+            self.trace_search_label.configure(wraplength=wraplength)
 
     def is_autoplay_active(self):
         return self.solve_running or self.playback_running
@@ -780,7 +812,9 @@ class GameGUI:
         if had_retry:
             self.update_playback_controls()
 
-    def start_playback(self, moves, *, start_index=0, paused=False, search_start_step=0, intervention_step=None):
+    def start_playback(
+        self, moves, *, start_index=0, paused=False, search_start_step=0, intervention_step=None, search_details="",
+    ):
         self.cancel_selection()
         self.cancel_playback_after()
         self._clear_retry_options()
@@ -789,6 +823,7 @@ class GameGUI:
         self.playback_index = start_index
         self.playback_search_start_step = search_start_step
         self.playback_intervention_step = intervention_step
+        self.playback_search_details = search_details
         self.playback_paused = paused
         self.completed_playback_turn = None
 
@@ -872,6 +907,7 @@ class GameGUI:
                 self.playback_moves, start_index=self.playback_index, paused=True,
                 search_start_step=self.playback_search_start_step,
                 intervention_step=self.playback_intervention_step,
+                search_details=self.playback_search_details,
             )
         elif not self.playback_paused:
             self.toggle_playback_pause()
@@ -911,6 +947,13 @@ class GameGUI:
             self.playback_progress_scale.config(to=1, state=state)
         position = f"步号 {self.playback_index}/{total}" if enabled else ""
         self.playback_position_var.set(position)
+        details = self.playback_search_details if enabled else ""
+        if details != self.trace_search_var.get():
+            self.trace_search_var.set(details)
+            if details:
+                self.trace_search_label.grid()
+            else:
+                self.trace_search_label.grid_remove()
 
     def seek_playback(self, step):
         total = len(self.playback_moves)
@@ -1017,6 +1060,7 @@ class GameGUI:
         self.playback_index = 0
         self.playback_search_start_step = 0
         self.playback_intervention_step = None
+        self.playback_search_details = ""
         self.completed_playback_turn = None
         self.set_status("空闲")
         self.update_playback_controls()
@@ -1607,7 +1651,7 @@ def main(argv=None):
             return 1
     if args.trace is not None:
         try:
-            seed, trace_moves, search_start_step, intervention_step = load_playable_trace(args.trace)
+            seed, trace_moves, search_start_step, intervention_step, search_details = load_playable_trace(args.trace)
             if args.at_step is not None:
                 at_step = resolve_trace_step(
                     args.at_step, len(trace_moves), search_start_step=search_start_step, intervention_step=intervention_step,
@@ -1621,6 +1665,7 @@ def main(argv=None):
     if trace_moves is not None:
         app.play_loaded_trace(
             trace_moves, at_step=at_step, search_start_step=search_start_step, intervention_step=intervention_step,
+            search_details=search_details,
         )
     root.mainloop()
     return 0

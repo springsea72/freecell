@@ -117,6 +117,7 @@ def make_app(game):
     app.playback_index = 0
     app.playback_search_start_step = 0
     app.playback_intervention_step = None
+    app.playback_search_details = ""
     app.playback_running = False
     app.playback_paused = False
     app.completed_playback_turn = None
@@ -136,6 +137,8 @@ def make_app(game):
     app.status_var = FakeVar()
     app.playback_position_var = FakeVar()
     app.playback_progress_var = FakeVar(0)
+    app.trace_search_var = FakeVar()
+    app.trace_search_label = Mock()
     app.pause_loaded_trace_var = FakeVar(False)
     app.hint_move = None
     app.cached_solution = None
@@ -187,17 +190,17 @@ class GuiAutoplayTests(unittest.TestCase):
         moves = [Move(MoveType.COL_TO_HOME, 0)] * 3
         for selector, step in (("0", 0), ("search-start", 2), ("before-intervention", 1)):
             with self.subTest(selector=selector), patch(
-                "gui.load_playable_trace", return_value=(56, moves, 2, 2),
+                "gui.load_playable_trace", return_value=(56, moves, 2, 2, "搜索记录"),
             ), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
                 self.assertEqual(0, gui.main(["--trace", "solutions/solved.json", "--at-step", selector]))
 
             self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
             window.return_value.play_loaded_trace.assert_called_once_with(
-                moves, at_step=step, search_start_step=2, intervention_step=2,
+                moves, at_step=step, search_start_step=2, intervention_step=2, search_details="搜索记录",
             )
 
     def test_startup_requires_a_matching_intervention_for_named_pause(self):
-        with patch("gui.load_playable_trace", return_value=(56, [], 0, None)), patch("gui.tk.Tk") as tk_root:
+        with patch("gui.load_playable_trace", return_value=(56, [], 0, None, "")), patch("gui.tk.Tk") as tk_root:
             with redirect_stderr(io.StringIO()) as output:
                 self.assertEqual(1, gui.main(["--trace", "ordinary.json", "--at-step", "before-intervention"]))
 
@@ -348,9 +351,11 @@ class GuiAutoplayTests(unittest.TestCase):
     def test_loaded_search_start_can_be_revisited_during_and_after_playback(self):
         app = make_app(two_move_game())
         move = Move(MoveType.COL_TO_HOME, 0)
-        app.play_loaded_trace([move, move], search_start_step=1)
+        details = "解法搜索 · 上限 1,250 节点 · 深度 199 · 默认排序"
+        app.play_loaded_trace([move, move], search_start_step=1, search_details=details)
         pending = app.playback_after_id
 
+        self.assertEqual(details, app.trace_search_var.get())
         self.assertEqual(gui.tk.NORMAL, app.search_start_button.kwargs["state"])
         self.assertTrue(app.jump_to_search_start())
         app.root.run(pending)
@@ -368,8 +373,10 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual(start, app.game.state_key())
         self.assertEqual(1, app.playback_index)
         self.assertEqual(1, app.playback_search_start_step)
+        self.assertEqual(details, app.trace_search_var.get())
 
         app.stop_playback()
+        self.assertEqual("", app.trace_search_var.get())
         self.assertEqual(gui.tk.DISABLED, app.search_start_button.kwargs["state"])
         self.assertFalse(app.jump_to_search_start())
 
@@ -1152,9 +1159,24 @@ class GuiAutoplayTests(unittest.TestCase):
             "policy_play": {"intervention": {"step": 1, "move": {**move, "from_idx": 1}}},
         }
         with patch("gui.load_trace", return_value=trace), patch("gui.verify_trace", return_value=True):
-            seed, moves, start, intervention = gui.load_playable_trace("recorded.json")
+            seed, moves, start, intervention, details = gui.load_playable_trace("recorded.json")
 
         self.assertEqual((123, [Move(MoveType.COL_TO_HOME, 0)], 0, None), (seed, moves, start, intervention))
+        self.assertEqual("", details)
+
+    def test_trace_search_details_show_recorded_fields_without_guessing_legacy_limits(self):
+        for trace, expected in (
+            ({}, "解法未记录搜索参数"),
+            ({"max_nodes": 1250}, "解法搜索 · 上限 1,250 节点"),
+            ({"max_nodes": 1250, "max_depth": 199, "collapse_symmetries": True},
+             "解法搜索 · 上限 1,250 节点 · 深度 199 · 默认排序"),
+            ({"max_nodes": 10000, "max_depth": 200, "search_priority": gui.GUI_ALTERNATE_RETRY_PRIORITY},
+             "解法搜索 · 上限 10,000 节点 · 深度 200 · 低牌压埋优先"),
+            ({"max_nodes": True, "max_depth": -1, "search_priority": "unknown"}, "解法未记录搜索参数"),
+            ({"max_nodes": 0, "max_depth": 500, "policy_play": {}}, ""),
+        ):
+            with self.subTest(trace=trace):
+                self.assertEqual(expected, gui.format_trace_search_details(trace))
 
     def test_declining_a_valid_trace_keeps_the_played_position(self):
         app = make_app(two_move_game())
