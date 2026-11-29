@@ -3,12 +3,21 @@ import random
 import sys
 
 from console_io import configure_console_encoding
-from game_model import FreeCellGame
+from game_model import FreeCellGame, MoveType
 from session_io import Turn, load_session, save_session
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
     INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve, solve_with_continuation,
 )
+
+
+def describe_move(game, move):
+    if move.move_type in (MoveType.FREE_TO_COL, MoveType.FREE_TO_HOME):
+        card = game.free_cells[move.from_idx]
+    else:
+        card = game.columns[move.from_idx][-move.count]
+    label = f"{card} 起" if move.count > 1 else str(card)
+    return f"{move}（{label}）"
 
 
 def read_play_command(game, legal_moves, prompt):
@@ -44,7 +53,7 @@ def read_play_command(game, legal_moves, prompt):
             continue
         if result.solved and result.moves and result.moves[0] in legal_moves:
             move = result.moves[0]
-            hints[cmd] = f"走牌提示：输入 {legal_moves.index(move)}，{move}。"
+            hints[cmd] = f"走牌提示：输入 {legal_moves.index(move)}，{describe_move(game, move)}。"
         else:
             hints[cmd] = "当前求解预算内未找到走牌提示。"
         print(hints[cmd])
@@ -86,7 +95,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
             if moves:
                 print("\n可选动作：")
                 for idx, move in enumerate(moves):
-                    print(f"{idx}: {move}")
+                    print(f"{idx}: {describe_move(game, move)}")
             else:
                 print("当前没有合法动作，可以撤销、重做、重玩或退出。")
 

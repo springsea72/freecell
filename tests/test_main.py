@@ -24,7 +24,18 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertIn("空当  0 [空]  1 [空]  2 [空]  3 [空]", lines)
         bottom_row = columns + 1 + len(game.columns[2])
         self.assertEqual(str(game.columns[2][-1]), lines[bottom_row].split("|")[2].strip())
-        self.assertIn(f"{index}: {move}", lines)
+        self.assertIn(f"{index}: {move}（A♠）", lines)
+
+    def test_descriptions_identify_the_head_card_for_a_group_and_a_free_cell_card(self):
+        columns = [[Card(Suit.CLUBS, 6), Card(Suit.HEARTS, 5)], [Card(Suit.DIAMONDS, 7)]] + [[] for _ in range(6)]
+        game = FreeCellGame(deal=columns)
+        game.free_cells[0] = Card(Suit.SPADES, 1)
+        run = Move(MoveType.COL_TO_COL, 0, 1, count=2)
+        home = Move(MoveType.FREE_TO_HOME, 0)
+        self.assertIn(run, game.generate_legal_moves())
+        self.assertIn(home, game.generate_legal_moves())
+        self.assertEqual("列 0 → 列 1 x2（6♣ 起）", main.describe_move(game, run))
+        self.assertEqual("空当 0 → 目标堆（A♠）", main.describe_move(game, home))
 
     def test_final_move_announces_victory(self):
         game = FreeCellGame(deal=[[Card(Suit.SPADES, 13)]] + [[] for _ in range(7)])
@@ -103,7 +114,7 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(initial.state_key(), game.state_key())
         self.assertEqual([], history)
         self.assertIn("已取消走牌提示", output.getvalue())
-        self.assertEqual(4, output.getvalue().count(f"走牌提示：输入 {index}，{hint}"))
+        self.assertEqual(4, output.getvalue().count(f"走牌提示：输入 {index}，{hint}（A♠）。"))
         self.assertEqual(1, output.getvalue().count("当前牌局状态"))
         self.assertEqual([5000, 5000], [call.args[1] for call in initial_search.call_args_list])
         retry.assert_called_once_with(
@@ -128,7 +139,7 @@ class CommandLineGameTests(unittest.TestCase):
         initial_search.assert_called_once()
         continuation.resume.assert_called_once_with(10000)
         self.assertEqual(["buried-first", "default"], [call.kwargs["search_priority"] for call in retry.call_args_list])
-        self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 0，{move}。"))
+        self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 0，{main.describe_move(game, move)}。"))
         self.assertEqual(2, output.getvalue().count("当前牌局状态"))
 
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
