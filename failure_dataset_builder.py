@@ -25,6 +25,7 @@ class _WindowStep:
     chosen_index: int
     step_index: int
     visited_states: int
+    loop_rejected_action_indices: list[int]
     successor: FreeCellGame | None = None
 
 
@@ -93,14 +94,14 @@ def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, devi
             won = game.is_won()
             return _run_result(seed, won, "won" if won else "no_legal_moves", steps, records)
 
-        selected = _select_non_looping_move(game, scored_moves, visited)
+        selected, loop_rejected = _select_non_looping_move(game, scored_moves, visited)
         if selected is None:
             chosen_index = _top_reranked_index(game, scored_moves)
-            records.append(_WindowStep(game, scored_moves, chosen_index, steps, len(visited)))
+            records.append(_WindowStep(game, scored_moves, chosen_index, steps, len(visited), loop_rejected))
             return _run_result(seed, False, "loop_detected", steps, records)
 
         chosen_index, successor, successor_key = selected
-        records.append(_WindowStep(game, scored_moves, chosen_index, steps, len(visited), successor))
+        records.append(_WindowStep(game, scored_moves, chosen_index, steps, len(visited), loop_rejected, successor))
         steps += 1
         game = successor
         game_key = successor_key
@@ -118,14 +119,16 @@ def _select_non_looping_move(game, scored_moves, visited):
         key=lambda item: learned_policy_eval._reranked_score(game, item[1][0], item[1][1]),
         reverse=True,
     )
+    loop_rejected = []
     for index, (move, _) in ranked:
         probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
         key = probe.state_key()
         if key not in visited:
-            return index, probe, key
-    return None
+            return (index, probe, key), loop_rejected
+        loop_rejected.append(index)
+    return None, loop_rejected
 
 
 def _top_reranked_index(game, scored_moves) -> int:
@@ -153,6 +156,7 @@ def _record_from_scored_moves(seed, step: _WindowStep) -> dict:
         "home_cards": home_card_count(game),
         "visited_states": step.visited_states,
         "would_loop": step.successor is None,
+        "loop_rejected_action_indices": step.loop_rejected_action_indices,
     }
     row.update(_diagnostics_from_game(game, chosen_action, successor=step.successor))
     return row

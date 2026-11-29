@@ -157,6 +157,7 @@ class FailureDatasetBuilderTests(unittest.TestCase):
         self.assertEqual(1, len(rows))
         self.assertEqual("loop_detected", rows[0]["terminal_reason"])
         self.assertTrue(rows[0]["would_loop"])
+        self.assertEqual([0], rows[0]["loop_rejected_action_indices"])
 
     def test_only_retained_steps_are_materialized_with_their_original_boards(self):
         game = FreeCellGame(seed=1)

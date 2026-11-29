@@ -32,25 +32,37 @@ def build_loop_comparison_samples(rows, max_pairs_per_sample=DEFAULT_MAX_PAIRS_P
     pairs = []
     loop_rows = 0
     skipped_no_alternative = 0
+    rows_without_evidence = 0
+    skipped_invalid_evidence = 0
 
     for row in rows:
-        if not row.get("would_loop"):
+        if "loop_rejected_action_indices" not in row:
+            rows_without_evidence += 1
+        if row.get("would_loop"):
+            loop_rows += 1
+            skipped_no_alternative += 1
+            continue
+
+        rejected_indices = row.get("loop_rejected_action_indices", [])
+        if not isinstance(rejected_indices, list):
+            skipped_invalid_evidence += 1
+            continue
+        if not rejected_indices:
             continue
 
         loop_rows += 1
         legal_moves = row.get("legal_moves") or []
-        model_scores = row.get("model_scores") or []
-        rejected_index = row.get("chosen_action_index")
-        if not _valid_index(rejected_index, legal_moves):
-            skipped_no_alternative += 1
+        preferred_index = row.get("chosen_action_index")
+        if (
+            not _valid_index(preferred_index, legal_moves)
+            or row.get("chosen_action") != legal_moves[preferred_index]
+            or any(not _valid_index(index, legal_moves) or index == preferred_index for index in rejected_indices)
+            or len(set(rejected_indices)) != len(rejected_indices)
+        ):
+            skipped_invalid_evidence += 1
             continue
 
-        preferred_indices = _preferred_indices(legal_moves, model_scores, rejected_index)
-        if not preferred_indices:
-            skipped_no_alternative += 1
-            continue
-
-        for preferred_index in preferred_indices[:max_pairs_per_sample]:
+        for rejected_index in rejected_indices[:max_pairs_per_sample]:
             pairs.append(pair_from_row(row, preferred_index, rejected_index))
 
     return pairs, {
@@ -58,6 +70,8 @@ def build_loop_comparison_samples(rows, max_pairs_per_sample=DEFAULT_MAX_PAIRS_P
         "loop_rows": loop_rows,
         "pairs_written": len(pairs),
         "skipped_no_alternative": skipped_no_alternative,
+        "rows_without_evidence": rows_without_evidence,
+        "skipped_invalid_evidence": skipped_invalid_evidence,
     }
 
 
@@ -105,11 +119,6 @@ def write_jsonl(path, rows) -> None:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
 
-def _preferred_indices(legal_moves, model_scores, rejected_index: int) -> list[int]:
-    candidates = [index for index in range(len(legal_moves)) if index != rejected_index]
-    return sorted(candidates, key=lambda index: (-_score_at(model_scores, index), index))
-
-
 def _score_at(model_scores, index: int) -> float:
     if not isinstance(index, int) or index < 0 or index >= len(model_scores):
         return float("-inf")
@@ -117,7 +126,7 @@ def _score_at(model_scores, index: int) -> float:
 
 
 def _valid_index(index, items) -> bool:
-    return isinstance(index, int) and 0 <= index < len(items)
+    return type(index) is int and 0 <= index < len(items)
 
 
 def parse_args(argv=None):
@@ -149,8 +158,8 @@ def main(argv=None):
         print(f"failed to build loop comparison dataset: {exc}", file=sys.stderr)
         return 1
 
-    for key in ("rows_read", "loop_rows", "pairs_written", "skipped_no_alternative"):
-        print(f"{key}: {summary[key]}")
+    for key, value in summary.items():
+        print(f"{key}: {value}")
     return 0
 
 

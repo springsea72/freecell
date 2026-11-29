@@ -8,7 +8,7 @@ from pathlib import Path
 import loop_comparison_dataset_builder
 
 
-def row(would_loop=True, chosen_index=1, scores=None, legal_count=3):
+def row(would_loop=False, chosen_index=1, scores=None, legal_count=3, rejected_indices=(0,)):
     legal_moves = [
         {"move_type": "COL_TO_HOME", "from_idx": 0, "to_idx": None, "count": 1},
         {"move_type": "COL_TO_COL", "from_idx": 0, "to_idx": 1, "count": 1},
@@ -32,27 +32,30 @@ def row(would_loop=True, chosen_index=1, scores=None, legal_count=3):
         "visited_states": 18,
         "is_terminal_step": True,
         "would_loop": would_loop,
+        "loop_rejected_action_indices": list(rejected_indices),
     }
 
 
 class LoopComparisonDatasetBuilderTests(unittest.TestCase):
-    def test_only_processes_would_loop_rows(self):
+    def test_skips_terminal_rows_and_steps_without_rejected_actions(self):
         pairs, summary = loop_comparison_dataset_builder.build_loop_comparison_samples(
-            [row(would_loop=False), row(would_loop=True)]
+            [row(rejected_indices=()), row(would_loop=True, rejected_indices=(0, 1, 2)), row()]
         )
 
-        self.assertEqual(1, summary["loop_rows"])
+        self.assertEqual(2, summary["loop_rows"])
         self.assertEqual(1, summary["pairs_written"])
-        self.assertEqual(2, summary["rows_read"])
+        self.assertEqual(3, summary["rows_read"])
+        self.assertEqual(1, summary["skipped_no_alternative"])
         self.assertEqual(1, len(pairs))
 
-    def test_rejected_action_is_chosen_action(self):
+    def test_prefers_the_accepted_action_over_the_rejected_action(self):
         sample = row(chosen_index=1)
         pairs, _ = loop_comparison_dataset_builder.build_loop_comparison_samples([sample])
 
         pair = pairs[0]
-        self.assertEqual(sample["chosen_action"], pair["rejected_action"])
-        self.assertEqual(sample["chosen_action_index"], pair["rejected_action_index"])
+        self.assertEqual(sample["chosen_action"], pair["preferred_action"])
+        self.assertEqual(sample["chosen_action_index"], pair["preferred_action_index"])
+        self.assertEqual(sample["legal_moves"][0], pair["rejected_action"])
 
     def test_preferred_action_comes_from_same_legal_moves_and_is_not_rejected(self):
         sample = row(chosen_index=1)
@@ -62,31 +65,42 @@ class LoopComparisonDatasetBuilderTests(unittest.TestCase):
         self.assertIn(pair["preferred_action"], sample["legal_moves"])
         self.assertNotEqual(pair["preferred_action_index"], pair["rejected_action_index"])
 
-    def test_preferred_defaults_to_highest_scoring_non_rejected_action(self):
-        sample = row(chosen_index=1, scores=[0.4, 0.95, 0.9])
+    def test_model_scores_do_not_override_the_accepted_action(self):
+        sample = row(chosen_index=1, scores=[0.99, 0.5, 0.9])
         pairs, _ = loop_comparison_dataset_builder.build_loop_comparison_samples([sample])
 
-        self.assertEqual(2, pairs[0]["preferred_action_index"])
-        self.assertEqual(0.9, pairs[0]["preferred_model_score"])
-        self.assertEqual(0.95, pairs[0]["rejected_model_score"])
+        self.assertEqual(1, pairs[0]["preferred_action_index"])
+        self.assertEqual(0.5, pairs[0]["preferred_model_score"])
+        self.assertEqual(0.99, pairs[0]["rejected_model_score"])
 
     def test_single_legal_action_is_skipped(self):
         pairs, summary = loop_comparison_dataset_builder.build_loop_comparison_samples(
-            [row(chosen_index=0, legal_count=1, scores=[1.0])]
+            [row(would_loop=True, chosen_index=0, legal_count=1, scores=[1.0])]
         )
 
         self.assertEqual([], pairs)
         self.assertEqual(1, summary["loop_rows"])
         self.assertEqual(1, summary["skipped_no_alternative"])
 
-    def test_max_pairs_per_sample_can_emit_multiple_preferred_candidates(self):
+    def test_max_pairs_per_sample_keeps_rejected_actions_in_probe_order(self):
         pairs, summary = loop_comparison_dataset_builder.build_loop_comparison_samples(
-            [row(chosen_index=1, scores=[0.4, 0.95, 0.9])],
+            [row(chosen_index=1, scores=[0.9, 0.95, 0.4], rejected_indices=(2, 0))],
             max_pairs_per_sample=2,
         )
 
         self.assertEqual(2, summary["pairs_written"])
-        self.assertEqual([2, 0], [pair["preferred_action_index"] for pair in pairs])
+        self.assertEqual([2, 0], [pair["rejected_action_index"] for pair in pairs])
+
+    def test_legacy_and_invalid_evidence_produce_no_pairs(self):
+        legacy = row(would_loop=True)
+        del legacy["loop_rejected_action_indices"]
+        invalid = [row(rejected_indices=indices) for indices in ((1,), (3,), (True,), (0, 0))]
+        pairs, summary = loop_comparison_dataset_builder.build_loop_comparison_samples([legacy, *invalid])
+
+        self.assertEqual([], pairs)
+        self.assertEqual(1, summary["rows_without_evidence"])
+        self.assertEqual(1, summary["skipped_no_alternative"])
+        self.assertEqual(4, summary["skipped_invalid_evidence"])
 
     def test_output_jsonl_is_parseable_and_fields_are_stable(self):
         with tempfile.TemporaryDirectory() as tmpdir:
