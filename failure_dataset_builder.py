@@ -4,6 +4,7 @@ import sys
 from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import learned_policy
 import learned_policy_eval
@@ -50,27 +51,30 @@ def build_failure_dataset(
 
     seeds = list(seeds)
     model_bundle = learned_policy.load_model(model_path, device=device)
-    rows = []
     reasons = Counter()
     wins = 0
     failures = 0
+    samples_written = 0
 
-    for seed in seeds:
-        result = collect_failure_window(seed, model_bundle, max_steps=max_steps, device=device, window_size=window_size)
-        if result["won"]:
-            wins += 1
-            continue
+    def failure_rows():
+        nonlocal wins, failures, samples_written
+        for seed in seeds:
+            result = collect_failure_window(seed, model_bundle, max_steps=max_steps, device=device, window_size=window_size)
+            if result["won"]:
+                wins += 1
+                continue
 
-        failures += 1
-        reasons[result["terminal_reason"]] += 1
-        rows.extend(result["samples"])
+            failures += 1
+            reasons[result["terminal_reason"]] += 1
+            samples_written += len(result["samples"])
+            yield from result["samples"]
 
-    write_jsonl(output_path, rows)
+    write_jsonl(output_path, failure_rows())
     return {
         "games": len(seeds),
         "wins": wins,
         "failures": failures,
-        "samples_written": len(rows),
+        "samples_written": samples_written,
         "reasons": dict(sorted(reasons.items())),
     }
 
@@ -253,12 +257,21 @@ def _run_result(seed, won, terminal_reason, terminal_step, records) -> dict:
 
 
 def write_jsonl(path, rows) -> None:
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    target = Path(path).resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="\n", dir=target.parent,
+            prefix=".failure-windows-", suffix=".partial", delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        temporary.replace(target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def parse_args(argv=None):

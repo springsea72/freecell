@@ -112,6 +112,34 @@ class FailureDatasetBuilderTests(unittest.TestCase):
         self.assertEqual(0, summary["samples_written"])
         self.assertEqual([], rows)
 
+    def test_failed_export_preserves_existing_file_and_can_be_retried(self):
+        first = {"won": False, "terminal_reason": "loop_detected", "samples": [{"seed": 1}]}
+        second = {"won": False, "terminal_reason": "max_steps", "samples": [{"seed": 2}]}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "failures.jsonl"
+            output.write_bytes(b'{"previous": true}\n')
+            with patch.object(failure_dataset_builder.learned_policy, "load_model"), patch.object(
+                failure_dataset_builder, "collect_failure_window", side_effect=[first, RuntimeError("interrupted")],
+            ):
+                with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                    failure_dataset_builder.build_failure_dataset("model.pt", [1, 2], output)
+
+            self.assertEqual(b'{"previous": true}\n', output.read_bytes())
+            self.assertEqual([output], list(output.parent.iterdir()))
+
+            with patch.object(failure_dataset_builder.learned_policy, "load_model"), patch.object(
+                failure_dataset_builder, "collect_failure_window", side_effect=[first, second],
+            ):
+                summary = failure_dataset_builder.build_failure_dataset("model.pt", [1, 2], output)
+
+            self.assertEqual(b'{"seed": 1}\n{"seed": 2}\n', output.read_bytes())
+            self.assertEqual([output], list(output.parent.iterdir()))
+            self.assertEqual(
+                {"games": 2, "wins": 0, "failures": 2, "samples_written": 2,
+                 "reasons": {"loop_detected": 1, "max_steps": 1}},
+                summary,
+            )
+
     def test_no_legal_failure_writes_last_window_sample(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "failures.jsonl"
