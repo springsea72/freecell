@@ -197,3 +197,27 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual([], app.history)
         self.assertEqual(tk.DISABLED, app.undo_button.cget("state"))
         self.assertEqual("已撤销，播放已停止", app.status_var.get())
+
+    def test_victory_stays_in_the_visible_board_until_undo(self):
+        app = self.app
+        canvas = app.canvas
+        self.set_board_height(240)
+        result = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(result.solved)
+        for move in result.moves[:-1]:
+            self.assertTrue(app.apply_gui_move(move))
+        self.assertFalse(app.game.is_won())
+        app.on_right_click(None)
+        self.assertTrue(app.game.is_won())
+
+        for height in (240, 600):
+            self.set_board_height(height)
+            self.assertEqual(1, len(canvas.find_withtag("victory_text")))
+            self.assertEqual([canvas.winfo_width() / 2, height / 2], canvas.coords("victory_text"))
+            x1, y1, x2, y2 = canvas.bbox("victory_text")
+            self.assertTrue(0 <= x1 < x2 <= canvas.winfo_width())
+            self.assertTrue(0 <= y1 < y2 <= height)
+
+        app.undo_button.invoke()
+        self.assertFalse(app.game.is_won())
+        self.assertFalse(canvas.find_withtag("victory_text"))

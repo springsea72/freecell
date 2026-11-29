@@ -138,16 +138,11 @@ def make_app(game):
     app.save_trace_button = FakeButton()
     app.load_trace_button = FakeButton()
     app.render_calls = 0
-    app.victory_checks = 0
 
     def render():
         app.render_calls += 1
 
-    def check_victory():
-        app.victory_checks += 1
-
     app.render = render
-    app.check_victory = check_victory
     return app
 
 
@@ -164,7 +159,6 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual([card(Suit.SPADES, 1)], app.game.home_cells[Suit.SPADES])
         self.assertEqual(1, len(app.history))
         self.assertEqual(1, app.render_calls)
-        self.assertEqual(1, app.victory_checks)
 
     def test_stop_playback_prevents_scheduled_callback_from_consuming_move(self):
         app = make_app(two_move_game())
@@ -821,9 +815,6 @@ class GuiAutoplayTests(unittest.TestCase):
 
         app.on_right_click(FakeEvent())
         self.assertTrue(app.game.is_won())
-        with patch.object(app, "canvas", create=True) as canvas:
-            gui.GameGUI.check_victory(app)
-        canvas.create_text.assert_called_once()
 
         app.undo()
         with patch("gui.messagebox.askyesno", return_value=False) as confirm:

@@ -294,7 +294,6 @@ class GameGUI:
         if not self.confirm_replacing_played_deal("恢复牌局", f"要清除这局的操作，并恢复 seed {seed} 的存档吗？"):
             return False
         self._reset_game(seed, game=game, history=history)
-        self.check_victory()
         self.set_status("牌局已恢复")
         return True
 
@@ -647,7 +646,6 @@ class GameGUI:
 
         self.playback_index += 1
         self.render()
-        self.check_victory()
 
         if self.playback_index >= total:
             self.finish_playback()
@@ -729,6 +727,11 @@ class GameGUI:
                 self.draw_card(card, x, y)
         self._draw_hint()
         self._draw_click_selection()
+        if self.game.is_won():
+            self.canvas.create_text(
+                *self._board_center(), text="胜利！全部 52 张牌已归堆", fill="yellow",
+                font=("Arial", 24, "bold"), tags="victory_text",
+            )
 
     def _update_scroll_region(self, _event=None):
         longest_column = max(map(len, self.game.columns), default=0)
@@ -736,6 +739,11 @@ class GameGUI:
         self.canvas.configure(scrollregion=(
             0, 0, self.canvas.winfo_width(), max(self.canvas.winfo_height(), board_bottom),
         ))
+        if self.game.is_won():
+            self.canvas.coords("victory_text", *self._board_center())
+
+    def _board_center(self):
+        return self.canvas.winfo_width() / 2, self.canvas.winfo_height() / 2
 
     def _draw_hint(self):
         move = self.hint_move
@@ -825,7 +833,6 @@ class GameGUI:
         self._clear_click_selection()
         if redraw:
             self.render()
-            self.check_victory()
 
 
     def draw_slot(self, x, y, label, card: Card):
@@ -999,7 +1006,6 @@ class GameGUI:
 
         self._clear_pressed_cards()
         self.render()
-        self.check_victory()
 
     def _apply_click(self, drop_x, drop_y, pressed):
         previous = self.click_selection
@@ -1070,19 +1076,6 @@ class GameGUI:
             return
 
         self.auto_move_to_home()
-        self.check_victory()
-
-
-
-    def check_victory(self):
-        if self.game.is_won():
-            self.canvas.create_text(
-                500, 300,
-                text="🎉 胜利！你赢了！ 🎉",
-                fill="yellow",
-                font=("Arial", 24, "bold"),
-                tags="victory_text"
-            )
 
 
     def restart_game(self):
