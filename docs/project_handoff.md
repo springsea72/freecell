@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，489 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，490 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -247,7 +247,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 两端按当前规则牌面显示归堆张数。真实终端与 Tk 窗口打开同一个 seed 56 存档后都显示 2/52，撤销后恢复为 0/52。真实窗口测试同时核对胜利 52/52 与撤销 51/52。
 - `gui.py --seed` 和 `--resume` 可直接开局或恢复。真实启动验证 seed 0 与 seed 56 的两步归堆存档，损坏存档在创建窗口之前返回失败。详见 `reports/desktop_startup/verification.json`。
 - `gui.py --trace` 启动前核验解法，随后从原发牌播放。真实窗口逐步执行了 seed 56 的完整 109 步解法并显示胜利，异常轨迹启动返回 1。详见 `reports/desktop_startup/trace_verification.json`。
-- 桌面暂停时可单步前进。真实小窗口连续单步三次后保持暂停，随后继续完整播放 109 步胜局。详见 `reports/desktop_step_playback/verification.json`。下一轮让暂停中的解法也能退回上一步并保存当前牌面。
+- 桌面暂停时可单步前进。真实小窗口连续单步三次后保持暂停，随后继续完整播放 109 步胜局。详见 `reports/desktop_step_playback/verification.json`。
+- 暂停后可以退回已播放的一步。真实窗口从带手动前缀的牌局开始播放，退回起点时保留原先的手动一步，再前进恢复相同牌面，继续播放到胜利。详见 `reports/desktop_step_playback/rewind_verification.json`。下一步允许在暂停处保存当前牌局。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -256,4 +257,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成桌面从指定发牌或存档启动、直接启动解法播放及暂停后单步前进。已更新 README、交接文档并复核 AI 实验记录，未发现待清理的临时文件，下一轮从 0/3 步开始。
+上轮完成桌面启动方式和暂停单步前进，文档已更新，未发现待清理的临时文件。本轮完成暂停后退一步，进度为 1/3 步。

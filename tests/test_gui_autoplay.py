@@ -135,6 +135,7 @@ def make_app(game):
     app.alternate_retry_button = FakeButton()
     app.pause_button = FakeButton()
     app.step_button = FakeButton()
+    app.back_step_button = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
     app.load_trace_button = FakeButton()
@@ -203,6 +204,31 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertFalse(app.playback_running)
         self.assertEqual(gui.tk.DISABLED, app.step_button.kwargs["state"])
         self.assertEqual("播放完成", app.status_var.get())
+
+    def test_paused_rewind_stops_at_the_original_playback_position(self):
+        game = two_move_game()
+        game.columns[0].insert(0, card(Suit.SPADES, 3))
+        app = make_app(game)
+        move = Move(MoveType.COL_TO_HOME, 0)
+        self.assertTrue(app.apply_gui_move(move))
+        original_turn = app.history[0]
+        playback_start = app.game.state_key()
+        app.start_playback([move, move])
+        app.toggle_playback_pause()
+        app.step_playback_once()
+        after_step = app.game.state_key()
+        self.assertEqual(gui.tk.NORMAL, app.back_step_button.kwargs["state"])
+
+        app.step_playback_back()
+        app.step_playback_back()
+        self.assertEqual(gui.tk.DISABLED, app.back_step_button.kwargs["state"])
+        self.assertEqual(0, app.playback_index)
+        self.assertIsNone(app.playback_after_id)
+        self.assertTrue(app.playback_paused)
+        self.assertEqual(playback_start, app.game.state_key())
+        self.assertEqual([original_turn], app.history)
+        app.step_playback_once()
+        self.assertEqual(after_step, app.game.state_key())
 
     def test_stop_playback_prevents_scheduled_callback_from_consuming_move(self):
         app = make_app(two_move_game())
