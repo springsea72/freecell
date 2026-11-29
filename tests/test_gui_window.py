@@ -263,6 +263,32 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(gui.FreeCellGame(seed=0).state_key(), app.game.state_key())
         self.assertEqual([], app.history)
 
+    def test_changing_seed_after_undoing_all_saved_turns_still_asks(self):
+        app = self.app
+        initial = app.game.state_key()
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "saved.json"
+            before = app.game.clone()
+            moves = before.clone().move_available_home_cards()
+            gui.save_session(path, app.current_seed, [gui.Turn(before, moves)])
+            self.assertTrue(app.load_session_file(path))
+            recorded = path.read_bytes()
+            app.undo_button.invoke()
+            self.assertEqual([], app.history)
+            with patch.object(gui.simpledialog, "askinteger", return_value=0), patch.object(
+                gui.messagebox, "askyesno", side_effect=[False, True],
+            ) as confirm:
+                app.start_seeded_game()
+                self.assertEqual(56, app.current_seed)
+                self.assertEqual(initial, app.game.state_key())
+                self.assertEqual(tk.NORMAL, app.redo_button.cget("state"))
+                app.start_seeded_game()
+            self.assertEqual(2, confirm.call_count)
+            self.assertEqual(recorded, path.read_bytes())
+
+        self.assertEqual(0, app.current_seed)
+        self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
+
     def test_undo_button_restores_a_grouped_turn_and_stops_playback(self):
         app = self.app
         before = app.game.state_key()

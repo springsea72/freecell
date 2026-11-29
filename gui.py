@@ -294,6 +294,9 @@ class GameGUI:
     def _current_turn_moves(self):
         return tuple(turn.moves for turn in self.history)
 
+    def _has_unsaved_session_changes(self):
+        return self._current_turn_moves() != self.saved_session_moves
+
     def save_current_session(self):
         if not self.can_save_session():
             return False
@@ -748,7 +751,7 @@ class GameGUI:
         self.update_playback_controls()
 
     def close_window(self):
-        if self._current_turn_moves() != self.saved_session_moves:
+        if self._has_unsaved_session_changes():
             choice = messagebox.askyesnocancel(
                 "关闭游戏", "要在关闭前保存当前牌局吗？",
                 detail="选择「是」保存并关闭，「否」直接关闭，「取消」继续游戏。",
@@ -1221,7 +1224,7 @@ class GameGUI:
             self._reset_game(seed)
 
     def confirm_replacing_played_deal(self, title, prompt):
-        if not self.history or self.game.is_won():
+        if self.game.is_won() or (not self.history and not self._has_unsaved_session_changes()):
             return True
         return messagebox.askyesno(title, prompt, parent=self.root)
 
