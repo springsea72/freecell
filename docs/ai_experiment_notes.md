@@ -625,6 +625,16 @@ python -B -S -m benchmarks.search_all_initial_fallbacks --confirmation reports/s
 python -B -S -m benchmarks.collect_initial_fallback_training --diagnostic reports/all_initial_fallbacks_3501_3700/successors.json --training-range 3701 3750 --holdout-range 3751 3800 --output-dir reports/initial_fallback_training_3701_3750_reproduction
 ~~~
 
+### 两阶段首步的配平比较样本
+
+将上一节四个训练发牌各转换为 4 条比较，共 16 条。每条使用一个可合法回放的获胜首步和一个同样用 1,250 节点、深度 199 未解出的首步。获胜首步优先覆盖不同对称类。每局的对照动作来自四个在采集中均未解出的对称类，优先纳入现行启发式所选的分支。seed 3718 的两个混合类记录仍保存在清单与原始证据中。
+
+构建时精确重跑 16 个获胜分支与 16 个对照分支，核验走法、展开计数、胜局轨迹和动作前牌面。逐条用原对照 checkpoint 和价值 checkpoint 验证训练入口可计算损失与梯度。样本发牌均在训练采样区间，与原验证发牌及保留的 seed 3751–3800 隔离。重复构建的 JSONL 和清单逐字节一致。输出见 `reports/initial_fallback_comparisons_3701_3750/` 下的 `comparisons.jsonl` 和 `manifest.json`。
+
+~~~powershell
+python -B -S -m benchmarks.build_initial_fallback_comparisons --verification reports/initial_fallback_training_3701_3750/verification.json --output-dir reports/initial_fallback_comparisons_3701_3750_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
