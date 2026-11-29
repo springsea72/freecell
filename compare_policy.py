@@ -7,7 +7,6 @@ from pathlib import Path
 from statistics import mean
 
 from artifact_integrity import file_fingerprint, manifest_file_reference
-from compare_solver import load_seeds
 from learned_policy import load_checkpoint
 from learned_policy_eval import (
     BacktrackExtension,
@@ -18,6 +17,7 @@ from learned_policy_eval import (
     add_backtrack_extension_argument,
     play_game_backtrack_sweep,
 )
+from seed_io import load_seeds
 
 
 ARMS = ("control", "candidate")
@@ -90,26 +90,26 @@ def paired_win_statistics(pairs: dict) -> dict:
 def compare_policies(
     seeds, control_model, candidate_model, output_dir, *, max_steps=500, max_backtracks=0,
     scoring="combined", collapse_symmetries=False, device="cpu", require_holdout=False,
-    backtrack_extension: BacktrackExtension | None = None,
+    backtrack_extension: BacktrackExtension | None = None, on_game_finished=None,
 ) -> dict:
     settings = _backtrack_settings(max_backtracks, backtrack_extension)
     reports = _compare_at_budgets(
         seeds, control_model, candidate_model, output_dir, {max_backtracks: settings}, sweep=False,
         max_steps=max_steps, scoring=scoring, collapse_symmetries=collapse_symmetries, device=device,
-        require_holdout=require_holdout, backtrack_extension=backtrack_extension,
+        require_holdout=require_holdout, backtrack_extension=backtrack_extension, on_game_finished=on_game_finished,
     )
     return reports[max_backtracks]
 
 
 def compare_policy_backtrack_sweep(
     seeds, control_model, candidate_model, output_dir, budgets, *, max_steps=500,
-    scoring="combined", collapse_symmetries=False, device="cpu", require_holdout=False,
+    scoring="combined", collapse_symmetries=False, device="cpu", require_holdout=False, on_game_finished=None,
 ) -> dict:
     budget_settings = {budget: _backtrack_settings(budget, None) for budget in _fixed_backtrack_budgets(budgets)}
     reports = _compare_at_budgets(
         seeds, control_model, candidate_model, output_dir, budget_settings, sweep=True,
         max_steps=max_steps, scoring=scoring, collapse_symmetries=collapse_symmetries, device=device,
-        require_holdout=require_holdout,
+        require_holdout=require_holdout, on_game_finished=on_game_finished,
     )
     index = {
         "version": 1,
@@ -129,7 +129,7 @@ def compare_policy_backtrack_sweep(
 
 def _compare_at_budgets(
     seeds, control_model, candidate_model, output_dir, budget_settings, *, sweep, max_steps, scoring,
-    collapse_symmetries, device, require_holdout, backtrack_extension=None,
+    collapse_symmetries, device, require_holdout, backtrack_extension=None, on_game_finished=None,
 ) -> dict:
     seeds = list(seeds)
     if not seeds or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
@@ -180,6 +180,8 @@ def _compare_at_budgets(
                 rows[budget][arm] = row
         for budget, row in rows.items():
             results[budget].append(row)
+        if on_game_finished is not None:
+            on_game_finished(index + 1, seed)
 
     reports = {}
     for budget, rows in results.items():
@@ -225,6 +227,7 @@ def main(argv=None):
     parser.add_argument("--scoring", choices=MODEL_SCORING, default="combined")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--collapse-symmetries", action="store_true")
+    parser.add_argument("--progress", action="store_true", help="Show completed paired games on standard error.")
     parser.add_argument(
         "--require-holdout", action="store_true",
         help="Require complete checkpoint split lists that exclude every evaluation deal.",
@@ -239,10 +242,15 @@ def main(argv=None):
 
     try:
         seeds = load_seeds(args.seed_file) if args.seed_file else range(args.seed_start, args.seed_start + args.seed_count)
+
+        def announce_pair(index, seed):
+            print(f"compared {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)
+
         inputs = (seeds, args.control_model, args.candidate_model, args.output_dir)
         options = dict(
             max_steps=args.max_steps, scoring=args.scoring,
             collapse_symmetries=args.collapse_symmetries, device=args.device, require_holdout=args.require_holdout,
+            on_game_finished=announce_pair if args.progress else None,
         )
         if args.backtrack_budgets is not None:
             index = compare_policy_backtrack_sweep(*inputs, args.backtrack_budgets, **options)

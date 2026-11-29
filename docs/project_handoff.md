@@ -346,6 +346,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `experiment.py --seed-file` 使用固定顺序，清单嵌入实际发牌。移除试跑使用的清单副本后，四局实验仍可按原顺序完整复现。数据、轨迹、权重和报告匹配，旧范围清单也通过整轮复现。
 - `policy_player.py --seed-file` 可与报告和实验共用发牌文件。真实四局的标准输出和进度与显式发牌逐字节相同。
 - `learned_policy_eval.py --seed-file` 接入同一格式。用实际 CPU checkpoint 和 16 步回退预算游玩四局，JSON 与进度分别和显式发牌逐字节一致。
+- `compare_policy.py --progress` 在某个发牌的两侧模型及全部回退档结束后报告一次。两个 CPU 模型在固定四局上的单预算和双预算测试均在退出前显示进度，启用前后四份 JSON 文件逐字节一致。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -354,4 +355,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮固定发牌清单已接入 benchmark、综合报告与完整实验，同步文档并清理复现用的一份输入副本。本轮两种独立游玩入口已支持固定清单，进度为 2/3。接着完成配对模型对照的逐局进度。
+本轮完成基线与模型的固定清单游玩，以及配对模型逐局进度，进度为 3/3。已同步 README、交接文档和 AI 实验记录，未发现待清理的临时文件。下一轮回到桌面游玩，先核对窄窗口中的牌桌和操作区布局。

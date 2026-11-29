@@ -128,7 +128,15 @@ class ComparePolicyTests(unittest.TestCase):
             ) as single, patch("compare_policy.play_game_backtrack_sweep", side_effect=sweep) as shared, patch(
                 "compare_policy._save_won_play_trace", side_effect=save,
             ):
-                sweep_index = compare_policy.compare_policy_backtrack_sweep(*inputs, output, budgets, require_holdout=True)
+                progress = []
+
+                def record_progress(index, seed):
+                    progress.append((index, seed, shared.call_count))
+
+                sweep_index = compare_policy.compare_policy_backtrack_sweep(
+                    *inputs, output, budgets, require_holdout=True, on_game_finished=record_progress,
+                )
+                self.assertEqual([(1, 21, 2), (2, 22, 4)], progress)
                 self.assertEqual(2, load_model.call_count)
                 self.assertEqual(4, shared.call_count)
                 self.assertTrue(all(call.args[2] == budgets for call in shared.call_args_list))

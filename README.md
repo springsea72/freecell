@@ -290,6 +290,8 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 
 也可用 `--seed-file <文件>` 按文件中的发牌顺序评估。`comparison.json` 记录两份模型的 SHA-256、设置、逐局结果和配对胜局数。模型和胜局轨迹有相对报告目录的引用，轨迹另外记录大小及 SHA-256。`--require-holdout` 要求两份 checkpoint 都记录监督训练、验证、对比和价值数据的发牌列表，任何列表与评估发牌重叠都会在开局前报错。使用旧 checkpoint 时，可以按需省略这个参数，报告仍会列出已知重叠和缺少的字段。
 
+`compare_policy.py --progress` 在同一个发牌的两侧模型和全部指定回退档都跑完后，从标准错误流报告一条进度。
+
 可用 `verify_policy_comparison.py` 核验新档案中的模型摘要、胜局文件和逐局回放。搬移时保留报告相对模型和轨迹的位置。这个命令使用标准库。
 
 ~~~powershell
