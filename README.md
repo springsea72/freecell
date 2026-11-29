@@ -377,6 +377,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 `python -m benchmarks.search_all_divergent_successors --comparison <启发式双分支报告> --output-dir <新目录>` 对其中直接搜索未解出的牌面逐一搜索合法后继。每条走法保留实际坐标及搜索结果，报告同时统计对称类和两种选步覆盖的可解分支。 [全后继结果](docs/ai_experiment_notes.md#直接搜索失败牌面的全后继复核)
 
+`python -m benchmarks.rank_divergent_successors --successors <全后继报告> --output-dir <新目录>` 用原归档的固定 checkpoint 重新评分，核对发牌划分，并按已有的实际坐标后继结果比较仅模型评分、组合评分和纯启发式。 [评分结果与复现命令](docs/ai_experiment_notes.md#固定模型评分的双分支覆盖)
+
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
 核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可选择 `--reproduce-wins` 或 `--reproduce-all-games`。

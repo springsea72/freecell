@@ -422,6 +422,26 @@ python -B -m benchmarks.search_all_divergent_successors --comparison "$archive/h
 
 从原发牌独立重建起点并重跑 771 条后继搜索，核对 103 份胜局轨迹、原选步的逐字段结果和对称类。报告和验收明细见 `reports/5_58_value_standard_archive/first_divergence_s51_150/all_successors_after_direct_failure/`。
 
+### 固定模型评分的双分支覆盖
+
+沿用直接搜索失败的 55 条记录，共 34 个不同发牌。每条记录用对应训练 seed 的对照组和价值组 checkpoint 给全部合法走法评分。按仅模型评分、组合评分或纯启发式排序，取前两个对称不等价的后继，同分沿用合法走法次序。使用已核验的实际坐标搜索结果计算覆盖，每支上限为 2,500 节点和 199 步深度。六份 checkpoint 摘要均与组归档匹配。对照组与价值组的监督训练、对比训练和验证发牌一致，状态价值损失权重分别为 0 与 0.1。每份 checkpoint 的各类训练发牌与验证互斥，训练和验证均与归档评估区间 51–150 无交集。
+
+| 训练 seed | 分歧记录 | 纯启发式 | 对照组 仅模型 / 组合 | 价值组 仅模型 / 组合 |
+| ---: | ---: | ---: | ---: | ---: |
+| 17 | 13 | 1 | 3 / 3 | 3 / 3 |
+| 123 | 20 | 4 | 7 / 7 | 6 / 6 |
+| 321 | 22 | 2 | 3 / 3 | 3 / 3 |
+| 合计 | 55 | 7 | 13 / 13 | 12 / 12 |
+
+两种评分下都有 12 条双方都解出、1 条仅对照组解出、42 条双方都未解出。唯一配对差异是训练 seed 123 的发牌 85。相对仅模型评分，组合评分改变了三条记录的所选顺序，其中训练 seed 123 的发牌 128 在对照组换了一条实际坐标后继。实际展开节点为纯启发式 163,650，对照组仅模型 153,039、组合 153,117，价值组两种评分均为 157,213。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+python -B -m benchmarks.rank_divergent_successors --successors "$archive/all_successors_after_direct_failure/successors.json" --output-dir "$archive/ranked_successors_reproduction"
+~~~
+
+从原发牌重建牌面，用独立评分入口复算 771 条合法走法上的 1,542 个模型分数，核对五种选步组合选中的 550 个分支和其中 21 份不同胜局轨迹。重复运行得到相同评分和选步。组内配对、实际坐标及摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/ranked_successors_after_direct_failure/rankings.json`，验收见同目录的 `verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

@@ -10,6 +10,7 @@ from autoplay import verify_solution
 from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from benchmarks.policy_divergence_search import main as search_main
+from benchmarks.rank_divergent_successors import _check_split, _select
 from benchmarks.search_all_divergent_successors import _measure_successors as measure_all_successors
 from benchmarks.summarize_divergence_search import summarize_search_reports
 from compare_successors import compare_successors
@@ -22,6 +23,25 @@ from trace_io import move_from_dict, move_to_dict
 
 
 class CompareSuccessorsTests(unittest.TestCase):
+    def test_branch_ranking_uses_the_exact_selected_coordinate_to_determine_coverage(self):
+        moves = [Move(MoveType.COL_TO_FREE, 0, 0), Move(MoveType.COL_TO_FREE, 0, 1), Move(MoveType.COL_TO_FREE, 2, 0)]
+        branches = {
+            moves[0]: {"index": 1, "symmetry_class": 1, "solved": False, "expanded_nodes": 9},
+            moves[1]: {"index": 2, "symmetry_class": 1, "solved": True, "expanded_nodes": 6},
+            moves[2]: {"index": 3, "symmetry_class": 2, "solved": False, "expanded_nodes": 11},
+        }
+        tied = dict(zip(moves, (2.0, 2.0, 1.0), strict=True))
+
+        self.assertEqual({"indices": [1, 3], "solved": False, "expanded_nodes": 20}, _select(branches, tied))
+        self.assertEqual({"indices": [2, 3], "solved": True, "expanded_nodes": 17}, _select(branches, {**tied, moves[1]: 3.0}))
+
+    def test_ranking_rejects_value_training_overlaps_with_validation_or_evaluation(self):
+        split = {"train_seeds": [1], "validation_seeds": [2], "comparison_train_seeds": [1], "value_train_seeds": [1]}
+        self.assertEqual(split, _check_split({"seed": 123, "data_split": split}, 123, {51}))
+        for seed, expected in ((2, "validation split"), (51, "value_train_seeds overlaps")):
+            with self.subTest(seed=seed), self.assertRaisesRegex(ValueError, expected):
+                _check_split({"seed": 123, "data_split": {**split, "value_train_seeds": [seed]}}, 123, {51})
+
     def test_heuristic_branches_skip_reordered_free_cells_before_taking_the_second_choice(self):
         board = FreeCellGame(seed=1)
         start = board.state_key()
