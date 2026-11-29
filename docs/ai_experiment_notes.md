@@ -1535,3 +1535,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 用 `verify_policy_comparison.py --output` 核验已搬移的模型归档。单报告与两档索引分别重跑 1 条和 3 条胜局。三份核验记录的来源和分档摘要均与对应文件匹配，命令标准输出与默认模式一致。故障归档返回 1，记录保留逐档问题。详见 `reports/policy_verification_records/verification.json`。
 
 真实单报告中重跑 100 条游玩记录时，`--progress` 输出 153 条阶段和逐局事件。两档扫描整批重跑、只重跑胜局、只检查归档分别输出 32、15、12 条。四种试跑的首条标准错误流事件均在退出前可读，启用前后标准输出和核验记录逐字节一致。详见 `reports/policy_verification_progress/audit.json`。
+
+把 5.58 的六份报告按现行格式汇总后，`--verify-summary` 从另一工作目录复查六份来源的原始字节摘要并重算 300 次配对。单独改写总体与逐发牌结果、等长改写来源报告均返回退出码 1，并定位到相应差异。详见 `reports/policy_summary_verification/audit.json`。

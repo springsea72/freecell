@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，558 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，559 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -370,6 +370,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `verify_policy_comparison.py --progress` 显示归档核验、逐局重跑和多预算分档。单报告、两档整批重跑、两档胜局重跑及只检查归档的四组试跑，首条进度均在退出前可读，开启前后的标准输出与核验记录逐字节一致。见 `reports/policy_verification_progress/audit.json`。
 - 模型对照汇总保护来源报告、checkpoint 和胜局轨迹。真实归档副本中的六组重合路径和旧格式 checkpoint 路径均被拒绝。有效的 5.58 六份报告汇总与历史结果逐字节一致。见 `reports/policy_summary_input_protection/audit.json`。
 - 模型对照汇总保存各源报告实际读入的字节数和 SHA-256，发布前复查。5.58 六份报告的摘要均与文件匹配，原有汇总字段全部一致。等长改写一份已通过归档核验的报告副本后，命令返回 1，已有汇总逐字节完整。见 `reports/policy_summary_provenance/audit.json`。
+- `summarize_policy_comparisons.py --verify-summary` 核对来源摘要并重算总体及逐发牌结果。已从另一工作目录复核 5.58 的六份报告。故障副本分别诊断汇总和逐发牌改写、等长来源改写及旧汇总缺失摘要。见 `reports/policy_summary_verification/audit.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -380,4 +381,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮完成模型整批重跑、5.58 六份报告的独立核验和核验进度，并集中维护文档。本轮汇总输入保护与来源摘要已验收，进度为 2/3。下一独立交付为模型对照汇总增加复核入口，用记录的摘要核对来源报告，重新计算逐发牌和总体结果，再完成本轮集中维护。
+本轮完成模型对照汇总的输入保护、来源摘要和独立复核，进度为 3/3。已同步 README、交接文档与 AI 实验记录，待清理临时文件为 0 项。下一独立交付回到桌面走牌提示。当前牌面已有可用重试时，重复请求提示应复用现有重试上下文和已展开搜索，再在真实牌局上验证换局和落子的边界。

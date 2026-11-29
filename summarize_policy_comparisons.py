@@ -144,13 +144,76 @@ def _summarize_group(group):
     }
 
 
+def verify_policy_summary(summary_path, *, source_root=None, verify_archives=False):
+    summary = json.loads(Path(summary_path).read_bytes().decode("utf-8"))
+    if not isinstance(summary, dict) or type(summary.get("version")) is not int or summary["version"] != 1:
+        raise ValueError("unsupported policy summary version")
+    groups = summary.get("groups")
+    if not isinstance(groups, list) or not groups:
+        raise ValueError("policy summary has no groups")
+    root = Path.cwd() if source_root is None else Path(source_root).resolve()
+    paths = []
+    issues = []
+    for group in groups:
+        sources = group.get("sources") if isinstance(group, dict) else None
+        if not isinstance(sources, list) or not sources:
+            raise ValueError("policy summary group has no sources")
+        for source in sources:
+            reference = source.get("path") if isinstance(source, dict) else None
+            if not isinstance(reference, str) or not reference or "\0" in reference:
+                raise ValueError("policy summary source has an invalid path")
+            path = root / reference
+            paths.append(path)
+            size, digest = source.get("report_size_bytes"), source.get("report_sha256")
+            if type(size) is not int or size < 0 or not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+                issues.append({"path": reference, "reason": "missing_or_invalid_report_fingerprint"})
+                continue
+            try:
+                actual = file_fingerprint(path)
+            except OSError as exc:
+                issues.append({"path": reference, "reason": "source_unreadable", "detail": str(exc)})
+            else:
+                if actual != (size, digest):
+                    issues.append({"path": reference, "reason": "source_fingerprint_mismatch"})
+
+    if not issues:
+        rebuilt = summarize_policy_comparisons(paths, verify_archives=verify_archives)["groups"]
+        if len(groups) != len(rebuilt):
+            issues.append({"reason": "group_count_mismatch", "expected": len(groups), "actual": len(rebuilt)})
+        else:
+            for index, (expected, actual) in enumerate(zip(groups, rebuilt, strict=True), start=1):
+                for field in ("settings", "summary", "deals"):
+                    if json.dumps(expected.get(field), sort_keys=True) != json.dumps(actual[field], sort_keys=True):
+                        issues.append({"group": index, "reason": f"{field}_mismatch"})
+                source_fields = ("report_size_bytes", "report_sha256", "checkpoint_sha256")
+                expected_sources = [{field: source.get(field) for field in source_fields} for source in expected["sources"]]
+                actual_sources = [{field: source[field] for field in source_fields} for source in actual["sources"]]
+                if expected_sources != actual_sources:
+                    issues.append({"group": index, "reason": "sources_mismatch"})
+
+    return {"verified": not issues, "groups": len(groups), "sources": len(paths), "issues": issues}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Summarize repeated policy comparisons by their distinct deals.")
-    parser.add_argument("--comparison", type=Path, action="append", required=True)
-    parser.add_argument("--verify-archives", action="store_true", help="Verify checkpoints and winning traces before including a report.")
-    parser.add_argument("--output", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--comparison", type=Path, action="append")
+    mode.add_argument("--verify-summary", type=Path, help="Check a saved summary against its recorded source reports.")
+    parser.add_argument("--verify-archives", action="store_true", help="Verify the source checkpoints and winning traces.")
+    parser.add_argument("--source-root", type=Path, help="Base for relative sources during --verify-summary, default current directory.")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    if args.verify_summary is None and args.output is None:
+        parser.error("--comparison requires --output")
+    if args.verify_summary is None and args.source_root is not None:
+        parser.error("--source-root requires --verify-summary")
+    if args.verify_summary is not None and args.output is not None:
+        parser.error("--verify-summary writes its result to standard output")
     try:
+        if args.verify_summary is not None:
+            result = verify_policy_summary(args.verify_summary, source_root=args.source_root, verify_archives=args.verify_archives)
+            print(json.dumps(result, indent=2))
+            return 0 if result["verified"] else 1
         output = args.output.resolve()
         result = summarize_policy_comparisons(args.comparison, verify_archives=args.verify_archives, output_path=output)
         write_json(output, result)

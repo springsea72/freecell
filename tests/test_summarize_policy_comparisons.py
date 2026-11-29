@@ -2,7 +2,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
@@ -135,3 +135,32 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
             self.assertIn("source comparison report changed", stderr.getvalue())
             self.assertEqual(len(content), source.stat().st_size)
             self.assertEqual(b"previous summary", output.read_bytes())
+
+    def test_verify_summary_rebuilds_groups_and_identifies_report_or_summary_changes(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source, larger = (root / name for name in ("source.json", "larger.json"))
+            output = root / "summary.json"
+            write_report(source, ("a", "b"), {41: (False, True)})
+            write_report(larger, ("a", "b"), {41: (False, False)}, budget=64)
+            result = summaries.summarize_policy_comparisons([source, larger])
+            for group in result["groups"]:
+                group["sources"][0]["path"] = Path(group["sources"][0]["path"]).name
+
+            output.write_text(json.dumps(result), encoding="utf-8")
+            args = ["--verify-summary", str(output), "--source-root", str(root)]
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(0, summaries.main(args))
+            self.assertEqual({"verified": True, "groups": 2, "sources": 2, "issues": []}, json.loads(stdout.getvalue()))
+
+            result["groups"][0]["summary"]["candidate_wins"] = True
+            result["groups"][1]["deals"][0]["paired_wins"]["neither"] = 0
+            output.write_text(json.dumps(result), encoding="utf-8")
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(1, summaries.main(args))
+            self.assertEqual([{"group": 1, "reason": "summary_mismatch"}, {"group": 2, "reason": "deals_mismatch"}],
+                             json.loads(stdout.getvalue())["issues"])
+
+            source.write_bytes(source.read_bytes().replace(b"41", b"42"))
+            checked = summaries.verify_policy_summary(output, source_root=root)
+            self.assertEqual([{"path": "source.json", "reason": "source_fingerprint_mismatch"}], checked["issues"])

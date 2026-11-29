@@ -330,6 +330,8 @@ python verify_policy_comparison.py --report reports/policy_compare/comparison.js
 
 `sources` 中的 `report_size_bytes` 和 `report_sha256` 对应计算汇总时读取的来源报告原始字节。发布前会复查来源摘要，发现改动时返回退出码 `1` 并保留已有汇总。
 
+用 `python summarize_policy_comparisons.py --verify-summary reports/policy_by_deal.json` 核对来源摘要并重新计算各组的逐发牌和总体结果。相对来源路径从工作目录解析，也可用 `--source-root <目录>` 指定当初的基准目录。加 `--verify-archives` 可同时检查模型和胜局轨迹。核验结果以 JSON 输出，旧汇总缺少来源摘要时会列出对应报告。
+
 汇总带摘要的新档案时可加 `--verify-archives`，核验模型与胜局后才写入结果。输入核验失败时保留已有汇总文件。
 
 汇总输出须使用独立于来源报告、其中引用的 checkpoint 及胜局轨迹的路径。两种汇总模式都会在发布前拒绝重合路径。
