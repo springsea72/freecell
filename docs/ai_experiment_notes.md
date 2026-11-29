@@ -601,6 +601,8 @@ python -B -m benchmarks.time_initial_branch_search --confirmation reports/single
 
 桌面「两阶段求解」沿用同一分支选择和预算，可在发牌起点启动。真实 Tk 窗口验收了 seed 3502 的首轮胜局和 seed 3618 的分支胜局，均从第 0 步播放完成。两份导出轨迹与终端逐字节一致，seed 3618 可以跳到第 1 步续搜起点。首轮及分支分别取消时，后台搜索均以 `cancelled` 返回，当前牌面保持完整。seed 3501 两阶段用完预算后仍在发牌起点。另行核对了人工走牌后停用和全部撤销后重新启用。见 `reports/gui_staged_initial/verification.json`。
 
+终端交互 `main.py` 的 `hs` 可在发牌起点请求两阶段提示。真实进程里 seed 3502 提示动作 22，seed 3618 提示动作 0，均与对应胜局轨迹的首步一致。执行动作 0 后保存了单步牌局，恢复并撤销后再次得到相同提示。seed 3501 两阶段均未解出，重复请求返回已有结果。首轮和分支分别模拟 `Ctrl+C`，验证取消后可继续输入、重新求解及复用结果。见 `reports/terminal_staged_hint/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

@@ -155,6 +155,33 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 0，{main.describe_move(game, move)}。"))
         self.assertEqual(2, output.getvalue().count("当前牌局状态"))
 
+    def test_staged_hint_uses_the_branch_move_and_is_available_again_after_undo(self):
+        seed = 3618
+        initial = FreeCellGame(seed=seed)
+        legal = initial.generate_legal_moves()
+        branch, suffix = legal[:2]
+        limited = SolveResult(False, [], 3750, 3749, 1, "max_nodes_exceeded")
+        won = SolveResult(True, [suffix], 10, 12, 4, "won")
+        stages = (limited, branch, won)
+        commands = ["hs", "hs", "hs", "0", "hs", "u", "hs", "q"]
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "game.json"
+            with patch("main.solve_staged_initial", side_effect=[KeyboardInterrupt, stages, stages]) as search, patch(
+                "builtins.input", side_effect=commands,
+            ), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=path))
+            saved_seed, game, history = load_session(path)
+
+        self.assertEqual(seed, saved_seed)
+        self.assertEqual(initial.state_key(), game.state_key())
+        self.assertEqual([], history)
+        self.assertEqual(3, search.call_count)
+        self.assertEqual(1, output.getvalue().count("已取消走牌提示"))
+        self.assertEqual(1, output.getvalue().count("回到发牌起点后可用两阶段提示"))
+        self.assertEqual(3, output.getvalue().count(f"走牌提示：输入 0，{main.describe_move(initial, branch)}。"))
+        self.assertNotIn("走牌提示：输入 1，", output.getvalue())
+
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56
         game = FreeCellGame(seed=seed)

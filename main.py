@@ -4,6 +4,7 @@ import sys
 
 from console_io import configure_console_encoding
 from game_model import FreeCellGame, Move, MoveType
+from initial_branch_search import solve_staged_initial
 from session_io import Turn, load_session, save_session
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
@@ -20,12 +21,12 @@ def describe_move(game, move):
     return f"{move}（{label}）"
 
 
-def read_play_command(game, legal_moves, prompt) -> str | Move:
+def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str | Move:
     continuation = None
     hints = {}
     while True:
         cmd = input(prompt).strip().lower()
-        if cmd not in ("h", "h+", "h2"):
+        if cmd not in ("h", "h+", "h2", "hs"):
             if cmd in ("a", "s", "u", "d", "r", "w", "q"):
                 return cmd
             try:
@@ -36,6 +37,9 @@ def read_play_command(game, legal_moves, prompt) -> str | Move:
                 return legal_moves[index]
             print("无效编号，请重新输入。")
             continue
+        if cmd == "hs" and not initial_deal:
+            print("回到发牌起点后可用两阶段提示。")
+            continue
         if not legal_moves:
             print("当前没有合法动作。")
             continue
@@ -43,7 +47,11 @@ def read_play_command(game, legal_moves, prompt) -> str | Move:
             print(hints[cmd])
             continue
         try:
-            if cmd == "h":
+            prefix_move = None
+            if cmd == "hs":
+                first, prefix_move, fallback = solve_staged_initial(game)
+                result = first if fallback is None else fallback
+            elif cmd == "h":
                 result, continuation = solve_with_continuation(
                     game, INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
                     collapse_symmetries=True,
@@ -60,8 +68,8 @@ def read_play_command(game, legal_moves, prompt) -> str | Move:
         except KeyboardInterrupt:
             print("\n已取消走牌提示。")
             continue
-        if result.solved and result.moves and result.moves[0] in legal_moves:
-            move = result.moves[0]
+        move = prefix_move if prefix_move is not None else next(iter(result.moves), None)
+        if result.solved and move in legal_moves:
             hints[cmd] = f"走牌提示：输入 {legal_moves.index(move)}，{describe_move(game, move)}。"
         else:
             hints[cmd] = "当前求解预算内未找到走牌提示。"
@@ -101,7 +109,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False, retr
     print(f"发牌 seed {seed}")
     redo = []
     prompt = (
-        "\n请输入动作编号（a 批量归堆，s 安全归堆，h 提示，h+ 加预算，h2 换排序，"
+        "\n请输入动作编号（a 批量归堆，s 安全归堆，h 提示，h+ 加预算，h2 换排序，hs 两阶段提示，"
         "u 撤销，d 重做，r 重玩，w 保存，q 退出）："
     )
     won_prompt = "\n获胜后可选（u 撤销，r 重玩，w 保存，q 退出）："
@@ -127,7 +135,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False, retr
                 print("当前没有合法动作，可以撤销、重做、重玩或退出。")
 
         try:
-            cmd = input(won_prompt).strip().lower() if won else read_play_command(game, moves, prompt)
+            cmd = input(won_prompt).strip().lower() if won else read_play_command(game, moves, prompt, initial_deal=not history)
             if cmd == "r" and history and not won:
                 confirm = input("清除本局操作并从同一发牌重玩？[y/N] ").strip().lower()
                 if confirm not in ("y", "yes"):
