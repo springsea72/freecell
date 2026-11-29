@@ -181,6 +181,29 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(expected_branch.state_key(), branched_game.state_key())
         self.assertEqual([(branch,)], [turn.moves for turn in history])
 
+    def test_safe_batch_home_is_saved_and_redone_as_one_turn(self):
+        seed = 15
+        initial = FreeCellGame(seed=seed)
+        expected = initial.clone()
+        moves = expected.move_available_home_cards(safe_only=True)
+        self.assertEqual(2, len(moves))
+        self.assertEqual(5, len(initial.clone().move_available_home_cards()))
+        with TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "safe.json"
+            restored = Path(tmpdir) / "restored.json"
+            with patch("builtins.input", side_effect=["s", "s", "q"]), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=source))
+            self.assertIn("已安全归堆 2 张牌", output.getvalue())
+            self.assertIn("当前没有可安全归堆的牌", output.getvalue())
+
+            saved_seed, saved, history = load_session(source)
+            self.assertEqual(seed, saved_seed)
+            self.assertEqual(expected.state_key(), saved.state_key())
+            self.assertEqual([moves], [turn.moves for turn in history])
+            with patch("builtins.input", side_effect=["u", "d", "q"]), redirect_stdout(io.StringIO()):
+                self.assertEqual(0, main.main(resume_path=source, save_path=restored))
+            self.assertEqual(source.read_bytes(), restored.read_bytes())
+
     def test_replay_a_saved_deal_only_after_confirmation(self):
         seed = 56
         game = FreeCellGame(seed=seed)
