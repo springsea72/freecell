@@ -1460,3 +1460,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 使用 seed 56、CPU 和 `--validation-split 0` 核对单局实验流程。运行 `experiment.py --progress` 后，标准错误流的八条事件按序到达，首条在进程退出前可读。根据生成的清单完整重跑，监督数据、求解轨迹、模型权重及规范化报告全部匹配。详见 `reports/solver_progress/experiment/verification.json`。
 
 在 seed 56–60 上以 CPU 训练一轮，使用默认验证集划分，并为每条监督样本生成至多一条对比记录。四局解出，实验清单的八份产物均通过摘要校验。`experiment_manifest.py --reproduce-search --progress` 在退出前输出核验开始信息，并按清单顺序报告四条重跑，全部精确复现。开启进度前后，标准输出的 JSON 逐字节一致。详见 `reports/solver_progress/manifest/verification.json`。
+
+### 固定发牌清单贯通求解、报告与整轮实验
+
+按 2007、56、3101、15 的非连续顺序，用 5,000 节点、对称搜索跑 benchmark、综合报告和完整实验。三局胜局相同，benchmark 与完整实验的胜局文件逐字节一致。综合报告的平均实际展开为 2,151，与 benchmark 的逐局记录一致。完整实验在 CPU 训练一轮并生成对比记录，随后移除试跑清单副本。依据嵌入的发牌顺序整轮重跑，监督和对比数据、轨迹、权重与报告均一致。之前的连续范围实验也成功复现。详见 `reports/fixed_seed_batch/experiment_verification.json`。

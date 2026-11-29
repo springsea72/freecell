@@ -126,16 +126,32 @@ def _reproduce_searches(records, directory, *, on_progress=None):
     return {"traces": len(checks), "matched": sum(item["same_path"] for item in checks), "results": checks}
 
 
-def experiment_arguments(manifest, directory: Path, output_dir) -> list[str]:
-    parameters = manifest.get("parameters")
+def _seed_arguments(manifest) -> list[str]:
+    if "seed_selection" in manifest:
+        selection = manifest["seed_selection"]
+        seeds = selection.get("seeds") if isinstance(selection, dict) else None
+        if (
+            "seed_range" in manifest or not isinstance(seeds, list) or not seeds
+            or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds)
+        ):
+            raise ValueError("manifest has an invalid explicit experiment seed selection")
+        return ["--seeds", *map(str, seeds)]
+
     seed_range = manifest.get("seed_range")
-    if not isinstance(parameters, dict) or not isinstance(seed_range, dict):
-        raise ValueError("manifest has no experiment parameters or seed range")
+    if not isinstance(seed_range, dict):
+        raise ValueError("manifest has no experiment seed range")
     start, count, seeds = seed_range.get("start"), seed_range.get("count"), seed_range.get("seeds")
     if (type(start) is not int or type(count) is not int or count < 1 or not isinstance(seeds, list)
             or len(seeds) != count or any(type(seed) is not int or seed != start + i for i, seed in enumerate(seeds))):
         raise ValueError("manifest has an inconsistent experiment seed range")
-    args = ["--seed-start", str(start), "--seed-count", str(count), "--output-dir", str(Path(output_dir).resolve())]
+    return ["--seed-start", str(start), "--seed-count", str(count)]
+
+
+def experiment_arguments(manifest, directory: Path, output_dir) -> list[str]:
+    parameters = manifest.get("parameters")
+    if not isinstance(parameters, dict):
+        raise ValueError("manifest has no experiment parameters")
+    args = [*_seed_arguments(manifest), "--output-dir", str(Path(output_dir).resolve())]
     for name in EXPERIMENT_VALUE_OPTIONS:
         value = parameters.get(name)
         if type(value) not in (int, float, str):

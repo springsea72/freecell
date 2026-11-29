@@ -111,6 +111,19 @@ class ExperimentTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             experiment.parse_args(["--seed-start", "1", "--seed-count", "0", "--output-dir", "out"])
 
+    def test_experiment_cannot_overwrite_its_deal_file(self):
+        with tempfile.TemporaryDirectory() as tmpdir, patch("experiment.benchmark.run_benchmark") as search:
+            root = Path(tmpdir)
+            path = root / "manifest.json"
+            path.write_bytes(b"56\n15\n")
+            parsed = experiment.parse_args(["--seed-file", str(path), "--output-dir", str(root)])
+            with self.assertRaisesRegex(ValueError, "would overwrite an input"):
+                experiment.run_experiment(parsed)
+
+            self.assertEqual(b"56\n15\n", path.read_bytes())
+            self.assertEqual([path], list(root.iterdir()))
+        search.assert_not_called()
+
     def test_parse_rejects_invalid_max_nodes(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             experiment.parse_args(["--seed-start", "1", "--seed-count", "1", "--max-nodes", "0", "--output-dir", "out"])

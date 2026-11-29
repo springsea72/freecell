@@ -99,6 +99,8 @@ Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,
 
 运行 `experiment.py` 时也可加 `--progress`，从标准错误流查看求解、数据构建、训练、报告评估和写出清单的进度。标准输出保留实验摘要。
 
+`experiment.py --seed-file benchmarks/paired_seeds.txt` 使用清单中的发牌顺序，也可用 `--seeds` 直接指定顺序。实验清单会嵌入实际使用的 seed，复现只需清单和其中引用的产物。
+
 新保存的求解器 trace 会记录实际搜索模式，`replay.py` 会在验证结果旁显示它。
 
 要用记录中的发牌 seed、预算和模式重新求解并比较动作序列，可运行：
@@ -346,6 +348,8 @@ python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 加 `--progress` 可在标准错误流看到开始核验及逐条重跑进度，标准输出仍可直接读取为 JSON。
 
 加 `--arguments-for <新输出目录>` 可查看重建实验所需的 `experiment_arguments` 参数数组。附加比较、价值数据和验证发牌列表通过清单中的文件引用定位。实验内生成的比较由重跑重新构建。
+
+固定发牌实验的参数数组包含按顺序展开的 `--seeds`。以连续范围启动的实验仍用 `--seed-start` 和 `--seed-count` 重建。
 
 也可以重新运行整个实验并对比产物。复现目录由命令新建，`reproduction.json` 记录数据和轨迹摘要、模型权重以及报告的比对结果。报告比对略过用时和模型路径。
 

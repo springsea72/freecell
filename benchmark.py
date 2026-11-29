@@ -72,8 +72,9 @@ def parse_args(argv=None):
 
 
 def seeds_from_args(args) -> List[int]:
-    if args.seeds is not None:
-        return list(args.seeds)
+    seeds = getattr(args, "seeds", None)
+    if seeds is not None:
+        return list(seeds)
     if getattr(args, "seed_file", None) is not None:
         return load_seeds(args.seed_file)
     return list(range(args.seed_start, args.seed_start + args.seed_count))

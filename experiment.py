@@ -22,8 +22,11 @@ DEFAULT_TRAINING_SEED = 123
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Run a small end-to-end FreeCell learned-policy experiment.")
-    parser.add_argument("--seed-start", type=int, required=True)
-    parser.add_argument("--seed-count", type=int, required=True)
+    seed_group = parser.add_mutually_exclusive_group(required=True)
+    seed_group.add_argument("--seed-start", type=int)
+    seed_group.add_argument("--seeds", type=int, nargs="+", help="Explicit ordered seed list.")
+    seed_group.add_argument("--seed-file", type=Path, help="Read fixed seeds in file order, one per line.")
+    parser.add_argument("--seed-count", type=int)
     parser.add_argument("--max-nodes", type=int, default=5000)
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--collapse-symmetries", action="store_true")
@@ -60,7 +63,11 @@ def parse_args(argv=None):
     parser.add_argument("--training-seed", type=int, default=DEFAULT_TRAINING_SEED)
     args = parser.parse_args(argv)
 
-    if args.seed_count <= 0:
+    if args.seed_start is not None and args.seed_count is None:
+        parser.error("--seed-count is required with --seed-start")
+    if args.seed_start is None and args.seed_count is not None:
+        parser.error("--seed-count can only be used with --seed-start")
+    if args.seed_count is not None and args.seed_count <= 0:
         parser.error("--seed-count must be positive")
     if args.max_nodes <= 0:
         parser.error("--max-nodes must be positive")
@@ -130,7 +137,9 @@ def run_experiment(args) -> dict:
     report_json_path = output_dir / "report.json"
     manifest_path = output_dir / "manifest.json"
 
-    seeds = list(range(args.seed_start, args.seed_start + args.seed_count))
+    seeds = benchmark.seeds_from_args(args)
+    if len(seeds) != len(set(seeds)):
+        raise ValueError("experiment seeds must be unique")
     outputs = [dataset_path, model_path, manifest_path]
     outputs.extend(trace_dir / benchmark.trace_filename(seed) for seed in seeds)
     if args.comparison_negatives_per_sample > 0:
@@ -141,6 +150,9 @@ def run_experiment(args) -> dict:
         outputs.append(report_json_path)
     resolved_outputs = _assert_under_output(output_dir, trace_dir, *outputs)
     inputs = [*extra_comparison_datasets, *value_datasets]
+    seed_file = getattr(args, "seed_file", None)
+    if seed_file is not None:
+        inputs.append(Path(seed_file))
     if validation_seed_file is not None:
         inputs.append(Path(validation_seed_file))
     for path in inputs:
@@ -349,6 +361,11 @@ def _write_manifest(
         "reports": report_paths,
         "solver_traces": solved_trace_paths,
     }
+    seed_selection = (
+        {"seed_selection": {"seeds": seeds}}
+        if getattr(args, "seed_start", None) is None
+        else {"seed_range": {"start": args.seed_start, "count": args.seed_count, "seeds": seeds}}
+    )
     manifest = {
         "version": MANIFEST_VERSION,
         "schema": MANIFEST_SCHEMA,
@@ -378,11 +395,7 @@ def _write_manifest(
             "model_max_backtracks": getattr(args, "model_max_backtracks", 0),
             "training_seed": args.training_seed,
         },
-        "seed_range": {
-            "start": args.seed_start,
-            "count": args.seed_count,
-            "seeds": seeds,
-        },
+        **seed_selection,
         "summary": {
             "seeds": summary["seeds"],
             "solved_traces": summary["solved_traces"],

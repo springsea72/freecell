@@ -132,6 +132,24 @@ class ExperimentManifestTests(unittest.TestCase):
         self.assertEqual(args, parse_experiment_args(rebuilt["experiment_arguments"]))
         self.assertFalse(output_dir.exists())
 
+        del self.data["seed_range"]
+        self.data["seed_selection"] = {"seeds": [2007, 56, 15]}
+        self.manifest.write_text(json.dumps(self.data, default=str), encoding="utf-8")
+        rebuilt = experiment_manifest.verify_experiment_artifacts(self.manifest, argument_output_dir=output_dir)
+        parsed = parse_experiment_args(rebuilt["experiment_arguments"])
+        self.assertTrue(rebuilt["verified"])
+        self.assertEqual([2007, 56, 15], parsed.seeds)
+        self.assertIsNone(parsed.seed_file)
+        self.assertFalse(output_dir.exists())
+
+    def test_arguments_reject_invalid_fixed_seed_selections(self):
+        bad_seeds = ([], [56, 56], [True], ["56"], "56")
+        for seeds in bad_seeds:
+            with self.subTest(seeds=seeds), self.assertRaisesRegex(ValueError, "invalid explicit experiment seed selection"):
+                experiment_manifest.experiment_arguments(
+                    {"parameters": {}, "seed_selection": {"seeds": seeds}}, self.bundle, "reproduced",
+                )
+
     def test_reproduction_stops_before_training_and_creating_output_if_inputs_changed(self):
         (self.bundle / "dataset.jsonl").write_bytes(b"edit")
         destination = self.bundle.parent / "reproduction"
