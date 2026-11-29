@@ -41,6 +41,13 @@ DRAG_SCROLL_INTERVAL_MS = 80
 DRAG_DISTANCE = 4
 
 
+def load_playable_trace(path):
+    trace = load_trace(path)
+    if not verify_trace(trace):
+        raise ValueError("trace 验证失败")
+    return trace["seed"], moves_from_trace(trace)
+
+
 @dataclass(frozen=True)
 class SelectedCards:
     cards: tuple[Card, ...]
@@ -312,31 +319,21 @@ class GameGUI:
 
     def load_trace_file(self, path):
         try:
-            trace = load_trace(path)
-        except Exception as exc:
+            seed, moves = load_playable_trace(path)
+        except (OSError, ValueError) as exc:
             self.set_status(f"加载 trace 失败：{exc}")
-            messagebox.showerror("加载 trace 失败", str(exc))
-            return False
-
-        if not verify_trace(trace):
-            self.set_status("trace 验证失败，未修改当前牌局")
-            messagebox.showerror("加载 trace 失败", "trace 验证失败")
-            return False
-
-        try:
-            seed = trace["seed"]
-            moves = moves_from_trace(trace)
-        except Exception as exc:
-            self.set_status(f"trace 解析失败：{exc}")
-            messagebox.showerror("加载 trace 失败", str(exc))
+            messagebox.showerror("加载 trace 失败", str(exc), parent=self.root)
             return False
 
         if not self.confirm_replacing_played_deal("加载 trace", f"要清除这局的操作，并播放 seed {seed} 的解法吗？"):
             return False
         self._reset_game(seed)
-        self.start_playback(moves)
-        self.set_status(f"已加载 trace：seed={seed}，path length={len(moves)}")
+        self.play_loaded_trace(moves)
         return True
+
+    def play_loaded_trace(self, moves):
+        self.start_playback(moves)
+        self.set_status(f"已加载 trace：seed={self.current_seed}，path length={len(moves)}")
 
 
     def set_status(self, text):
@@ -1155,17 +1152,28 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--seed", type=int, help="用指定 seed 开局。")
     source.add_argument("--resume", help="直接打开牌局存档。")
+    source.add_argument("--trace", help="核验解法并从原发牌开始播放。")
     args = parser.parse_args(argv)
+    seed = args.seed
     session = None
+    trace_moves = None
     if args.resume is not None:
         try:
             session = load_session(args.resume)
         except (OSError, ValueError) as exc:
             print(f"恢复牌局失败：{exc}", file=sys.stderr)
             return 1
+    if args.trace is not None:
+        try:
+            seed, trace_moves = load_playable_trace(args.trace)
+        except (OSError, ValueError) as exc:
+            print(f"加载 trace 失败：{exc}", file=sys.stderr)
+            return 1
 
     root = tk.Tk()
-    GameGUI(root, seed=args.seed, session=session)
+    app = GameGUI(root, seed=seed, session=session)
+    if trace_moves is not None:
+        app.play_loaded_trace(trace_moves)
     root.mainloop()
     return 0
 

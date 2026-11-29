@@ -52,6 +52,7 @@ python gui.py --resume game.json
 ~~~powershell
 python autoplay.py --seed 1 --max-nodes 5000 --max-depth 200 --save-trace traces/seed_000001.json
 python replay.py traces/seed_000001.json
+python gui.py --trace traces/seed_000001.json
 ~~~
 
 Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,000 节点、深度 200。对称搜索合并只交换了牌列或空当位置的局面。`autoplay.py`、`benchmark.py`、`report.py` 和 `experiment.py` 可以通过 `--collapse-symmetries` 启用相同搜索。trace 中的动作仍使用原牌局坐标。

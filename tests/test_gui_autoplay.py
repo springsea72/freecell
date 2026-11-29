@@ -154,15 +154,16 @@ class GuiAutoplayTests(unittest.TestCase):
         make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None)
         tk_root.return_value.mainloop.assert_called_once()
 
-    def test_startup_rejects_invalid_session_before_opening_a_window(self):
+    def test_startup_rejects_invalid_session_or_trace_before_opening_a_window(self):
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "invalid.json"
             path.write_text("{}", encoding="utf-8")
-            with patch("gui.tk.Tk") as tk_root, redirect_stderr(io.StringIO()) as output:
-                self.assertEqual(1, gui.main(["--resume", str(path)]))
-
-        tk_root.assert_not_called()
-        self.assertIn("恢复牌局失败", output.getvalue())
+            for option, expected in (("--resume", "恢复牌局失败"), ("--trace", "加载 trace 失败")):
+                with self.subTest(option=option):
+                    with patch("gui.tk.Tk") as tk_root, redirect_stderr(io.StringIO()) as output:
+                        self.assertEqual(1, gui.main([option, str(path)]))
+                    tk_root.assert_not_called()
+                    self.assertIn(expected, output.getvalue())
 
     def test_playback_legal_path_updates_state_and_status(self):
         app = make_app(one_move_game())
