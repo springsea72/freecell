@@ -95,6 +95,8 @@ python replay.py traces/resumed.json --at-step 16 --save-session game-at-step-16
 python main.py --resume game-at-step-16.json
 ~~~
 
+桌面可以用 `python gui.py --trace traces/resumed.json --at-step 16` 直接打开并暂停在第 16 步，然后前进、后退或继续播放。
+
 在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
 
 ~~~powershell

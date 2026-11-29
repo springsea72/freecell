@@ -338,9 +338,15 @@ class GameGUI:
         self.play_loaded_trace(moves)
         return True
 
-    def play_loaded_trace(self, moves):
-        self.start_playback(moves)
-        self.set_status(f"已加载 trace：seed={self.current_seed}，path length={len(moves)}")
+    def play_loaded_trace(self, moves, *, at_step=None):
+        if at_step is None:
+            self.start_playback(moves)
+            self.set_status(f"已加载 trace：seed={self.current_seed}，path length={len(moves)}")
+            return
+        for move in moves[:at_step]:
+            self.apply_gui_move(move)
+        self.render()
+        self.start_playback(moves, start_index=at_step, paused=True)
 
 
     def set_status(self, text):
@@ -400,7 +406,8 @@ class GameGUI:
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         can_step = self.playback_running and self.playback_paused
-        self.step_button.config(state=tk.NORMAL if can_step else tk.DISABLED)
+        can_step_forward = can_step and self.playback_index < len(self.playback_moves)
+        self.step_button.config(state=tk.NORMAL if can_step_forward else tk.DISABLED)
         self.back_step_button.config(state=tk.NORMAL if can_step and self.playback_index > 0 else tk.DISABLED)
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
@@ -602,23 +609,22 @@ class GameGUI:
         if had_retry:
             self.update_playback_controls()
 
-    def start_playback(self, moves):
+    def start_playback(self, moves, *, start_index=0, paused=False):
         self.cancel_selection()
         self.cancel_playback_after()
         self._clear_retry_options()
         self.playback_generation += 1
         self.playback_moves = list(moves)
-        self.playback_index = 0
-        self.playback_paused = False
+        self.playback_index = start_index
+        self.playback_paused = paused
 
         if not self.playback_moves:
-            self.playback_running = False
-            self.set_status("播放完成")
-            self.update_playback_controls()
+            self.finish_playback()
             return
 
         self.playback_running = True
-        self.set_status(f"播放中：0/{len(self.playback_moves)}")
+        state = "已暂停" if paused else "播放中"
+        self.set_status(f"{state}：{start_index}/{len(self.playback_moves)}")
         self.update_playback_controls()
         self.schedule_next_playback_step(self.playback_generation)
 
@@ -1180,7 +1186,10 @@ def main(argv=None):
     source.add_argument("--seed", type=int, help="用指定 seed 开局。")
     source.add_argument("--resume", help="直接打开牌局存档。")
     source.add_argument("--trace", help="核验解法并从原发牌开始播放。")
+    parser.add_argument("--at-step", type=int, help="从解法的指定步号打开并暂停。")
     args = parser.parse_args(argv)
+    if args.at_step is not None and args.trace is None:
+        parser.error("--at-step requires --trace")
     seed = args.seed
     session = None
     trace_moves = None
@@ -1193,6 +1202,8 @@ def main(argv=None):
     if args.trace is not None:
         try:
             seed, trace_moves = load_playable_trace(args.trace)
+            if args.at_step is not None and not 0 <= args.at_step <= len(trace_moves):
+                raise ValueError(f"步号必须在 0 到 {len(trace_moves)} 之间")
         except (OSError, ValueError) as exc:
             print(f"加载 trace 失败：{exc}", file=sys.stderr)
             return 1
@@ -1200,7 +1211,7 @@ def main(argv=None):
     root = tk.Tk()
     app = GameGUI(root, seed=seed, session=session)
     if trace_moves is not None:
-        app.play_loaded_trace(trace_moves)
+        app.play_loaded_trace(trace_moves, at_step=args.at_step)
     root.mainloop()
     return 0
 

@@ -285,3 +285,22 @@ class GuiWindowTests(unittest.TestCase):
         self.assertTrue(app.playback_running and app.playback_paused)
         self.assertIsNone(app.playback_after_id)
         self.assertEqual(1, app.playback_index)
+
+    def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
+        app = self.app
+        solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(solution.solved)
+        length = len(solution.moves)
+        app.play_loaded_trace(solution.moves, at_step=length)
+
+        self.assertTrue(app.game.is_won())
+        self.assertTrue(app.playback_running and app.playback_paused)
+        self.assertIsNone(app.playback_after_id)
+        self.assertEqual(length, app.playback_index)
+        self.assertEqual(tk.DISABLED, app.step_button.cget("state"))
+        app.back_step_button.invoke()
+
+        self.assertFalse(app.game.is_won())
+        self.assertEqual(length - 1, app.playback_index)
+        self.assertTrue(app.playback_paused)
+        self.assertEqual(tk.NORMAL, app.step_button.cget("state"))
