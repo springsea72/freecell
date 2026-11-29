@@ -126,6 +126,12 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 python matched_training_inputs.py --manifest reports/matched/manifest.json --arm candidate
 ~~~
 
+`train_policy.py` 可以直接使用同一清单。它会在加载过程中核对两份输入的 SHA-256 和记录数，并在 checkpoint 中记录清单指纹及所选组。
+
+~~~powershell
+python train_policy.py --matched-manifest reports/matched/manifest.json --matched-arm candidate --comparison-loss-weight 0.1 --output models/matched_candidate.pt
+~~~
+
 等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
 
 同一牌面有多个经回放验证的获胜动作时，可构建等量训练对照。

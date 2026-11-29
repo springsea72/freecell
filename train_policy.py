@@ -9,6 +9,8 @@ from statistics import mean
 
 import learned_policy
 from dataset_builder import winning_action_indices
+from dataset_jsonl import open_jsonl
+from matched_training_inputs import SUPERVISION_FILES, load_matched_training_inputs
 from policy_features import SUITS, features_from_sample, features_from_state_and_moves, move_to_features
 
 
@@ -36,8 +38,8 @@ def load_samples(path) -> list[dict]:
     return samples
 
 
-def _read_supervision_samples(path):
-    with Path(path).open("r", encoding="utf-8") as handle:
+def _read_supervision_samples(path, *, expected_sha256=None):
+    with open_jsonl(path, expected_sha256=expected_sha256) as handle:
         for line_number, line in enumerate(handle, start=1):
             line = line.strip()
             if not line:
@@ -51,11 +53,11 @@ def _read_supervision_samples(path):
             yield sample, features, targets
 
 
-def _load_training_supervision(path, device, torch):
+def _load_training_supervision(path, device, torch, *, expected_sha256=None):
     samples = []
     prepared = {} if device.type == "cpu" else None
     cached_bytes = 0
-    for sample, (state, moves, action_index), targets in _read_supervision_samples(path):
+    for sample, (state, moves, action_index), targets in _read_supervision_samples(path, expected_sha256=expected_sha256):
         samples.append(sample)
         if prepared is not None:
             # Keep the state once per sample, plus one feature vector per candidate.
@@ -84,9 +86,9 @@ def load_comparison_samples(path_or_paths) -> list[dict]:
     return [pair for pair, _ in _read_comparison_samples(path_or_paths)]
 
 
-def _read_comparison_samples(path_or_paths):
+def _read_comparison_samples(path_or_paths, *, expected_sha256=None):
     for path in comparison_dataset_paths(path_or_paths):
-        with Path(path).open("r", encoding="utf-8") as handle:
+        with open_jsonl(path, expected_sha256=expected_sha256) as handle:
             for line_number, line in enumerate(handle, start=1):
                 line = line.strip()
                 if not line:
@@ -99,14 +101,14 @@ def _read_comparison_samples(path_or_paths):
                 yield pair, features
 
 
-def _load_training_comparisons(paths, validation_seeds, device, torch, *, prepare_inputs):
+def _load_training_comparisons(paths, validation_seeds, device, torch, *, prepare_inputs, expected_sha256=None):
     pairs = []
     rows = 0
     inputs = [] if prepare_inputs and device.type == "cpu" else None
     features_per_action = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE
     bytes_per_pair = 2 * features_per_action * 4  # Two float32 feature vectors.
     capacity = COMPARISON_INPUT_CACHE_BYTES // bytes_per_pair
-    for pair, features in _read_comparison_samples(paths):
+    for pair, features in _read_comparison_samples(paths, expected_sha256=expected_sha256):
         rows += 1
         if validation_seeds and _sample_seed(pair, required=True) in validation_seeds:
             continue
@@ -229,11 +231,33 @@ def train(args) -> dict:
     winning_set_loss_weight = getattr(args, "winning_set_loss_weight", DEFAULT_WINNING_SET_LOSS_WEIGHT)
     if not 0 <= winning_set_loss_weight <= 1:
         raise ValueError("winning-set-loss-weight must be between 0 and 1")
+    manifest_path = getattr(args, "matched_manifest", None)
+    matched_inputs = None if manifest_path is None else load_matched_training_inputs(manifest_path, args.matched_arm)
+    comparison_datasets = comparison_dataset_paths(getattr(args, "comparison_dataset", None))
+    if matched_inputs is None:
+        dataset_path = args.dataset
+        supervision_checksum = comparison_checksum = None
+    else:
+        if getattr(args, "dataset", None) is not None or comparison_datasets:
+            raise ValueError("matched manifest already specifies supervision and comparison inputs")
+        protected = [matched_inputs.manifest_path, matched_inputs.comparison_path]
+        protected.extend(matched_inputs.manifest_path.parent / name for name in SUPERVISION_FILES.values())
+        if Path(args.output).resolve() in {path.resolve() for path in protected}:
+            raise ValueError("model output must be distinct from the matched manifest and its inputs")
+        dataset_path = matched_inputs.supervision_path
+        comparison_datasets = [matched_inputs.comparison_path]
+        supervision_checksum = matched_inputs.supervision_sha256
+        comparison_checksum = matched_inputs.comparison_sha256
+
     torch = learned_policy._import_torch()
     device = learned_policy.resolve_device(args.device, torch=torch)
     _set_seed(args.seed, torch)
 
-    samples, supervision_inputs = _load_training_supervision(args.dataset, device, torch)
+    samples, supervision_inputs = _load_training_supervision(
+        dataset_path, device, torch, expected_sha256=supervision_checksum,
+    )
+    if matched_inputs is not None and len(samples) != matched_inputs.supervision_rows:
+        raise ValueError(f"matched manifest expected {matched_inputs.supervision_rows} supervision rows, got {len(samples)}")
     train_samples, validation_samples = split_samples(samples, args.validation_split, args.seed)
     validation_seeds = set(_deal_seeds(validation_samples))
 
@@ -250,14 +274,15 @@ def train(args) -> dict:
         raise ValueError("batch_size must be >= 1")
     if progress_loss_weight < 0:
         raise ValueError("progress_loss_weight must be >= 0")
-    comparison_dataset = getattr(args, "comparison_dataset", None)
-    comparison_datasets = comparison_dataset_paths(comparison_dataset)
     comparison_loss_weight = getattr(args, "comparison_loss_weight", 0.0)
     if comparison_loss_weight < 0:
         raise ValueError("comparison_loss_weight must be >= 0")
     comparison_samples, comparison_rows, comparison_inputs = _load_training_comparisons(
         comparison_datasets, validation_seeds, device, torch, prepare_inputs=comparison_loss_weight > 0,
+        expected_sha256=comparison_checksum,
     )
+    if matched_inputs is not None and comparison_rows != matched_inputs.comparison_rows:
+        raise ValueError(f"matched manifest expected {matched_inputs.comparison_rows} comparison rows, got {comparison_rows}")
     value_datasets = comparison_dataset_paths(getattr(args, "value_dataset", None))
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
     if value_loss_weight < 0:
@@ -363,9 +388,15 @@ def train(args) -> dict:
     metadata["value_sampling"] = value_sampling
     metadata["value_validation"] = value_validation
     metadata["supervision"] = supervision
+    if matched_inputs is not None:
+        metadata["matched_training_inputs"] = {
+            "manifest": str(manifest_path), "manifest_sha256": matched_inputs.manifest_sha256,
+            "arm": matched_inputs.arm, "supervision_sha256": supervision_checksum,
+            "comparison_sha256": comparison_checksum,
+        }
     learned_policy.save_model(args.output, model, metadata)
 
-    return {
+    summary = {
         "samples": len(samples),
         "model_type": metadata["model_type"],
         "train_samples": len(train_samples),
@@ -395,6 +426,9 @@ def train(args) -> dict:
         "validation_accuracy": validation_accuracy,
         "model_path": str(args.output),
     }
+    if matched_inputs is not None:
+        summary["matched_training_inputs"] = metadata["matched_training_inputs"]
+    return summary
 
 
 def _run_epoch(
@@ -653,7 +687,10 @@ def _set_seed(seed: int, torch) -> None:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Train a minimal imitation policy on FreeCell JSONL samples.")
-    parser.add_argument("--dataset", required=True)
+    data_source = parser.add_mutually_exclusive_group(required=True)
+    data_source.add_argument("--dataset")
+    data_source.add_argument("--matched-manifest", type=Path, help="Use and verify a matched training dataset manifest.")
+    parser.add_argument("--matched-arm", choices=tuple(SUPERVISION_FILES))
     parser.add_argument("--output", required=True)
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument(
@@ -676,14 +713,18 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--validation-split", type=float, default=0.2)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if (args.matched_manifest is None) != (args.matched_arm is None):
+        parser.error("--matched-manifest and --matched-arm must be supplied together")
+    if args.matched_manifest is not None and args.comparison_dataset is not None:
+        parser.error("--matched-manifest already specifies the shared comparison dataset")
+    return args
 
 
 def main(argv=None):
     args = parse_args(argv)
-    dataset_path = Path(args.dataset)
-    if not dataset_path.exists():
-        print(f"dataset does not exist: {dataset_path}", file=sys.stderr)
+    if args.dataset is not None and not Path(args.dataset).exists():
+        print(f"dataset does not exist: {args.dataset}", file=sys.stderr)
         return 1
     if args.epochs < 1:
         print("epochs must be >= 1", file=sys.stderr)
@@ -757,6 +798,8 @@ def main(argv=None):
             print(f"{key}: {value:.6f}")
         else:
             print(f"{key}: {value}")
+    if "matched_training_inputs" in summary:
+        print(f"matched_training_inputs: {summary['matched_training_inputs']}")
     return 0
 
 

@@ -6,12 +6,7 @@ from tempfile import NamedTemporaryFile
 
 
 def iter_jsonl(path, *, expected_sha256=None):
-    path = Path(path)
-    if expected_sha256 is None:
-        lines = path.open("r", encoding="utf-8")
-    else:
-        lines = _checked_utf8_lines(path, expected_sha256)
-    with closing(lines):
+    with open_jsonl(path, expected_sha256=expected_sha256) as lines:
         for line_number, line in enumerate(lines, start=1):
             line = line.strip()
             if not line:
@@ -21,6 +16,17 @@ def iter_jsonl(path, *, expected_sha256=None):
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid JSON at line {line_number}: {exc}") from exc
             yield row
+
+
+@contextmanager
+def open_jsonl(path, *, expected_sha256=None):
+    path = Path(path)
+    if expected_sha256 is None:
+        lines = path.open("r", encoding="utf-8")
+    else:
+        lines = _checked_utf8_lines(path, expected_sha256)
+    with closing(lines):
+        yield lines
 
 
 def _checked_utf8_lines(path: Path, expected_sha256: str):

@@ -3,6 +3,7 @@ import copy
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -96,6 +97,42 @@ def json_line(row):
 
 
 class TrainPolicyTests(unittest.TestCase):
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_matched_manifest_trains_and_rejects_changed_comparison_before_model_creation(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            supervision = root / "combined.jsonl"
+            comparison = root / "common_comparison.jsonl"
+            manifest = root / "manifest.json"
+            output = root / "policy.pt"
+            write_jsonl(supervision, [tiny_sample()])
+            write_jsonl(comparison, [comparison_pair()])
+            checksums = {path.name: sha256(path.read_bytes()).hexdigest() for path in (supervision, comparison)}
+            manifest.write_text(json_line({"rows": 1, "common_comparison_rows": 1, "sha256": checksums}), encoding="utf-8")
+            options = [
+                "--matched-manifest", str(manifest), "--matched-arm", "candidate", "--output", str(output),
+                "--epochs", "1", "--device", "cpu", "--validation-split", "0", "--comparison-loss-weight", "0.1",
+            ]
+
+            summary = train_policy.train(train_policy.parse_args(options))
+            bundle = learned_policy.load_model(output, device="cpu")
+            provenance = summary["matched_training_inputs"]
+            self.assertEqual(provenance, bundle.metadata["matched_training_inputs"])
+            self.assertEqual("candidate", provenance["arm"])
+            self.assertEqual(checksums[comparison.name], provenance["comparison_sha256"])
+            self.assertEqual(1, summary["train_samples"])
+            self.assertEqual(1, summary["comparison_samples"])
+
+            previous = output.read_bytes()
+            comparison.write_bytes(comparison.read_bytes() + b"\n")
+            stderr = io.StringIO()
+            with patch.object(learned_policy, "create_model") as create, redirect_stderr(stderr):
+                result = train_policy.main(options)
+            self.assertEqual(1, result)
+            self.assertIn("dataset SHA-256 mismatch", stderr.getvalue())
+            create.assert_not_called()
+            self.assertEqual(previous, output.read_bytes())
+
     @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
     def test_supervises_probability_mass_on_all_verified_actions(self):
         sample = tiny_sample()
