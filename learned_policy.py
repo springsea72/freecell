@@ -13,6 +13,7 @@ from policy_features import (
     STATE_FEATURE_SIZE,
     STATE_REMAINING_MOVES_IDX,
     SUITS,
+    column_card_locations,
     column_structure_features,
     features_from_state_and_moves,
 )
@@ -185,7 +186,7 @@ def prepare_legal_move_scorer(model_bundle: ModelBundle, device=None):
     @lru_cache(maxsize=2048)
     def decode_column(key):
         column = tuple(encoded_cards[card] for card in key)
-        return column, column_structure_features(column)
+        return column, column_structure_features(column), column_card_locations(key)
 
     def score(game, legal_moves: list[Move] | None = None, *, state_key=None) -> list[tuple[Move, float]]:
         nonlocal encoded_cards
@@ -197,12 +198,15 @@ def prepare_legal_move_scorer(model_bundle: ModelBundle, device=None):
         if state_key is None:
             state = state_to_dict(game)
             column_structure = None
+            column_locations = None
         else:
             if encoded_cards is None:
                 encoded_cards = {card: {"suit": card[0], "value": card[1]} for card in CARDS}
-            state, column_structure = _state_from_key(state_key, encoded_cards, decode_column)
+            state, column_structure, column_locations = _state_from_key(state_key, encoded_cards, decode_column)
         legal_move_dicts = [move_to_dict(move) for move in legal_moves]
-        state_features, move_features = features_from_state_and_moves(state, legal_move_dicts, column_structure=column_structure)
+        state_features, move_features = features_from_state_and_moves(
+            state, legal_move_dicts, column_structure=column_structure, column_locations=column_locations,
+        )
         return list(zip(legal_moves, score_candidates(state_features, move_features)))
 
     return score
@@ -212,11 +216,11 @@ def _state_from_key(state_key, encoded_cards, decode_column):
     columns, free_cells, home_cells = state_key
     decoded_columns = [decode_column(column) for column in columns]
     state = {
-        "columns": [column for column, _ in decoded_columns],
+        "columns": [column for column, _, _ in decoded_columns],
         "free_cells": [None if card is None else encoded_cards[card] for card in free_cells],
         "home_cells": {suit: [encoded_cards[card] for card in pile] for suit, pile in zip(SUITS, home_cells)},
     }
-    return state, [structure for _, structure in decoded_columns]
+    return state, [structure for _, structure, _ in decoded_columns], [locations for _, _, locations in decoded_columns]
 
 
 def prepare_candidate_scorer(model_bundle: ModelBundle, device=None):

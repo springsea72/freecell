@@ -67,20 +67,22 @@ def features_from_state_and_moves(
     state: dict,
     legal_moves: list[dict],
     remaining_moves: int = 0,
-    *, column_structure=None,
+    *, column_structure=None, column_locations=None,
 ) -> tuple[list[float], list[list[float]]]:
     _validate_state_shape(state)
     if not legal_moves:
         raise ValueError("legal_moves must not be empty")
     return (
-        state_to_features(state, remaining_moves=remaining_moves, column_structure=column_structure),
+        state_to_features(
+            state, remaining_moves=remaining_moves, column_structure=column_structure, column_locations=column_locations,
+        ),
         [_move_to_features(state, move) for move in legal_moves],
     )
 
 
-def state_to_features(state: dict, remaining_moves: int = 0, *, column_structure=None) -> list[float]:
+def state_to_features(state: dict, remaining_moves: int = 0, *, column_structure=None, column_locations=None) -> list[float]:
     _validate_state_shape(state)
-    features = [value for location in _card_locations(state) for value in location]
+    features = [value for location in _card_locations(state, column_locations) for value in location]
 
     home_cells = state["home_cells"]
     home_progress = [len(home_cells.get(suit, [])) / 13.0 for suit in SUITS]
@@ -121,6 +123,14 @@ def state_to_features(state: dict, remaining_moves: int = 0, *, column_structure
 def column_structure_features(column) -> tuple[float, float]:
     suffix = min(_movable_suffix_length(column), 13) / 13.0
     return suffix, float(_has_buried_low_card(column))
+
+
+def column_card_locations(column_key):
+    top = len(column_key) - 1
+    depth_scale = max(top, 1)
+    return tuple(
+        (CARD_INDEX[card], depth / depth_scale, float(depth == top)) for depth, card in enumerate(column_key)
+    )
 
 
 def move_to_features(state: dict, move: dict) -> list[float]:
@@ -211,16 +221,22 @@ def _validate_state_shape(state: dict) -> None:
             raise ValueError(f"state.home_cells is missing {suit}")
 
 
-def _card_locations(state: dict) -> list[tuple[float, float, float, float]]:
+def _card_locations(state: dict, column_locations=None) -> list[tuple[float, float, float, float]]:
     locations = [(0.0, 0.0, 0.0, 0.0)] * len(CARDS)
-    for col_idx, column in enumerate(state["columns"]):
-        top = len(column) - 1
-        depth_scale = max(top, 1)
-        position = col_idx / 7.0
-        for depth, card in enumerate(column):
-            index = CARD_INDEX.get(_card_key(card))
-            if index is not None:
-                locations[index] = (1.0 / 3.0, position, depth / depth_scale, 1.0 if depth == top else 0.0)
+    if column_locations is None:
+        for col_idx, column in enumerate(state["columns"]):
+            top = len(column) - 1
+            depth_scale = max(top, 1)
+            position = col_idx / 7.0
+            for depth, card in enumerate(column):
+                index = CARD_INDEX.get(_card_key(card))
+                if index is not None:
+                    locations[index] = (1.0 / 3.0, position, depth / depth_scale, 1.0 if depth == top else 0.0)
+    else:
+        for col_idx, column in enumerate(column_locations):
+            position = col_idx / 7.0
+            for index, depth, accessible in column:
+                locations[index] = (1.0 / 3.0, position, depth, accessible)
 
     for free_idx, card in enumerate(state["free_cells"]):
         if card is not None:

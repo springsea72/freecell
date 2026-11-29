@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from game_model import FreeCellGame
+from game_model import Card, FreeCellGame, Move, MoveType, Suit
 import learned_policy
 
 
@@ -17,6 +17,18 @@ except ModuleNotFoundError:
 
 @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
 class LearnedPolicyTests(unittest.TestCase):
+    def test_cached_column_locations_follow_the_actual_column_index(self):
+        game = FreeCellGame(deal=[[Card(Suit.SPADES, 5)], *[[] for _ in range(7)]])
+        device = torch.device("cpu")
+        bundle = learned_policy.ModelBundle(learned_policy.create_model(hidden_size=16, torch=torch), {}, device)
+        score = learned_policy.prepare_legal_move_scorer(bundle)
+
+        with patch.object(learned_policy, "column_card_locations", wraps=learned_policy.column_card_locations) as encode:
+            self.assertEqual(learned_policy.score_legal_moves(game, bundle), score(game, state_key=game.state_key()))
+            self.assertTrue(game.apply_move(Move(MoveType.COL_TO_COL, 0, 7)))
+            self.assertEqual(learned_policy.score_legal_moves(game, bundle), score(game, state_key=game.state_key()))
+            self.assertEqual(2, encode.call_count)
+
     def test_keyed_scorer_reuses_existing_column_features_after_a_move(self):
         game = FreeCellGame(seed=56)
         device = torch.device("cpu")
