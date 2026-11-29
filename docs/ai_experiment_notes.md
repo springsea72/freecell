@@ -656,6 +656,27 @@ python -B -S -m benchmarks.build_initial_fallback_comparisons --verification rep
 python -B -m benchmarks.train_initial_fallback_ablation --archive-dir reports/5_58_value_ablation_s50 --comparison-manifest reports/initial_fallback_comparisons_3701_3750/manifest.json --value-dataset experiments/solver_value_s50/value_dataset.jsonl --output-dir reports/initial_fallback_ablation_123_reproduction
 ~~~
 
+### 首步配平训练的独立 50 局对照
+
+提交 `56ab203` 预先固定 seed 3751–3800、四份冻结模型以及直接和启发式对照。运行前重载并核对四份 checkpoint 的摘要、训练发牌和验证发牌。首轮失败时，启发式或各模型的组合评分选择第二个对称不等价后继。所有方法采用默认搜索排序和对称去重。
+
+| 方案 | 解出局数 | 展开节点 | 首轮 35 胜之外解出的发牌 |
+| --- | ---: | ---: | ---: |
+| 5,000 节点直接搜索 | 36 | 70,759 | 3776 |
+| 启发式两阶段 | 36 | 68,368 | 3799 |
+| 原比较，价值权重 0 | 36 | 68,641 | 3772 |
+| 原比较，价值权重 0.1 | 36 | 68,666 | 3772 |
+| 等量替换，价值权重 0 | 36 | 68,648 | 3772 |
+| 等量替换，价值权重 0.1 | 36 | 68,623 | 3772 |
+
+四个模型解出的发牌完全相同。固定价值权重后，替换比较数据在 3767、3779 改变了分支选择。固定比较数据后，启用价值损失在 3779 改变了分支选择。两局的相关分支在预算内均未解出。五种两阶段方案均比直接搜索少展开 2,093–2,391 个节点，各自在首轮之外补回一局。
+
+独立复算 15 局首轮失败后的 75 次后继选择，核对 29 条实际坐标分支、逐局胜负及配对差异。复跑的完整报告及 73 份胜局轨迹逐字节一致。逐局结果和验收见 `reports/initial_fallback_holdout_3751_3800/` 下的 `comparison.json` 与 `verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_initial_fallback_holdout --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/initial_fallback_holdout_3751_3800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

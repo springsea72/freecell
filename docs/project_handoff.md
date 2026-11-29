@@ -404,6 +404,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 新增选步训练采样 seed 3701–3750 已与 checkpoint 训练、验证及既有诊断、评估发牌隔离。50 局首轮解出 38 局，其余 12 局搜索 414 个后继，37 个获胜首步集中于 3710、3718、3722、3740。全部首轮和分支结果已重跑，75 份胜局轨迹通过核验。预留 seed 3751–3800 供独立评估。见 `reports/initial_fallback_training_3701_3750/verification.json`。
 - 四个训练发牌各生成 4 条首步比较，共 16 条。正例和对照共 32 个分支精确重跑，16 份胜局来源和牌面通过审计。对照与价值 checkpoint 均能用训练入口计算损失和梯度，重复构建逐字节一致。见 `reports/initial_fallback_comparisons_3701_3750/manifest.json`。
 - 首步比较原数据与等量替换数据分别以价值权重 0 和 0.1 完成四组 v4 训练。四组均有 3,012 条监督训练、708 条监督验证和 2,891 条训练比较。四个训练证据牌面上，两套比较数据各有 142 个动作的原始分数随价值权重变化。四份 checkpoint 的摘要和发牌划分已核验。见 `reports/initial_fallback_ablation_123/verification.json`。
+- 预留 seed 3751–3800 上，直接搜索、启发式两阶段和四个冻结模型均解出 36/50。首轮解出 35 局，余下各补回 3776、3799 和 3772。四个模型胜局发牌完全相同，数据替换改变两局的选步，价值权重改变一局的选步。完整报告和 73 份胜局轨迹复跑逐字节一致。见 `reports/initial_fallback_holdout_3751_3800/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -427,4 +428,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖隔离训练证据采集、首步比较样本构建和四组配平训练。已同步 README、实验记录和交接文档。临时文件、报告临时目录和 Python 缓存扫描均无待清理项。维护计数从 0/3 重新开始。
 
-下一独立交付在预留的 seed 3751–3800 上完成 50 局同预算对照。固定四份已验收 checkpoint 和纯启发式，用组合评分或纯启发式为 3,750 节点首轮未解出的牌局选择第二个对称不等价后继，再用 1,250 节点续搜。以 5,000 节点直接搜索为基准，统一默认搜索排序和对称去重。分别报告两个价值权重下替换数据的配对差异，以及两套比较数据各自启用价值损失的配对差异。运行前核对 checkpoint 摘要与发牌隔离，保存并精确重跑全部胜局。
+独立 50 局对照已完成，维护计数为 1/3。
+
+下一独立交付回溯 seed 3751–3800 中首轮未解出的 15 局，在相同 1,250 节点和深度 199 预算下逐一搜索合法首步。核对直接搜索补回的 3776 是否存在可解后继，并比较纯启发式和四个冻结模型给获胜后继的实际坐标名次及对称去重后名次。报告逐局可补回的覆盖上限、既有选步遗漏和对称类内的坐标差异，保存并精确重跑所有胜局。
