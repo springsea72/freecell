@@ -113,6 +113,7 @@ def make_app(game):
     app.saved_session_path = None
     app.session_directory = None
     app.trace_directory = None
+    app.loaded_trace = None
     app.playback_moves = []
     app.playback_index = 0
     app.playback_search_start_step = 0
@@ -172,7 +173,7 @@ class GuiAutoplayTests(unittest.TestCase):
         with patch("gui.tk.Tk") as tk_root, patch("gui.GameGUI") as make_window:
             self.assertEqual(0, gui.main(["--seed", "0"]))
 
-        make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None, session_path=None, trace_path=None)
+        make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None, session_path=None)
         tk_root.return_value.mainloop.assert_called_once()
 
     def test_startup_passes_the_loaded_session_path_to_the_window(self):
@@ -186,21 +187,21 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertEqual(56, loaded_seed)
             tk_root.return_value.mainloop.assert_called_once()
 
-    def test_startup_passes_the_loaded_trace_path_to_the_window(self):
+    def test_startup_passes_the_loaded_trace_to_the_window(self):
         moves = [Move(MoveType.COL_TO_HOME, 0)] * 3
+        trace = gui.PlayableTrace(Path("solutions/solved.json").absolute(), b"", 56, moves, 2, 2, "搜索记录")
         for selector, step in (("0", 0), ("search-start", 2), ("before-intervention", 1)):
             with self.subTest(selector=selector), patch(
-                "gui.load_playable_trace", return_value=(56, moves, 2, 2, "搜索记录"),
+                "gui.load_playable_trace", return_value=trace,
             ), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
                 self.assertEqual(0, gui.main(["--trace", "solutions/solved.json", "--at-step", selector]))
 
-            self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
-            window.return_value.play_loaded_trace.assert_called_once_with(
-                moves, at_step=step, search_start_step=2, intervention_step=2, trace_details="搜索记录",
-            )
+            self.assertEqual(56, window.call_args.kwargs["seed"])
+            window.return_value.play_loaded_trace.assert_called_once_with(trace, at_step=step)
 
     def test_startup_requires_a_matching_intervention_for_named_pause(self):
-        with patch("gui.load_playable_trace", return_value=(56, [], 0, None, "")), patch("gui.tk.Tk") as tk_root:
+        trace = gui.PlayableTrace(Path("ordinary.json").absolute(), b"", 56, [], 0, None, "")
+        with patch("gui.load_playable_trace", return_value=trace), patch("gui.tk.Tk") as tk_root:
             with redirect_stderr(io.StringIO()) as output:
                 self.assertEqual(1, gui.main(["--trace", "ordinary.json", "--at-step", "before-intervention"]))
 
@@ -352,7 +353,8 @@ class GuiAutoplayTests(unittest.TestCase):
         app = make_app(two_move_game())
         move = Move(MoveType.COL_TO_HOME, 0)
         details = "解法搜索 · 上限 1,250 节点 · 深度 199 · 默认排序"
-        app.play_loaded_trace([move, move], search_start_step=1, trace_details=details)
+        trace = gui.PlayableTrace(Path("search.json").absolute(), b"", 1, [move, move], 1, None, details)
+        app.play_loaded_trace(trace)
         pending = app.playback_after_id
 
         self.assertEqual(details, app.trace_details_var.get())
@@ -383,7 +385,8 @@ class GuiAutoplayTests(unittest.TestCase):
     def test_intervention_on_first_move_can_pause_at_zero_and_single_step(self):
         app = make_app(two_move_game())
         move = Move(MoveType.COL_TO_HOME, 0)
-        app.play_loaded_trace([move, move], intervention_step=1)
+        trace = gui.PlayableTrace(Path("policy.json").absolute(), b"", 1, [move, move], 0, 1, "")
+        app.play_loaded_trace(trace)
         timer = app.playback_after_id
 
         self.assertEqual(gui.tk.NORMAL, app.intervention_button.kwargs["state"])
@@ -1111,7 +1114,7 @@ class GuiAutoplayTests(unittest.TestCase):
         started = []
         app.start_playback = lambda moves: started.append(moves)
 
-        with patch("gui.load_trace", return_value={"seed": 1}), patch(
+        with patch("gui.Path.read_bytes", return_value=b'{"seed": 1}'), patch(
             "gui.verify_trace", return_value=False
         ), patch("gui.messagebox.showerror"):
             self.assertFalse(app.load_trace_file("bad.json"))
@@ -1135,7 +1138,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
         app.start_playback = spy_start_playback
 
-        with patch("gui.load_trace", return_value=trace), patch(
+        with patch("gui.Path.read_bytes", return_value=json.dumps(trace).encode("utf-8")), patch(
             "gui.verify_trace", return_value=True
         ), patch("gui.moves_from_trace", return_value=moves), patch(
             "gui.FreeCellGame", return_value=rebuilt
@@ -1158,11 +1161,16 @@ class GuiAutoplayTests(unittest.TestCase):
             "seed": 123, "moves": [move],
             "policy_play": {"intervention": {"step": 1, "move": {**move, "from_idx": 1}}},
         }
-        with patch("gui.load_trace", return_value=trace), patch("gui.verify_trace", return_value=True):
-            seed, moves, start, intervention, details = gui.load_playable_trace("recorded.json")
+        with patch("gui.Path.read_bytes", return_value=json.dumps(trace).encode("utf-8")), patch(
+            "gui.verify_trace", return_value=True,
+        ):
+            playable = gui.load_playable_trace("recorded.json")
 
-        self.assertEqual((123, [Move(MoveType.COL_TO_HOME, 0)], 0, None), (seed, moves, start, intervention))
-        self.assertEqual("策略解法未记录游玩参数", details)
+        self.assertEqual(123, playable.seed)
+        self.assertEqual([Move(MoveType.COL_TO_HOME, 0)], playable.moves)
+        self.assertEqual(0, playable.search_start_step)
+        self.assertIsNone(playable.intervention_step)
+        self.assertEqual("策略解法未记录游玩参数", playable.details)
 
     def test_trace_search_details_show_recorded_fields_without_guessing_legacy_limits(self):
         for trace, expected in (
@@ -1199,7 +1207,9 @@ class GuiAutoplayTests(unittest.TestCase):
         before = app.game.state_key()
         trace = {"seed": 123, "moves": [{"move_type": "COL_TO_HOME", "from_idx": 0}]}
 
-        with patch("gui.load_trace", return_value=trace), patch("gui.verify_trace", return_value=True), patch(
+        with patch("gui.Path.read_bytes", return_value=json.dumps(trace).encode("utf-8")), patch(
+            "gui.verify_trace", return_value=True,
+        ), patch(
             "gui.messagebox.askyesnocancel", return_value=None,
         ) as confirm:
             self.assertFalse(app.load_trace_file("good.json"))
@@ -1326,7 +1336,7 @@ class GuiAutoplayTests(unittest.TestCase):
         rebuilt = FreeCellGame(seed=123)
         before_loaded_playback = rebuilt.state_key()
 
-        with patch("gui.load_trace", return_value=trace), patch(
+        with patch("gui.Path.read_bytes", return_value=json.dumps(trace).encode("utf-8")), patch(
             "gui.verify_trace", return_value=True
         ), patch("gui.moves_from_trace", return_value=moves), patch(
             "gui.FreeCellGame", return_value=rebuilt

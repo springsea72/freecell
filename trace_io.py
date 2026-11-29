@@ -65,7 +65,11 @@ def save_trace(
 
 
 def load_trace(path) -> dict:
-    trace = json.loads(Path(path).read_text(encoding="utf-8"))
+    return parse_trace(Path(path).read_text(encoding="utf-8"))
+
+
+def parse_trace(text: str) -> dict:
+    trace = json.loads(text)
     if not isinstance(trace, dict):
         raise ValueError("trace must be a JSON object")
     return trace

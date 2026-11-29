@@ -1,4 +1,5 @@
 import gc
+import os
 import time
 import unittest
 from pathlib import Path
@@ -15,6 +16,7 @@ import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from replay import reproduce_search
 from solver import SolveResult
+from trace_io import load_trace
 
 
 class GuiWindowTests(unittest.TestCase):
@@ -516,7 +518,7 @@ class GuiWindowTests(unittest.TestCase):
             path = Path(tmpdir) / "solution.json"
             with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
                 app.save_trace_button.invoke()
-            trace = gui.load_trace(path)
+            trace = load_trace(path)
 
         self.assertEqual(56, trace["seed"])
         self.assertEqual(2, trace["search_start_step"])
@@ -710,6 +712,42 @@ class GuiWindowTests(unittest.TestCase):
         self.assertFalse(app.playback_paused)
         self.assertIsNotNone(app.playback_after_id)
 
+    def test_saving_a_loaded_trace_copies_the_validated_bytes_and_protects_the_source(self):
+        app = self.app
+        solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(solution.solved)
+        with TemporaryDirectory() as tmpdir:
+            directory = Path(tmpdir)
+            source, alias, destination = (directory / name for name in ("source.json", "alias.json", "copy.json"))
+            gui.save_trace(source, 56, 5000, 200, solution, collapse_symmetries=True)
+            contents = source.read_bytes() + b"\r\n\t\r\n"
+            source.write_bytes(contents)
+            os.link(source, alias)
+            app.pause_loaded_trace_checkbox.invoke()
+            self.assertTrue(app.load_trace_file(source))
+            self.assertEqual("另存 trace", app.save_trace_button.cget("text"))
+
+            for conflicting in (source, alias):
+                with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(conflicting)), patch.object(
+                    gui.messagebox, "showerror",
+                ) as error:
+                    app.save_trace_button.invoke()
+                error.assert_called_once()
+                self.assertTrue(source.samefile(alias))
+                self.assertEqual(contents, source.read_bytes())
+
+            source.write_bytes(b"{}")
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(destination)):
+                app.save_trace_button.invoke()
+            self.assertEqual(contents, destination.read_bytes())
+            self.assertEqual(b"{}", source.read_bytes())
+            self.assertTrue(gui.verify_trace(load_trace(destination)))
+            self.assertEqual(0, app.playback_index)
+
+        app.stop_button.invoke()
+        self.assertEqual("保存 trace", app.save_trace_button.cget("text"))
+        self.assertEqual(tk.DISABLED, app.save_trace_button.cget("state"))
+
     def test_save_dialog_suggests_the_last_successful_destination_for_this_deal(self):
         app = self.app
         app.on_right_click(None)
@@ -775,7 +813,8 @@ class GuiWindowTests(unittest.TestCase):
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
         self.assertTrue(solution.solved)
         length = len(solution.moves)
-        app.play_loaded_trace(solution.moves, at_step=length)
+        trace = gui.PlayableTrace(Path("solution.json").absolute(), b"", 56, solution.moves, 0, None, "")
+        app.play_loaded_trace(trace, at_step=length)
 
         self.assertTrue(app.game.is_won())
         self.assertTrue(app.playback_running and app.playback_paused)

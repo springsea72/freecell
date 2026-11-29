@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from queue import Empty, SimpleQueue
 
-from artifact_integrity import same_file_path
+from artifact_integrity import atomic_output, same_file_path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
@@ -18,7 +18,7 @@ from solver import (
 )
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import (
-    TRACE_STEP_METAVAR, load_trace, moves_from_trace, parse_trace_step, resolve_trace_step, save_trace,
+    TRACE_STEP_METAVAR, moves_from_trace, parse_trace, parse_trace_step, resolve_trace_step, save_trace,
     trace_policy_intervention, trace_search_start_step, verify_trace,
 )
 
@@ -48,8 +48,21 @@ DRAG_SCROLL_INTERVAL_MS = 80
 DRAG_DISTANCE = 4
 
 
-def load_playable_trace(path):
-    trace = load_trace(path)
+@dataclass(frozen=True)
+class PlayableTrace:
+    source: Path
+    contents: bytes
+    seed: int
+    moves: list[Move]
+    search_start_step: int
+    intervention_step: int | None
+    details: str
+
+
+def load_playable_trace(path) -> PlayableTrace:
+    source = Path(path).absolute()
+    contents = source.read_bytes()
+    trace = parse_trace(contents.decode("utf-8"))
     if trace.get("format") == SESSION_FORMAT:
         raise ValueError("这是牌局存档。请使用「恢复牌局」，或用 gui.py --resume 打开。")
     if not verify_trace(trace):
@@ -64,7 +77,9 @@ def load_playable_trace(path):
         details = format_trace_policy_details(trace["policy_play"], intervention_step)
     else:
         details = format_trace_search_details(trace)
-    return trace["seed"], moves, trace_search_start_step(trace, len(moves)), intervention_step, details
+    return PlayableTrace(
+        source, contents, trace["seed"], moves, trace_search_start_step(trace, len(moves)), intervention_step, details,
+    )
 
 
 def format_trace_search_details(trace):
@@ -134,7 +149,7 @@ class CachedSolution:
 
 
 class GameGUI:
-    def __init__(self, root, *, seed=None, session=None, session_path=None, trace_path=None):
+    def __init__(self, root, *, seed=None, session=None, session_path=None):
         self.root = root
         self.root.title("空当接龙 FreeCell")
         self.root.columnconfigure(0, weight=1)
@@ -175,7 +190,8 @@ class GameGUI:
         self.saved_session_moves = self._current_turn_moves()
         self.session_directory = None
         self._remember_session_path(session_path)
-        self.trace_directory = None if trace_path is None else Path(trace_path).absolute().parent
+        self.trace_directory = None
+        self.loaded_trace = None
         self.playback_moves = []
         self.playback_index = 0
         self.playback_search_start_step = 0
@@ -367,7 +383,7 @@ class GameGUI:
         return game.is_won()
 
     def can_save_current_trace(self):
-        return (
+        return self.loaded_trace is not None or (
             getattr(self, "last_solve_result", None) is not None
             and self.last_solve_result.solved
             and getattr(self, "last_solve_seed", None) is not None
@@ -381,10 +397,12 @@ class GameGUI:
             self.set_status("当前牌局缺少可复现解法，无法保存 trace")
             return False
 
+        loaded_trace = self.loaded_trace
+        title = "另存 trace" if loaded_trace is not None else "保存 trace"
         location = {"initialdir": str(self.trace_directory)} if self.trace_directory is not None else {}
         path = filedialog.asksaveasfilename(
             parent=self.root,
-            title="保存 trace",
+            title=title,
             defaultextension=".json",
             filetypes=[("JSON trace", "*.json"), ("All files", "*.*")],
             **location,
@@ -393,16 +411,22 @@ class GameGUI:
             return False
 
         try:
-            save_trace(
-                path,
-                self.last_solve_seed,
-                self.last_solve_max_nodes,
-                self.last_solve_max_depth,
-                self.last_solve_result,
-                collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
-                search_priority=self.last_solve_search_priority,
-                search_start_step=self.last_solve_search_start_step,
-            )
+            if loaded_trace is not None:
+                if same_file_path(path, loaded_trace.source):
+                    raise ValueError("所选路径指向原 trace，请选择其他文件。")
+                with atomic_output(path) as handle:
+                    handle.write(loaded_trace.contents)
+            else:
+                save_trace(
+                    path,
+                    self.last_solve_seed,
+                    self.last_solve_max_nodes,
+                    self.last_solve_max_depth,
+                    self.last_solve_result,
+                    collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
+                    search_priority=self.last_solve_search_priority,
+                    search_start_step=self.last_solve_search_start_step,
+                )
         except Exception as exc:
             self.set_status(f"保存 trace 失败：{exc}")
             messagebox.showerror("保存 trace 失败", str(exc), parent=self.root)
@@ -501,39 +525,32 @@ class GameGUI:
 
     def load_trace_file(self, path):
         try:
-            seed, moves, search_start_step, intervention_step, trace_details = load_playable_trace(path)
+            trace = load_playable_trace(path)
         except (OSError, ValueError) as exc:
             self.set_status(f"加载 trace 失败：{exc}")
             messagebox.showerror("加载 trace 失败", str(exc), parent=self.root)
             return False
 
         if not self.confirm_replacing_played_deal(
-            "加载 trace", f"要清除这局的操作，并播放 seed {seed} 的解法吗？", protected_source=path,
+            "加载 trace", f"要清除这局的操作，并播放 seed {trace.seed} 的解法吗？", protected_source=trace.source,
         ):
             return False
-        self._reset_game(seed)
-        self.play_loaded_trace(
-            moves, at_step=0 if self.pause_loaded_trace_var.get() else None, search_start_step=search_start_step,
-            intervention_step=intervention_step, trace_details=trace_details,
-        )
-        self.trace_directory = Path(path).absolute().parent
+        self._reset_game(trace.seed)
+        self.play_loaded_trace(trace, at_step=0 if self.pause_loaded_trace_var.get() else None)
         return True
 
-    def play_loaded_trace(self, moves, *, at_step=None, search_start_step=0, intervention_step=None, trace_details=""):
-        if at_step is None:
-            self.start_playback(
-                moves, search_start_step=search_start_step, intervention_step=intervention_step,
-                trace_details=trace_details,
-            )
-            self.set_status(f"已加载 trace：seed={self.current_seed}，path length={len(moves)}")
-            return
-        for move in moves[:at_step]:
-            self.apply_gui_move(move)
-        self.render()
+    def play_loaded_trace(self, trace, *, at_step=None):
+        self.trace_directory = trace.source.parent
+        if at_step is not None:
+            for move in trace.moves[:at_step]:
+                self.apply_gui_move(move)
+            self.render()
         self.start_playback(
-            moves, start_index=at_step, paused=True, search_start_step=search_start_step,
-            intervention_step=intervention_step, trace_details=trace_details,
+            trace.moves, start_index=at_step or 0, paused=at_step is not None, search_start_step=trace.search_start_step,
+            intervention_step=trace.intervention_step, trace_details=trace.details, loaded_trace=trace,
         )
+        if at_step is None:
+            self.set_status(f"已加载 trace：seed={trace.seed}，path length={len(trace.moves)}")
 
 
     def set_status(self, text):
@@ -608,7 +625,10 @@ class GameGUI:
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
         if hasattr(self, "save_trace_button"):
-            self.save_trace_button.config(state=tk.NORMAL if self.can_save_current_trace() else tk.DISABLED)
+            self.save_trace_button.config(
+                text="另存 trace" if self.loaded_trace is not None else "保存 trace",
+                state=tk.NORMAL if self.can_save_current_trace() else tk.DISABLED,
+            )
         if hasattr(self, "load_trace_button"):
             self.load_trace_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "save_session_button"):
@@ -847,11 +867,13 @@ class GameGUI:
 
     def start_playback(
         self, moves, *, start_index=0, paused=False, search_start_step=0, intervention_step=None, trace_details="",
+        loaded_trace=None,
     ):
         self.cancel_selection()
         self.cancel_playback_after()
         self._clear_retry_options()
         self.playback_generation += 1
+        self.loaded_trace = loaded_trace
         self.playback_moves = list(moves)
         self.playback_index = start_index
         self.playback_search_start_step = search_start_step
@@ -941,6 +963,7 @@ class GameGUI:
                 search_start_step=self.playback_search_start_step,
                 intervention_step=self.playback_intervention_step,
                 trace_details=self.playback_trace_details,
+                loaded_trace=self.loaded_trace,
             )
         elif not self.playback_paused:
             self.toggle_playback_pause()
@@ -1089,6 +1112,7 @@ class GameGUI:
         self.solve_running = False
         self.playback_running = False
         self.playback_paused = False
+        self.loaded_trace = None
         self.playback_moves = []
         self.playback_index = 0
         self.playback_search_start_step = 0
@@ -1674,7 +1698,7 @@ def main(argv=None):
         parser.error("--at-step requires --trace")
     seed = args.seed
     session = None
-    trace_moves = None
+    trace = None
     at_step = None
     if args.resume is not None:
         try:
@@ -1684,22 +1708,21 @@ def main(argv=None):
             return 1
     if args.trace is not None:
         try:
-            seed, trace_moves, search_start_step, intervention_step, trace_details = load_playable_trace(args.trace)
+            trace = load_playable_trace(args.trace)
+            seed = trace.seed
             if args.at_step is not None:
                 at_step = resolve_trace_step(
-                    args.at_step, len(trace_moves), search_start_step=search_start_step, intervention_step=intervention_step,
+                    args.at_step, len(trace.moves), search_start_step=trace.search_start_step,
+                    intervention_step=trace.intervention_step,
                 )
         except (OSError, ValueError) as exc:
             print(f"加载 trace 失败：{exc}", file=sys.stderr)
             return 1
 
     root = tk.Tk()
-    app = GameGUI(root, seed=seed, session=session, session_path=args.resume, trace_path=args.trace)
-    if trace_moves is not None:
-        app.play_loaded_trace(
-            trace_moves, at_step=at_step, search_start_step=search_start_step, intervention_step=intervention_step,
-            trace_details=trace_details,
-        )
+    app = GameGUI(root, seed=seed, session=session, session_path=args.resume)
+    if trace is not None:
+        app.play_loaded_trace(trace, at_step=at_step)
     root.mainloop()
     return 0
 

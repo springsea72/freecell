@@ -311,6 +311,8 @@ python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.jso
 
 两份新报告保存固定预算的两档结果及首轮失败后的回收情况。已独立重算第二批的 228 次固定预算搜索及 68 次两阶段搜索，共精确重跑 144 份胜局 trace。两批汇总保留四份报告的摘要、逐局覆盖差异和回收发牌。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_replication_seed_123.json`。
 
+桌面可原样另存已加载的实验轨迹。用第二批 seed 137 的 107 步搜索轨迹和 seed 117 的 255 步干预轨迹验证，两个副本的 SHA-256 与原件一致，保留搜索起点与干预记录。重新打开副本可定位到相应牌面，终端按各自记录的搜索预算和固定 checkpoint 精确复现。文件摘要与重跑结果见 `reports/gui_loaded_trace_save/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
