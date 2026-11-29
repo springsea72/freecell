@@ -413,6 +413,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 早期 200 局中的 56 个首轮失败发牌里，阈值 30 仅触发 seed 3692。峰值为 34 张，续搜追加展开 20 个节点后解出，冻结模型第二名追加展开 808 个节点仍未解出。合并预留 50 局后，校准以外共触发 1/250 局。56 个峰值、报告及唯一胜局轨迹均通过复跑。见 `reports/initial_fallback_foundation_triggers_3501_3700/verification.json`。
 - `FoundationStats` 可选统计展开牌面的最高归堆张数，并随续搜累积。已在 104 个归档首轮失败发牌上核对完整观察器、峰值、路径和节点计数。3692 和 3776 的续搜轨迹逐字节匹配归档，3836 复现未解出。见 `reports/solver_foundation_stats/verification.json`。
 - 冻结阈值的求解入口已接入轻量统计。53 局实测各只运行一次首轮，分别有 30 局首轮结束、20 局进模型分支、3 局续搜，与归档胜负和路径一致。相对原对照省去 88,981 次展开，33 份胜局轨迹逐字节复跑。见 `reports/foundation_routing_execution/verification.json`。
+- `autoplay.py --foundation-routed` 已用同批 53 个真实终端进程复核。逐局输出和 33 份胜局轨迹匹配归档，轨迹均可精确重跑。校准记录、校准报告和冻结模型的同路径及硬链接冲突会在搜索前拒绝，直接搜索、启发式两阶段和存档续搜通过回归。见 `reports/autoplay_foundation_routing/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -436,4 +437,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖阈值触发核查、求解器峰值统计和冻结规则单路径执行。已同步 README、实验记录和交接文档。临时文件、报告临时目录和 Python 缓存扫描均无待清理项。维护计数从 0/3 重新开始。
 
-下一独立交付把冻结规则接到 `autoplay.py` 的可选终端入口。显式加载冻结校准记录并核对 checkpoint 摘要，报告实际分流和归堆峰值，按现有格式保存并重跑胜局轨迹。用首轮解出、模型分支、原队列续搜、预算内未解出和无效输入的真实用例验收，回归现有直接搜索和 `--staged-initial` 的命令与文件保护。
+终端冻结规则入口已完成验收。本周期维护计数为 1/3。
+
+下一独立交付降低冻结规则终端入口的启动开销。保持搜索前的校准与 checkpoint 摘要核验，仅在选中模型分支时加载其权重。用同批 53 局复核分流、计数和 trace 字节，用独立进程比较首轮胜局、原队列续搜和模型分支的启动时间，并验证无效输入和缺少可选依赖时的表现。

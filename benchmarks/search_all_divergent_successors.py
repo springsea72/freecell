@@ -8,7 +8,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
-from artifact_integrity import manifest_file_reference
+from artifact_integrity import manifest_file_reference, read_file_reference as _read_reference
 from benchmarks.compare_heuristic_branches import BRANCH_BUDGET, BRANCH_DEPTH, _summarize as summarize_branches
 from benchmarks.policy_divergence_search import (
     STAGED_TOTAL_BUDGET, _decision_pair, _fixed_total_baseline, _load_group_cases, _save_and_reproduce,
@@ -20,14 +20,6 @@ from game_model import symmetric_state_key
 from learned_policy_eval import _ranked_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import move_from_dict, move_to_dict
-
-
-def _read_reference(container, reference):
-    path = container.parent / reference["path"]
-    payload = path.read_bytes()
-    if len(payload) != reference["size_bytes"] or sha256(payload).hexdigest() != reference["sha256"]:
-        raise ValueError(f"archive fingerprint does not match: {path}")
-    return path, payload
 
 
 def _load_failures(path):

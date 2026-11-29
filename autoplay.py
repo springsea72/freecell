@@ -1,15 +1,54 @@
 import argparse
+import json
 import sys
 from dataclasses import replace
 from pathlib import Path
 
-from artifact_integrity import same_file_path
+from artifact_integrity import read_file_reference, same_file_path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame
-from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, solve_staged_initial
+from initial_branch_search import (
+    FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
+    solve_foundation_routed_initial, solve_staged_initial,
+)
 from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
+
+
+# Bind deserialization to the exact checkpoint used to calibrate the rule.
+FOUNDATION_MODEL_SHA256 = "12af560a5226d3ae65c331d62564a63b824c7ffc372c7a6198db02864772f1d1"
+
+
+def _foundation_scorer(verification, model_path, trace_path):
+    proof = json.loads(verification.read_bytes())
+    calibration_path, payload = read_file_reference(verification, proof["report"])
+    calibration = json.loads(payload)
+    expected = {
+        "signal": "peak_foundation_cards_among_first_stage_expansions",
+        "threshold": FOUNDATION_CONTINUATION_THRESHOLD,
+        "at_or_above": "continuation",
+        "below": "original_no_value",
+        "selection_order": ["most_solved", "fewest_extra_expanded_nodes", "highest_threshold"],
+    }
+    if (calibration["rule"] != expected
+            or calibration["selected"]["threshold"] != expected["threshold"]
+            or proof["threshold"] != expected["threshold"]
+            or proof["byte_identical_reproduction"] is not True
+            or proof["reserved_validation_deals_used"] != []
+            or calibration["model_checkpoint_sha256"] != FOUNDATION_MODEL_SHA256):
+        raise ValueError("calibration does not match the frozen foundation rule and checkpoint")
+
+    if trace_path is not None:
+        for source in (verification, calibration_path, model_path):
+            if same_file_path(trace_path, source):
+                raise ValueError(f"--save-trace must use a different path from the foundation routing input {source}")
+
+    from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
+
+    bundle, _ = load_checkpoint(model_path, "cpu", expected_sha256=FOUNDATION_MODEL_SHA256)
+    _import_torch().set_num_threads(1)
+    return prepare_legal_move_scorer(bundle, "cpu")
 
 
 def verify_solution(game, moves):
@@ -30,10 +69,16 @@ def main(argv=None):
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--save-trace", default=None)
     parser.add_argument("--search-priority", choices=SEARCH_PRIORITIES, default=DEFAULT_SEARCH_PRIORITY)
-    parser.add_argument(
+    strategy = parser.add_mutually_exclusive_group()
+    strategy.add_argument(
         "--staged-initial", action="store_true",
         help="Search an initial deal with 3,750 nodes, then 1,250 on the second distinct heuristic successor.",
     )
+    strategy.add_argument(
+        "--foundation-routed", type=Path, metavar="CALIBRATION_VERIFICATION",
+        help="Continue the initial queue or select a model branch using the verified foundation threshold.",
+    )
+    parser.add_argument("--model", type=Path, help="Frozen checkpoint for --foundation-routed.")
     parser.add_argument(
         "--collapse-symmetries",
         action="store_true",
@@ -45,12 +90,26 @@ def main(argv=None):
         print("--save-trace requires --seed or --resume", file=sys.stderr)
         return 1
 
-    if args.staged_initial and (
+    foundation_routed = args.foundation_routed is not None
+    if foundation_routed != (args.model is not None):
+        print("--foundation-routed and --model must be used together", file=sys.stderr)
+        return 1
+
+    initial_strategy = args.staged_initial or foundation_routed
+    if initial_strategy and (
         args.resume is not None or args.max_nodes not in (None, FIRST_STAGE_NODES + FALLBACK_NODES)
         or args.max_depth != INITIAL_DEPTH or args.search_priority != DEFAULT_SEARCH_PRIORITY
     ):
-        print("--staged-initial requires an initial deal, a 5,000-node total, depth 200 and default priority", file=sys.stderr)
+        option = "--foundation-routed" if foundation_routed else "--staged-initial"
+        print(f"{option} requires an initial deal, a 5,000-node total, depth 200 and default priority", file=sys.stderr)
         return 1
+
+    if foundation_routed:
+        try:
+            scorer = _foundation_scorer(args.foundation_routed, args.model, args.save_trace)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, ModuleNotFoundError) as exc:
+            print(f"failed to load foundation routing: {exc}", file=sys.stderr)
+            return 1
 
     if args.resume is None:
         seed = args.seed
@@ -71,7 +130,28 @@ def main(argv=None):
     max_nodes = args.max_nodes if args.max_nodes is not None else 10000
     max_depth = args.max_depth
     collapse_symmetries = args.collapse_symmetries
-    if args.staged_initial:
+    if foundation_routed:
+        routed = solve_foundation_routed_initial(game, scorer)
+        result = routed.result
+        max_nodes = FIRST_STAGE_NODES
+        collapse_symmetries = True
+        expanded = result.expanded_nodes
+        print("search_strategy: foundation_routed")
+        print(f"first_stage_nodes: {FIRST_STAGE_NODES}")
+        print(f"first_stage_reason: {routed.first.reason}")
+        print(f"peak_foundation_cards: {routed.peak_foundation_cards}")
+        print(f"route: {routed.route}")
+        if routed.route == "continuation":
+            max_nodes += FALLBACK_NODES
+        elif routed.opening_move is not None:
+            prefix = [routed.opening_move]
+            max_nodes = FALLBACK_NODES
+            max_depth = INITIAL_DEPTH - 1
+            expanded += routed.first.expanded_nodes
+            print(f"fallback_move: {routed.opening_move}")
+        print(f"search_start_step: {len(prefix)}")
+        print(f"total_expanded_nodes: {expanded}")
+    elif args.staged_initial:
         first, move, fallback = solve_staged_initial(game)
         max_nodes = FIRST_STAGE_NODES
         collapse_symmetries = True
@@ -97,7 +177,7 @@ def main(argv=None):
             search_priority=args.search_priority,
         )
 
-    moves = prefix + result.moves if args.staged_initial and result.solved else result.moves
+    moves = prefix + result.moves if initial_strategy and result.solved else result.moves
 
     print(f"solved: {result.solved}")
     print(f"explored_nodes: {result.explored_nodes}")
@@ -122,7 +202,7 @@ def main(argv=None):
                     args.save_trace, seed, max_nodes, max_depth, trace_result,
                     collapse_symmetries=collapse_symmetries,
                     search_priority=args.search_priority,
-                    search_start_step=len(prefix) if args.staged_initial or prefix else None,
+                    search_start_step=len(prefix) if initial_strategy or prefix else None,
                 )
             except (OSError, ValueError) as exc:
                 print(f"failed to save trace: {exc}", file=sys.stderr)

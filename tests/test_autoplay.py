@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import autoplay
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
+from initial_branch_search import FoundationRoutedResult
 from replay import reproduce_search
 from session_io import Turn, save_session
 from solver import SolveResult
@@ -36,6 +37,51 @@ def two_step_home_game():
 
 
 class AutoplayTests(unittest.TestCase):
+    def test_foundation_routing_saves_the_stage_budget_and_original_path(self):
+        moves = [Move(MoveType.COL_TO_HOME, 0)] * 2
+        first = SolveResult(False, [], 100, 100, 10, "max_nodes_exceeded", expanded_nodes=70)
+        cases = (
+            ("continuation", None, moves, 5000, 200, 0, 80),
+            ("model_branch", moves[0], moves[1:], 1250, 199, 1, 150),
+        )
+        for route, opening, suffix, budget, depth, offset, total in cases:
+            with self.subTest(route=route), tempfile.TemporaryDirectory() as tmpdir:
+                path = Path(tmpdir) / "routed.json"
+                result = SolveResult(True, suffix, 80, 100, 25, "won", expanded_nodes=80)
+                routed = FoundationRoutedResult(first, 30 if opening is None else 29, route, result, opening)
+                game = two_step_home_game()
+                scorer = object()
+                with (
+                    patch("autoplay._foundation_scorer", return_value=scorer),
+                    patch("autoplay.FreeCellGame", return_value=game),
+                    patch("autoplay.solve_foundation_routed_initial", return_value=routed) as solve,
+                    redirect_stdout(io.StringIO()) as output,
+                ):
+                    code = autoplay.main([
+                        "--seed", "1", "--foundation-routed", "verification.json",
+                        "--model", "policy.pt", "--save-trace", str(path),
+                    ])
+                solve.assert_called_once_with(game, scorer)
+                trace = load_trace(path)
+                self.assertEqual(0, code)
+                self.assertIn(f"route: {route}\n", output.getvalue())
+                self.assertIn(f"peak_foundation_cards: {routed.peak_foundation_cards}\n", output.getvalue())
+                self.assertIn(f"total_expanded_nodes: {total}\n", output.getvalue())
+                self.assertIn("verified_won: True", output.getvalue())
+                self.assertEqual((budget, depth, offset),
+                                 (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+                self.assertEqual(moves, moves_from_trace(trace))
+                self.assertTrue(trace["collapse_symmetries"])
+
+    def test_foundation_routing_validates_arguments_before_loading_inputs(self):
+        with patch("autoplay._foundation_scorer") as load, redirect_stderr(io.StringIO()):
+            self.assertEqual(1, autoplay.main(["--foundation-routed", "verification.json"]))
+            self.assertEqual(1, autoplay.main(["--model", "policy.pt"]))
+            self.assertEqual(1, autoplay.main([
+                "--foundation-routed", "verification.json", "--model", "policy.pt", "--resume", "game.json",
+            ]))
+        load.assert_not_called()
+
     def test_staged_initial_branch_win_saves_the_exact_search_prefix_and_budget(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "staged.json"

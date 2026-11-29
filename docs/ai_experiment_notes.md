@@ -823,6 +823,19 @@ python -B -S -m benchmarks.verify_solver_foundation_stats --early-verification r
 python -B -m benchmarks.verify_foundation_routing --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --holdout-verification reports/initial_fallback_foundation_holdout_3851_3900/verification.json --early-verification reports/initial_fallback_foundation_triggers_3501_3700/verification.json --output-dir reports/foundation_routing_execution_reproduction
 ~~~
 
+### 冻结阈值的终端入口
+
+`autoplay.py --foundation-routed` 显式接收校准核验记录与 `--model`，校验报告摘要、规则及固定 checkpoint 摘要后以 CPU 单线程运行。终端输出首轮峰值、实际分流、搜索起点和累计展开。独立重跑胜局只需 trace 中的走法、搜索起点和预算。
+
+同批 53 个真实终端进程逐局复核分流、峰值、走法和计数。3851 首轮获胜，3889 从模型分支获胜，3692 和 3776 沿原队列获胜，3856 和 3836 分别在模型分支和原队列续搜中耗尽预算。33 份胜局 trace 与归档逐字节一致，均用 `replay.py --reproduce-search` 重跑。预算用尽时保留原有目标文件。核验还覆盖命令参数冲突、校准和模型摘要变化，以及三个输入文件的同路径和硬链接冲突。现有直接搜索、启发式两阶段和存档续搜均通过终端回归。
+
+逐局终端输出、胜局 trace 和输入拒绝记录见 `reports/autoplay_foundation_routing/`。以下命令复现代表发牌中的模型分支胜局。
+
+~~~powershell
+python -B autoplay.py --seed 3889 --foundation-routed reports/initial_fallback_foundation_calibration_3751_3850/verification.json --model reports/initial_fallback_ablation_123/original_no_value/policy.pt --save-trace traces/seed_003889_routed.json
+python -B replay.py traces/seed_003889_routed.json --reproduce-search
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

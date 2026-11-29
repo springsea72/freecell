@@ -25,6 +25,14 @@ def file_fingerprint(path) -> tuple[int, str]:
     return size, digest.hexdigest()
 
 
+def read_file_reference(container, reference):
+    path = Path(container).parent / reference["path"]
+    payload = path.read_bytes()
+    if len(payload) != reference["size_bytes"] or sha256(payload).hexdigest() != reference["sha256"]:
+        raise ValueError(f"archive fingerprint does not match: {path}")
+    return path, payload
+
+
 def manifest_file_reference(path, manifest_path) -> str:
     absolute = Path(path).resolve()
     directory = Path(manifest_path).resolve().parent
