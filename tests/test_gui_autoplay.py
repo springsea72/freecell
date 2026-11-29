@@ -87,6 +87,9 @@ def make_app(game):
     app.root = FakeRoot()
     app.canvas = Mock()
     app.canvas.bbox.return_value = None
+    app.canvas.winfo_width.return_value = gui.CANVAS_WIDTH
+    app.canvas.winfo_height.return_value = gui.CANVAS_HEIGHT
+    app.canvas.yview.return_value = (0.0, 1.0)
     app.game = game
     app.current_seed = 1
     app.seed_var = FakeVar("1")
@@ -107,6 +110,8 @@ def make_app(game):
     app.solve_running = False
     app.solve_cancel_event = None
     app.solve_poll_id = None
+    app.drag_pointer = None
+    app.drag_scroll_after_id = None
     app.retry_hint = None
     app.retry_priorities = ()
     app.retry_continuation = None
@@ -414,6 +419,32 @@ class GuiAutoplayTests(unittest.TestCase):
         app._reveal_hint()
 
         app.canvas.yview_moveto.assert_called_once_with((340 - 240 + gui.BOARD_PADDING) / 500)
+
+    def test_drag_edge_scroll_follows_the_pointer_and_stops_on_release(self):
+        app = make_app(one_move_game())
+        moved_card = app.game.columns[0][-1]
+        app.card_widgets = {moved_card: (1, 2)}
+        app.canvas.canvasx.side_effect = lambda x: x
+        app.canvas.canvasy.side_effect = lambda y: y + 60
+        app.canvas.yview.return_value = (0.1, 0.9)
+        app.on_click(SimpleNamespace(x=30, y=50))
+        app.on_drag(SimpleNamespace(x=30, y=15))
+        first_scroll = app.drag_scroll_after_id
+        self.assertIsNotNone(first_scroll)
+
+        app.canvas.canvasy.side_effect = lambda y: y + 40
+        app.root.run(first_scroll)
+
+        app.canvas.yview_scroll.assert_called_once_with(-1, "units")
+        app.canvas.move.assert_any_call(1, 0, -20)
+        next_scroll = app.drag_scroll_after_id
+        self.assertIsNotNone(next_scroll)
+        app.on_release(SimpleNamespace(x=30, y=15))
+        app.root.run(next_scroll)
+
+        self.assertIn(next_scroll, app.root.cancelled)
+        self.assertIsNone(app.drag_scroll_after_id)
+        self.assertEqual(1, app.canvas.yview_scroll.call_count)
 
     def test_retry_uses_larger_budget_and_preserves_requested_action(self):
         for hint in (False, True):

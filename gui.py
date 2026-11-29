@@ -29,6 +29,8 @@ GUI_SOLVE_MAX_DEPTH = 200
 GUI_COLLAPSE_SYMMETRIES = True
 SOLVE_POLL_INTERVAL_MS = 25
 PLAYBACK_INTERVAL_MS = 200
+DRAG_SCROLL_MARGIN = 28
+DRAG_SCROLL_INTERVAL_MS = 80
 
 class GameGUI:
     def __init__(self, root):
@@ -67,6 +69,8 @@ class GameGUI:
         self.selected_sequence = None
         self.selected_col_idx = None
         self.start_pos = None
+        self.drag_pointer = None
+        self.drag_scroll_after_id = None
         self.history = []
         self.playback_moves = []
         self.playback_index = 0
@@ -389,6 +393,7 @@ class GameGUI:
             return
 
         game_snapshot = self.game.clone()
+        self._cancel_drag_scroll()
         self._clear_retry_options()
         self.solve_running = True
         if not hint:
@@ -554,6 +559,7 @@ class GameGUI:
             self.update_playback_controls()
 
     def start_playback(self, moves):
+        self._cancel_drag_scroll()
         self.cancel_playback_after()
         self._clear_retry_options()
         self.playback_generation += 1
@@ -643,6 +649,7 @@ class GameGUI:
         self.update_playback_controls()
 
     def stop_playback(self):
+        self._cancel_drag_scroll()
         self._clear_retry_options()
         if self.solve_cancel_event is not None:
             self.solve_cancel_event.set()
@@ -786,6 +793,7 @@ class GameGUI:
         if self.block_manual_input_if_autoplay_active():
             return
 
+        self._cancel_drag_scroll()
         self.selected_card = None
         self.selected_sequence = None
         self.selected_col_idx = None
@@ -844,8 +852,13 @@ class GameGUI:
 
         if not self.selected_sequence or not self.start_pos:
             return
-        x = self.canvas.canvasx(event.x)
-        y = self.canvas.canvasy(event.y)
+        self.drag_pointer = (event.x, event.y)
+        self._move_drag_to(*self.drag_pointer)
+        self._schedule_drag_scroll()
+
+    def _move_drag_to(self, screen_x, screen_y):
+        x = self.canvas.canvasx(screen_x)
+        y = self.canvas.canvasy(screen_y)
         dx = x - self.start_pos[0]
         dy = y - self.start_pos[1]
         for card in self.selected_sequence:
@@ -853,6 +866,37 @@ class GameGUI:
             self.canvas.move(rect, dx, dy)
             self.canvas.move(text, dx, dy)
         self.start_pos = (x, y)
+
+    def _drag_scroll_direction(self):
+        x, y = self.drag_pointer
+        height = self.canvas.winfo_height()
+        if 0 <= x < self.canvas.winfo_width():
+            first, last = self.canvas.yview()
+            if 0 <= y < DRAG_SCROLL_MARGIN and first > 0:
+                return -1
+            if height - DRAG_SCROLL_MARGIN <= y < height and last < 1:
+                return 1
+        return 0
+
+    def _schedule_drag_scroll(self):
+        if self.drag_scroll_after_id is None and self._drag_scroll_direction():
+            self.drag_scroll_after_id = self.root.after(DRAG_SCROLL_INTERVAL_MS, self._drag_scroll_step)
+
+    def _drag_scroll_step(self):
+        self.drag_scroll_after_id = None
+        if self.drag_pointer is None:
+            return
+        direction = self._drag_scroll_direction()
+        if direction:
+            self.canvas.yview_scroll(direction, "units")
+            self._move_drag_to(*self.drag_pointer)
+            self._schedule_drag_scroll()
+
+    def _cancel_drag_scroll(self):
+        if self.drag_scroll_after_id is not None:
+            self.root.after_cancel(self.drag_scroll_after_id)
+            self.drag_scroll_after_id = None
+        self.drag_pointer = None
 
     def _scroll_mousewheel(self, event):
         if event.delta:
@@ -874,6 +918,7 @@ class GameGUI:
 
 
     def on_release(self, event):
+        self._cancel_drag_scroll()
         if self.block_manual_input_if_autoplay_active():
             return
 
@@ -962,6 +1007,9 @@ class GameGUI:
         if self.block_manual_input_if_autoplay_active():
             return
 
+        self._cancel_drag_scroll()
+        self.selected_card = None
+        self.selected_sequence = None
         self.auto_move_to_home()
         self.check_victory()
 
@@ -1015,6 +1063,7 @@ class GameGUI:
 
 
     def undo(self, event=None):
+        self._cancel_drag_scroll()
         stopped_autoplay = self.is_autoplay_active()
         if stopped_autoplay:
             self.stop_playback()
@@ -1022,6 +1071,7 @@ class GameGUI:
         if self.history:
             self.game = self.history.pop().before
             self.selected_card = None
+            self.selected_sequence = None
             self._clear_search_guidance()
             self.render()
             if stopped_autoplay:
