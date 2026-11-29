@@ -81,6 +81,28 @@ def trace_search_start_step(trace, move_count):
     return step
 
 
+def trace_policy_intervention(trace):
+    play = trace.get("policy_play")
+    if not isinstance(play, dict) or "intervention" not in play:
+        return None
+    record = play["intervention"]
+    path = trace.get("moves", [])
+    step = record.get("step") if isinstance(record, dict) else None
+    if type(step) is not int or not 1 <= step <= len(path):
+        raise ValueError("trace intervention step must be within the recorded path")
+    try:
+        move = move_from_dict(record["move"])
+        path_move = move_from_dict(path[step - 1])
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise ValueError("trace does not record a valid intervention move") from exc
+    if (type(move.from_idx) is not int or type(move.count) is not int
+            or (move.to_idx is not None and type(move.to_idx) is not int)):
+        raise ValueError("trace does not record a valid intervention move")
+    if move != path_move:
+        raise ValueError(f"trace intervention move does not match the recorded action at step {step}")
+    return step, move
+
+
 def trace_provenance(trace, moves) -> dict:
     settings = {}
     for key in ("max_nodes", "max_depth"):

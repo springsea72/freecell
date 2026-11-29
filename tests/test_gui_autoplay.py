@@ -116,6 +116,7 @@ def make_app(game):
     app.playback_moves = []
     app.playback_index = 0
     app.playback_search_start_step = 0
+    app.playback_intervention_step = None
     app.playback_running = False
     app.playback_paused = False
     app.completed_playback_turn = None
@@ -149,6 +150,7 @@ def make_app(game):
     app.back_step_button = FakeButton()
     app.seek_step_button = FakeButton()
     app.search_start_button = FakeButton()
+    app.intervention_button = FakeButton()
     app.playback_progress_scale = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
@@ -183,11 +185,11 @@ class GuiAutoplayTests(unittest.TestCase):
 
     def test_startup_passes_the_loaded_trace_path_to_the_window(self):
         moves = [Move(MoveType.COL_TO_HOME, 0)]
-        with patch("gui.load_playable_trace", return_value=(56, moves, 1)), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
+        with patch("gui.load_playable_trace", return_value=(56, moves, 1, 1)), patch("gui.tk.Tk"), patch("gui.GameGUI") as window:
             self.assertEqual(0, gui.main(["--trace", "solutions/solved.json", "--at-step", "0"]))
 
         self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
-        window.return_value.play_loaded_trace.assert_called_once_with(moves, at_step=0, search_start_step=1)
+        window.return_value.play_loaded_trace.assert_called_once_with(moves, at_step=0, search_start_step=1, intervention_step=1)
 
     def test_startup_rejects_invalid_session_or_trace_before_opening_a_window(self):
         with TemporaryDirectory() as tmpdir:
@@ -357,6 +359,24 @@ class GuiAutoplayTests(unittest.TestCase):
         app.stop_playback()
         self.assertEqual(gui.tk.DISABLED, app.search_start_button.kwargs["state"])
         self.assertFalse(app.jump_to_search_start())
+
+    def test_intervention_on_first_move_can_pause_at_zero_and_single_step(self):
+        app = make_app(two_move_game())
+        move = Move(MoveType.COL_TO_HOME, 0)
+        app.play_loaded_trace([move, move], intervention_step=1)
+        timer = app.playback_after_id
+
+        self.assertEqual(gui.tk.NORMAL, app.intervention_button.kwargs["state"])
+        self.assertEqual(gui.tk.DISABLED, app.search_start_button.kwargs["state"])
+        self.assertTrue(app.jump_before_intervention())
+        app.root.run(timer)
+        self.assertTrue(app.playback_paused)
+        self.assertEqual(0, app.playback_index)
+        self.assertEqual([], app.history)
+        app.step_playback_once()
+        self.assertEqual(1, app.playback_index)
+        self.assertEqual((move,), app.history[0].moves)
+        self.assertTrue(app.playback_paused)
 
     def test_solve_failure_does_not_modify_game_state(self):
         app = make_app(one_move_game())
@@ -1084,8 +1104,20 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual("123", app.seed_var.get())
         self.assertEqual([moves], started)
         self.assertEqual(gui.tk.DISABLED, app.search_start_button.kwargs["state"])
+        self.assertEqual(gui.tk.DISABLED, app.intervention_button.kwargs["state"])
         self.assertIn("seed=123", app.status_var.get())
         self.assertIn("path length=1", app.status_var.get())
+
+    def test_valid_path_remains_playable_with_a_mismatched_intervention_marker(self):
+        move = {"move_type": "COL_TO_HOME", "from_idx": 0}
+        trace = {
+            "seed": 123, "moves": [move],
+            "policy_play": {"intervention": {"step": 1, "move": {**move, "from_idx": 1}}},
+        }
+        with patch("gui.load_trace", return_value=trace), patch("gui.verify_trace", return_value=True):
+            seed, moves, start, intervention = gui.load_playable_trace("recorded.json")
+
+        self.assertEqual((123, [Move(MoveType.COL_TO_HOME, 0)], 0, None), (seed, moves, start, intervention))
 
     def test_declining_a_valid_trace_keeps_the_played_position(self):
         app = make_app(two_move_game())
