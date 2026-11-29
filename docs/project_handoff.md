@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，575 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，576 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -390,6 +390,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 从存档续搜、回放导出和桌面切换前保存共用同一文件检查。实际 seed 137 的存档和解法副本验证了同一路径与硬链接冲突，桌面保留 seed 56 的未保存牌面。使用独立路径时，桌面先保存再打开，`autoplay.py` 从第 5 步重建的解法与既有归档逐字节一致。见 `reports/session_transition_input_protection/verification.json`。
 - 配对汇总及核验记录识别输入文件的硬链接。15 组实际归档副本冲突被拒，涵盖扫描索引、分档报告、checkpoint 和胜局 trace。六份报告的独立汇总逐字节匹配历史结果，两条胜局精确重跑。见 `reports/policy_archive_hardlink_protection/verification.json`。
 - 桌面回放单独显示已打开解法的搜索设置。真实 Tk 窗口核对 seed 137 的 1,250 节点、深度 199、默认排序，以及 seed 2940 的 10,000 节点、深度 200、低牌压埋优先。回看时保留，停止后清除，旧轨迹仅显示可确认的字段，策略 trace 的干预跳转仍可用。见 `reports/gui_trace_search_details/verification.json`。
+- 桌面回放显示策略 trace 的步数、回退上限、评分方式和有效干预步号。真实 seed 117 显示 500 步、零回退、组合评分和第 4 步干预，seed 90 显示普通策略预算，seed 2951 显示回退上限 32→64 及归堆门槛。旧轨迹可播放，切换搜索解法会更新显示。见 `reports/gui_trace_policy_details/verification.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -402,4 +403,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 前一轮完成桌面续搜起点、干预前跳转和命令行命名步号。本轮完成策略重跑、存档续搜和桌面切换，以及配对汇总和核验记录的输入文件保护。已集中同步 README、实验文档和交接记录，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-本轮已验收桌面显示已加载搜索解法的原参数，维护进度为 1/3。下一独立交付为策略 trace 显示步数和回退预算、评分方式及干预步号。用真实 seed 117 和普通模型胜局核对显示，保留旧轨迹兼容性与现有跳转。
+本轮已验收桌面显示搜索及策略解法的归档参数，维护进度为 2/3。下一独立交付让桌面可把已加载且通过验证的解法原样另存为 trace。用 seed 137 和 seed 117 核对搜索起点、干预记录及文件字节均保留，并验收输入文件保护和原有本地求解保存入口。验收后集中维护。

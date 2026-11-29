@@ -117,7 +117,7 @@ def make_app(game):
     app.playback_index = 0
     app.playback_search_start_step = 0
     app.playback_intervention_step = None
-    app.playback_search_details = ""
+    app.playback_trace_details = ""
     app.playback_running = False
     app.playback_paused = False
     app.completed_playback_turn = None
@@ -137,8 +137,8 @@ def make_app(game):
     app.status_var = FakeVar()
     app.playback_position_var = FakeVar()
     app.playback_progress_var = FakeVar(0)
-    app.trace_search_var = FakeVar()
-    app.trace_search_label = Mock()
+    app.trace_details_var = FakeVar()
+    app.trace_details_label = Mock()
     app.pause_loaded_trace_var = FakeVar(False)
     app.hint_move = None
     app.cached_solution = None
@@ -196,7 +196,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
             self.assertEqual("solutions/solved.json", window.call_args.kwargs["trace_path"])
             window.return_value.play_loaded_trace.assert_called_once_with(
-                moves, at_step=step, search_start_step=2, intervention_step=2, search_details="搜索记录",
+                moves, at_step=step, search_start_step=2, intervention_step=2, trace_details="搜索记录",
             )
 
     def test_startup_requires_a_matching_intervention_for_named_pause(self):
@@ -352,10 +352,10 @@ class GuiAutoplayTests(unittest.TestCase):
         app = make_app(two_move_game())
         move = Move(MoveType.COL_TO_HOME, 0)
         details = "解法搜索 · 上限 1,250 节点 · 深度 199 · 默认排序"
-        app.play_loaded_trace([move, move], search_start_step=1, search_details=details)
+        app.play_loaded_trace([move, move], search_start_step=1, trace_details=details)
         pending = app.playback_after_id
 
-        self.assertEqual(details, app.trace_search_var.get())
+        self.assertEqual(details, app.trace_details_var.get())
         self.assertEqual(gui.tk.NORMAL, app.search_start_button.kwargs["state"])
         self.assertTrue(app.jump_to_search_start())
         app.root.run(pending)
@@ -373,10 +373,10 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual(start, app.game.state_key())
         self.assertEqual(1, app.playback_index)
         self.assertEqual(1, app.playback_search_start_step)
-        self.assertEqual(details, app.trace_search_var.get())
+        self.assertEqual(details, app.trace_details_var.get())
 
         app.stop_playback()
-        self.assertEqual("", app.trace_search_var.get())
+        self.assertEqual("", app.trace_details_var.get())
         self.assertEqual(gui.tk.DISABLED, app.search_start_button.kwargs["state"])
         self.assertFalse(app.jump_to_search_start())
 
@@ -1162,7 +1162,7 @@ class GuiAutoplayTests(unittest.TestCase):
             seed, moves, start, intervention, details = gui.load_playable_trace("recorded.json")
 
         self.assertEqual((123, [Move(MoveType.COL_TO_HOME, 0)], 0, None), (seed, moves, start, intervention))
-        self.assertEqual("", details)
+        self.assertEqual("策略解法未记录游玩参数", details)
 
     def test_trace_search_details_show_recorded_fields_without_guessing_legacy_limits(self):
         for trace, expected in (
@@ -1173,10 +1173,24 @@ class GuiAutoplayTests(unittest.TestCase):
             ({"max_nodes": 10000, "max_depth": 200, "search_priority": gui.GUI_ALTERNATE_RETRY_PRIORITY},
              "解法搜索 · 上限 10,000 节点 · 深度 200 · 低牌压埋优先"),
             ({"max_nodes": True, "max_depth": -1, "search_priority": "unknown"}, "解法未记录搜索参数"),
-            ({"max_nodes": 0, "max_depth": 500, "policy_play": {}}, ""),
         ):
             with self.subTest(trace=trace):
                 self.assertEqual(expected, gui.format_trace_search_details(trace))
+
+    def test_trace_policy_details_use_recorded_budgets_scoring_and_valid_intervention(self):
+        for play, step, expected in (
+            (None, None, "策略解法未记录游玩参数"),
+            ({"max_steps": 500}, None, "策略游玩 · 上限 500 步"),
+            ({"max_steps": 500, "max_backtracks": 0, "visited_identity": "exact"}, 4,
+             "策略游玩 · 上限 500 步 · 回退上限 0 步 · 组合评分 · 第 4 步干预"),
+            ({"max_backtracks": 64, "scoring": "model",
+              "backtrack_extension": {"initial_max_backtracks": 32, "min_home_cards": 8}}, None,
+             "策略游玩 · 回退上限 32→64 步（归堆至少 8 张时扩展） · 仅模型评分"),
+            ({"max_steps": True, "max_backtracks": -1, "scoring": []}, None, "策略解法未记录游玩参数"),
+            ({"scoring": "heuristic"}, None, "策略游玩 · 仅启发式评分"),
+        ):
+            with self.subTest(play=play, step=step):
+                self.assertEqual(expected, gui.format_trace_policy_details(play, step))
 
     def test_declining_a_valid_trace_keeps_the_played_position(self):
         app = make_app(two_move_game())
