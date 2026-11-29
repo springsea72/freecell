@@ -1376,3 +1376,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 | 固定 64 | 37 | 34 | 13 | 15 | 72 |
 
 两批的 191 份胜局已回放，保留现行训练默认。汇总见 `reports/policy_seed_27_incremental/holdout_100_deal_comparison.json`。
+
+### 搬移后核验配对报告与胜局
+
+把两档真实配对及其两份 checkpoint 整体复制到新目录，再从另一工作目录核验。报告分别通过 3 个和 4 个文件条目，三份胜局的牌面与配置均一致。副本中改写一份同等大小的 checkpoint 并移除一份胜局后，分别报告摘要差异和文件缺失。禁用 Python 第三方包时仍可核验。详见 `reports/policy_archive_verification/portable_archive_verification.json`。

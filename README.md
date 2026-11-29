@@ -228,6 +228,12 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 
 也可用 `--seed-file <文件>` 按文件中的发牌顺序评估。`comparison.json` 记录两份模型的 SHA-256、设置、逐局结果和配对胜局数。模型和胜局轨迹有相对报告目录的引用，轨迹另外记录大小及 SHA-256。`--require-holdout` 要求两份 checkpoint 都记录监督训练、验证、对比和价值数据的发牌列表，任何列表与评估发牌重叠都会在开局前报错。使用旧 checkpoint 时，可以按需省略这个参数，报告仍会列出已知重叠和缺少的字段。
 
+可用 `verify_policy_comparison.py` 核验新档案中的模型摘要、胜局文件和逐局回放。搬移时保留报告相对模型和轨迹的位置。这个命令使用标准库。
+
+~~~powershell
+python verify_policy_comparison.py --report reports/policy_compare/comparison.json
+~~~
+
 `paired_win_statistics` 记录发牌数、只有一方获胜的发牌数、候选减基线的胜率差和双侧精确 McNemar p 值。p 值以当前两份 checkpoint 在独立发牌上的配对为单位。跨训练种子或回退预算重复使用同一发牌时，应按原发牌追踪这些结果。 [McNemar 精确条件检验](https://link.springer.com/article/10.1186/1471-2288-13-91)
 
 `summarize_policy_comparisons.py` 可重复传入 `--comparison` 来汇总基线和候选定义相同的多份报告。每组给出两方总胜局和以 `paired_observations` 为分母的胜率。`mean_deal_win_rate_difference` 先对每个发牌计算差异，再给各发牌等权计算平均值。
