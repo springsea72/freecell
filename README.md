@@ -10,7 +10,7 @@
 ## 环境与运行
 
 - Python 3.10 或更高版本。普通游戏、求解和数据工具使用标准库。
-- GUI 需要 Tkinter。没有 Tkinter 时，仍可运行命令行游戏、求解器和非 GUI 工具。
+- GUI 需要 Tkinter。没有 Tkinter 时，仍可运行命令行游戏、求解器和非 GUI 工具，常规测试会跳过 GUI 模块。真实窗口测试还需要图形会话。
 - 模型训练与推理需要可选的 PyTorch；CPU 可用，--device auto 会按当前安装情况选择设备。GPU 环境需按该机器的硬件与 PyTorch 官方安装方式配置。
 
 ~~~powershell

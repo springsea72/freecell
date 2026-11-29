@@ -7,6 +7,11 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+try:
+    import tkinter
+except ImportError as exc:
+    raise unittest.SkipTest(f"Tkinter unavailable: {exc}") from exc
+
 import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from solver import SolveResult

@@ -1,7 +1,11 @@
 import time
-import tkinter as tk
 import unittest
 from types import SimpleNamespace
+
+try:
+    import tkinter as tk
+except ImportError as exc:
+    raise unittest.SkipTest(f"Tkinter unavailable: {exc}") from exc
 
 import gui
 from game_model import Move, MoveType
