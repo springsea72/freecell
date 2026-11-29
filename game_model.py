@@ -94,21 +94,20 @@ class FreeCellGame:
         self.columns = columns
 
     def display(self):
-        print("Free Cells: ", self.free_cells)
-        print("Home Cells:")
+        free_cells = "  ".join(
+            f"{index} [{card if card is not None else '空'}]" for index, card in enumerate(self.free_cells)
+        )
+        print(f"空当  {free_cells}")
+        print("目标堆")
         for suit, stack in self.home_cells.items():
             print(f"  {suit.value}: {stack}")
 
-        print("\nTableau (8 Columns):")
+        print("\n牌列")
+        print(" | ".join(f"{index:>3}" for index in range(len(self.columns))))
         max_height = max((len(col) for col in self.columns), default=0)
         for row in range(max_height):
-            line = []
-            for col in self.columns:
-                if row < len(col):
-                    line.append(str(col[row]))
-                else:
-                    line.append("  ")
-            print(" | ".join(line))
+            cards = (str(column[row]) if row < len(column) else "" for column in self.columns)
+            print(" | ".join(f"{card:>3}" for card in cards))
 
     def can_move_to_column(self, from_card: Card, to_column: List[Card]) -> bool:
         if from_card is None:

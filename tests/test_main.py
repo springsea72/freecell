@@ -12,6 +12,20 @@ from solver import SolveResult
 
 
 class CommandLineGameTests(unittest.TestCase):
+    def test_positions_are_numbered_to_match_the_action_list(self):
+        game = FreeCellGame(seed=56)
+        move = Move(MoveType.COL_TO_HOME, 2)
+        index = game.generate_legal_moves().index(move)
+        with patch("builtins.input", return_value="q"), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, main.main(seed=56))
+        lines = output.getvalue().splitlines()
+        columns = lines.index("牌列")
+        self.assertEqual([str(number) for number in range(8)], [item.strip() for item in lines[columns + 1].split("|")])
+        self.assertIn("空当  0 [空]  1 [空]  2 [空]  3 [空]", lines)
+        bottom_row = columns + 1 + len(game.columns[2])
+        self.assertEqual(str(game.columns[2][-1]), lines[bottom_row].split("|")[2].strip())
+        self.assertIn(f"{index}: {move}", lines)
+
     def test_final_move_announces_victory(self):
         game = FreeCellGame(deal=[[Card(Suit.SPADES, 13)]] + [[] for _ in range(7)])
         for suit in Suit:
