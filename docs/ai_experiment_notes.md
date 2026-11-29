@@ -944,6 +944,26 @@ python -B -S -m benchmarks.analyze_foundation_routing_successors --value-verific
 python -B -m benchmarks.compare_foundation_routing_ranks --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --diagnostic-verification reports/foundation_routing_successors_3851_3950/verification.json --output-dir reports/foundation_routing_ranks_3951_4000_reproduction
 ~~~
 
+### 原队列续搜与启发式分支的预算分配
+
+对已验收的 seed 3851–4000 做回溯诊断。109 局沿用首轮胜局，对剩余 41 局重新执行 3,750 节点首轮。先沿原队列提高保留节点上限至 4,000 或 4,250。续搜未解出时，从原发牌选择启发式第二个对称不等价后继，分别给子局面 1,000 或 750 节点及深度 199。两种安排的总上限均为 5,000。
+
+| 方案 | 解出局数 | 实际展开节点 |
+| --- | ---: | ---: |
+| 直接搜索 | 111/150 | 213,296 |
+| 启发式两阶段 | 113/150 | 204,918 |
+| 冻结归堆规则 | 110/150 | 207,058 |
+| 续搜 250，分支 1,000 | 109/150 | 205,726 |
+| 续搜 500，分支 750 | 110/150 | 206,497 |
+
+500 节点续搜让 3856 在原队列上追加展开 34 个节点后解出。250 节点续搜在累计上限 4,000 时仅展开 29 个追加节点。两种安排的启发式分支均未解出，3882、3889 和 3916 的原有分支胜局都丢失。3957 在两种续搜上限下分别追加展开 28 和 73 个节点，两种安排最终都未解出。启发式两阶段在这批发牌上胜局最多，实际展开量也最低。
+
+独立复跑逐字节复现报告和新胜局轨迹。复核了 450 个归档方案结果、41 个首轮未解结果，以及 82 个续搜阶段和 81 个启发式分支阶段。逐局结果见 `reports/continuation_branch_budgets_3851_4000/`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_continuation_branch_budgets --pooled-verification reports/foundation_routing_pooled_3851_3950/verification.json --ranks-verification reports/foundation_routing_ranks_3951_4000/verification.json --output-dir reports/continuation_branch_budgets_3851_4000_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
