@@ -104,15 +104,19 @@ def trace_provenance(trace, moves) -> dict:
     return {"id": hashlib.sha256(canonical).hexdigest(), **settings}
 
 
+def has_trace_fields(trace) -> bool:
+    return (
+        isinstance(trace, dict)
+        and type(trace.get("version")) is int
+        and trace["version"] == TRACE_VERSION
+        and trace.get("solved") is True
+        and type(trace.get("seed")) is int
+        and isinstance(trace.get("moves"), list)
+    )
+
+
 def verify_trace(trace) -> bool:
-    if (
-        not isinstance(trace, dict)
-        or type(trace.get("version")) is not int
-        or trace["version"] != TRACE_VERSION
-        or trace.get("solved") is not True
-        or type(trace.get("seed")) is not int
-        or not isinstance(trace.get("moves"), list)
-    ):
+    if not has_trace_fields(trace):
         return False
 
     game = FreeCellGame(seed=trace["seed"])

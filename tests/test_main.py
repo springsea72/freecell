@@ -8,7 +8,8 @@ from unittest.mock import Mock, patch
 import main
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from session_io import Turn, load_session, save_session
-from solver import SolveResult
+from solver import SolveResult, solve
+from trace_io import save_trace
 
 
 class CommandLineGameTests(unittest.TestCase):
@@ -92,6 +93,18 @@ class CommandLineGameTests(unittest.TestCase):
 
         read.assert_called_once()
         self.assertIn("退出游戏", output.getvalue())
+
+    def test_resuming_a_trace_reports_the_playback_entry_point(self):
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "solution.json"
+            result = solve(FreeCellGame(seed=56), 5000, collapse_symmetries=True)
+            save_trace(path, 56, 5000, 200, result, collapse_symmetries=True)
+            with patch("builtins.input") as read, redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, main.main(resume_path=path))
+
+        read.assert_not_called()
+        self.assertIn("这是解法 trace", error.getvalue())
+        self.assertIn("replay.py", error.getvalue())
 
     def test_hints_keep_the_current_position_and_report_a_selectable_number(self):
         seed = 56

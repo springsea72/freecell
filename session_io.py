@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from game_model import FreeCellGame, Move
-from trace_io import move_from_dict, move_to_dict
+from trace_io import has_trace_fields, move_from_dict, move_to_dict
 
 
 SESSION_FORMAT = "freecell_session"
@@ -49,6 +49,8 @@ def save_session_moves(path, seed: int, turns: Iterable[Iterable[Move]]) -> None
 
 def load_session(path) -> tuple[int, FreeCellGame, list[Turn]]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if has_trace_fields(data) and data.get("format") != SESSION_FORMAT:
+        raise ValueError("这是解法 trace。请用 replay.py 回放，或在桌面选择「加载 trace」。")
     if (
         not isinstance(data, dict)
         or data.get("format") != SESSION_FORMAT
