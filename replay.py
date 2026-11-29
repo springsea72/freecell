@@ -8,10 +8,12 @@ from pathlib import Path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from learned_policy import load_checkpoint, load_model
-from learned_policy_eval import BacktrackExtension, SCORING_MODES, _backtrack_settings, _play_game_with_moves
+from learned_policy_eval import (
+    BacktrackExtension, PolicyIntervention, SCORING_MODES, _backtrack_settings, _play_game_with_moves,
+)
 from session_io import SESSION_FORMAT, save_session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
-from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
+from trace_io import load_trace, move_from_dict, moves_from_trace, trace_search_start_step, verify_trace
 
 
 def reproduce_search(trace):
@@ -75,6 +77,12 @@ def reproduce_policy(trace, model_path=None, *, device="cpu"):
     ):
         raise ValueError("trace does not record a valid checkpoint SHA-256")
 
+    intervention_options = {}
+    if "intervention" in play:
+        if max_backtracks != 0 or scoring == "heuristic" or checkpoint_sha256 is None:
+            raise ValueError("policy intervention requires a checkpoint SHA-256 and zero backtracks")
+        intervention_options["intervention"] = _recorded_intervention(play["intervention"], trace["moves"])
+
     if scoring == "heuristic":
         if model_path is not None:
             raise ValueError("heuristic policy play does not use a checkpoint")
@@ -92,7 +100,25 @@ def reproduce_policy(trace, model_path=None, *, device="cpu"):
     return _play_game_with_moves(
         trace["seed"], model_bundle, max_steps=max_steps, max_backtracks=initial_backtracks,
         collapse_symmetries=identity == "symmetric", scoring=scoring, backtrack_extension=extension,
+        **intervention_options,
     )
+
+
+def _recorded_intervention(record, path):
+    step = record.get("step") if isinstance(record, dict) else None
+    if type(step) is not int or not 1 <= step <= len(path):
+        raise ValueError("trace intervention step must be within the recorded path")
+    try:
+        move = move_from_dict(record["move"])
+        path_move = move_from_dict(path[step - 1])
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise ValueError("trace does not record a valid intervention move") from exc
+    if (type(move.from_idx) is not int or type(move.count) is not int
+            or (move.to_idx is not None and type(move.to_idx) is not int)):
+        raise ValueError("trace does not record a valid intervention move")
+    if move != path_move:
+        raise ValueError(f"trace intervention move does not match the recorded action at step {step}")
+    return PolicyIntervention(step, move)
 
 
 def main(argv=None):

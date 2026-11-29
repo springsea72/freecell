@@ -73,6 +73,20 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertEqual(2, report["verified_files"])
         self.assertEqual("trace_metadata_mismatch", report["issues"][0]["reason"])
 
+    def test_normal_comparison_rejects_a_trace_with_recorded_intervention(self):
+        trace = load_trace(self.trace)
+        trace["policy_play"]["intervention"] = {"step": 1, "move": trace["moves"][0]}
+        self.trace.write_text(json.dumps(trace), encoding="utf-8")
+        size, digest = file_fingerprint(self.trace)
+        self.data["rows"][0]["control"]["won_trace_fingerprint"] = {"bytes": size, "sha256": digest}
+        self.report.write_text(json.dumps(self.data), encoding="utf-8")
+
+        result = verify_comparison(self.report)
+
+        self.assertFalse(result["verified"])
+        issue, = result["issues"]
+        self.assertEqual("trace_metadata_mismatch", issue["reason"])
+
     def test_reproduction_checks_moves_and_counts_with_the_archived_checkpoint(self):
         moves = moves_from_trace(load_trace(self.trace))
         wrong_steps = self.data["rows"][0]["control"]["steps"] + 1

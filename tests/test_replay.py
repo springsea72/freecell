@@ -220,6 +220,33 @@ class ReplayTests(unittest.TestCase):
                     replay.reproduce_policy({**trace, "policy_play": {**play, **changes}})
                 run.assert_not_called()
 
+    def test_reproduce_policy_restores_a_matching_intervention_and_rejects_changed_metadata(self):
+        first = Move(MoveType.COL_TO_HOME, 0)
+        second = Move(MoveType.COL_TO_FREE, 1, 0)
+        digest = "a" * 64
+        play = dict(max_steps=500, max_backtracks=0, visited_identity="exact", played_steps=2,
+                    backtracks=0, checkpoint_sha256=digest)
+        trace = {"seed": 56, "moves": [move_to_dict(first), move_to_dict(second)]}
+        record = {"step": 2, "move": move_to_dict(second)}
+        model = Path("model.pt")
+        bundle = object()
+        with patch("replay.load_checkpoint", return_value=(bundle, digest)) as load, patch(
+            "replay._play_game_with_moves",
+        ) as run:
+            for changed, reason in (
+                ({**record, "step": True}, "step must be within"),
+                ({**record, "step": 1}, "does not match the recorded action at step 1"),
+                ({**record, "move": move_to_dict(first)}, "does not match the recorded action at step 2"),
+            ):
+                with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, reason):
+                    replay.reproduce_policy({**trace, "policy_play": {**play, "intervention": changed}}, model)
+            load.assert_not_called()
+            run.assert_not_called()
+
+            replay.reproduce_policy({**trace, "policy_play": {**play, "intervention": record}}, model)
+            load.assert_called_once_with(model, device="cpu", expected_sha256=digest)
+            self.assertEqual(replay.PolicyIntervention(2, second), run.call_args.kwargs["intervention"])
+
     def test_reproduce_policy_checks_checkpoint_bytes_before_loading_or_playing(self):
         payload = b"checkpoint used for the trace"
         move = Move(MoveType.COL_TO_HOME, 0)

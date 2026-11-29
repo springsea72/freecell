@@ -201,6 +201,21 @@ foreach ($group in 's51_100', 's51_100_seed_17', 's51_100_seed_321', 's101_150_s
 }
 ~~~
 
+### 导出并重现单步交换胜局
+
+发牌 seed 117 的 255 步胜局已导出为 `reports/5_58_value_standard_archive/first_divergence_s51_150/intervention_traces/candidate/seed_000117.json`。trace 在 `policy_play.intervention` 记录第 4 步和 J♠ 入空当，并绑定训练 seed 321 的价值模型 SHA-256。重跑从原发牌开始，原模型逐步生成干预前后的走法，使用同一套合法动作、访问记录和 500 步预算。走法匹配和计数匹配均通过。
+
+~~~powershell
+$comparison = 'reports/5_58_value_standard_archive/s101_150_seed_321/comparison.json'
+$output = 'reports/5_58_value_standard_archive/seed117_intervention'
+python -B -m benchmarks.policy_first_divergence --report $comparison --seeds 117 --save-swapped-wins $output
+if ($LASTEXITCODE -ne 0) { throw '胜局导出失败' }
+$model = (Get-Content -Raw -Encoding UTF8 $comparison | ConvertFrom-Json).checkpoints.candidate.path
+python -B replay.py "$output/candidate/seed_000117.json" --reproduce-policy --model $model
+~~~
+
+改写干预步号或走法后，核验在加载模型前定位到动作不符。把干预移到第 3 步并改用与轨迹相符的走法，或移除干预记录，两种副本均重跑到原来的 37 步失败结果，路径比对返回失败。换用另一份 checkpoint 也会被摘要校验拒绝。普通模型胜局 seed 90 和 96 继续精确复现。六份首次分歧报告在改用同一套干预重跑逻辑后，600 条原始及 492 条交换路径与旧报告逐字节一致。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/intervention_traces/verification.json` 及同批归档的 `intervention_evaluator_regression.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

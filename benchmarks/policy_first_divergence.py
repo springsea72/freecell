@@ -6,10 +6,8 @@ import sys
 from collections import Counter
 from dataclasses import asdict
 from hashlib import sha256
-from itertools import chain
 from pathlib import Path
 from statistics import mean, median
-from unittest.mock import patch
 
 import learned_policy_eval as policy
 from compare_policy import ARMS
@@ -80,22 +78,9 @@ def _move_rankings(game, visited, chosen, bundles):
     return len(legal_moves), len(eligible), rankings
 
 
-def _play_with_swap(seed, bundle, options, prefix, position, forced_move):
-    rank = policy._ranked_moves
-    swaps = 0
-
-    def rank_with_swap(game, *args, **kwargs):
-        nonlocal swaps
-        ranked = rank(game, *args, **kwargs)
-        if kwargs["game_key"] != position:
-            return ranked
-        swaps += 1
-        return chain((forced_move,), (move for move in ranked if move != forced_move))
-
-    # Only this ranking call changes. The evaluator still enforces legality, visited positions and the step limit.
-    with patch.object(policy, "_ranked_moves", rank_with_swap):
-        result, moves = policy._play_game_with_moves(seed, bundle, **options)
-    if swaps != 1 or moves[:len(prefix) + 1] != [*prefix, forced_move]:
+def _play_with_swap(seed, bundle, options, prefix, intervention):
+    result, moves = policy._play_game_with_moves(seed, bundle, **options, intervention=intervention)
+    if moves[:intervention.step] != [*prefix, intervention.move]:
         raise ValueError(f"seed {seed}: replay did not apply exactly one swap after the shared prefix")
     game, visited = _visit_path(seed, moves)
     if (result.steps != len(moves) or result.visited_states != len(visited) or result.won != game.is_won()
@@ -108,7 +93,7 @@ def _record_path(result, moves):
     return {**result, "moves": [move_to_dict(move) for move in moves]}
 
 
-def _diagnose(row, directory, bundles, options):
+def _diagnose(row, directory, bundles, options, *, on_swapped_win=None):
     seed = row["deal_seed"]
     paths = _reproduce_original(seed, row, directory, bundles, options)
     control_path, candidate_path = (paths[arm] for arm in ARMS)
@@ -130,7 +115,10 @@ def _diagnose(row, directory, bundles, options):
 
     swapped = {}
     for arm, other in (ARMS, ARMS[::-1]):
-        result, moves = _play_with_swap(seed, bundles[arm], options, prefix, game.state_key(), chosen[other])
+        intervention = policy.PolicyIntervention(first_difference + 1, chosen[other])
+        result, moves = _play_with_swap(seed, bundles[arm], options, prefix, intervention)
+        if result.won and on_swapped_win is not None:
+            on_swapped_win(arm, result, moves, intervention)
         swapped[arm] = {"first_move_from": other, **_record_path(asdict(result), moves)}
     return {
         "seed": seed,
@@ -199,6 +187,7 @@ def main(argv=None):
     deals = parser.add_mutually_exclusive_group(required=True)
     deals.add_argument("--seeds", type=int, nargs="+", help="Deal seeds to diagnose")
     deals.add_argument("--all-deals", action="store_true", help="Diagnose all deals in report order")
+    parser.add_argument("--save-swapped-wins", type=Path, help="Save intervention wins to a new directory by arm")
     args = parser.parse_args(argv)
 
     try:
@@ -227,7 +216,18 @@ def main(argv=None):
             bundles[arm], _ = load_checkpoint(
                 directory / checkpoint["reference"], device="cpu", expected_sha256=checkpoint["sha256"],
             )
-        results = [_diagnose(rows[seed], directory, bundles, options) for seed in seeds]
+        on_swapped_win = None
+        if args.save_swapped_wins is not None:
+            args.save_swapped_wins.mkdir(parents=True, exist_ok=False)
+
+            def on_swapped_win(arm, result, moves, intervention):
+                policy._save_won_play_trace(
+                    args.save_swapped_wins / arm, result, moves, max_steps=options["max_steps"], max_backtracks=0,
+                    visited_identity="exact", scoring="combined", checkpoint_sha256=report["checkpoints"][arm]["sha256"],
+                    intervention=intervention,
+                )
+
+        results = [_diagnose(rows[seed], directory, bundles, options, on_swapped_win=on_swapped_win) for seed in seeds]
     except (OSError, ValueError, KeyError, ModuleNotFoundError, RuntimeError) as exc:
         print(f"diagnosis failed: {exc}", file=sys.stderr)
         return 1

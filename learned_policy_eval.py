@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import learned_policy
 from dataset_builder import winning_action_indices
 from dataset_jsonl import iter_jsonl
-from game_model import FreeCellGame, MoveType, symmetric_state_key
+from game_model import FreeCellGame, Move, MoveType, symmetric_state_key
 from policy_features import features_from_sample
 from seed_io import seeds_from_args
-from trace_io import save_trace
+from trace_io import move_to_dict, save_trace
 
 
 RERANK_ADJUSTMENT_LIMIT = 0.12
@@ -41,6 +41,12 @@ class PlayResult:
 class BacktrackExtension:
     max_backtracks: int
     min_home_cards: int
+
+
+@dataclass(frozen=True)
+class PolicyIntervention:
+    step: int
+    move: Move
 
 
 def _backtrack_settings(max_backtracks, extension):
@@ -111,10 +117,12 @@ def play_game(
 def _play_game_with_moves(
     seed, model_bundle, max_steps=500, device=None, *, collapse_symmetries=False, max_backtracks=0, scoring="combined",
     backtrack_extension: BacktrackExtension | None = None,
+    intervention: PolicyIntervention | None = None,
 ) -> tuple[PlayResult, list]:
     return next(_play_game_at_backtrack_budgets(
         seed, model_bundle, (max_backtracks,), max_steps, device,
         collapse_symmetries=collapse_symmetries, scoring=scoring, backtrack_extension=backtrack_extension,
+        intervention=intervention,
     ))
 
 
@@ -140,10 +148,16 @@ def _fixed_backtrack_budgets(budgets):
 
 def _play_game_at_backtrack_budgets(
     seed, model_bundle, budgets, max_steps, device, *, collapse_symmetries, scoring, backtrack_extension=None,
+    intervention=None,
 ):
     backtrack_settings = _backtrack_settings(budgets[-1], backtrack_extension)
     if scoring not in SCORING_MODES:
         raise ValueError(f"unknown scoring mode: {scoring}")
+    if intervention is not None:
+        if backtrack_settings["max_backtracks"] != 0:
+            raise ValueError("policy intervention requires zero backtracks")
+        if type(intervention.step) is not int or not 1 <= intervention.step <= max_steps:
+            raise ValueError("policy intervention step must be within the step budget")
     policy = "heuristic" if scoring == "heuristic" else "learned"
     game = FreeCellGame(seed=seed)
     game_key = game.state_key()
@@ -159,9 +173,14 @@ def _play_game_at_backtrack_budgets(
 
     won = game.is_won()
     while not won and steps < max_steps:
+        forced = intervention is not None and steps + 1 == intervention.step
         if candidates is None:
             legal_moves = game.generate_legal_moves()
-            if legal_moves:
+            if forced:
+                if intervention.move not in legal_moves:
+                    raise ValueError(f"policy intervention move is illegal at step {intervention.step}")
+                candidates = (intervention.move,)
+            elif legal_moves:
                 if score_moves is None and scoring != "heuristic":
                     score_moves = learned_policy.prepare_legal_move_scorer(model_bundle, device)
                 candidates = _ranked_moves(
@@ -177,6 +196,8 @@ def _play_game_at_backtrack_budgets(
             successor = None
             reason = "won" if game.is_won() else "no_legal_moves"
         if successor is None:
+            if forced:
+                raise ValueError(f"policy intervention revisits a position at step {intervention.step}")
             if history and reason != "won":
                 if (
                     not remaining_backtracks and backtrack_extension is not None
@@ -211,6 +232,8 @@ def _play_game_at_backtrack_budgets(
     else:
         reason = "won" if won else "max_steps"
 
+    if intervention is not None and steps < intervention.step:
+        raise ValueError(f"policy play ended before intervention step {intervention.step}")
     for index in range(budget_index, len(budgets)):
         yield _result(seed, policy, won, steps, reason, game, visited), moves if index == last_budget_index else moves.copy()
 
@@ -289,6 +312,7 @@ def _save_won_play_trace(
     trace_dir: Path, result: PlayResult, moves: list, *, max_steps: int, max_backtracks: int,
     visited_identity: str, scoring: str, backtrack_extension: BacktrackExtension | None = None,
     checkpoint_sha256: str | None = None,
+    intervention: PolicyIntervention | None = None,
 ) -> Path:
     policy_play = {
         "max_steps": max_steps,
@@ -301,6 +325,8 @@ def _save_won_play_trace(
         policy_play["scoring"] = scoring
     if checkpoint_sha256 is not None:
         policy_play["checkpoint_sha256"] = checkpoint_sha256
+    if intervention is not None:
+        policy_play["intervention"] = {"step": intervention.step, "move": move_to_dict(intervention.move)}
     return _save_won_trace(trace_dir, result.seed, moves, policy_play=policy_play)
 
 

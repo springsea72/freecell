@@ -257,7 +257,7 @@ def _inspect_trace(path, seed, result, model_digest, settings):
         "checkpoint_sha256": model_digest, "played_steps": result.get("steps"), "backtracks": result.get("backtracks"),
         **{name: settings.get(name) for name in ("max_steps", "max_backtracks", "visited_identity", "backtrack_extension")},
     }
-    if (trace["seed"] != seed or not isinstance(policy, dict)
+    if (trace["seed"] != seed or not isinstance(policy, dict) or "intervention" in policy
             or any(policy.get(name) != value for name, value in expected.items())
             or policy.get("scoring", "combined") != settings.get("scoring")):
         return "trace_metadata_mismatch"

@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，561 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，564 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -377,6 +377,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 5.58 训练 seed 123 的两组模型在发牌 seed 90 的第 3 步及 seed 96 的第 18 步首次选出不同走法。只交换这一步后，价值组失去两胜，对照组仍无胜。原始及交换后八条路径完成独立回放，命令输出重复运行逐字节一致。见 `reports/5_58_value_standard_archive/first_divergence_s90_96/audit.json`。
 - 5.58 的首次分歧诊断已覆盖训练 seed 123 的全部 50 局留出发牌。9 局走法完全一致，41 局发生分歧，中位数在第 6 步。交换一步后对照组仍无胜，价值组由 2 胜降为 0 胜。原始及交换共 182 条路径独立复核，两个已知案例逐字段一致。见 `reports/5_58_value_standard_archive/first_divergence_s51_100/verification.json`。
 - 5.58 六份标准归档完成首次分歧诊断。100 个发牌、300 次配对中有 246 次分歧，600 条原始路径和 492 条交换路径独立回放。对照组仍无胜，价值组失去 seed 90、96 两胜，并在训练 seed 321 的发牌 117 新增一胜。该局第 4 步改走 J♠ 后 255 步获胜。分组统计与报告摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json`。
+- `benchmarks.policy_first_divergence --save-swapped-wins` 可导出记录单步干预的胜局。seed 117 的 255 步 trace 通过 `replay.py --reproduce-policy` 精确重跑。改动步号、走法、干预记录或 checkpoint 的副本均被识别。两条普通模型胜局及六份首次分歧报告通过回归。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/intervention_traces/verification.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -389,4 +390,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 前一轮完成桌面提示重试及解法复用，并补齐 5.58 配对汇总的来源摘要。当前一轮完成两条原胜局诊断、首个 50 局区间和六份标准归档的复核。已集中同步 README 与实验文档，检查工作区的临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-下一独立交付把训练 seed 321 在发牌 117 的单步交换胜局导出为可回放和精确重跑的 trace。记录介入步号、强制走法及 checkpoint 摘要，由 `replay.py --reproduce-policy` 使用原访问历史重现 255 步路径，并用改写介入步号或走法的副本验证错误能被识别。现有普通模型胜局也应通过回归核对。
+本轮已验收单步干预胜局的导出和精确重跑，维护进度为 1/3。下一独立交付在三次胜负变化对应的发牌 seed 90、96、117 上，用共同前缀构造六个首次分歧后继。双方均从落下分歧动作之后对称续搜，固定默认排序、深度 200 和 500、2,000、5,000 节点三档，核对解出情况与实际展开数，并精确重跑找到的胜局。结论限定为这六个后继与三个预算档。

@@ -194,6 +194,19 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertFalse(result.won)
         self.assertEqual("loop_detected", result.reason)
 
+    def test_policy_intervention_rejects_revisited_positions_and_unreached_steps(self):
+        move = Move(MoveType.COL_TO_HOME, 0)
+        for game, step, message in (
+            (LoopGame, 1, "revisits a position at step 1"),
+            (RecordingGame, 2, "ended before intervention step 2"),
+        ):
+            with self.subTest(game=game.__name__), patch("learned_policy_eval.FreeCellGame", game):
+                with self.assertRaisesRegex(ValueError, message):
+                    learned_policy_eval._play_game_with_moves(
+                        1, None, max_steps=2, scoring="heuristic",
+                        intervention=learned_policy_eval.PolicyIntervention(step, move),
+                    )
+
     def test_max_steps_limit(self):
         bundle = object()
         with patch("learned_policy_eval.FreeCellGame", SlowGame), patch(
