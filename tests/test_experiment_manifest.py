@@ -86,14 +86,17 @@ class ExperimentManifestTests(unittest.TestCase):
         self.data["artifacts"]["solver_traces"] = records
         self.manifest.write_text(json.dumps(self.data), encoding="utf-8")
 
-        with redirect_stdout(io.StringIO()) as output:
-            code = experiment_manifest.main(["--manifest", str(self.manifest), "--reproduce-search"])
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as progress:
+            code = experiment_manifest.main(["--manifest", str(self.manifest), "--reproduce-search", "--progress"])
 
         self.assertEqual(1, code)
         result = json.loads(output.getvalue())
         self.assertTrue(result["verified"])
         self.assertEqual(1, result["search_reproduction"]["matched"])
         self.assertEqual("search_not_solved", result["search_reproduction"]["results"][1]["reason"])
+        self.assertEqual([
+            "verifying experiment artifacts", "solver trace 1/2 trace.json", "solver trace 2/2 changed_limits.json",
+        ], progress.getvalue().splitlines())
 
     def test_experiment_arguments_use_portable_inputs_and_skip_generated_comparisons(self):
         output_dir = self.bundle.parent / "reproduced"

@@ -339,6 +339,8 @@ python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 
 在同一命令上加 `--reproduce-search`，核验文件后会按记录设置重跑清单里的全部求解轨迹。结果列出逐条路径是否相同，任一条未能重现时返回退出码 `1`。
 
+加 `--progress` 可在标准错误流看到开始核验及逐条重跑进度，标准输出仍可直接读取为 JSON。
+
 加 `--arguments-for <新输出目录>` 可查看重建实验所需的 `experiment_arguments` 参数数组。附加比较、价值数据和验证发牌列表通过清单中的文件引用定位。实验内生成的比较由重跑重新构建。
 
 也可以重新运行整个实验并对比产物。复现目录由命令新建，`reproduction.json` 记录数据和轨迹摘要、模型权重以及报告的比对结果。报告比对略过用时和模型路径。

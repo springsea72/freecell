@@ -20,13 +20,17 @@ EXPERIMENT_VALUE_OPTIONS = (
 EXPERIMENT_SWITCHES = ("collapse_symmetries", "model_collapse_symmetries")
 
 
-def verify_experiment_artifacts(manifest_path, *, reproduce_search=False, argument_output_dir=None) -> dict:
+def verify_experiment_artifacts(manifest_path, *, reproduce_search=False, argument_output_dir=None, on_progress=None) -> dict:
     manifest_path = Path(manifest_path).resolve()
+    if on_progress is not None:
+        on_progress("verifying experiment artifacts")
     manifest = load_experiment_manifest(manifest_path)
     directory = manifest_path.parent
     result = verify_manifest_files(manifest, directory)
     if reproduce_search and result["verified"]:
-        result["search_reproduction"] = _reproduce_searches(manifest["artifacts"]["solver_traces"], directory)
+        result["search_reproduction"] = _reproduce_searches(
+            manifest["artifacts"]["solver_traces"], directory, on_progress=on_progress,
+        )
     if argument_output_dir is not None and result["verified"]:
         result["experiment_arguments"] = experiment_arguments(manifest, directory, argument_output_dir)
     return result
@@ -89,12 +93,12 @@ def _read_artifact_record(role, record):
     return name, size, digest
 
 
-def _reproduce_searches(records, directory):
+def _reproduce_searches(records, directory, *, on_progress=None):
     from replay import reproduce_search
     from trace_io import moves_from_trace, verify_trace
 
     checks = []
-    for record in records:
+    for index, record in enumerate(records, start=1):
         name, size, digest = _read_artifact_record("solver_traces", record)
         check = {"path": name, "same_path": False}
         checks.append(check)
@@ -116,6 +120,9 @@ def _reproduce_searches(records, directory):
         except (OSError, ValueError) as exc:
             check["reason"] = "reproduction_failed"
             check["detail"] = str(exc)
+        finally:
+            if on_progress is not None:
+                on_progress(f"solver trace {index}/{len(records)} {name}")
     return {"traces": len(checks), "matched": sum(item["same_path"] for item in checks), "results": checks}
 
 
@@ -187,10 +194,16 @@ def main(argv=None):
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--reproduce-search", action="store_true", help="Rerun every recorded solver trace after verifying files.")
     parser.add_argument("--arguments-for", type=Path, metavar="OUTPUT_DIR", help="Print the experiment arguments for a new output directory.")
+    parser.add_argument("--progress", action="store_true", help="Show artifact verification and completed trace counts on standard error.")
     args = parser.parse_args(argv)
+
+    def announce(message):
+        print(message, file=sys.stderr, flush=True)
+
     try:
         result = verify_experiment_artifacts(
             args.manifest, reproduce_search=args.reproduce_search, argument_output_dir=args.arguments_for,
+            on_progress=announce if args.progress else None,
         )
     except (OSError, ValueError) as exc:
         print(f"experiment manifest verification failed: {exc}", file=sys.stderr)
