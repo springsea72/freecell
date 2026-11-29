@@ -30,6 +30,7 @@ SLOT_TOP = 20
 START_Y = 100
 BOARD_PADDING = 12
 BG_COLOR = "#357960"
+SELECTION_OUTLINE = "#c5ef9b"
 GUI_SOLVE_MAX_NODES = INTERACTIVE_SOLVE_MAX_NODES
 GUI_RETRY_MAX_NODES = INTERACTIVE_RETRY_MAX_NODES
 GUI_ALTERNATE_RETRY_PRIORITY = BURIED_FIRST_SEARCH_PRIORITY
@@ -834,8 +835,7 @@ class GameGUI:
             target_x = BOARD_LEFT + self._hint_free_destination(move) * SPACING_X
             target_y = SLOT_TOP
         else:
-            target_x = BOARD_LEFT + move.to_idx * SPACING_X
-            target_y = START_Y + max(0, len(self.game.columns[move.to_idx]) - 1) * SPACING_Y
+            target_x, target_y = self._column_target_position(move.to_idx)
 
         self.canvas.create_rectangle(
             source_x - 2, source_y - 2, source_x + CARD_WIDTH + 2, source_y + source_height + 2,
@@ -878,13 +878,44 @@ class GameGUI:
         bottom = self.canvas.coords(last)[3]
         self.canvas.create_rectangle(
             left - 2, top - 2, right + 2, bottom + 2,
-            outline="#c5ef9b", width=3, tags="click_selection",
+            outline=SELECTION_OUTLINE, width=3, tags="click_selection",
         )
+        self._draw_selection_targets(self.click_selection)
+
+    def _column_target_position(self, index):
+        return (
+            BOARD_LEFT + index * SPACING_X,
+            START_Y + max(0, len(self.game.columns[index]) - 1) * SPACING_Y,
+        )
+
+    def _draw_selection_targets(self, selection):
+        source, count = selection.from_index, len(selection.cards)
+        column_move = MoveType.FREE_TO_COL if selection.from_free_cell else MoveType.COL_TO_COL
+        targets = [
+            self._column_target_position(index) for index in range(len(self.game.columns))
+            if self.game.can_apply_move(Move(column_move, source, index, count=count))
+        ]
+        if count == 1:
+            if not selection.from_free_cell:
+                targets.extend(
+                    (BOARD_LEFT + index * SPACING_X, SLOT_TOP) for index in range(len(self.game.free_cells))
+                    if self.game.can_apply_move(Move(MoveType.COL_TO_FREE, source, index))
+                )
+            home_move = MoveType.FREE_TO_HOME if selection.from_free_cell else MoveType.COL_TO_HOME
+            if self.game.can_apply_move(Move(home_move, source)):
+                index = tuple(self.game.home_cells).index(selection.cards[0].suit)
+                targets.append((HOME_LEFT + index * SPACING_X, SLOT_TOP))
+
+        for x, y in targets:
+            self.canvas.create_rectangle(
+                x - 4, y - 4, x + CARD_WIDTH + 4, y + CARD_HEIGHT + 4,
+                outline=SELECTION_OUTLINE, width=2, dash=(3, 3), tags="selection_target",
+            )
 
     def _clear_click_selection(self):
         if self.click_selection is not None:
             self.click_selection = None
-            self.canvas.delete("click_selection")
+            self.canvas.delete("click_selection", "selection_target")
 
     def _clear_pressed_cards(self):
         self.press_point = None

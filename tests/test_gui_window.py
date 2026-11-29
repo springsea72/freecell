@@ -12,7 +12,7 @@ except ImportError as exc:
     raise unittest.SkipTest(f"Tkinter unavailable: {exc}") from exc
 
 import gui
-from game_model import Move, MoveType
+from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from replay import reproduce_search
 from solver import SolveResult
 
@@ -132,8 +132,15 @@ class GuiWindowTests(unittest.TestCase):
         app.on_release(source_point)
         self.assertEqual(before, app.game.state_key())
         self.assertEqual(1, len(app.canvas.find_withtag("click_selection")))
+        targets = [app.canvas.coords(item)[:2] for item in app.canvas.find_withtag("selection_target")]
+        self.assertEqual(
+            [[gui.BOARD_LEFT + index * gui.SPACING_X - 4, gui.SLOT_TOP - 4] for index in range(4)]
+            + [[gui.HOME_LEFT - 4, gui.SLOT_TOP - 4]],
+            targets,
+        )
         app.cancel_selection()
         self.assertEqual((), app.canvas.find_withtag("click_selection"))
+        self.assertEqual((), app.canvas.find_withtag("selection_target"))
 
         app.on_click(source_point)
         app.on_release(source_point)
@@ -142,8 +149,31 @@ class GuiWindowTests(unittest.TestCase):
 
         self.assertEqual((Move(MoveType.COL_TO_HOME, 2),), app.history[-1].moves)
         self.assertEqual((), app.canvas.find_withtag("click_selection"))
+        self.assertEqual((), app.canvas.find_withtag("selection_target"))
         app.undo()
         self.assertEqual(before, app.game.state_key())
+
+    def test_click_targets_respect_multi_card_capacity_for_an_empty_column(self):
+        app = self.app
+        app.game = FreeCellGame(deal=[
+            [Card(Suit.CLUBS, 6), Card(Suit.HEARTS, 5)], [Card(Suit.DIAMONDS, 7)], [],
+            [Card(Suit.SPADES, 2)], [Card(Suit.CLUBS, 3)], [Card(Suit.DIAMONDS, 4)],
+            [Card(Suit.HEARTS, 9)], [Card(Suit.SPADES, 10)],
+        ])
+        app.game.free_cells = [Card(suit, 1) for suit in Suit]
+        app.render()
+        source = SimpleNamespace(x=gui.BOARD_LEFT + 16, y=gui.START_Y + 16)
+        target = SimpleNamespace(x=gui.BOARD_LEFT + gui.SPACING_X + 16, y=gui.START_Y + 16)
+        app.on_click(source)
+        app.on_release(source)
+        marked = app.canvas.find_withtag("selection_target")
+        self.assertEqual(1, len(marked))
+        self.assertEqual([target.x - 20, target.y - 20], app.canvas.coords(marked[0])[:2])
+
+        app.on_click(target)
+        app.on_release(target)
+        self.assertEqual((Move(MoveType.COL_TO_COL, 0, 1, count=2),), app.history[-1].moves)
+        self.assertEqual((), app.canvas.find_withtag("selection_target"))
 
     def test_replay_current_deal_restores_the_same_initial_position(self):
         app = self.app
