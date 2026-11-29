@@ -56,6 +56,19 @@ python experiment.py @ablationArgs --value-dataset experiments/solver_value_s50/
 
 独立牌局可用 `python learned_policy_eval.py --model <checkpoint> --seed-start 51 --seed-count 50 --device cpu --save-won-traces <目录>` 复核。本机结果保存在 `reports/5_58_value_ablation_s50/holdout_s51_100.json`，各胜局 trace 可用 `replay.py` 验证。
 
+### 训练 seed 123 的标准配对归档
+
+用原 checkpoint 在 CPU 复算独立 seed 51–100，采用组合评分、实际牌面坐标、每局最多 500 步和零回退。严格核对了两份 checkpoint 的监督训练、验证、对比及价值训练 seed，均与评估发牌无重叠。两组共 100 条逐局记录与历史记录全部匹配，包括结局、步数、归堆数和访问牌面数。
+
+关闭与启用价值损失的模型分别胜 0 和 2 局，平均归堆分别为 3.50 和 5.06。启用组在 seed 90 与 96 的 138 步和 187 步动作与历史轨迹逐步一致，现行核验器也精确重跑了这两条胜局。配对胜率差为 4 个百分点，双侧精确 McNemar p 值为 0.50。该轮复算用于核对历史记录，跨训练随机 seed 的结果见下节。
+
+~~~powershell
+python compare_policy.py --control-model reports/5_58_value_ablation_s50/control/models/policy.pt --candidate-model reports/5_58_value_ablation_s50/value/models/policy.pt --seed-start 51 --seed-count 50 --max-steps 500 --max-backtracks 0 --scoring combined --device cpu --require-holdout --output-dir reports/5_58_value_standard_archive/s51_100
+python verify_policy_comparison.py --report reports/5_58_value_standard_archive/s51_100/comparison.json --reproduce-wins --device cpu --output reports/5_58_value_standard_archive/s51_100/verification.json
+~~~
+
+历史报告、旧胜局和新归档的摘要及逐项匹配结果保存在 `reports/5_58_value_standard_archive/s51_100/historical_match.json`。
+
 ### 跨训练随机 seed 复核
 
 seed 17、321 复用原始的监督和 comparison 输入，用各自的训练随机 seed 重新划分验证牌局。同一训练 seed 的两组共用划分，`--seed 123` 复用原模型。`train_policy.py` 的 batch、损失权重和其他超参数沿用上面的命令。
