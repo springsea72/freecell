@@ -1384,3 +1384,9 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 对搬移后的两档加 `--reproduce-wins`，三份胜局全部以归档中的 checkpoint 重现相同动作、步数和回退数。改坏的副本在文件核验阶段报告错误。详见 `reports/policy_archive_verification/reproduction_verification.json`。
 
 直接从 `sweep.json` 核验两档也通过，改写副本中一档的胜局摘要后，仅该档报告差异。对两档使用 `--verify-archives` 汇总时，两个来源各记录通过的文件数；传入已改坏的档案则保留已有汇总。详见 `reports/policy_archive_verification/`。
+
+### 终端提示重试与桌面轨迹核对
+
+终端 `h` 使用默认顺序与 5,000 节点。seed 2007 首轮用完预算后，`h+` 保留默认顺序并将累计预算增加到 10,000，终端提示第 30 个动作。续搜得到的 103 步与 `reports/gui_search_continuation_smoke/seed_002007.json` 一致。seed 2940 的 `h2` 另起低牌压埋优先搜索，建议动作 14，与 `reports/solver_retry_budget_2940/gui_alternate_solution.json` 的第一步一致。两次实测按提示落子后，保存并恢复的记录都只有所选一步。
+
+对两个 seed 分别把 `h`、`h2`、`h+` 各请求两次。每局只执行三次搜索，成对请求给出的建议或预算内未找到信息完全一致。

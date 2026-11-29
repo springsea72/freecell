@@ -13,12 +13,16 @@ from solver import (
 
 def read_play_command(game, legal_moves, prompt):
     continuation = None
+    hints = {}
     while True:
         cmd = input(prompt).strip().lower()
         if cmd not in ("h", "h+", "h2"):
             return cmd
         if not legal_moves:
             print("当前没有合法动作。")
+            continue
+        if cmd in hints:
+            print(hints[cmd])
             continue
         try:
             if cmd == "h":
@@ -40,9 +44,10 @@ def read_play_command(game, legal_moves, prompt):
             continue
         if result.solved and result.moves and result.moves[0] in legal_moves:
             move = result.moves[0]
-            print(f"走牌提示：输入 {legal_moves.index(move)}，{move}。")
+            hints[cmd] = f"走牌提示：输入 {legal_moves.index(move)}，{move}。"
         else:
-            print("当前求解预算内未找到走牌提示。")
+            hints[cmd] = "当前求解预算内未找到走牌提示。"
+        print(hints[cmd])
 
 
 def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
