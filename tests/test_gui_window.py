@@ -1,3 +1,4 @@
+import gc
 import time
 import unittest
 from pathlib import Path
@@ -23,13 +24,21 @@ class GuiWindowTests(unittest.TestCase):
         except tk.TclError as exc:
             self.skipTest(f"Tk window unavailable: {exc}")
 
-        self.addCleanup(self.root.destroy)
+        self.addCleanup(self.destroy_window)
         self.root.overrideredirect(True)
         self.root.geometry("+20000+20000")
         self.app = gui.GameGUI(self.root)
-        self.addCleanup(self.app.stop_playback)
         self.app._reset_game(56)
         self.root.update()
+
+    def destroy_window(self):
+        if hasattr(self, "app"):
+            self.app.stop_playback()
+            del self.app
+        self.root.destroy()
+        del self.root
+        # Dispose of Tk objects before another test starts a solver thread.
+        gc.collect()
 
     def set_board_height(self, height):
         min_width, _ = self.root.minsize()
@@ -252,3 +261,27 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(prefix + suffix, gui.moves_from_trace(trace))
         self.assertTrue(gui.verify_trace(trace))
         self.assertEqual(prefix + suffix, reproduce_search(trace).moves)
+
+    def test_paused_playback_can_save_the_current_position(self):
+        app = self.app
+        moves = app.game.clone().move_available_home_cards()
+        self.assertEqual(2, len(moves))
+        app.start_playback(moves)
+        self.assertEqual(tk.DISABLED, app.save_session_button.cget("state"))
+
+        app.pause_button.invoke()
+        app.step_button.invoke()
+        expected = app.game.state_key()
+        self.assertEqual(tk.NORMAL, app.save_session_button.cget("state"))
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "paused.json"
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
+                app.save_session_button.invoke()
+            seed, game, history = gui.load_session(path)
+
+        self.assertEqual(56, seed)
+        self.assertEqual(expected, game.state_key())
+        self.assertEqual([(moves[0],)], [turn.moves for turn in history])
+        self.assertTrue(app.playback_running and app.playback_paused)
+        self.assertIsNone(app.playback_after_id)
+        self.assertEqual(1, app.playback_index)

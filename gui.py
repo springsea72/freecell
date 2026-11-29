@@ -278,8 +278,11 @@ class GameGUI:
             return False
         return self.load_trace_file(path)
 
+    def can_save_session(self):
+        return not self.solve_running and (not self.playback_running or self.playback_paused)
+
     def save_current_session(self):
-        if self.is_autoplay_active():
+        if not self.can_save_session():
             return False
         path = filedialog.asksaveasfilename(
             parent=self.root,
@@ -406,7 +409,7 @@ class GameGUI:
         if hasattr(self, "load_trace_button"):
             self.load_trace_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "save_session_button"):
-            self.save_session_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
+            self.save_session_button.config(state=tk.NORMAL if self.can_save_session() else tk.DISABLED)
         if hasattr(self, "load_session_button"):
             self.load_session_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
 
