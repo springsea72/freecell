@@ -1010,3 +1010,7 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 固定六份 checkpoint 和发牌 seed 2401–2500，仅移除启发式重排。选择性回退时，两批的原对照与循环组分别胜 6 对 13 和 6 对 10 局，合计为 12 对 23 局。合计固定 32 步胜 7 对 15 局，固定 64 步胜 13 对 24 局。纯模型三档共 94 条胜局通过回放。
 
 在这些模型与牌局上，两种评分的循环组均有净增胜局。复用了同一批发牌和三组训练随机种子，两个评分条件的结果存在关联。下一步用不同训练随机种子和一批新发牌验证收益是否稳定。明细见 `reports/policy_loop_matched_comparisons_1_50/scoring_comparison_2401_2500.json`。
+
+### 用新的训练随机种子重复等量对照
+
+将训练随机种子换为 71、211、509。两组继续使用同一份 4,865 条监督样本和各 4,281 条对比，差异仍是同一批 465 条逐发牌等量替换。沿用此前的模型宽度、训练轮数、批大小和损失权重。六份 CPU checkpoint 已核对输入摘要及数据划分，发牌 seed 2501–2550 与各训练数据列表均无交集。独立评估计划、命令和模型摘要见 `reports/policy_loop_new_training_seeds/`。
