@@ -120,6 +120,12 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 用 `--common-comparison-input <原比较 JSONL>` 可以复用两组共用的一份比较数据。程序检查只在候选组出现的发牌和已知获胜动作，再按原字节保存该文件及其 SHA-256。
 
+可在训练前核验配平清单里的单组输入。监督和公共比较的路径按清单所在目录定位，校验 SHA-256 和记录数。
+
+~~~powershell
+python matched_training_inputs.py --manifest reports/matched/manifest.json --arm candidate
+~~~
+
 等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
 
 同一牌面有多个经回放验证的获胜动作时，可构建等量训练对照。
