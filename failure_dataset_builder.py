@@ -3,11 +3,11 @@ import json
 import sys
 from collections import Counter, deque
 from dataclasses import dataclass
-from os.path import relpath
 from pathlib import Path
 
 import learned_policy
 import learned_policy_eval
+from artifact_integrity import manifest_file_reference
 from dataset_jsonl import write_json, write_jsonl
 from dataset_builder import home_card_count, state_to_dict
 from failure_manifest import FAILURE_DATASET_VERSION, FAILURE_MANIFEST_VERSION
@@ -101,11 +101,11 @@ def build_failure_dataset(
             "version": FAILURE_MANIFEST_VERSION,
             "dataset_version": FAILURE_DATASET_VERSION,
             "checkpoint": {
-                "path": _manifest_reference(model_path, manifest_path),
+                "path": manifest_file_reference(model_path, manifest_path),
                 "sha256": checkpoint_checksum,
             },
             "dataset": {
-                "path": _manifest_reference(output_path, manifest_path),
+                "path": manifest_file_reference(output_path, manifest_path),
                 "sha256": dataset_checksum,
             },
             "config": {
@@ -120,13 +120,6 @@ def build_failure_dataset(
             "summary": summary,
         })
     return summary
-
-
-def _manifest_reference(path: Path, manifest_path: Path) -> str:
-    try:
-        return Path(relpath(path, manifest_path.parent)).as_posix()
-    except ValueError:  # Windows paths on different drives cannot be relative.
-        return path.as_posix()
 
 
 def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, device=None, window_size=DEFAULT_WINDOW_SIZE):

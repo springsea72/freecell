@@ -1272,3 +1272,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 从 seed 27 增量实验的配平表中选出 8 个未被追加重复的共同发牌，写入同一验证文件。各组完成一轮 CPU 训练，均留出 713 条逐行一致的监督记录，排除 650 条公共比较。验证发牌均与模型的监督和比较训练发牌无交集，列表和选取文件进入 checkpoint 记录。运行脚本和摘要见 `reports/policy_fixed_validation/`。
 
 `experiment.py` 也使用同一参数。实际从 seed 1–3 的两条胜局生成 181 条监督，显式留出 seed 3 的 92 条记录并排除该发牌的 87 条比较。两条轨迹通过回放，实验清单和模型都记录了验证来源。预算内未求出可用轨迹的验证发牌会在训练前报错。端到端输出见 `reports/policy_fixed_validation/orchestrated/`。
+
+### 实验输出和输入文件的内容摘要
+
+用同一个固定验证发牌的端到端实验复核新清单。监督、公共比较、验证列表与 checkpoint 各一个文件，另有两份报告和两条轨迹，共八个文件的字节数和 SHA-256 逐项匹配。验证列表可按相对清单目录的路径找到。清单见 `reports/policy_fixed_validation/orchestrated_with_hashes/manifest.json`。

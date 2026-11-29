@@ -1,5 +1,4 @@
 import argparse
-import json
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -8,7 +7,9 @@ from types import SimpleNamespace
 import benchmark
 import comparison_dataset_builder
 import learned_policy_eval
+from artifact_integrity import file_fingerprint, manifest_file_reference
 from dataset_builder import build_dataset
+from dataset_jsonl import write_json
 import report
 import train_policy
 
@@ -264,6 +265,16 @@ def _write_reports(report_data, report_format, text_path: Path, json_path: Path)
     return paths
 
 
+def _artifact_records(manifest_path, paths):
+    entries = []
+    for path in paths:
+        size, checksum = file_fingerprint(path)
+        entries.append({
+            "path": manifest_file_reference(path, manifest_path), "bytes": size, "sha256": checksum,
+        })
+    return entries
+
+
 def _write_manifest(
     manifest_path: Path,
     *,
@@ -280,9 +291,20 @@ def _write_manifest(
     summary: dict,
     model_backtrack_extension: learned_policy_eval.BacktrackExtension | None,
 ) -> None:
+    validation_seed_file = getattr(args, "validation_seed_file", None)
+    artifact_paths = {
+        "supervision": [dataset_path],
+        "comparison": comparison_dataset_paths,
+        "value": summary["value_dataset_paths"],
+        "validation_seeds": [] if validation_seed_file is None else [validation_seed_file],
+        "checkpoint": [model_path],
+        "reports": report_paths,
+        "solver_traces": solved_trace_paths,
+    }
     manifest = {
         "version": MANIFEST_VERSION,
         "schema": MANIFEST_SCHEMA,
+        "artifacts": {role: _artifact_records(manifest_path, paths) for role, paths in artifact_paths.items()},
         "parameters": {
             "max_nodes": args.max_nodes,
             "max_depth": args.max_depth,
@@ -364,11 +386,10 @@ def _write_manifest(
     }
     if model_backtrack_extension is not None:
         manifest["parameters"]["model_backtrack_extension"] = asdict(model_backtrack_extension)
-    validation_seed_file = getattr(args, "validation_seed_file", None)
     if validation_seed_file is not None:
         manifest["parameters"]["validation_seed_file"] = str(validation_seed_file)
         manifest["training"]["validation_seed_file"] = str(validation_seed_file)
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json(manifest_path, manifest)
 
 
 def _summary_report_path(paths: list[Path]) -> str:

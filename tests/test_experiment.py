@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,6 +42,30 @@ def args(output_dir, **overrides):
 
 def solved_record(seed):
     return BenchmarkRecord(seed, True, "won", 1, 2, 1, 2, 0.05)
+
+
+def save_mock_traces(directory, records):
+    for record in records:
+        if record.solved:
+            (directory / f"seed_{record.seed:06d}.json").write_bytes(b"{}\n")
+
+
+def mock_benchmark_with_traces(records):
+    def run(_seeds, *, save_solved_traces, **_options):
+        save_mock_traces(save_solved_traces, records)
+        return records
+
+    return run
+
+
+def mock_build_dataset(_traces, output, **_options):
+    output.write_bytes(b"{}\n" * 3)
+    return {"samples_written": 3}
+
+
+def mock_build_comparison(_dataset, output, **_options):
+    output.write_bytes(b"{}\n" * 2)
+    return {"samples_read": 3, "pairs_written": 2, "skipped_no_negative": 1}
 
 
 class ExperimentTests(unittest.TestCase):
@@ -105,6 +130,11 @@ class ExperimentTests(unittest.TestCase):
             "value_samples": 3, "value_draws": 7, "value_unique_states_seen": 3,
             "data_split": {"train_seeds": [1], "validation_seeds": [2]},
         }
+
+        def fake_train(train_args):
+            train_args.output.write_bytes(b"mock checkpoint")
+            return train_summary
+
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             inputs = [root / name for name in ("first.jsonl", "second.jsonl")]
@@ -120,9 +150,9 @@ class ExperimentTests(unittest.TestCase):
                 "--value-loss-weight", "0.1",
                 "--validation-seed-file", str(validation_file),
             ])
-            with patch("experiment.benchmark.run_benchmark", return_value=records) as run_benchmark, patch(
-                "experiment.build_dataset", return_value={"samples_written": 3}
-            ), patch("experiment.train_policy.train", return_value=train_summary) as train, patch(
+            with patch("experiment.benchmark.run_benchmark", side_effect=mock_benchmark_with_traces(records)) as run_benchmark, patch(
+                "experiment.build_dataset", side_effect=mock_build_dataset
+            ), patch("experiment.train_policy.train", side_effect=fake_train) as train, patch(
                 "experiment.report.build_report", return_value={}
             ) as build_report:
                 summary = experiment.run_experiment(parsed)
@@ -238,13 +268,14 @@ class ExperimentTests(unittest.TestCase):
             calls.append("solve")
             self.assertEqual([1, 2], seeds)
             self.assert_path_under(kwargs["save_solved_traces"], output_dir)
+            save_mock_traces(kwargs["save_solved_traces"], records)
             return records
 
         def fake_build_dataset(trace_paths, output_path, skip_invalid=False):
             calls.append("dataset")
             self.assertEqual(["seed_000001.json", "seed_000002.json"], [path.name for path in trace_paths])
             self.assert_path_under(output_path, output_dir)
-            return {"samples_written": 3}
+            return mock_build_dataset(trace_paths, output_path, skip_invalid=skip_invalid)
 
         def fake_train(train_args):
             calls.append("train")
@@ -257,6 +288,7 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual(0.0, train_args.comparison_loss_weight)
             self.assertEqual(0.001, train_args.lr)
             self.assertEqual(0.0, train_args.validation_split)
+            train_args.output.write_bytes(b"mock checkpoint")
             return {
                 "samples": 3,
                 "train_samples": 3,
@@ -314,6 +346,16 @@ class ExperimentTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(experiment.MANIFEST_VERSION, manifest["version"])
             self.assertEqual(experiment.MANIFEST_SCHEMA, manifest["schema"])
+            artifacts = manifest["artifacts"]
+            dataset, = artifacts["supervision"]
+            self.assertEqual("dataset.jsonl", dataset["path"])
+            expected = (output_dir / dataset["path"]).read_bytes()
+            self.assertEqual(len(expected), dataset["bytes"])
+            self.assertEqual(sha256(expected).hexdigest(), dataset["sha256"])
+            self.assertEqual("models/policy.pt", artifacts["checkpoint"][0]["path"])
+            self.assertEqual(["traces/seed_000001.json", "traces/seed_000002.json"],
+                             [trace["path"] for trace in artifacts["solver_traces"]])
+            self.assertEqual([], artifacts["comparison"])
             self.assertEqual(3, manifest["summary"]["samples"])
             self.assertEqual(2, manifest["summary"]["solved_traces"])
             self.assertEqual(64, manifest["training"]["hidden_size"])
@@ -349,6 +391,7 @@ class ExperimentTests(unittest.TestCase):
         def fake_train(train_args):
             self.assert_path_under(train_args.comparison_dataset, output_dir)
             self.assertEqual(0.25, train_args.comparison_loss_weight)
+            train_args.output.write_bytes(b"mock checkpoint")
             return {
                 "device": "cpu",
                 "train_accuracy": 0.25,
@@ -359,11 +402,11 @@ class ExperimentTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             output_dir = Path(tmpdir) / "experiment"
-            with patch("experiment.benchmark.run_benchmark", return_value=records), patch(
-                "experiment.build_dataset", return_value={"samples_written": 3}
+            with patch("experiment.benchmark.run_benchmark", side_effect=mock_benchmark_with_traces(records)), patch(
+                "experiment.build_dataset", side_effect=mock_build_dataset
             ), patch(
                 "experiment.comparison_dataset_builder.build_comparison_dataset",
-                return_value={"samples_read": 3, "pairs_written": 2, "skipped_no_negative": 1},
+                side_effect=mock_build_comparison,
             ) as build_comparison, patch(
                 "experiment.train_policy.train", side_effect=fake_train
             ), patch(
@@ -404,6 +447,7 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual(2, len(train_args.comparison_dataset))
             self.assert_path_under(train_args.comparison_dataset[0], output_dir)
             self.assertEqual(extra_dataset, train_args.comparison_dataset[1])
+            train_args.output.write_bytes(b"mock checkpoint")
             return {
                 "device": "cpu",
                 "train_accuracy": 0.25,
@@ -417,11 +461,11 @@ class ExperimentTests(unittest.TestCase):
             output_dir = Path(tmpdir) / "experiment"
             extra_dataset = Path(tmpdir) / "extra_pairs.jsonl"
             extra_dataset.write_text("{}\n", encoding="utf-8")
-            with patch("experiment.benchmark.run_benchmark", return_value=records), patch(
-                "experiment.build_dataset", return_value={"samples_written": 3}
+            with patch("experiment.benchmark.run_benchmark", side_effect=mock_benchmark_with_traces(records)), patch(
+                "experiment.build_dataset", side_effect=mock_build_dataset
             ), patch(
                 "experiment.comparison_dataset_builder.build_comparison_dataset",
-                return_value={"samples_read": 3, "pairs_written": 2, "skipped_no_negative": 1},
+                side_effect=mock_build_comparison,
             ), patch("experiment.train_policy.train", side_effect=fake_train), patch(
                 "experiment.report.build_report", return_value={"ok": True}
             ), patch("experiment.report.render_json", return_value="{}"):
