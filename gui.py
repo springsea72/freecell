@@ -241,7 +241,7 @@ class GameGUI:
         for scale in (self.playback_progress_scale, self.speed_scale):
             scale.bind("<Control-Left>", self.step_playback_back)
             scale.bind("<Control-Right>", self.step_playback_once)
-        self.root.bind("<Escape>", self.cancel_selection, add="+")
+        self.root.bind("<Escape>", self.cancel_current_action, add="+")
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
         self.render()
@@ -1115,6 +1115,12 @@ class GameGUI:
         self.press_point = None
         self.pressed_selection = None
         self.start_pos = None
+
+    def cancel_current_action(self, _event=None):
+        if self.is_autoplay_active():
+            self.stop_playback()
+        else:
+            self.cancel_selection()
 
     def cancel_selection(self, _event=None):
         redraw = self.drag_pointer is not None and self.pressed_selection is not None

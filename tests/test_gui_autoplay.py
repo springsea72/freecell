@@ -785,7 +785,7 @@ class GuiAutoplayTests(unittest.TestCase):
                 app.root.run(app.solve_poll_id)
                 self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
 
-    def test_stopping_ignores_stale_hint_result(self):
+    def test_escape_stops_search_and_ignores_stale_hint_result(self):
         app = make_app(one_move_game())
         with patch("gui.threading.Thread"):
             app.request_hint()
@@ -793,7 +793,7 @@ class GuiAutoplayTests(unittest.TestCase):
         cancel_event = app.solve_cancel_event
         poll = app.solve_poll_id
 
-        app.stop_playback()
+        app.cancel_current_action(FakeEvent())
         app.root.run(poll)
         app.on_hint_finished(SolveResult(True, [Move(MoveType.COL_TO_HOME, 0)], 1, 1, 1, "won"), token)
 

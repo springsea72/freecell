@@ -171,7 +171,8 @@ class GuiWindowTests(unittest.TestCase):
             + [[gui.HOME_LEFT - 4, gui.SLOT_TOP - 4]],
             targets,
         )
-        app.cancel_selection()
+        self.assertIn("cancel_current_action", self.root.bind("<Escape>"))
+        app.cancel_current_action(SimpleNamespace(widget=app.canvas))
         self.assertEqual((), app.canvas.find_withtag("click_selection"))
         self.assertEqual((), app.canvas.find_withtag("selection_target"))
 
