@@ -158,3 +158,23 @@ class GuiWindowTests(unittest.TestCase):
         self.assertFalse(app.solve_running)
         self.assertIsNone(app.hint_move)
         self.assertEqual(initial, app.game.state_key())
+
+    def test_seed_change_waits_for_confirmation_when_moves_have_been_played(self):
+        app = self.app
+        move = Move(MoveType.COL_TO_HOME, 2)
+        self.assertTrue(app.apply_gui_move(move))
+        after_move = app.game.state_key()
+
+        with patch.object(gui.simpledialog, "askinteger", return_value=0), patch.object(
+            gui.messagebox, "askyesno", side_effect=[False, True],
+        ) as confirm:
+            app.start_seeded_game()
+            self.assertEqual(56, app.current_seed)
+            self.assertEqual(after_move, app.game.state_key())
+            self.assertEqual([(move,)], [turn.moves for turn in app.history])
+            app.start_seeded_game()
+
+        self.assertEqual(2, confirm.call_count)
+        self.assertEqual("0", app.seed_var.get())
+        self.assertEqual(gui.FreeCellGame(seed=0).state_key(), app.game.state_key())
+        self.assertEqual([], app.history)

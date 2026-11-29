@@ -741,10 +741,13 @@ class GuiAutoplayTests(unittest.TestCase):
         app.start_playback([Move(MoveType.COL_TO_HOME, 0)])
         old_callback = app.playback_after_id
 
-        with patch("gui.simpledialog.askinteger", return_value=0):
+        with patch("gui.simpledialog.askinteger", return_value=0), patch(
+            "gui.messagebox.askyesno", return_value=True,
+        ) as confirm:
             app.start_seeded_game()
         app.root.run(old_callback)
 
+        confirm.assert_called_once()
         self.assertEqual(0, app.current_seed)
         self.assertEqual("0", app.seed_var.get())
         self.assertEqual(FreeCellGame(seed=0).state_key(), app.game.state_key())

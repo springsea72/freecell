@@ -1083,18 +1083,22 @@ class GameGUI:
         self._reset_game(self.new_game_seed())
 
     def replay_current_deal(self):
-        if self.history and not self.game.is_won():
-            confirm = messagebox.askyesno("重玩此局", "要清除这局的操作并从同一发牌重玩吗？", parent=self.root)
-            if not confirm:
-                return
-        self._reset_game(self.current_seed)
+        if self.confirm_replacing_played_deal("重玩此局", "要清除这局的操作并从同一发牌重玩吗？"):
+            self._reset_game(self.current_seed)
 
     def start_seeded_game(self):
         seed = simpledialog.askinteger(
             "按 seed 开局", "输入发牌 seed", initialvalue=self.current_seed, parent=self.root,
         )
-        if seed is not None:
+        if seed is not None and self.confirm_replacing_played_deal(
+            "按 seed 开局", f"要清除这局的操作，并用 seed {seed} 开局吗？",
+        ):
             self._reset_game(seed)
+
+    def confirm_replacing_played_deal(self, title, prompt):
+        if not self.history or self.game.is_won():
+            return True
+        return messagebox.askyesno(title, prompt, parent=self.root)
 
     def _reset_game(self, seed, *, game=None, history=()):
         self.stop_playback()
