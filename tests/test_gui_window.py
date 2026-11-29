@@ -639,6 +639,19 @@ class GuiWindowTests(unittest.TestCase):
             self.assertEqual("freecell-15.json", suggestions[2]["initialfile"])
             self.assertEqual(saved, path.read_bytes())
 
+    def test_restoring_a_session_suggests_its_file_name_and_directory(self):
+        app = self.app
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "restored" / "original.json"
+            gui.save_session(path, 15, [])
+            self.assertTrue(app.load_session_file(path))
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value="") as dialog:
+                self.assertFalse(app.save_current_session())
+
+        self.assertEqual(15, app.current_seed)
+        self.assertEqual(path.name, dialog.call_args.kwargs["initialfile"])
+        self.assertEqual(str(path.parent), dialog.call_args.kwargs["initialdir"])
+
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)

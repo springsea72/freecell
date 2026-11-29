@@ -58,7 +58,7 @@ class SelectedCards:
     from_free_cell: bool
 
 class GameGUI:
-    def __init__(self, root, *, seed=None, session=None):
+    def __init__(self, root, *, seed=None, session=None, session_path=None):
         self.root = root
         self.root.title("空当接龙 FreeCell")
         self.root.columnconfigure(0, weight=1)
@@ -97,7 +97,7 @@ class GameGUI:
         self.history = list(history)
         self.redo_history = []
         self.saved_session_moves = self._current_turn_moves()
-        self.saved_session_path = None
+        self.saved_session_path = Path(session_path).absolute() if session_path is not None else None
         self.playback_moves = []
         self.playback_index = 0
         self.playback_running = False
@@ -365,7 +365,7 @@ class GameGUI:
             "恢复牌局", f"要清除这局的操作，并恢复 seed {seed} 的存档吗？", protected_source=path,
         ):
             return False
-        self._reset_game(seed, game=game, history=history)
+        self._reset_game(seed, game=game, history=history, session_path=path)
         self.set_status("牌局已恢复")
         return True
 
@@ -1335,14 +1335,14 @@ class GameGUI:
             return True
         return messagebox.askyesno(title, prompt, parent=self.root)
 
-    def _reset_game(self, seed, *, game=None, history=()):
+    def _reset_game(self, seed, *, game=None, history=(), session_path=None):
         self.stop_playback()
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
         self.history[:] = history
         self.redo_history.clear()
         self.saved_session_moves = self._current_turn_moves()
-        self.saved_session_path = None
+        self.saved_session_path = Path(session_path).absolute() if session_path is not None else None
         self.clear_saved_solve()
         self.current_seed = seed
         self.game = game if game is not None else FreeCellGame(seed=seed)
@@ -1417,7 +1417,7 @@ def main(argv=None):
             return 1
 
     root = tk.Tk()
-    app = GameGUI(root, seed=seed, session=session)
+    app = GameGUI(root, seed=seed, session=session, session_path=args.resume)
     if trace_moves is not None:
         app.play_loaded_trace(trace_moves, at_step=args.at_step)
     root.mainloop()

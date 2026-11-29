@@ -160,8 +160,19 @@ class GuiAutoplayTests(unittest.TestCase):
         with patch("gui.tk.Tk") as tk_root, patch("gui.GameGUI") as make_window:
             self.assertEqual(0, gui.main(["--seed", "0"]))
 
-        make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None)
+        make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None, session_path=None)
         tk_root.return_value.mainloop.assert_called_once()
+
+    def test_startup_passes_the_loaded_session_path_to_the_window(self):
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "played.json"
+            gui.save_session(path, 56, [])
+            with patch("gui.tk.Tk") as tk_root, patch("gui.GameGUI") as make_window:
+                self.assertEqual(0, gui.main(["--resume", str(path)]))
+            self.assertEqual(str(path), make_window.call_args.kwargs["session_path"])
+            loaded_seed, _, _ = make_window.call_args.kwargs["session"]
+            self.assertEqual(56, loaded_seed)
+            tk_root.return_value.mainloop.assert_called_once()
 
     def test_startup_rejects_invalid_session_or_trace_before_opening_a_window(self):
         with TemporaryDirectory() as tmpdir:
