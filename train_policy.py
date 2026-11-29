@@ -17,6 +17,7 @@ VALUE_TARGETS = ("solver_outcome_state_value",)
 DEFAULT_WINNING_SET_LOSS_WEIGHT = 1.0
 COMPARISON_INPUT_CACHE_BYTES = 32 * 1024 * 1024
 SUPERVISION_INPUT_CACHE_BYTES = 32 * 1024 * 1024
+VALUE_INPUT_CACHE_BYTES = 32 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -123,11 +124,14 @@ def load_value_samples(path_or_paths, validation_seeds=()) -> tuple[list[dict], 
     return samples, rows_read, validation_rows
 
 
-def _load_value_partitions(path_or_paths, validation_seeds):
+def _load_value_partitions(path_or_paths, validation_seeds, *, prepared_inputs=None, torch=None):
     paths = comparison_dataset_paths(path_or_paths)
     train_states, validation_states = {}, {}
     rows_read = 0
     validation_rows = 0
+    prepare = prepared_inputs is not None
+    bytes_per_input = 4 * (learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE)
+    capacity = VALUE_INPUT_CACHE_BYTES // bytes_per_input
     for path in paths:
         with Path(path).open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
@@ -143,20 +147,29 @@ def _load_value_partitions(path_or_paths, validation_seeds):
                     key = (seed, json.dumps(state_key, sort_keys=True, separators=(",", ":")))
                     is_validation = seed in validation_seeds
                     partition = validation_states if is_validation else train_states
-                    representative, total, count = partition.get(key, (sample, 0.0, 0))
+                    representative, total, count, model_input = partition.get(key, (sample, 0.0, 0, None))
                     if count and state == representative["state"]:
                         move_to_features(state, action)
                     else:
-                        features_from_state_and_moves(state, [action])
+                        state_features, move_features = features_from_state_and_moves(state, [action])
+                        if not count and prepare:
+                            prepare = len(train_states) + len(validation_states) < capacity
+                            if prepare:
+                                model_input = torch.tensor(
+                                    state_features + move_features[0], dtype=torch.float32, device="cpu",
+                                )
                 except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
                     raise ValueError(f"invalid value sample in {path} at line {line_number}: {exc}") from exc
                 rows_read += 1
                 validation_rows += is_validation
-                partition[key] = (representative, total + sample["state_value"], count + 1)
-    train, validation = [
-        [{**sample, "state_value": total / count} for sample, total, count in partition.values()]
-        for partition in (train_states, validation_states)
-    ]
+                partition[key] = (representative, total + sample["state_value"], count + 1, model_input)
+    train, validation = [], []
+    for partition, rows in ((train_states, train), (validation_states, validation)):
+        for representative, total, count, model_input in partition.values():
+            aggregated = {**representative, "state_value": total / count}
+            rows.append(aggregated)
+            if prepare:
+                prepared_inputs[id(aggregated)] = model_input
     return train, validation, rows_read, validation_rows
 
 
@@ -249,8 +262,9 @@ def train(args) -> dict:
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
     if value_loss_weight < 0:
         raise ValueError("value_loss_weight must be >= 0")
+    value_inputs = {} if device.type == "cpu" and value_loss_weight > 0 else None
     value_samples, value_validation_samples, value_rows, value_validation_rows = _load_value_partitions(
-        value_datasets, validation_seeds,
+        value_datasets, validation_seeds, prepared_inputs=value_inputs, torch=torch,
     )
     random.Random(args.seed).shuffle(value_samples)
     data_split = {
@@ -298,6 +312,7 @@ def train(args) -> dict:
             value_loss_weight=value_loss_weight,
             value_offset=epoch * len(train_samples),
             winning_set_loss_weight=winning_set_loss_weight,
+            value_inputs=value_inputs,
         )
 
     value_draws_per_epoch = len(train_samples) if value_samples and value_loss_weight > 0 else 0
@@ -309,7 +324,9 @@ def train(args) -> dict:
         "value_unique_states_seen": min(len(value_samples), args.epochs * value_draws_per_epoch),
     }
     validation_accuracy = _evaluate(model, validation_samples, device, torch) if validation_samples else 0.0
-    value_validation = _evaluate_value_validation(model, value_samples, value_validation_samples, device, torch)
+    value_validation = _evaluate_value_validation(
+        model, value_samples, value_validation_samples, device, torch, value_inputs=value_inputs,
+    )
     if comparison_samples:
         comparison_loss, comparison_accuracy = _evaluate_comparison_samples(model, comparison_samples, device, torch)
 
@@ -394,6 +411,7 @@ def _run_epoch(
     value_loss_weight=0.0,
     value_offset=0,
     winning_set_loss_weight=DEFAULT_WINNING_SET_LOSS_WEIGHT,
+    value_inputs=None,
 ):
     model.train()
     total_loss = 0.0
@@ -421,7 +439,8 @@ def _run_epoch(
             loss = loss + comparison_loss_weight * pair_loss
         if value_samples and value_loss_weight > 0:
             value_sample = value_samples[(value_offset + sample_index - 1) % len(value_samples)]
-            sample_value_loss = _value_loss(model, value_sample, device, torch)
+            model_input = value_inputs.get(id(value_sample)) if value_inputs is not None else None
+            sample_value_loss = _value_loss(model, value_sample, device, torch, model_input=model_input)
             loss = loss + value_loss_weight * sample_value_loss
             total_value_loss += float(sample_value_loss.detach().cpu())
             value_count += 1
@@ -537,10 +556,11 @@ def comparison_features_from_pair(pair):
     return state_features, move_features[0], move_features[1]
 
 
-def _value_loss(model, sample, device, torch):
-    state_features, move_features = value_features_from_sample(sample)
-    model_input = torch.tensor([state_features + move_features], dtype=torch.float32, device=device)
-    outputs = model(model_input)
+def _value_loss(model, sample, device, torch, *, model_input=None):
+    if model_input is None:
+        state_features, move_features = value_features_from_sample(sample)
+        model_input = torch.tensor(state_features + move_features, dtype=torch.float32, device=device)
+    outputs = model(model_input.unsqueeze(0))
     value_scores = learned_policy.state_value_scores_from_output(outputs)
     if value_scores is None:
         raise ValueError("model has no value output")
@@ -548,7 +568,7 @@ def _value_loss(model, sample, device, torch):
     return torch.nn.functional.mse_loss(value_scores.view(1), target)
 
 
-def _evaluate_value_validation(model, train_samples, validation_samples, device, torch):
+def _evaluate_value_validation(model, train_samples, validation_samples, device, torch, *, value_inputs=None):
     metrics = {
         "states": len(validation_samples),
         "rmse": None,
@@ -568,8 +588,11 @@ def _evaluate_value_validation(model, train_samples, validation_samples, device,
     with torch.no_grad():
         for start in range(0, len(validation_samples), 256):
             batch = validation_samples[start : start + 256]
-            features = [state + move for state, move in map(value_features_from_sample, batch)]
-            inputs = torch.tensor(features, dtype=torch.float32, device=device)
+            if value_inputs:
+                inputs = torch.stack([value_inputs[id(sample)] for sample in batch])
+            else:
+                features = [state + move for state, move in map(value_features_from_sample, batch)]
+                inputs = torch.tensor(features, dtype=torch.float32, device=device)
             predictions.extend(learned_policy.state_value_scores_from_output(model(inputs)).tolist())
     metrics["rmse"] = rmse(predictions)
 

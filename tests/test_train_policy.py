@@ -536,6 +536,9 @@ class TrainPolicyTests(unittest.TestCase):
         drawn_keys = [sample["state_key"][0] for sample in drawn_samples]
         self.assertCountEqual([1, 2, 3], drawn_keys[:3])
         self.assertEqual(drawn_keys[0], drawn_keys[3])
+        prepared = [call.kwargs["model_input"] for call in value_loss.call_args_list]
+        self.assertTrue(all(torch.is_tensor(input_vector) and input_vector.ndim == 1 for input_vector in prepared))
+        self.assertIs(prepared[0], prepared[3])
         self.assertEqual({0.5}, {sample["state_value"] for sample in drawn_samples if sample["state_key"] == [1]})
         self.assertEqual(6, summary["value_rows"])
         self.assertEqual(3, summary["value_samples"])
@@ -590,6 +593,20 @@ class TrainPolicyTests(unittest.TestCase):
         move.assert_called_once()
         self.assertEqual([dict(first, state_value=0.5)], samples)
         self.assertEqual((3, 0), (rows_read, validation_rows))
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_prepared_value_inputs_are_discarded_when_the_cache_budget_is_exceeded(self):
+        samples = [value_sample(), {**value_sample(), "seed": 2}]
+        one_input_bytes = 4 * (learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "values.jsonl"
+            write_jsonl_file(path, samples)
+            prepared = {}
+            with patch.object(train_policy, "VALUE_INPUT_CACHE_BYTES", one_input_bytes):
+                partitions = train_policy._load_value_partitions(path, {2}, prepared_inputs=prepared, torch=torch)
+
+        self.assertEqual(([samples[0]], [samples[1]], 2, 1), partitions)
+        self.assertEqual({}, prepared)
 
     def test_cli_rejects_missing_value_dataset(self):
         with tempfile.TemporaryDirectory() as tmpdir:
