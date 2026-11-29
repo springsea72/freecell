@@ -12,10 +12,19 @@ from trace_io import moves_from_trace, verify_trace
 
 def verify_comparison(report_path, *, reproduce_wins=False, device="cpu") -> dict:
     report_path = Path(report_path).resolve()
-    directory = report_path.parent
-    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report = _read_report(report_path, "policy comparison report")
+    return _verify_comparison(report, report_path, reproduce_wins=reproduce_wins, device=device)
+
+
+def _read_report(path, kind):
+    report = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(report, dict) or type(report.get("version")) is not int or report["version"] != 1:
-        raise ValueError("unsupported policy comparison report")
+        raise ValueError(f"unsupported {kind}")
+    return report
+
+
+def _verify_comparison(report, report_path, *, reproduce_wins, device):
+    directory = report_path.parent
     settings, checkpoints, deals, rows = (report.get(name) for name in ("settings", "checkpoints", "deals", "rows"))
     if not isinstance(settings, dict) or not isinstance(checkpoints, dict):
         raise ValueError("comparison report is missing settings or checkpoints")
@@ -75,6 +84,59 @@ def verify_comparison(report_path, *, reproduce_wins=False, device="cpu") -> dic
     if reproduce_wins and not issues:
         verification["reproduction"] = _reproduce_wins(wins_to_reproduce, checkpoints, directory, device)
     return verification
+
+
+def verify_sweep(index_path, *, reproduce_wins=False, device="cpu") -> dict:
+    index_path = Path(index_path).resolve()
+    directory = index_path.parent
+    index = _read_report(index_path, "policy comparison sweep")
+    budgets = index.get("budgets")
+    if not isinstance(budgets, list) or not budgets:
+        raise ValueError("policy sweep has no budgets")
+    previous = -1
+    checks = []
+    sweep_identity = None
+    for entry in budgets:
+        budget = entry.get("max_backtracks") if isinstance(entry, dict) else None
+        if type(budget) is not int or budget <= previous:
+            raise ValueError("policy sweep budgets must be non-negative and strictly increasing")
+        previous = budget
+        reference = entry.get("comparison")
+        if not isinstance(reference, str) or not reference or Path(reference).is_absolute():
+            raise ValueError(f"missing relative comparison reference for budget {budget}")
+        path = (directory / reference).resolve()
+        if directory not in path.parents:
+            raise ValueError(f"comparison reference escapes sweep directory: {reference}")
+        check = {"max_backtracks": budget, "comparison": reference, "verified": False}
+        checks.append(check)
+        try:
+            report = _read_report(path, "policy comparison report")
+            settings = report.get("settings")
+            if (not isinstance(settings, dict) or type(settings.get("max_backtracks")) is not int
+                    or settings["max_backtracks"] != budget or "backtrack_extension" in settings):
+                raise ValueError("comparison settings do not match the sweep budget")
+            for field in ("summary", "paired_win_statistics"):
+                if not isinstance(entry.get(field), dict) or entry[field] != report.get(field):
+                    raise ValueError(f"comparison {field} does not match the sweep index")
+            result = _verify_comparison(report, path, reproduce_wins=reproduce_wins, device=device)
+            identity = (
+                report["deals"], {name: value for name, value in settings.items() if name != "max_backtracks"},
+                tuple(report["checkpoints"][arm]["sha256"] for arm in ARMS),
+            )
+            if sweep_identity is not None and identity != sweep_identity:
+                raise ValueError("comparison uses different deals, models, or settings from the sweep")
+            sweep_identity = identity
+        except (OSError, ValueError) as exc:
+            check["error"] = str(exc)
+            continue
+        check["verified"] = result["verified"]
+        check["result"] = result
+    return {
+        "verified": all(check["verified"] for check in checks),
+        "matched": all(check["verified"] and _matches(check["result"]) for check in checks),
+        "verified_budgets": sum(check["verified"] for check in checks),
+        "budgets": checks,
+    }
 
 
 def _read_digest(record):
@@ -148,22 +210,28 @@ def _reproduce_wins(wins, checkpoints, directory, device):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify a FreeCell policy comparison and its winning traces.")
-    parser.add_argument("--report", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--report", type=Path)
+    source.add_argument("--sweep", type=Path, help="Verify all comparison reports referenced by a sweep index.")
     parser.add_argument("--reproduce-wins", action="store_true", help="Also rerun the model for each verified win.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for --reproduce-wins, default CPU.")
     args = parser.parse_args(argv)
     if args.device is not None and not args.reproduce_wins:
         parser.error("--device requires --reproduce-wins")
+    action, path = (verify_sweep, args.sweep) if args.sweep is not None else (verify_comparison, args.report)
     try:
-        result = verify_comparison(args.report, reproduce_wins=args.reproduce_wins, device=args.device or "cpu")
+        result = action(path, reproduce_wins=args.reproduce_wins, device=args.device or "cpu")
     except (OSError, ValueError) as exc:
         print(f"failed to verify policy comparison: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
-    if not result["verified"]:
-        return 1
+    return 0 if _matches(result) else 1
+
+
+def _matches(result):
     reproduction = result.get("reproduction")
-    return 1 if reproduction is not None and reproduction["matched"] != reproduction["traces"] else 0
+    return (result["verified"] and result.get("matched", True)
+            and (reproduction is None or reproduction["matched"] == reproduction["traces"]))
 
 
 if __name__ == "__main__":

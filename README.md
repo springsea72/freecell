@@ -246,6 +246,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
+核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可同时使用 `--reproduce-wins`。
+
 要分析模型在死路附近的选择，可采集未获胜牌局末尾的候选分数、牌面和结构诊断。`--window-size` 指定每局最多保留的记录数。
 
 ~~~powershell

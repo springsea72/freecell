@@ -9,7 +9,7 @@ from artifact_integrity import file_fingerprint
 from game_model import FreeCellGame
 from solver import solve
 from trace_io import load_trace, moves_from_trace, save_trace
-from verify_policy_comparison import verify_comparison
+from verify_policy_comparison import verify_comparison, verify_sweep
 
 
 class PolicyComparisonVerificationTests(unittest.TestCase):
@@ -36,6 +36,8 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         size, digest = file_fingerprint(self.trace)
         self.data = {
             "version": 1, "deals": [1], "settings": settings, "checkpoints": checkpoints,
+            "summary": {"control": {"wins": 1}, "candidate": {"wins": 0}},
+            "paired_win_statistics": {"distinct_deals": 1},
             "rows": [{"deal_seed": 1, "control": {
                 "won": True, "won_trace": "control/seed_000001.json", "steps": steps, "backtracks": 2,
                 "won_trace_fingerprint": {"bytes": size, "sha256": digest},
@@ -80,3 +82,18 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertTrue(check["same_path"])
         self.assertFalse(check["same_counts"])
         self.assertEqual(self.control.resolve(), replay.call_args.args[1].resolve())
+
+    def test_sweep_keeps_verified_budgets_when_another_report_is_missing(self):
+        metadata = {field: self.data[field] for field in ("summary", "paired_win_statistics")}
+        index = self.report.parent / "sweep.json"
+        index.write_text(json.dumps({"version": 1, "budgets": [
+            {**metadata, "max_backtracks": 32, "comparison": self.report.name},
+            {**metadata, "max_backtracks": 64, "comparison": "missing.json"},
+        ]}), encoding="utf-8")
+
+        result = verify_sweep(index)
+
+        self.assertFalse(result["verified"])
+        self.assertEqual(1, result["verified_budgets"])
+        self.assertEqual(3, result["budgets"][0]["result"]["verified_files"])
+        self.assertIn("missing.json", result["budgets"][1]["error"])
