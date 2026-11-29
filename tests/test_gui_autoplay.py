@@ -446,6 +446,25 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIsNone(app.drag_scroll_after_id)
         self.assertEqual(1, app.canvas.yview_scroll.call_count)
 
+    def test_drop_below_the_visible_canvas_cancels_the_move(self):
+        app = make_app(one_move_game())
+        source = app.game.columns[0][-1]
+        before = app.game.state_key()
+        app.card_widgets = {source: (1, 2)}
+        app.canvas.winfo_height.return_value = 247
+        app.canvas.canvasx.side_effect = lambda x: x
+        app.canvas.canvasy.side_effect = lambda y: y
+
+        app.on_click(SimpleNamespace(x=30, y=115))
+        app.on_drag(SimpleNamespace(x=110, y=150))
+        app.on_release(SimpleNamespace(x=110, y=255))
+
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([], app.history)
+        self.assertIsNone(app.selected_card)
+        self.assertIsNone(app.start_pos)
+        self.assertEqual(1, app.render_calls)
+
     def test_retry_uses_larger_budget_and_preserves_requested_action(self):
         for hint in (False, True):
             with self.subTest(hint=hint):

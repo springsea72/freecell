@@ -870,13 +870,16 @@ class GameGUI:
     def _drag_scroll_direction(self):
         x, y = self.drag_pointer
         height = self.canvas.winfo_height()
-        if 0 <= x < self.canvas.winfo_width():
+        if self._inside_canvas(x, y):
             first, last = self.canvas.yview()
-            if 0 <= y < DRAG_SCROLL_MARGIN and first > 0:
+            if y < DRAG_SCROLL_MARGIN and first > 0:
                 return -1
-            if height - DRAG_SCROLL_MARGIN <= y < height and last < 1:
+            if y >= height - DRAG_SCROLL_MARGIN and last < 1:
                 return 1
         return 0
+
+    def _inside_canvas(self, x, y):
+        return 0 <= x < self.canvas.winfo_width() and 0 <= y < self.canvas.winfo_height()
 
     def _schedule_drag_scroll(self):
         if self.drag_scroll_after_id is None and self._drag_scroll_direction():
@@ -925,8 +928,17 @@ class GameGUI:
         if not self.selected_card or not self.selected_sequence:
             return
 
-        drop_x = self.canvas.canvasx(event.x)
-        drop_y = self.canvas.canvasy(event.y)
+        if self._inside_canvas(event.x, event.y):
+            self._apply_drop(self.canvas.canvasx(event.x), self.canvas.canvasy(event.y))
+
+        self.selected_card = None
+        self.selected_sequence = None
+        self.selected_col_idx = None
+        self.start_pos = None
+        self.render()
+        self.check_victory()
+
+    def _apply_drop(self, drop_x, drop_y):
         moved = False
 
         from_col_idx = self.selected_col_idx
@@ -958,12 +970,6 @@ class GameGUI:
 
             if not moved and self.is_home_cell_area(drop_x, drop_y):
                 moved = self.apply_gui_move(Move(MoveType.FREE_TO_HOME, from_free_idx))
-
-        self.selected_card = None
-        self.selected_sequence = None
-        self.render()
-        self.check_victory()
-
 
     def find_card_column(self, card: Card) -> int:
         for col_idx, col in enumerate(self.game.columns):
