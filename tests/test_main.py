@@ -31,6 +31,33 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertTrue(game.is_won())
         self.assertIn("全部 52 张牌已归堆", output.getvalue())
 
+    def test_interactive_victory_can_be_undone_and_replayed(self):
+        seed = 56
+        game = FreeCellGame(deal=[[Card(Suit.SPADES, 13)]] + [[] for _ in range(7)])
+        for suit in Suit:
+            count = 12 if suit == Suit.SPADES else 13
+            game.home_cells[suit] = [Card(suit, rank) for rank in range(1, count + 1)]
+        fresh = FreeCellGame(seed=seed)
+        winning_move = str(game.generate_legal_moves().index(Move(MoveType.COL_TO_HOME, 0)))
+        commands = [winning_move, "h", "u", winning_move, "r", "q"]
+
+        with TemporaryDirectory() as tmpdir:
+            target = Path(tmpdir) / "replayed.json"
+            with patch("main.FreeCellGame", side_effect=[game, fresh]), patch(
+                "builtins.input", side_effect=commands,
+            ) as read, patch("main.solve") as solve, redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=target, stay_on_win=True))
+            saved_seed, saved_game, saved_history = load_session(target)
+
+        solve.assert_not_called()
+        self.assertEqual(len(commands), read.call_count)
+        self.assertIn("获胜后可选", read.call_args_list[2].args[0])
+        progress = [line for line in output.getvalue().splitlines() if line.startswith("归堆 ")]
+        self.assertEqual(["归堆 51/52", "归堆 52/52", "归堆 52/52", "归堆 51/52", "归堆 52/52", "归堆 0/52"], progress)
+        self.assertEqual(seed, saved_seed)
+        self.assertEqual(fresh.state_key(), saved_game.state_key())
+        self.assertEqual([], saved_history)
+
     def test_closed_input_exits_without_asking_again(self):
         output = io.StringIO()
         with patch("main.FreeCellGame", return_value=FreeCellGame(seed=1)), patch(

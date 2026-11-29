@@ -24,7 +24,7 @@ def move_hint(game, legal_moves):
     return "当前求解预算内未找到走牌提示。"
 
 
-def main(seed=None, resume_path=None, save_path=None):
+def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
     configure_console_encoding()
     if resume_path is None:
         seed = random.randrange(1, 2**31) if seed is None else seed
@@ -38,30 +38,34 @@ def main(seed=None, resume_path=None, save_path=None):
             return 1
     print(f"发牌 seed {seed}")
     prompt = "\n请输入动作编号（a 批量归堆，h 提示，u 撤销，r 重玩，q 退出）："
+    won_prompt = "\n获胜后可选（u 撤销，r 重玩，q 退出）："
 
     while True:
         print("\n======= 当前牌局状态 =======")
         print(f"归堆 {game.home_card_count()}/52")
         game.display()
 
-        if game.is_won():
+        won = game.is_won()
+        moves = []
+        if won:
             print("恭喜，全部 52 张牌已归堆！")
-            break
-
-        moves = game.generate_legal_moves()
-        if moves:
-            print("\n可选动作：")
-            for idx, move in enumerate(moves):
-                print(f"{idx}: {move}")
+            if not stay_on_win:
+                break
         else:
-            print("当前没有合法动作，可以撤销、重玩或退出。")
+            moves = game.generate_legal_moves()
+            if moves:
+                print("\n可选动作：")
+                for idx, move in enumerate(moves):
+                    print(f"{idx}: {move}")
+            else:
+                print("当前没有合法动作，可以撤销、重玩或退出。")
 
         try:
-            cmd = input(prompt).strip().lower()
-            while cmd == "h":
+            cmd = input(won_prompt if won else prompt).strip().lower()
+            while not won and cmd == "h":
                 print(move_hint(game, moves))
                 cmd = input(prompt).strip().lower()
-            if cmd == "r" and history:
+            if cmd == "r" and history and not won:
                 confirm = input("清除本局操作并从同一发牌重玩？[y/N] ").strip().lower()
                 if confirm not in ("y", "yes"):
                     print("已取消重玩。")
@@ -72,15 +76,6 @@ def main(seed=None, resume_path=None, save_path=None):
         if cmd == "q":
             print("退出游戏。")
             break
-        if cmd == "a":
-            before = game.clone()
-            home_moves = game.move_available_home_cards()
-            if home_moves:
-                history.append(Turn(before, home_moves))
-                print(f"已将 {len(home_moves)} 张牌归堆。")
-            else:
-                print("当前没有可归堆的牌。")
-            continue
         if cmd == "u":
             if history:
                 game = history.pop().before
@@ -91,6 +86,18 @@ def main(seed=None, resume_path=None, save_path=None):
             game = FreeCellGame(seed=seed)
             history.clear()
             print("已从同一发牌重玩。")
+            continue
+        if won:
+            print("请输入 u 撤销、r 重玩或 q 退出。")
+            continue
+        if cmd == "a":
+            before = game.clone()
+            home_moves = game.move_available_home_cards()
+            if home_moves:
+                history.append(Turn(before, home_moves))
+                print(f"已将 {len(home_moves)} 张牌归堆。")
+            else:
+                print("当前没有可归堆的牌。")
             continue
 
         try:
@@ -125,4 +132,7 @@ if __name__ == "__main__":
     source.add_argument("--resume", help="从一个牌局存档继续。")
     parser.add_argument("--save-session", help="结束时将当前牌局保存到此路径。")
     args = parser.parse_args()
-    sys.exit(main(seed=args.seed, resume_path=args.resume, save_path=args.save_session))
+    sys.exit(main(
+        seed=args.seed, resume_path=args.resume, save_path=args.save_session,
+        stay_on_win=sys.stdin is not None and sys.stdin.isatty(),
+    ))
