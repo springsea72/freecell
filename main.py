@@ -37,7 +37,8 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
             print(f"恢复牌局失败：{exc}", file=sys.stderr)
             return 1
     print(f"发牌 seed {seed}")
-    prompt = "\n请输入动作编号（a 批量归堆，h 提示，u 撤销，r 重玩，q 退出）："
+    redo = []
+    prompt = "\n请输入动作编号（a 批量归堆，h 提示，u 撤销，d 重做，r 重玩，q 退出）："
     won_prompt = "\n获胜后可选（u 撤销，r 重玩，q 退出）："
 
     while True:
@@ -58,7 +59,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
                 for idx, move in enumerate(moves):
                     print(f"{idx}: {move}")
             else:
-                print("当前没有合法动作，可以撤销、重玩或退出。")
+                print("当前没有合法动作，可以撤销、重做、重玩或退出。")
 
         try:
             cmd = input(won_prompt if won else prompt).strip().lower()
@@ -78,23 +79,34 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
             break
         if cmd == "u":
             if history:
-                game = history.pop().before
+                turn = history.pop()
+                redo.append((turn, game))
+                game = turn.before
             else:
                 print("没有可撤销的操作。")
             continue
         if cmd == "r":
             game = FreeCellGame(seed=seed)
             history.clear()
+            redo.clear()
             print("已从同一发牌重玩。")
             continue
         if won:
             print("请输入 u 撤销、r 重玩或 q 退出。")
+            continue
+        if cmd == "d":
+            if redo:
+                turn, game = redo.pop()
+                history.append(turn)
+            else:
+                print("没有可重做的操作。")
             continue
         if cmd == "a":
             before = game.clone()
             home_moves = game.move_available_home_cards()
             if home_moves:
                 history.append(Turn(before, home_moves))
+                redo.clear()
                 print(f"已将 {len(home_moves)} 张牌归堆。")
             else:
                 print("当前没有可归堆的牌。")
@@ -112,6 +124,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
         before = game.clone()
         if game.apply_move(move):
             history.append(Turn(before, (move,)))
+            redo.clear()
         else:
             print("执行失败，可能是非法状态。")
 

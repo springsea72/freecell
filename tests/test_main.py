@@ -120,6 +120,40 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(1, len(original_history))
         self.assertEqual(moves, original_history[0].moves)
 
+    def test_redo_restores_saved_turns_and_clears_after_a_new_move(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        start = game.clone()
+        home_moves = game.move_available_home_cards()
+        after_home = game.clone()
+        second = game.generate_legal_moves()[0]
+        self.assertTrue(game.apply_move(second))
+        initial_moves = start.generate_legal_moves()
+        branch = next(move for move in initial_moves if move.move_type == MoveType.COL_TO_FREE)
+        expected_branch = start.clone()
+        self.assertTrue(expected_branch.apply_move(branch))
+
+        with TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "source.json"
+            restored = Path(tmpdir) / "restored.json"
+            branched = Path(tmpdir) / "branched.json"
+            save_session(source, seed, [Turn(start, home_moves), Turn(after_home, (second,))])
+            with patch("builtins.input", side_effect=["u", "u", "d", "d", "q"]), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(resume_path=source, save_path=restored))
+            progress = [line for line in output.getvalue().splitlines() if line.startswith("归堆 ")]
+            self.assertEqual(["归堆 2/52", "归堆 2/52", "归堆 0/52", "归堆 2/52", "归堆 2/52"], progress)
+            self.assertEqual(source.read_bytes(), restored.read_bytes())
+
+            commands = ["u", "u", str(initial_moves.index(branch)), "d", "q"]
+            with patch("builtins.input", side_effect=commands), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(resume_path=source, save_path=branched))
+            branched_seed, branched_game, history = load_session(branched)
+
+        self.assertIn("没有可重做的操作", output.getvalue())
+        self.assertEqual(seed, branched_seed)
+        self.assertEqual(expected_branch.state_key(), branched_game.state_key())
+        self.assertEqual([(branch,)], [turn.moves for turn in history])
+
     def test_replay_a_saved_deal_only_after_confirmation(self):
         seed = 56
         game = FreeCellGame(seed=seed)
