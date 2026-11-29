@@ -198,6 +198,7 @@ class GameGUI:
             variable=self.playback_progress_var, command=self.seek_with_playback_scale,
         )
         self.playback_progress_scale.pack(side=tk.LEFT, padx=4)
+        self.playback_progress_scale.bind("<Button-1>", self.click_playback_scale)
         self.speed_scale = tk.Scale(
             self.playback_info_frame,
             from_=50,
@@ -227,6 +228,9 @@ class GameGUI:
         self.root.bind("<Control-p>", self.toggle_playback_pause, add="+")
         self.root.bind("<Control-Left>", self.step_playback_back, add="+")
         self.root.bind("<Control-Right>", self.step_playback_once, add="+")
+        for scale in (self.playback_progress_scale, self.speed_scale):
+            scale.bind("<Control-Left>", self.step_playback_back)
+            scale.bind("<Control-Right>", self.step_playback_once)
         self.root.bind("<Escape>", self.cancel_selection, add="+")
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
@@ -719,11 +723,15 @@ class GameGUI:
             pass
         self.playback_after_id = None
 
-    def step_playback_once(self, _event=None):
+    def step_playback_once(self, event=None):
         self.playback_step(paused_step=True)
+        if event is not None:
+            return "break"
 
-    def step_playback_back(self, _event=None):
+    def step_playback_back(self, event=None):
         self.seek_playback(self.playback_index - 1)
+        if event is not None:
+            return "break"
 
     def choose_playback_step(self, _event=None):
         if not self.playback_running and not self.can_review_completed_playback():
@@ -747,6 +755,16 @@ class GameGUI:
     def seek_with_playback_scale(self, value):
         if not self.jump_to_playback_step(int(value)):
             self._update_playback_position_controls()
+
+    def click_playback_scale(self, event):
+        scale = event.widget
+        if scale.cget("state") == tk.DISABLED:
+            return
+        scale.focus_set()
+        if scale.identify(event.x, event.y) in ("trough1", "trough2"):
+            value = scale.tk.call(str(scale), "get", event.x, event.y)
+            self.seek_with_playback_scale(value)
+            return "break"
 
     def jump_to_playback_step(self, step):
         if not self.playback_running:

@@ -537,6 +537,9 @@ class GuiWindowTests(unittest.TestCase):
         app = self.app
         for shortcut in ("<Control-g>", "<Control-p>", "<Control-Left>", "<Control-Right>"):
             self.assertTrue(self.root.bind(shortcut))
+        for scale in (app.playback_progress_scale, app.speed_scale):
+            self.assertTrue(scale.bind("<Control-Left>"))
+            self.assertTrue(scale.bind("<Control-Right>"))
         self.assertIn(str(self.root), app.canvas.bindtags())
         popup = tk.Toplevel(self.root)
         popup.withdraw()
@@ -568,9 +571,9 @@ class GuiWindowTests(unittest.TestCase):
         self.assertTrue(app.playback_paused)
 
         event = SimpleNamespace(widget=app.canvas)
-        app.step_playback_once(event)
+        self.assertEqual("break", app.step_playback_once(event))
         self.assertEqual(1, app.playback_index)
-        app.step_playback_back(event)
+        self.assertEqual("break", app.step_playback_back(event))
         self.assertEqual(original, app.game.state_key())
         app.toggle_playback_pause(event)
         self.assertIsNotNone(app.playback_after_id)
@@ -589,7 +592,10 @@ class GuiWindowTests(unittest.TestCase):
         self.assertFalse(app.playback_paused)
         self.assertIsNotNone(app.playback_after_id)
 
-        scale.set(0)
+        x, y = scale.coords(0)
+        self.assertEqual("trough1", scale.identify(x, y))
+        scale.event_generate("<ButtonPress-1>", x=x, y=y)
+        scale.event_generate("<ButtonRelease-1>", x=x, y=y)
         self.root.update()
         self.assertTrue(app.playback_paused)
         self.assertIsNone(app.playback_after_id)
