@@ -80,7 +80,7 @@ class ReportTests(unittest.TestCase):
         ):
             result = report.build_report([1], 1000, 100, collapse_symmetries=True)
 
-        run_benchmark.assert_called_once_with([1], max_nodes=1000, max_depth=100, collapse_symmetries=True)
+        run_benchmark.assert_called_once_with([1], max_nodes=1000, max_depth=100, collapse_symmetries=True, on_game_finished=None)
         summarize.assert_called_once_with(records)
         self.assertTrue(result["solver"]["collapse_symmetries"])
         self.assertEqual(1, result["solver"]["games"])
@@ -160,6 +160,15 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(0, exit_code)
         self.assertIn("solver", stdout.getvalue())
         self.assertIn("policy_baseline", stdout.getvalue())
+
+    def test_cli_shows_solver_progress_without_changing_the_json_stream(self):
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as progress:
+            self.assertEqual(0, report.main([
+                "--seeds", "56", "15", "--max-nodes", "1", "--max-steps", "0", "--format", "json", "--progress",
+            ]))
+
+        self.assertEqual(["solver 1/2 seed 56", "solver 2/2 seed 15"], progress.getvalue().splitlines())
+        self.assertEqual(2, json.loads(output.getvalue())["solver"]["games"])
 
     def test_cli_missing_dataset_returns_nonzero(self):
         with tempfile.TemporaryDirectory() as tmpdir:

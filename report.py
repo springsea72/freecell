@@ -28,6 +28,7 @@ def build_report(
     model_collapse_symmetries=False,
     model_max_backtracks=0,
     model_backtrack_extension: learned_policy_eval.BacktrackExtension | None = None,
+    on_progress=None,
 ) -> dict:
     if model_backtrack_extension is not None:
         if model_path is None:
@@ -35,8 +36,12 @@ def build_report(
         learned_policy_eval._backtrack_settings(model_max_backtracks, model_backtrack_extension)
     seeds = list(seeds)
     if solver_records is None:
+        def report_solver_progress(index, seed):
+            on_progress("solver", index, len(seeds), seed)
+
         solver_records = benchmark.run_benchmark(
             seeds, max_nodes=max_nodes, max_depth=max_depth, collapse_symmetries=collapse_symmetries,
+            on_game_finished=report_solver_progress if on_progress is not None else None,
         )
     solver_summary = benchmark.summarize(solver_records)
     player_summary = policy_player.evaluate_seeds(seeds, policy=player_policy, max_steps=max_steps)
@@ -175,6 +180,7 @@ def parse_args(argv=None):
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--collapse-symmetries", action="store_true")
     parser.add_argument("--include-expanded-nodes", action="store_true", help="Include the average number of actual search expansions.")
+    parser.add_argument("--progress", action="store_true", help="Show per-game progress on standard error.")
     parser.add_argument("--dataset")
     parser.add_argument("--baseline-policy", choices=sorted(policy_baseline.POLICIES), default="heuristic")
     parser.add_argument("--player-policy", choices=sorted(policy_baseline.POLICIES), default="heuristic")
@@ -225,6 +231,10 @@ def main(argv=None):
         return 1
 
     extension = learned_policy_eval.BacktrackExtension(*args.model_extend_backtracks) if args.model_extend_backtracks else None
+
+    def show_progress(stage, index, total, seed):
+        print(f"{stage} {index}/{total} seed {seed}", file=sys.stderr, flush=True)
+
     try:
         report = build_report(
             seeds_from_args(args),
@@ -242,6 +252,7 @@ def main(argv=None):
             model_collapse_symmetries=args.model_collapse_symmetries,
             model_max_backtracks=args.model_max_backtracks,
             model_backtrack_extension=extension,
+            on_progress=show_progress if args.progress else None,
         )
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"failed to build report: {exc}", file=sys.stderr)
