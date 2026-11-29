@@ -117,9 +117,12 @@ class FailureDatasetBuilderTests(unittest.TestCase):
             output = Path(tmpdir) / "failures.jsonl"
             with patch("failure_dataset_builder.FreeCellGame", NoLegalAfterOneGame), patch(
                 "failure_dataset_builder.learned_policy.load_model", return_value=object()
-            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score) as prepare:
+            ), patch("failure_dataset_builder.learned_policy.prepare_legal_move_scorer", side_effect=prepare_score) as prepare, patch.object(
+                NoLegalAfterOneGame, "apply_move", autospec=True, side_effect=NoLegalAfterOneGame.apply_move,
+            ) as apply:
                 summary = failure_dataset_builder.build_failure_dataset("model.pt", [1], output, device="cpu")
                 prepare.assert_called_once()
+                apply.assert_called_once()
 
             rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
 

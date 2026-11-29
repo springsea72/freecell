@@ -96,7 +96,7 @@ def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, devi
             records.append(terminal_record)
             return _run_result(False, "loop_detected", steps, records)
 
-        chosen_index, chosen_move, _ = selected
+        chosen_index, successor, successor_key = selected
         record = _record_from_scored_moves(
             seed,
             game,
@@ -105,15 +105,13 @@ def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, devi
             step_index=steps,
             visited_states=len(visited),
             would_loop=False,
+            successor=successor,
         )
-
-        if not game.apply_move(chosen_move):
-            records.append(record)
-            return _run_result(False, "invalid_action", steps, records)
 
         records.append(record)
         steps += 1
-        game_key = game.state_key()
+        game = successor
+        game_key = successor_key
         visited.add(game_key)
 
         if game.is_won():
@@ -128,12 +126,13 @@ def _select_non_looping_move(game, scored_moves, visited):
         key=lambda item: learned_policy_eval._reranked_score(game, item[1][0], item[1][1]),
         reverse=True,
     )
-    for index, (move, score) in ranked:
+    for index, (move, _) in ranked:
         probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
-        if probe.state_key() not in visited:
-            return index, move, score
+        key = probe.state_key()
+        if key not in visited:
+            return index, probe, key
     return None
 
 
@@ -144,7 +143,9 @@ def _top_reranked_index(game, scored_moves) -> int:
     )
 
 
-def _record_from_scored_moves(seed, game, scored_moves, chosen_index, step_index, visited_states, would_loop) -> dict:
+def _record_from_scored_moves(
+    seed, game, scored_moves, chosen_index, step_index, visited_states, would_loop, *, successor=None,
+) -> dict:
     legal_moves = [move for move, _ in scored_moves]
     model_scores = [float(score) for _, score in scored_moves]
     chosen_action = legal_moves[chosen_index]
@@ -162,21 +163,26 @@ def _record_from_scored_moves(seed, game, scored_moves, chosen_index, step_index
         "visited_states": visited_states,
         "would_loop": would_loop,
     }
-    row.update(_diagnostics_from_game(game, chosen_action))
+    row.update(_diagnostics_from_game(game, chosen_action, successor=successor))
     return row
 
 
-def _diagnostics_from_game(game, chosen_action) -> dict:
+def _diagnostics_from_game(game, chosen_action, *, successor=None) -> dict:
     empty_free_cells = sum(1 for card in game.free_cells if card is None)
     empty_columns = sum(1 for column in game.columns if not column)
+    buffer_slots = empty_free_cells + empty_columns
+    if successor is None:
+        probe = game._clone_search_layout()
+        if probe.apply_move(chosen_action):
+            successor = probe
     return {
         "empty_free_cells": empty_free_cells,
         "empty_columns": empty_columns,
-        "buffer_slots": empty_free_cells + empty_columns,
+        "buffer_slots": buffer_slots,
         "buried_low_cards": _buried_low_cards(game),
         "movable_suffix_total": sum(_movable_suffix_length(column) for column in game.columns),
         "top_cards_to_home": _top_cards_to_home(game),
-        "chosen_reduces_buffer": _chosen_reduces_buffer(game, chosen_action),
+        "chosen_reduces_buffer": successor is not None and _buffer_slots(successor) < buffer_slots,
         "chosen_releases_low_card": _move_releases_low_card(game, chosen_action),
         "chosen_is_home_move": chosen_action.move_type in (MoveType.FREE_TO_HOME, MoveType.COL_TO_HOME),
     }
@@ -214,14 +220,6 @@ def _top_cards_to_home(game) -> int:
 
 def _can_move_card_home(game, card) -> bool:
     return card.value == len(game.home_cells[card.suit]) + 1
-
-
-def _chosen_reduces_buffer(game, chosen_action) -> bool:
-    before = _buffer_slots(game)
-    probe = game._clone_search_layout()
-    if not probe.apply_move(chosen_action):
-        return False
-    return _buffer_slots(probe) < before
 
 
 def _buffer_slots(game) -> int:
