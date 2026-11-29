@@ -138,6 +138,7 @@ def make_app(game):
     app.pause_button = FakeButton()
     app.step_button = FakeButton()
     app.back_step_button = FakeButton()
+    app.seek_step_button = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
     app.load_trace_button = FakeButton()

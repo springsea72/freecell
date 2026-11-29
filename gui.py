@@ -153,6 +153,8 @@ class GameGUI:
         self.step_button.pack(side=tk.LEFT, padx=4)
         self.back_step_button = tk.Button(self.playback_controls_frame, text="退一步", command=self.step_playback_back)
         self.back_step_button.pack(side=tk.LEFT, padx=4)
+        self.seek_step_button = tk.Button(self.playback_controls_frame, text="跳到步号", command=self.choose_playback_step)
+        self.seek_step_button.pack(side=tk.LEFT, padx=4)
         self.stop_button = tk.Button(self.playback_controls_frame, text="停止", command=self.stop_playback)
         self.stop_button.pack(side=tk.LEFT, padx=4)
         self.save_trace_button = tk.Button(self.playback_controls_frame, text="保存 trace", command=self.save_current_trace)
@@ -435,6 +437,7 @@ class GameGUI:
         can_step_forward = can_step and self.playback_index < len(self.playback_moves)
         self.step_button.config(state=tk.NORMAL if can_step_forward else tk.DISABLED)
         self.back_step_button.config(state=tk.NORMAL if can_step and self.playback_index > 0 else tk.DISABLED)
+        self.seek_step_button.config(state=tk.NORMAL if can_step else tk.DISABLED)
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
         if hasattr(self, "save_trace_button"):
@@ -679,6 +682,17 @@ class GameGUI:
 
     def step_playback_back(self):
         self.seek_playback(self.playback_index - 1)
+
+    def choose_playback_step(self):
+        if not self.playback_running or not self.playback_paused:
+            return
+        total = len(self.playback_moves)
+        step = simpledialog.askinteger(
+            "跳到步号", f"输入当前播放段的步号（0–{total}）", parent=self.root,
+            initialvalue=self.playback_index, minvalue=0, maxvalue=total,
+        )
+        if step is not None:
+            self.seek_playback(step)
 
     def seek_playback(self, step):
         total = len(self.playback_moves)

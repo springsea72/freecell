@@ -517,6 +517,31 @@ class GuiWindowTests(unittest.TestCase):
         confirm.assert_not_called()
         destroy.assert_called_once()
 
+    def test_seek_dialog_can_target_the_end_and_keeps_playback_paused(self):
+        app = self.app
+        original = app.game.state_key()
+        moves = app.game.clone().move_available_home_cards()
+        app.start_playback(moves)
+        self.assertEqual(tk.DISABLED, app.seek_step_button.cget("state"))
+        app.pause_button.invoke()
+        self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
+
+        with patch.object(gui.simpledialog, "askinteger", side_effect=[len(moves), None, 0]) as dialog:
+            app.seek_step_button.invoke()
+            self.assertEqual(len(moves), app.playback_index)
+            self.assertTrue(app.playback_paused)
+            self.assertIsNone(app.playback_after_id)
+            app.seek_step_button.invoke()
+            self.assertEqual(len(moves), app.playback_index)
+            app.seek_step_button.invoke()
+
+        self.assertEqual(0, dialog.call_args_list[0].kwargs["initialvalue"])
+        self.assertEqual(len(moves), dialog.call_args_list[1].kwargs["initialvalue"])
+        self.assertEqual(len(moves), dialog.call_args.kwargs["maxvalue"])
+        self.assertEqual(original, app.game.state_key())
+        self.assertEqual([], app.history)
+        self.assertTrue(app.playback_paused)
+
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
