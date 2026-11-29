@@ -216,6 +216,12 @@ python reproduce_failure_dataset.py --manifest reports/failure_windows_manifest.
 
 `report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。两者也可用 `--model-max-backtracks 32 --model-extend-backtracks 64 8` 启用选择性回退。文本和 JSON 报告记录预算、启用时的延长条件、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。
 
+新的实验清单记录监督、辅助输入、checkpoint、报告和轨迹的大小及 SHA-256。核验命令按清单目录解析这些文件，并列出内容变化或缺失的项目。
+
+~~~powershell
+python experiment_manifest.py --manifest reports/my_experiment/manifest.json
+~~~
+
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 
 `train_policy.py` 与 `experiment.py` 都支持 `--validation-seed-file <文件>`，每行写一个 seed，支持 `#` 注释。配对训练可使用同一文件，验证发牌的监督、比较和价值记录都会从训练中排除。

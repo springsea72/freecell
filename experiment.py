@@ -10,13 +10,12 @@ import learned_policy_eval
 from artifact_integrity import file_fingerprint, manifest_file_reference
 from dataset_builder import build_dataset
 from dataset_jsonl import write_json
+from experiment_manifest import MANIFEST_SCHEMA, MANIFEST_VERSION
 import report
 import train_policy
 
 
 DEFAULT_TRAINING_SEED = 123
-MANIFEST_VERSION = 1
-MANIFEST_SCHEMA = "freecell_experiment_manifest"
 
 
 def parse_args(argv=None):
