@@ -129,6 +129,7 @@ def make_app(game):
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
+    app.playback_position_var = FakeVar()
     app.hint_move = None
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.safe_home_button = FakeButton()
@@ -200,7 +201,8 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual(1, len(app.history))
         self.assertTrue(app.playback_paused)
         self.assertIsNone(app.playback_after_id)
-        self.assertEqual("已暂停：1/2", app.status_var.get())
+        self.assertEqual("已暂停", app.status_var.get())
+        self.assertEqual("步号 1/2", app.playback_position_var.get())
 
         app.toggle_playback_pause()
         app.root.run(app.playback_after_id)

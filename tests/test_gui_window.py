@@ -495,12 +495,16 @@ class GuiWindowTests(unittest.TestCase):
         app.pause_button.invoke()
         app.step_button.invoke()
         expected = app.game.state_key()
+        self.assertEqual("步号 1/2", app.playback_position_var.get())
         self.assertEqual(tk.NORMAL, app.save_session_button.cget("state"))
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "paused.json"
             with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
                 app.save_session_button.invoke()
             seed, game, history = gui.load_session(path)
+
+        self.assertEqual("牌局已保存", app.status_var.get())
+        self.assertEqual("步号 1/2", app.playback_position_var.get())
 
         self.assertEqual(56, seed)
         self.assertEqual(expected, game.state_key())
@@ -549,11 +553,14 @@ class GuiWindowTests(unittest.TestCase):
         self.wait_until(lambda: not app.playback_running)
         self.assertEqual("播放完成", app.status_var.get())
         self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
+        self.assertEqual("步号 2/2", app.playback_position_var.get())
 
         app.undo_button.invoke()
         self.assertEqual(tk.DISABLED, app.seek_step_button.cget("state"))
+        self.assertEqual("", app.playback_position_var.get())
         app.redo_button.invoke()
         self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
+        self.assertEqual("步号 2/2", app.playback_position_var.get())
         with patch.object(gui.simpledialog, "askinteger", side_effect=[None, 1]):
             app.seek_step_button.invoke()
             self.assertFalse(app.playback_running)

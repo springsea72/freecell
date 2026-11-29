@@ -115,6 +115,7 @@ class GameGUI:
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
         self.home_progress_var = tk.StringVar()
+        self.playback_position_var = tk.StringVar()
 
         deal_controls = tk.Frame(self.root)
         deal_controls.grid(row=1, column=0, pady=8)
@@ -170,11 +171,15 @@ class GameGUI:
             self.root, textvariable=self.status_var, justify=tk.LEFT, padx=0, borderwidth=0,
         )
         self.status_label.grid(row=3, column=0, sticky="ew", padx=BOARD_PADDING)
+        self.playback_info_frame = tk.Frame(self.root)
+        self.playback_info_frame.grid(row=4, column=0)
         self.params_label = tk.Label(
-            self.root,
+            self.playback_info_frame,
             text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
         )
-        self.params_label.grid(row=4, column=0)
+        self.params_label.pack(side=tk.LEFT, padx=4)
+        self.playback_position_label = tk.Label(self.playback_info_frame, textvariable=self.playback_position_var)
+        self.playback_position_label.pack(side=tk.LEFT, padx=4)
         self.speed_scale = tk.Scale(
             self.root,
             from_=50,
@@ -438,7 +443,7 @@ class GameGUI:
         can_step_forward = can_step and self.playback_index < len(self.playback_moves)
         self.step_button.config(state=tk.NORMAL if can_step_forward else tk.DISABLED)
         self.back_step_button.config(state=tk.NORMAL if can_step and self.playback_index > 0 else tk.DISABLED)
-        self._update_seek_step_control()
+        self._update_playback_position_controls()
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
         if hasattr(self, "save_trace_button"):
@@ -654,8 +659,7 @@ class GameGUI:
             return
 
         self.playback_running = True
-        state = "已暂停" if paused else "播放中"
-        self.set_status(f"{state}：{start_index}/{len(self.playback_moves)}")
+        self.set_status("已暂停" if paused else "播放中")
         self.update_playback_controls()
         self.schedule_next_playback_step(self.playback_generation)
 
@@ -714,9 +718,11 @@ class GameGUI:
             and self.history[-1] is self.completed_playback_turn
         )
 
-    def _update_seek_step_control(self):
+    def _update_playback_position_controls(self):
         enabled = self.playback_running or self.can_review_completed_playback()
         self.seek_step_button.config(state=tk.NORMAL if enabled else tk.DISABLED)
+        position = f"步号 {self.playback_index}/{len(self.playback_moves)}" if enabled else ""
+        self.playback_position_var.set(position)
 
     def seek_playback(self, step):
         total = len(self.playback_moves)
@@ -746,7 +752,7 @@ class GameGUI:
         self.playback_index = step
         self._clear_search_guidance()
         self.render()
-        self.set_status(f"已暂停：{step}/{total}")
+        self.set_status("已暂停")
         self.update_playback_controls()
         return True
 
@@ -776,10 +782,10 @@ class GameGUI:
         if self.playback_index >= total:
             self.finish_playback()
         elif self.playback_paused:
-            self.set_status(f"已暂停：{self.playback_index}/{total}")
+            self.set_status("已暂停")
             self.update_playback_controls()
         else:
-            self.set_status(f"播放中：{self.playback_index}/{total}")
+            self.set_status("播放中")
             self.schedule_next_playback_step(token)
 
     def finish_playback(self):
@@ -796,12 +802,12 @@ class GameGUI:
             return
         if self.playback_paused:
             self.playback_paused = False
-            self.set_status(f"播放中：{self.playback_index}/{len(self.playback_moves)}")
+            self.set_status("播放中")
             self.schedule_next_playback_step(self.playback_generation)
         else:
             self.playback_paused = True
             self.cancel_playback_after()
-            self.set_status(f"已暂停：{self.playback_index}/{len(self.playback_moves)}")
+            self.set_status("已暂停")
         self.update_playback_controls()
 
     def stop_playback(self):
@@ -849,7 +855,7 @@ class GameGUI:
     def render(self):
         self.undo_button.configure(state=tk.NORMAL if self.history else tk.DISABLED)
         self.redo_button.configure(state=tk.NORMAL if self.redo_history else tk.DISABLED)
-        self._update_seek_step_control()
+        self._update_playback_position_controls()
         self.home_progress_var.set(f"归堆 {self.game.home_card_count()}/52")
         self.canvas.delete("all")
         self.card_widgets.clear()
