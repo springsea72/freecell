@@ -13,7 +13,10 @@ from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
 CARD_WIDTH = 60
 CARD_HEIGHT = 80
 SPACING_X = 80
-SPACING_Y = 30
+SPACING_Y = 27
+BOARD_LEFT = 20
+HOME_LEFT = 400
+SLOT_TOP = 20
 START_Y = 100
 BG_COLOR = "#357960"
 GUI_SOLVE_MAX_NODES = 5000
@@ -68,7 +71,7 @@ class GameGUI:
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="空闲")
-        self.hint_visible = False
+        self.hint_move = None
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
 
@@ -279,7 +282,9 @@ class GameGUI:
 
 
     def set_status(self, text):
-        self.hint_visible = False
+        if self.hint_move is not None:
+            self.hint_move = None
+            self.canvas.delete("move_hint")
         if hasattr(self, "status_var"):
             self.status_var.set(text)
 
@@ -485,8 +490,10 @@ class GameGUI:
             return
         self.solve_running = False
         if result.solved and result.moves and self.game.can_apply_move(result.moves[0]):
-            self.set_status(self._describe_hint(result.moves[0]))
-            self.hint_visible = True
+            move = result.moves[0]
+            self.set_status(self._describe_hint(move))
+            self.hint_move = move
+            self._draw_hint()
         else:
             status = "当前求解预算内未找到走牌提示"
             if self.retry_hint is not None:
@@ -504,12 +511,14 @@ class GameGUI:
         if move.move_type in (MoveType.COL_TO_HOME, MoveType.FREE_TO_HOME):
             target = f"{card.suit.value} 归堆"
         elif move.move_type == MoveType.COL_TO_FREE:
-            index = self.game.free_cells.index(None) if move.to_idx is None else move.to_idx
-            target = f"空当 F{index}"
+            target = f"空当 F{self._hint_free_destination(move)}"
         else:
             target = f"第 {move.to_idx + 1} 列"
         cards = str(card) if move.count == 1 else f"{card} 起的 {move.count} 张牌"
         return f"走牌提示：将 {cards} 从{source}移到{target}"
+
+    def _hint_free_destination(self, move):
+        return self.game.free_cells.index(None) if move.to_idx is None else move.to_idx
 
     def _clear_retry_options(self):
         self.retry_hint = None
@@ -519,7 +528,7 @@ class GameGUI:
     def _clear_search_guidance(self):
         had_retry = self.retry_hint is not None
         self._clear_retry_options()
-        if self.hint_visible or had_retry:
+        if self.hint_move is not None or had_retry:
             self.set_status("空闲")
         if had_retry:
             self.update_playback_controls()
@@ -641,25 +650,60 @@ class GameGUI:
         self.canvas.delete("all")
         self.card_widgets.clear()
 
-        CARD_SPACING_Y = 27  # 每张牌垂直错开距离（建议 20~35 之间）
-
         # 空当 & home 显示
         for i in range(4):
-            x = 20 + i * SPACING_X
-            self.draw_slot(x, 20, f"F{i}", self.game.free_cells[i])
+            x = BOARD_LEFT + i * SPACING_X
+            self.draw_slot(x, SLOT_TOP, f"F{i}", self.game.free_cells[i])
 
         for i, suit in enumerate(self.game.home_cells):
-            x = 400 + i * SPACING_X
+            x = HOME_LEFT + i * SPACING_X
             cards = self.game.home_cells[suit]
             top = cards[-1] if cards else None
-            self.draw_slot(x, 20, suit.value, top)
+            self.draw_slot(x, SLOT_TOP, suit.value, top)
 
         # 列显示：错位显示每张牌
         for col_idx, column in enumerate(self.game.columns):
-            x = 20 + col_idx * SPACING_X
+            x = BOARD_LEFT + col_idx * SPACING_X
             for row_idx, card in enumerate(column):
-                y = START_Y + row_idx * CARD_SPACING_Y
+                y = START_Y + row_idx * SPACING_Y
                 self.draw_card(card, x, y)
+        self._draw_hint()
+
+    def _draw_hint(self):
+        move = self.hint_move
+        if move is None:
+            return
+
+        source_x = BOARD_LEFT + move.from_idx * SPACING_X
+        source_height = CARD_HEIGHT
+        if move.move_type in (MoveType.FREE_TO_COL, MoveType.FREE_TO_HOME):
+            source_y = SLOT_TOP
+            card = self.game.free_cells[move.from_idx]
+        else:
+            column = self.game.columns[move.from_idx]
+            source_y = START_Y + (len(column) - move.count) * SPACING_Y
+            source_height += (move.count - 1) * SPACING_Y
+            card = column[-move.count]
+
+        if move.move_type in (MoveType.COL_TO_HOME, MoveType.FREE_TO_HOME):
+            index = tuple(self.game.home_cells).index(card.suit)
+            target_x = HOME_LEFT + index * SPACING_X
+            target_y = SLOT_TOP
+        elif move.move_type == MoveType.COL_TO_FREE:
+            target_x = BOARD_LEFT + self._hint_free_destination(move) * SPACING_X
+            target_y = SLOT_TOP
+        else:
+            target_x = BOARD_LEFT + move.to_idx * SPACING_X
+            target_y = START_Y + max(0, len(self.game.columns[move.to_idx]) - 1) * SPACING_Y
+
+        self.canvas.create_rectangle(
+            source_x - 2, source_y - 2, source_x + CARD_WIDTH + 2, source_y + source_height + 2,
+            outline="#ffdb69", width=3, tags="move_hint",
+        )
+        self.canvas.create_rectangle(
+            target_x - 2, target_y - 2, target_x + CARD_WIDTH + 2, target_y + CARD_HEIGHT + 2,
+            outline="#a7efff", width=3, dash=(6, 3), tags="move_hint",
+        )
 
 
     def draw_slot(self, x, y, label, card: Card):
@@ -698,10 +742,10 @@ class GameGUI:
 
         # 检查列牌
         for col_idx, column in enumerate(self.game.columns):
-            x = 20 + col_idx * SPACING_X
+            x = BOARD_LEFT + col_idx * SPACING_X
             for row_idx in reversed(range(len(column))):  # 🔁 从底部向上遍历
                 card = column[row_idx]
-                y = START_Y + row_idx * 27
+                y = START_Y + row_idx * SPACING_Y
                 if x <= event.x <= x + CARD_WIDTH and y <= event.y <= y + CARD_HEIGHT:
                     sequence = self.game.get_valid_sequence_from_column(col_idx, row_idx)
 
@@ -823,20 +867,20 @@ class GameGUI:
     def get_column_index_at(self, x, y) -> int:
         # 判断是否落在任一列区域上
         for col_idx in range(8):
-            col_x = 20 + col_idx * SPACING_X
+            col_x = BOARD_LEFT + col_idx * SPACING_X
             if col_x <= x <= col_x + CARD_WIDTH and y >= START_Y:
                 return col_idx
         return None
 
     def get_free_cell_index_at(self, x, y) -> int:
         for i in range(4):
-            fx = 20 + i * SPACING_X
-            if fx <= x <= fx + CARD_WIDTH and 20 <= y <= 20 + CARD_HEIGHT:
+            fx = BOARD_LEFT + i * SPACING_X
+            if fx <= x <= fx + CARD_WIDTH and SLOT_TOP <= y <= SLOT_TOP + CARD_HEIGHT:
                 return i
         return None
 
     def is_home_cell_area(self, x, y) -> bool:
-        return 400 <= x <= 400 + 4 * SPACING_X and 20 <= y <= 20 + CARD_HEIGHT
+        return HOME_LEFT <= x <= HOME_LEFT + 4 * SPACING_X and SLOT_TOP <= y <= SLOT_TOP + CARD_HEIGHT
 
     def find_card_in_free_cells(self, card: Card) -> int:
         for i, c in enumerate(self.game.free_cells):

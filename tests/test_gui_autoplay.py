@@ -84,6 +84,7 @@ class FakeEvent:
 def make_app(game):
     app = gui.GameGUI.__new__(gui.GameGUI)
     app.root = FakeRoot()
+    app.canvas = Mock()
     app.game = game
     app.current_seed = 1
     app.seed_var = FakeVar("1")
@@ -110,7 +111,7 @@ def make_app(game):
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
-    app.hint_visible = False
+    app.hint_move = None
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.solve_button = FakeButton()
     app.hint_button = FakeButton()
@@ -348,6 +349,40 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIs(result, app.last_solve_result)
         self.assertTrue(app.apply_gui_move(move))
         self.assertEqual("空闲", app.status_var.get())
+        self.assertIsNone(app.hint_move)
+        app.canvas.delete.assert_called_with("move_hint")
+
+    def test_hint_outlines_a_movable_run_and_the_last_card_of_the_target_column(self):
+        game = FreeCellGame(deal=empty_deal())
+        game.columns[0] = [card(Suit.SPADES, 11), card(Suit.HEARTS, 8), card(Suit.SPADES, 7)]
+        game.columns[2] = [card(Suit.DIAMONDS, 12), card(Suit.CLUBS, 9)]
+        app = make_app(game)
+        move = Move(MoveType.COL_TO_COL, 0, 2, count=2)
+        result = SolveResult(True, [move], 1, 1, 1, "won")
+
+        app.on_hint_finished(result, app.playback_generation)
+
+        self.assertEqual(move, app.hint_move)
+        source, target = app.canvas.create_rectangle.call_args_list
+        self.assertEqual((18, 125, 82, 236), source.args)
+        self.assertEqual((178, 125, 242, 209), target.args)
+        self.assertIn("dash", target.kwargs)
+        self.assertEqual("move_hint", source.kwargs["tags"])
+        self.assertEqual("move_hint", target.kwargs["tags"])
+
+    def test_hint_marks_the_first_empty_free_cell_or_the_matching_foundation(self):
+        game = one_move_game()
+        game.free_cells[0] = card(Suit.HEARTS, 1)
+        app = make_app(game)
+
+        for move, expected_target in (
+            (Move(MoveType.COL_TO_FREE, 0), (98, 18, 162, 102)),
+            (Move(MoveType.FREE_TO_HOME, 0), (478, 18, 542, 102)),
+        ):
+            with self.subTest(move=move):
+                result = SolveResult(True, [move], 1, 1, 1, "won")
+                app.on_hint_finished(result, app.playback_generation)
+                self.assertEqual(expected_target, app.canvas.create_rectangle.call_args.args)
 
     def test_retry_uses_larger_budget_and_preserves_requested_action(self):
         for hint in (False, True):
@@ -383,7 +418,7 @@ class GuiAutoplayTests(unittest.TestCase):
                     gui.GUI_RETRY_MAX_NODES, cancel_requested=worker["args"][1].is_set,
                 )
                 self.assertIsNone(app.retry_continuation)
-                self.assertEqual(hint, app.hint_visible)
+                self.assertEqual(hint, app.hint_move is not None)
                 self.assertEqual(not hint, app.playback_running)
                 if not hint:
                     self.assertEqual(gui.GUI_RETRY_MAX_NODES, app.last_solve_max_nodes)
@@ -490,7 +525,7 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertTrue(cancel_event.is_set())
         self.assertIn(poll, app.root.cancelled)
         self.assertEqual("空闲", app.status_var.get())
-        self.assertFalse(app.hint_visible)
+        self.assertIsNone(app.hint_move)
 
     def test_close_window_cancels_pending_search(self):
         app = make_app(one_move_game())
