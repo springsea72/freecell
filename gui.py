@@ -102,8 +102,10 @@ class GameGUI:
         deal_controls.grid(row=1, column=0, pady=8)
         tk.Label(deal_controls, text="牌局 seed").pack(side=tk.LEFT, padx=4)
         tk.Label(deal_controls, textvariable=self.seed_var).pack(side=tk.LEFT, padx=4)
-        self.restart_button = tk.Button(deal_controls, text="重开一局", command=self.restart_game)
+        self.restart_button = tk.Button(deal_controls, text="随机开局", command=self.restart_game)
         self.restart_button.pack(side=tk.LEFT, padx=4)
+        self.replay_deal_button = tk.Button(deal_controls, text="重玩此局", command=self.replay_current_deal)
+        self.replay_deal_button.pack(side=tk.LEFT, padx=4)
         tk.Button(deal_controls, text="按 seed 开局", command=self.start_seeded_game).pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
@@ -1079,6 +1081,13 @@ class GameGUI:
                 return  # 用户选择否，取消重开
 
         self._reset_game(self.new_game_seed())
+
+    def replay_current_deal(self):
+        if self.history and not self.game.is_won():
+            confirm = messagebox.askyesno("重玩此局", "要清除这局的操作并从同一发牌重玩吗？", parent=self.root)
+            if not confirm:
+                return
+        self._reset_game(self.current_seed)
 
     def start_seeded_game(self):
         seed = simpledialog.askinteger(

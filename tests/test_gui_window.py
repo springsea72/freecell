@@ -1,6 +1,7 @@
 import time
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 try:
     import tkinter as tk
@@ -131,3 +132,29 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual((), app.canvas.find_withtag("click_selection"))
         app.undo()
         self.assertEqual(before, app.game.state_key())
+
+    def test_replay_current_deal_restores_the_same_initial_position(self):
+        app = self.app
+        initial = app.game.state_key()
+        self.assertTrue(app.apply_gui_move(Move(MoveType.COL_TO_HOME, 2)))
+        after_move = app.game.state_key()
+
+        with patch.object(gui.messagebox, "askyesno", side_effect=[False, True]):
+            app.replay_deal_button.invoke()
+            self.assertEqual(after_move, app.game.state_key())
+            self.assertEqual(1, len(app.history))
+            app.replay_deal_button.invoke()
+
+        self.assertEqual(56, app.current_seed)
+        self.assertEqual("56", app.seed_var.get())
+        self.assertEqual(initial, app.game.state_key())
+        self.assertEqual([], app.history)
+
+        app.hint_button.invoke()
+        self.assertTrue(app.solve_running)
+        with patch.object(gui.messagebox, "askyesno") as confirm:
+            app.replay_deal_button.invoke()
+        confirm.assert_not_called()
+        self.assertFalse(app.solve_running)
+        self.assertIsNone(app.hint_move)
+        self.assertEqual(initial, app.game.state_key())
