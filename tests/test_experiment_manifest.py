@@ -10,7 +10,7 @@ from unittest.mock import patch
 import experiment_manifest
 from experiment import parse_args as parse_experiment_args
 from game_model import FreeCellGame
-from reproduce_experiment import reproduce_experiment
+from reproduce_experiment import _compare_runtime, reproduce_experiment
 from solver import solve
 from trace_io import load_trace, save_trace
 
@@ -137,3 +137,13 @@ class ExperimentManifestTests(unittest.TestCase):
         self.assertEqual("content_mismatch", result["source_verification"]["issues"][0]["reason"])
         run.assert_not_called()
         self.assertFalse(destination.exists())
+
+    def test_reproduction_runtime_reports_actual_differences_and_unknown_older_environment(self):
+        original = {"device": "cpu", "torch_threads": 4}
+        current = {"device": "cpu", "torch_threads": 16}
+        self.assertEqual(
+            {"torch_threads": {"original": 4, "reproduced": 16}},
+            _compare_runtime(original, current)["differences"],
+        )
+        self.assertEqual({}, _compare_runtime(current, current)["differences"])
+        self.assertIsNone(_compare_runtime(None, current)["differences"])

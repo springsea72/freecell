@@ -48,6 +48,8 @@ def reproduce_experiment(manifest_path, output_dir) -> dict:
         "matched": all(checks.values()), "checks": checks,
         "source_manifest": str(source), "reproduced_manifest": str(rebuilt),
         "source_verification": verified, "reproduction_verification": new_verification,
+        "runtime": _compare_runtime(manifest.get("runtime"), new_manifest.get("runtime")),
+        "runtime": _compare_runtime(manifest.get("runtime"), new_manifest.get("runtime")),
     }
     write_json(destination / "reproduction.json", result)
     return result
@@ -63,6 +65,28 @@ def _checked_bytes(directory, record):
 
 def _digests(records):
     return [(item["bytes"], item["sha256"]) for item in records]
+
+
+def _compare_runtime(original, reproduced):
+    differences = None
+    if isinstance(original, dict) and isinstance(reproduced, dict):
+        differences = {
+            name: {"original": original.get(name), "reproduced": reproduced.get(name)}
+            for name in sorted(original.keys() | reproduced.keys())
+            if original.get(name) != reproduced.get(name)
+        }
+    return {"original": original, "reproduced": reproduced, "differences": differences}
+
+
+def _compare_runtime(original, reproduced):
+    differences = None
+    if isinstance(original, dict) and isinstance(reproduced, dict):
+        differences = {
+            name: {"original": original.get(name), "reproduced": reproduced.get(name)}
+            for name in sorted(original.keys() | reproduced.keys())
+            if original.get(name) != reproduced.get(name)
+        }
+    return {"original": original, "reproduced": reproduced, "differences": differences}
 
 
 def _checkpoint_weights(directory, records):

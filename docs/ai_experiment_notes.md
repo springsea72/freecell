@@ -1330,3 +1330,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 记录实际实验运行环境
 
 从旧清单重跑固定验证实验，数据、轨迹、权重与报告全部匹配。新清单记录 CPython 3.13.14、Windows AMD64、PyTorch 2.12.1+cpu、16 个算子线程和实际设备 CPU，CUDA 构建字段为空。八个文件也通过清单核验。见 `reports/experiment_runtime/verification.json`。
+
+固定同一输入，在默认 16 个算子线程上再跑时全部匹配。切换为 1 个线程后，数据、轨迹、报告及文件核验仍一致，权重张量未精确匹配。复现报告列出唯一的环境差异 16 对 1。详见 `reports/experiment_runtime/environment_difference_verification.json`。

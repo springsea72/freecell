@@ -262,6 +262,8 @@ python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 
 也可以重新运行整个实验并对比产物。复现目录由命令新建，`reproduction.json` 记录数据和轨迹摘要、模型权重以及报告的比对结果。报告比对略过用时和模型路径。
 
+复现报告还会列出两次运行的环境差异。旧清单缺少环境记录时，`runtime.differences` 为 `null`。环境差异供诊断，是否匹配由产物检查决定。
+
 ~~~powershell
 python reproduce_experiment.py --manifest reports/my_experiment/manifest.json --output-dir reports/my_experiment_reproduced
 ~~~
