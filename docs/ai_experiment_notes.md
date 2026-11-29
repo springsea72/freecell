@@ -216,6 +216,24 @@ python -B replay.py "$output/candidate/seed_000117.json" --reproduce-policy --mo
 
 改写干预步号或走法后，核验在加载模型前定位到动作不符。把干预移到第 3 步并改用与轨迹相符的走法，或移除干预记录，两种副本均重跑到原来的 37 步失败结果，路径比对返回失败。换用另一份 checkpoint 也会被摘要校验拒绝。普通模型胜局 seed 90 和 96 继续精确复现。六份首次分歧报告在改用同一套干预重跑逻辑后，600 条原始及 492 条交换路径与旧报告逐字节一致。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/intervention_traces/verification.json` 及同批归档的 `intervention_evaluator_regression.json`。
 
+### 三场胜负变化的分歧后继续搜
+
+从诊断归档重放 seed 90、96 和 117 的共同前缀。每局分别落下两组模型在首次分歧时的走法，得到两个归堆数相同、在列和空当交换后仍不等价的后继。六个后继均以相同参数重新搜索，启用对称去重，使用默认排序和深度 200。500 节点档全部耗尽预算。2,000 节点档全部解出，5,000 节点档复现相同的续走动作及搜索计数。
+
+| 发牌 seed | 从第几步落子后续搜 | 对照组走法的展开数 | 价值组走法的展开数 | 对照组 / 价值组走法的续走步数 |
+| ---: | ---: | ---: | ---: | ---: |
+| 90 | 3 | 116 | 84 | 90 / 81 |
+| 96 | 18 | 72 | 153 | 71 / 72 |
+| 117 | 4 | 242 | 101 | 94 / 82 |
+
+表中展开数取 2,000 和 5,000 节点档的相同结果。seed 90 的策略胜局对应展开较少的分支。seed 96、117 的策略胜局对应展开较多的分支。在这三个发牌上，两种首次分歧走法之后都存在获胜路径。实际展开数反映这套搜索排序在这六个起点上的表现。
+
+~~~powershell
+python -B -m benchmarks.policy_divergence_search --summary reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json --output-dir reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search_reproduction
+~~~
+
+18 次搜索均独立重跑。12 份胜局 trace 记录从分歧动作落下后续搜，分别经 `replay.py --reproduce-search` 核对。再次生成的 12 份 trace 逐字节一致，报告也逐字段一致，来源引用按各自输出位置解析。摘要不符的来源被拒绝，已有输出目录中的报告保持原样。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

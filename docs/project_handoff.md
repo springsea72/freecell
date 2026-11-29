@@ -378,6 +378,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 5.58 的首次分歧诊断已覆盖训练 seed 123 的全部 50 局留出发牌。9 局走法完全一致，41 局发生分歧，中位数在第 6 步。交换一步后对照组仍无胜，价值组由 2 胜降为 0 胜。原始及交换共 182 条路径独立复核，两个已知案例逐字段一致。见 `reports/5_58_value_standard_archive/first_divergence_s51_100/verification.json`。
 - 5.58 六份标准归档完成首次分歧诊断。100 个发牌、300 次配对中有 246 次分歧，600 条原始路径和 492 条交换路径独立回放。对照组仍无胜，价值组失去 seed 90、96 两胜，并在训练 seed 321 的发牌 117 新增一胜。该局第 4 步改走 J♠ 后 255 步获胜。分组统计与报告摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json`。
 - `benchmarks.policy_first_divergence --save-swapped-wins` 可导出记录单步干预的胜局。seed 117 的 255 步 trace 通过 `replay.py --reproduce-policy` 精确重跑。改动步号、走法、干预记录或 checkpoint 的副本均被识别。两条普通模型胜局及六份首次分歧报告通过回归。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/intervention_traces/verification.json`。
+- seed 90、96、117 的六个首次分歧后继用相同预算对称续搜。六个后继在 500 节点均未解出，2,000 与 5,000 节点各解出 6 个，动作和展开数相同。18 次搜索及 12 份胜局 trace 均独立重跑，续搜起点对应第 3、18、4 步落子后。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search/verification.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -390,4 +391,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 前一轮完成桌面提示重试及解法复用，并补齐 5.58 配对汇总的来源摘要。当前一轮完成两条原胜局诊断、首个 50 局区间和六份标准归档的复核。已集中同步 README 与实验文档，检查工作区的临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-本轮已验收单步干预胜局的导出和精确重跑，维护进度为 1/3。下一独立交付在三次胜负变化对应的发牌 seed 90、96、117 上，用共同前缀构造六个首次分歧后继。双方均从落下分歧动作之后对称续搜，固定默认排序、深度 200 和 500、2,000、5,000 节点三档，核对解出情况与实际展开数，并精确重跑找到的胜局。结论限定为这六个后继与三个预算档。
+本轮已验收单步干预胜局的导出和精确重跑，以及三组首次分歧后继的续搜，维护进度为 2/3。下一独立交付将续搜对照扩展到训练 seed 123 在发牌 seed 51–100 的全部 41 个首次分歧。沿用三档预算，保留归堆数不同的后继并按归堆数是否相同分组，统计两侧解出数及两侧均解出时的展开差，回放成功路径。验收后集中维护。
