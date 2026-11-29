@@ -740,8 +740,18 @@ class GameGUI:
     def close_window(self):
         current_turn = self.history[-1] if self.history else None
         if current_turn is not self.saved_session_turn:
-            if not messagebox.askyesno("关闭游戏", "本局有尚未保存的改动。要直接关闭吗？", parent=self.root):
+            choice = messagebox.askyesnocancel(
+                "关闭游戏", "要在关闭前保存当前牌局吗？",
+                detail="选择「是」保存并关闭，「否」直接关闭，「取消」继续游戏。",
+                default=messagebox.CANCEL, parent=self.root,
+            )
+            if choice is None:
                 return
+            if choice:
+                if not self.can_save_session():
+                    self.stop_playback()
+                if not self.save_current_session():
+                    return
         self.stop_playback()
         self.root.destroy()
 

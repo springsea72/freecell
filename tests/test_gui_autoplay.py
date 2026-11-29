@@ -726,7 +726,9 @@ class GuiAutoplayTests(unittest.TestCase):
             app.undo()
             self.assertTrue(app.apply_gui_move(alternative))
 
-            with patch("gui.messagebox.askyesno", side_effect=[False, True]) as confirm:
+            with patch("gui.messagebox.askyesnocancel", return_value=None) as confirm, patch(
+                "gui.messagebox.askyesno", return_value=True,
+            ) as replace:
                 app.close_window()
                 self.assertFalse(app.root.destroyed)
                 self.assertEqual([(alternative,)], [turn.moves for turn in app.history])
@@ -735,7 +737,8 @@ class GuiAutoplayTests(unittest.TestCase):
 
             self.assertEqual(original, path.read_bytes())
 
-        self.assertEqual(2, confirm.call_count)
+        confirm.assert_called_once()
+        replace.assert_called_once()
         self.assertEqual([(first,)], [turn.moves for turn in app.history])
         self.assertTrue(app.root.destroyed)
 
@@ -752,7 +755,7 @@ class GuiAutoplayTests(unittest.TestCase):
             app.undo()
 
             self.assertEqual([], app.history)
-            with patch("gui.messagebox.askyesno", return_value=False) as confirm:
+            with patch("gui.messagebox.askyesnocancel", return_value=None) as confirm:
                 app.close_window()
                 self.assertFalse(app.root.destroyed)
                 confirm.assert_called_once()
@@ -762,6 +765,38 @@ class GuiAutoplayTests(unittest.TestCase):
                 confirm.assert_called_once()
 
         self.assertEqual(original.game.state_key(), app.game.state_key())
+
+    def test_save_on_close_keeps_the_window_open_until_the_save_succeeds(self):
+        app = make_app(FreeCellGame(seed=56))
+        app._reset_game(56)
+        app.auto_move_to_home()
+        app.start_playback(app.game.generate_legal_moves()[:1])
+        after_id = app.playback_after_id
+        expected = app.game.state_key()
+
+        with TemporaryDirectory() as tmpdir:
+            blocked = Path(tmpdir) / "existing_directory"
+            blocked.mkdir()
+            path = Path(tmpdir) / "game.json"
+            with patch("gui.messagebox.askyesnocancel", return_value=True), patch(
+                "gui.filedialog.asksaveasfilename", side_effect=["", str(blocked), str(path)],
+            ), patch("gui.messagebox.showerror") as error:
+                app.close_window()
+                self.assertFalse(app.root.destroyed)
+                self.assertFalse(app.playback_running)
+                self.assertIn(after_id, app.root.cancelled)
+                app.close_window()
+                self.assertFalse(app.root.destroyed)
+                self.assertEqual(expected, app.game.state_key())
+                error.assert_called_once()
+                app.close_window()
+
+            seed, saved, history = gui.load_session(path)
+
+        self.assertTrue(app.root.destroyed)
+        self.assertEqual(56, seed)
+        self.assertEqual(expected, saved.state_key())
+        self.assertEqual([app.history[0].moves], [turn.moves for turn in history])
 
     def test_manual_input_allowed_after_stop_or_finish(self):
         stopped = make_app(one_move_game())
