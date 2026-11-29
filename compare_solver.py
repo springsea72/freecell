@@ -2,8 +2,10 @@ import argparse
 import json
 import sys
 from dataclasses import asdict
+from os import linesep
 from pathlib import Path
 
+from artifact_integrity import write_text_atomically
 from benchmark import run_benchmark, summarize, trace_filename
 from seed_io import load_seeds
 
@@ -47,7 +49,7 @@ def compare(seed_file, output_dir, max_nodes, max_depth):
         "games": games,
     }
     report_path = output_dir / "comparison.json"
-    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_text_atomically(report_path, json.dumps(report, indent=2) + "\n", newline=linesep)
     return report
 
 

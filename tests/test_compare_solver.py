@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from os import linesep
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,12 +28,14 @@ class CompareSolverTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
-            seed_file = root / "seeds.txt"
+            seed_file = root / "发牌.txt"
             seed_file.write_text("# benchmark\n251\n\n252 # second deal\n", encoding="utf-8")
             output = root / "run"
             with patch("compare_solver.run_benchmark", side_effect=run):
                 report = compare_solver.compare(seed_file, output, max_nodes=100, max_depth=20)
             saved = json.loads((output / "comparison.json").read_text(encoding="utf-8"))
+            legacy_bytes = (json.dumps(report, indent=2) + "\n").replace("\n", linesep).encode("utf-8")
+            self.assertEqual(legacy_bytes, (output / "comparison.json").read_bytes())
             with self.assertRaises(FileExistsError):
                 compare_solver.compare(seed_file, output, max_nodes=100, max_depth=20)
 
@@ -59,6 +62,19 @@ class CompareSolverTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, message):
                         compare_solver.compare(seed_file, output, max_nodes=100, max_depth=20)
                     self.assertFalse(output.exists())
+
+    def test_failed_publication_leaves_no_partial_comparison(self):
+        record = BenchmarkRecord(251, False, "max_nodes_exceeded", 1, 1, 1, 0, 0.1)
+        with tempfile.TemporaryDirectory() as tmpdir, patch("compare_solver.run_benchmark", return_value=[record]):
+            root = Path(tmpdir)
+            seed_file = root / "seeds.txt"
+            seed_file.write_text("251\n", encoding="utf-8")
+            output = root / "run"
+            with patch.object(Path, "replace", side_effect=PermissionError("report could not be published")):
+                with self.assertRaisesRegex(PermissionError, "report could not be published"):
+                    compare_solver.compare(seed_file, output, max_nodes=100, max_depth=20)
+
+            self.assertEqual([], list(output.iterdir()))
 
 
 if __name__ == "__main__":
