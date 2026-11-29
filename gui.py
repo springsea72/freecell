@@ -208,6 +208,7 @@ class GameGUI:
             orient=tk.HORIZONTAL,
             label="播放间隔(ms)",
             variable=self.playback_speed_var,
+            command=self.change_playback_speed,
         )
         self.speed_scale.pack(side=tk.LEFT, padx=4)
         self.update_playback_controls()
@@ -457,6 +458,9 @@ class GameGUI:
         except Exception:
             return PLAYBACK_INTERVAL_MS
         return max(50, min(1000, interval))
+
+    def change_playback_speed(self, _value):
+        self.schedule_next_playback_step()
 
     def format_solve_result_status(self, result):
         label = "solved" if result.solved else "failed"

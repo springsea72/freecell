@@ -423,14 +423,25 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual([], app.history)
         self.assertTrue(app.playback_running)
 
-    def test_schedule_next_playback_step_uses_current_speed_value(self):
+    def test_speed_changes_replace_a_running_timer_and_leave_paused_playback_idle(self):
         app = make_app(one_move_game())
         app.playback_running = True
-        app.playback_speed_var.set(350)
-
+        app.playback_speed_var.set(1000)
         app.schedule_next_playback_step()
+        old_timer = app.playback_after_id
 
+        app.playback_speed_var.set(350)
+        app.change_playback_speed("350")
+
+        self.assertIn(old_timer, app.root.cancelled)
         self.assertEqual(350, app.root.delays[app.playback_after_id])
+        app.toggle_playback_pause()
+        app.playback_speed_var.set(50)
+        app.change_playback_speed("50")
+        self.assertIsNone(app.playback_after_id)
+        self.assertTrue(app.playback_paused)
+        app.toggle_playback_pause()
+        self.assertEqual(50, app.root.delays[app.playback_after_id])
 
     def test_solve_success_status_text_contains_stats(self):
         app = make_app(one_move_game())
