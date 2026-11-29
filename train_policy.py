@@ -9,7 +9,7 @@ from statistics import mean
 
 import learned_policy
 from dataset_builder import winning_action_indices
-from policy_features import SUITS, features_from_sample, features_from_state_and_moves
+from policy_features import SUITS, features_from_sample, features_from_state_and_moves, move_to_features
 
 
 COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
@@ -135,19 +135,23 @@ def _load_value_partitions(path_or_paths, validation_seeds):
                     continue
                 try:
                     sample = json.loads(line)
-                    value_features_from_sample(sample)
+                    state, action = _value_sample_parts(sample)
                     seed = _sample_seed(sample, required=bool(validation_seeds))
                     state_key = sample.get("state_key")
                     if state_key is None:
-                        state_key = sample["state"]
+                        state_key = state
                     key = (seed, json.dumps(state_key, sort_keys=True, separators=(",", ":")))
+                    is_validation = seed in validation_seeds
+                    partition = validation_states if is_validation else train_states
+                    representative, total, count = partition.get(key, (sample, 0.0, 0))
+                    if count and state == representative["state"]:
+                        move_to_features(state, action)
+                    else:
+                        features_from_state_and_moves(state, [action])
                 except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
                     raise ValueError(f"invalid value sample in {path} at line {line_number}: {exc}") from exc
                 rows_read += 1
-                is_validation = seed in validation_seeds
                 validation_rows += is_validation
-                partition = validation_states if is_validation else train_states
-                representative, total, count = partition.get(key, (sample, 0.0, 0))
                 partition[key] = (representative, total + sample["state_value"], count + 1)
     train, validation = [
         [{**sample, "state_value": total / count} for sample, total, count in partition.values()]
@@ -156,7 +160,7 @@ def _load_value_partitions(path_or_paths, validation_seeds):
     return train, validation, rows_read, validation_rows
 
 
-def value_features_from_sample(sample):
+def _value_sample_parts(sample):
     if not isinstance(sample, dict) or not isinstance(sample.get("state"), dict):
         raise ValueError("state must be a dict")
     if not isinstance(sample.get("action"), dict):
@@ -164,7 +168,12 @@ def value_features_from_sample(sample):
     value = sample.get("state_value")
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
         raise ValueError("state_value must be a number in [0, 1]")
-    state_features, move_features = features_from_state_and_moves(sample["state"], [sample["action"]])
+    return sample["state"], sample["action"]
+
+
+def value_features_from_sample(sample):
+    state, action = _value_sample_parts(sample)
+    state_features, move_features = features_from_state_and_moves(state, [action])
     return state_features, move_features[0]
 
 

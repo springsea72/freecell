@@ -551,6 +551,10 @@ class TrainPolicyTests(unittest.TestCase):
         self.assertEqual(validation, bundle.metadata["value_validation"])
 
     def test_value_loader_reports_file_and_line_for_invalid_rows(self):
+        bad_state = value_sample()
+        bad_state["state"]["columns"][0][0]["value"] = "invalid rank"
+        bad_action = value_sample()
+        bad_action["action"]["count"] = 1.0
         bad_rows = [
             {**value_sample(), "state": None},
             {**value_sample(), "state_value": None},
@@ -558,6 +562,8 @@ class TrainPolicyTests(unittest.TestCase):
             {**value_sample(), "state_value": True},
             {**value_sample(), "state_value": 10 ** 1000},
             {**value_sample(), "action": None},
+            bad_state,
+            bad_action,
         ]
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "values.jsonl"
@@ -566,6 +572,24 @@ class TrainPolicyTests(unittest.TestCase):
                     write_jsonl_file(path, [value_sample(), bad])
                     with self.assertRaisesRegex(ValueError, r"values\.jsonl at line 2"):
                         train_policy.load_value_samples(path)
+
+    def test_value_loader_reuses_validation_for_matching_state_with_the_same_key(self):
+        first = value_sample(0.25)
+        duplicate = value_sample(0.5)
+        same_key_other_state = value_sample(0.75)
+        same_key_other_state["state"]["columns"][0][0]["value"] = 2
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "values.jsonl"
+            write_jsonl_file(path, [first, duplicate, same_key_other_state])
+            with patch.object(
+                train_policy, "features_from_state_and_moves", wraps=train_policy.features_from_state_and_moves,
+            ) as full, patch.object(train_policy, "move_to_features", wraps=train_policy.move_to_features) as move:
+                samples, rows_read, validation_rows = train_policy.load_value_samples(path)
+
+        self.assertEqual(2, full.call_count)
+        move.assert_called_once()
+        self.assertEqual([dict(first, state_value=0.5)], samples)
+        self.assertEqual((3, 0), (rows_read, validation_rows))
 
     def test_cli_rejects_missing_value_dataset(self):
         with tempfile.TemporaryDirectory() as tmpdir:
