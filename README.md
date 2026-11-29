@@ -169,10 +169,12 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 
 ~~~powershell
 python failure_dataset_builder.py --model models/policy.pt --seed-start 2251 --seed-count 3 --device cpu --window-size 12 --output reports/failure_windows.jsonl
+python failure_report.py --failure-dataset reports/failure_windows.jsonl --format json
 python loop_comparison_dataset_builder.py --failure-dataset reports/failure_windows.jsonl --output reports/loop_comparisons.jsonl
+python degradation_comparison_dataset_builder.py --failure-dataset reports/failure_windows.jsonl --output reports/degradation_comparisons.jsonl
 ~~~
 
-失败窗口逐局写入，采集成功后才替换目标文件。循环对比使用实际选中并走到新牌面的动作，以及此前因后继已访问而跳过的候选动作。用旧版采集的失败窗口生成对比时，请先按原牌局和模型重新采集查重证据。报告的 `rows_without_evidence` 会统计缺少该字段的输入行。
+失败窗口逐局写入，报告和对比逐行读取窗口。采集和对比生成各自在成功后替换目标文件。循环对比使用实际选中并走到新牌面的动作，以及此前因后继已访问而跳过的候选动作。用旧版采集的失败窗口生成对比时，请先按原牌局和模型重新采集查重证据。报告的 `rows_without_evidence` 会统计缺少该字段的输入行。
 
 `report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。两者也可用 `--model-max-backtracks 32 --model-extend-backtracks 64 8` 启用选择性回退。文本和 JSON 报告记录预算、启用时的延长条件、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。
 

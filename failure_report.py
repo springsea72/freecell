@@ -2,7 +2,10 @@ import argparse
 import json
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from pathlib import Path
+
+from dataset_jsonl import iter_jsonl
 
 
 DIAGNOSTIC_AVERAGE_FIELDS = (
@@ -13,18 +16,12 @@ DIAGNOSTIC_AVERAGE_FIELDS = (
 )
 
 
+ACTION_AVERAGE_FIELDS = ("chosen_action_score", "chosen_action_rank")
+LAYOUT_AVERAGE_FIELDS = ("home_cards", "legal_moves")
+
+
 def load_jsonl(path) -> list[dict]:
-    rows = []
-    with Path(path).open("r", encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"invalid JSON at line {line_number}: {exc}") from exc
-    return rows
+    return list(iter_jsonl(path))
 
 
 def chosen_action_rank(row: dict) -> int:
@@ -44,48 +41,63 @@ def chosen_action_score(row: dict):
     return float(scores[chosen_index])
 
 
-def build_report(rows: list[dict]) -> dict:
-    samples = len(rows)
-    terminal_rows = [row for row in rows if row.get("is_terminal_step")]
-    would_loop_count = sum(1 for row in rows if row.get("would_loop"))
-
+def build_report(rows: Iterable[dict]) -> dict:
+    metrics = []
     grouped = defaultdict(list)
-    for row in rows:
-        grouped[row.get("terminal_reason", "unknown")].append(row)
+    terminal_reasons = Counter()
+    chosen_moves = Counter()
+    terminal_moves = Counter()
+    loop_terminal_moves = Counter()
+    no_legal_terminal_moves = Counter()
+    patterns = Counter()
+    would_loop_count = 0
+    terminal_samples = 0
 
+    for row in rows:
+        reason = row.get("terminal_reason", "unknown")
+        move_type = _chosen_move_type(row)
+        sample_metrics = _extract_metrics(row)
+        metrics.append(sample_metrics)
+        grouped[reason].append(sample_metrics)
+        chosen_moves[move_type] += 1
+        would_loop_count += bool(row.get("would_loop"))
+        if row.get("is_terminal_step"):
+            terminal_samples += 1
+            terminal_reasons[reason] += 1
+            terminal_moves[move_type] += 1
+            if reason == "loop_detected":
+                loop_terminal_moves[move_type] += 1
+            elif reason == "no_legal_moves":
+                no_legal_terminal_moves[move_type] += 1
+
+        for field in ("chosen_reduces_buffer", "chosen_is_home_move", "chosen_releases_low_card"):
+            patterns[field] += bool(row.get(field))
+
+    samples = len(metrics)
+    average_fields = ACTION_AVERAGE_FIELDS + DIAGNOSTIC_AVERAGE_FIELDS
     return {
         "samples": samples,
-        "terminal_samples": len(terminal_rows),
-        "terminal_reasons": _counter_dict(row.get("terminal_reason", "unknown") for row in terminal_rows),
-        "chosen_move_types": _counter_dict(_chosen_move_type(row) for row in rows),
-        "terminal_step_chosen_move_types": _counter_dict(_chosen_move_type(row) for row in terminal_rows),
+        "terminal_samples": terminal_samples,
+        "terminal_reasons": _sorted_counts(terminal_reasons),
+        "chosen_move_types": _sorted_counts(chosen_moves),
+        "terminal_step_chosen_move_types": _sorted_counts(terminal_moves),
         "would_loop_count": would_loop_count,
         "would_loop_ratio": would_loop_count / samples if samples else 0.0,
-        "average_chosen_action_score": _average(chosen_action_score(row) for row in rows),
-        "average_chosen_action_rank": _average_rank(rows),
-        "average_buffer_slots": _average_metric(rows, "buffer_slots"),
-        "average_buried_low_cards": _average_metric(rows, "buried_low_cards"),
-        "average_movable_suffix_total": _average_metric(rows, "movable_suffix_total"),
-        "average_top_cards_to_home": _average_metric(rows, "top_cards_to_home"),
+        **_averages(metrics, average_fields),
         "by_terminal_reason": {
-            reason: _summary_for_rows(reason_rows)
-            for reason, reason_rows in sorted(grouped.items())
+            reason: {
+                "samples": len(reason_metrics),
+                **_averages(reason_metrics, LAYOUT_AVERAGE_FIELDS + average_fields),
+            }
+            for reason, reason_metrics in sorted(grouped.items())
         },
         "top_bad_patterns": {
-            "loop_terminal_chosen_move_types": _counter_dict(
-                _chosen_move_type(row)
-                for row in terminal_rows
-                if row.get("terminal_reason") == "loop_detected"
-            ),
-            "no_legal_previous_window_chosen_move_types": _counter_dict(
-                _chosen_move_type(row)
-                for row in terminal_rows
-                if row.get("terminal_reason") == "no_legal_moves"
-            ),
-            "col_to_free_chosen_count": sum(1 for row in rows if _chosen_move_type(row) == "COL_TO_FREE"),
-            "chosen_reduces_buffer_count": sum(1 for row in rows if row.get("chosen_reduces_buffer")),
-            "chosen_is_home_move_count": sum(1 for row in rows if row.get("chosen_is_home_move")),
-            "chosen_releases_low_card_count": sum(1 for row in rows if row.get("chosen_releases_low_card")),
+            "loop_terminal_chosen_move_types": _sorted_counts(loop_terminal_moves),
+            "no_legal_previous_window_chosen_move_types": _sorted_counts(no_legal_terminal_moves),
+            "col_to_free_chosen_count": chosen_moves["COL_TO_FREE"],
+            "chosen_reduces_buffer_count": patterns["chosen_reduces_buffer"],
+            "chosen_is_home_move_count": patterns["chosen_is_home_move"],
+            "chosen_releases_low_card_count": patterns["chosen_releases_low_card"],
         },
     }
 
@@ -138,26 +150,19 @@ def render_json(report: dict) -> str:
     return json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
 
 
-def _summary_for_rows(rows: list[dict]) -> dict:
-    summary = {
-        "samples": len(rows),
-        "average_home_cards": _average(row.get("home_cards", 0) for row in rows),
-        "average_legal_moves": _average(len(row.get("legal_moves") or []) for row in rows),
-        "average_chosen_action_score": _average(chosen_action_score(row) for row in rows),
-        "average_chosen_action_rank": _average_rank(rows),
+def _extract_metrics(row: dict) -> dict:
+    rank = chosen_action_rank(row)
+    return {
+        "home_cards": row.get("home_cards", 0),
+        "legal_moves": len(row.get("legal_moves") or []),
+        "chosen_action_score": chosen_action_score(row),
+        "chosen_action_rank": rank if rank >= 0 else None,
+        **{field: row.get(field, 0) for field in DIAGNOSTIC_AVERAGE_FIELDS},
     }
-    for field in DIAGNOSTIC_AVERAGE_FIELDS:
-        summary[f"average_{field}"] = _average_metric(rows, field)
-    return summary
 
 
-def _average_metric(rows: list[dict], field: str) -> float:
-    return _average(row.get(field, 0) for row in rows)
-
-
-def _average_rank(rows: list[dict]) -> float:
-    ranks = [chosen_action_rank(row) for row in rows]
-    return _average(rank for rank in ranks if rank >= 0)
+def _averages(rows, fields) -> dict:
+    return {f"average_{field}": _average(row[field] for row in rows) for field in fields}
 
 
 def _average(values) -> float:
@@ -165,8 +170,8 @@ def _average(values) -> float:
     return sum(numeric) / len(numeric) if numeric else 0.0
 
 
-def _counter_dict(values) -> dict:
-    return dict(sorted(Counter(value for value in values if value is not None).items()))
+def _sorted_counts(counts) -> dict:
+    return dict(sorted((value, count) for value, count in counts.items() if value is not None))
 
 
 def _chosen_move_type(row: dict):
@@ -189,7 +194,7 @@ def main(argv=None):
         return 1
 
     try:
-        report = build_report(load_jsonl(path))
+        report = build_report(iter_jsonl(path))
     except (OSError, ValueError) as exc:
         print(f"failed to read failure dataset: {exc}", file=sys.stderr)
         return 1

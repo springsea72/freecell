@@ -107,6 +107,24 @@ class FailureReportTests(unittest.TestCase):
         self.assertEqual(1, report["top_bad_patterns"]["chosen_is_home_move_count"])
         self.assertEqual(0, report["top_bad_patterns"]["chosen_releases_low_card_count"])
 
+    def test_report_reads_a_single_pass_with_legacy_missing_values(self):
+        legacy = row(reason="no_legal_moves", move_type="COL_TO_HOME")
+        legacy["model_scores"] = []
+        legacy["chosen_action"] = None
+        legacy["buffer_slots"] = None
+        current = row(scores=[0.8, 0.2, 0.5], chosen_index=2, terminal=False)
+        del current["buffer_slots"]
+        report = failure_report.build_report(sample for sample in (legacy, current))
+
+        self.assertEqual(2, report["samples"])
+        self.assertEqual(1, report["terminal_samples"])
+        self.assertEqual({"no_legal_moves": 1}, report["terminal_reasons"])
+        self.assertEqual({}, report["terminal_step_chosen_move_types"])
+        self.assertEqual({"COL_TO_COL": 1}, report["chosen_move_types"])
+        self.assertEqual(0.5, report["average_chosen_action_score"])
+        self.assertEqual(1.0, report["average_chosen_action_rank"])
+        self.assertEqual(0.0, report["average_buffer_slots"])
+
     def test_missing_diagnostic_fields_default_to_zero(self):
         legacy = row()
         for field in (
