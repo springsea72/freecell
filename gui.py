@@ -101,6 +101,7 @@ class GameGUI:
         self.playback_index = 0
         self.playback_running = False
         self.playback_paused = False
+        self.completed_playback_turn = None
         self.solve_running = False
         self.solve_cancel_event = None
         self.solve_poll_id = None
@@ -437,7 +438,7 @@ class GameGUI:
         can_step_forward = can_step and self.playback_index < len(self.playback_moves)
         self.step_button.config(state=tk.NORMAL if can_step_forward else tk.DISABLED)
         self.back_step_button.config(state=tk.NORMAL if can_step and self.playback_index > 0 else tk.DISABLED)
-        self.seek_step_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
+        self._update_seek_step_control()
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
         if hasattr(self, "save_trace_button"):
@@ -646,6 +647,7 @@ class GameGUI:
         self.playback_moves = list(moves)
         self.playback_index = start_index
         self.playback_paused = paused
+        self.completed_playback_turn = None
 
         if not self.playback_moves:
             self.finish_playback()
@@ -684,9 +686,9 @@ class GameGUI:
         self.seek_playback(self.playback_index - 1)
 
     def choose_playback_step(self):
-        if not self.playback_running:
+        if not self.playback_running and not self.can_review_completed_playback():
             return
-        was_playing = not self.playback_paused
+        was_playing = self.playback_running and not self.playback_paused
         if was_playing:
             self.toggle_playback_pause()
         generation = self.playback_generation
@@ -698,9 +700,23 @@ class GameGUI:
         if generation != self.playback_generation:
             return
         if step is not None:
+            if not self.playback_running:
+                if not self.can_review_completed_playback():
+                    return
+                self.start_playback(self.playback_moves, start_index=self.playback_index, paused=True)
             self.seek_playback(step)
         elif was_playing and self.playback_paused:
             self.toggle_playback_pause()
+
+    def can_review_completed_playback(self):
+        return (
+            not self.solve_running and bool(self.history)
+            and self.history[-1] is self.completed_playback_turn
+        )
+
+    def _update_seek_step_control(self):
+        enabled = self.playback_running or self.can_review_completed_playback()
+        self.seek_step_button.config(state=tk.NORMAL if enabled else tk.DISABLED)
 
     def seek_playback(self, step):
         total = len(self.playback_moves)
@@ -770,6 +786,8 @@ class GameGUI:
         self.playback_running = False
         self.playback_paused = False
         self.playback_after_id = None
+        if self.playback_moves and self.playback_index == len(self.playback_moves) and self.history:
+            self.completed_playback_turn = self.history[-1]
         self.set_status("播放完成")
         self.update_playback_controls()
 
@@ -803,6 +821,7 @@ class GameGUI:
         self.playback_paused = False
         self.playback_moves = []
         self.playback_index = 0
+        self.completed_playback_turn = None
         self.set_status("空闲")
         self.update_playback_controls()
 
@@ -830,6 +849,7 @@ class GameGUI:
     def render(self):
         self.undo_button.configure(state=tk.NORMAL if self.history else tk.DISABLED)
         self.redo_button.configure(state=tk.NORMAL if self.redo_history else tk.DISABLED)
+        self._update_seek_step_control()
         self.home_progress_var.set(f"归堆 {self.game.home_card_count()}/52")
         self.canvas.delete("all")
         self.card_widgets.clear()

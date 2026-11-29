@@ -114,6 +114,7 @@ def make_app(game):
     app.playback_index = 0
     app.playback_running = False
     app.playback_paused = False
+    app.completed_playback_turn = None
     app.solve_running = False
     app.solve_cancel_event = None
     app.solve_poll_id = None

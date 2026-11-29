@@ -542,6 +542,29 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual([], app.history)
         self.assertTrue(app.playback_paused)
 
+    def test_finished_playback_can_be_reviewed_after_redoing_its_final_turn(self):
+        app = self.app
+        moves = app.game.clone().move_available_home_cards()
+        app.start_playback(moves)
+        self.wait_until(lambda: not app.playback_running)
+        self.assertEqual("播放完成", app.status_var.get())
+        self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
+
+        app.undo_button.invoke()
+        self.assertEqual(tk.DISABLED, app.seek_step_button.cget("state"))
+        app.redo_button.invoke()
+        self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
+        with patch.object(gui.simpledialog, "askinteger", side_effect=[None, 1]):
+            app.seek_step_button.invoke()
+            self.assertFalse(app.playback_running)
+            self.assertEqual(2, app.playback_index)
+            app.seek_step_button.invoke()
+
+        self.assertTrue(app.playback_running and app.playback_paused)
+        self.assertEqual(1, app.playback_index)
+        self.assertEqual([(moves[0],)], [turn.moves for turn in app.history])
+        self.assertEqual("归堆 1/52", app.home_progress_var.get())
+
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
