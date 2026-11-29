@@ -3,6 +3,7 @@ import json
 import math
 import random
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
 
@@ -15,10 +16,26 @@ COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
 VALUE_TARGETS = ("solver_outcome_state_value",)
 DEFAULT_WINNING_SET_LOSS_WEIGHT = 1.0
 COMPARISON_INPUT_CACHE_BYTES = 32 * 1024 * 1024
+SUPERVISION_INPUT_CACHE_BYTES = 32 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class _PreparedSupervision:
+    sample: dict
+    state_features: object
+    move_features: object
+    action_index: int
+    targets: tuple[int, ...]
 
 
 def load_samples(path) -> list[dict]:
-    samples = []
+    samples = [sample for sample, _, _ in _read_supervision_samples(path)]
+    if not samples:
+        raise ValueError("dataset contains no samples")
+    return samples
+
+
+def _read_supervision_samples(path):
     with Path(path).open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
             line = line.strip()
@@ -26,14 +43,32 @@ def load_samples(path) -> list[dict]:
                 continue
             try:
                 sample = json.loads(line)
-                features_from_sample(sample)
-                winning_action_indices(sample)
+                features = features_from_sample(sample)
+                targets = winning_action_indices(sample)
             except (json.JSONDecodeError, ValueError, KeyError, TypeError) as exc:
                 raise ValueError(f"invalid sample at line {line_number}: {exc}") from exc
-            samples.append(sample)
+            yield sample, features, targets
+
+
+def _load_training_supervision(path, device, torch):
+    samples = []
+    prepared = {} if device.type == "cpu" else None
+    cached_bytes = 0
+    for sample, (state, moves, action_index), targets in _read_supervision_samples(path):
+        samples.append(sample)
+        if prepared is not None:
+            # Keep the state once per sample, plus one feature vector per candidate.
+            cached_bytes += 4 * (len(state) + len(moves) * learned_policy.MOVE_FEATURE_SIZE)
+            if cached_bytes > SUPERVISION_INPUT_CACHE_BYTES:
+                prepared = None
+            else:
+                prepared[id(sample)] = _PreparedSupervision(
+                    sample, torch.as_tensor(state, dtype=torch.float32, device=device),
+                    torch.as_tensor(moves, dtype=torch.float32, device=device), action_index, targets,
+                )
     if not samples:
         raise ValueError("dataset contains no samples")
-    return samples
+    return samples, prepared
 
 
 def comparison_dataset_paths(value) -> list:
@@ -176,7 +211,7 @@ def train(args) -> dict:
     device = learned_policy.resolve_device(args.device, torch=torch)
     _set_seed(args.seed, torch)
 
-    samples = load_samples(args.dataset)
+    samples, supervision_inputs = _load_training_supervision(args.dataset, device, torch)
     train_samples, validation_samples = split_samples(samples, args.validation_split, args.seed)
     validation_seeds = set(_deal_seeds(validation_samples))
 
@@ -217,6 +252,13 @@ def train(args) -> dict:
         "value_train_seeds": _deal_seeds(value_samples),
         "value_validation_rows_excluded": value_validation_rows,
     }
+    supervision = {
+        "multi_action_train_rows": sum("winning_alternatives" in sample for sample in train_samples),
+        "multi_action_validation_rows": sum("winning_alternatives" in sample for sample in validation_samples),
+    }
+    if supervision_inputs is not None:
+        train_samples = [supervision_inputs[id(sample)] for sample in train_samples]
+        validation_samples = [supervision_inputs[id(sample)] for sample in validation_samples]
     if comparison_inputs is not None:
         comparison_samples = comparison_inputs
 
@@ -294,10 +336,6 @@ def train(args) -> dict:
     metadata["data_split"] = data_split
     metadata["value_sampling"] = value_sampling
     metadata["value_validation"] = value_validation
-    supervision = {
-        "multi_action_train_rows": sum("winning_alternatives" in sample for sample in train_samples),
-        "multi_action_validation_rows": sum("winning_alternatives" in sample for sample in validation_samples),
-    }
     metadata["supervision"] = supervision
     learned_policy.save_model(args.output, model, metadata)
 
@@ -426,9 +464,16 @@ def _sample_loss(
     model, sample, device, torch, compute_loss=True, progress_loss_weight=0.0, *,
     winning_set_loss_weight=DEFAULT_WINNING_SET_LOSS_WEIGHT,
 ):
-    state_features, move_features, action_index = features_from_sample(sample)
-    targets = winning_action_indices(sample)
-    model_input = learned_policy.candidate_model_input(state_features, move_features, device=device, torch=torch)
+    if isinstance(sample, _PreparedSupervision):
+        model_input = learned_policy.candidate_model_input_from_tensors(
+            sample.state_features, sample.move_features, torch=torch,
+        )
+        action_index, targets = sample.action_index, sample.targets
+        sample = sample.sample
+    else:
+        state_features, move_features, action_index = features_from_sample(sample)
+        targets = winning_action_indices(sample)
+        model_input = learned_policy.candidate_model_input(state_features, move_features, device=device, torch=torch)
     outputs = model(model_input)
     action_scores = learned_policy.action_scores_from_output(outputs).view(1, -1)
     predicted = int(action_scores.argmax(dim=1).item())

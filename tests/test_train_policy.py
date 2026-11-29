@@ -134,6 +134,30 @@ class TrainPolicyTests(unittest.TestCase):
         self.assertLess(model.scores.grad[primary].item(), 0)
         self.assertLess(model.scores.grad[alternate].item(), 0)
 
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_prepared_supervision_preserves_progress_and_winning_targets(self):
+        sample = tiny_sample()
+        alternate = next(index for index in range(len(sample["legal_moves"])) if index != sample["action_index"])
+        sample["winning_alternatives"] = [
+            {"action_index": alternate, "step_index": 0, "trace_provenance": {"id": "alternative"}},
+        ]
+        device = torch.device("cpu")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "supervision.jsonl"
+            write_jsonl_file(path, [sample])
+            raw, prepared = train_policy._load_training_supervision(path, device, torch)
+            with patch.object(train_policy, "SUPERVISION_INPUT_CACHE_BYTES", 0):
+                self.assertEqual((raw, None), train_policy._load_training_supervision(path, device, torch))
+            self.assertEqual((raw, None), train_policy._load_training_supervision(path, torch.device("cuda"), torch))
+
+        model = learned_policy.create_model(hidden_size=16, torch=torch).eval()
+        options = dict(progress_loss_weight=0.1, winning_set_loss_weight=0.5)
+        with torch.no_grad():
+            self.assertEqual(
+                train_policy._sample_loss(model, raw[0], device, torch, **options),
+                train_policy._sample_loss(model, prepared[id(raw[0])], device, torch, **options),
+            )
+
     def test_rejects_invalid_winning_set_weight_before_training(self):
         for value in ("-0.1", "1.1", "nan", "inf"):
             with self.subTest(value=value), patch("learned_policy._import_torch") as import_torch:

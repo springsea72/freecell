@@ -161,7 +161,11 @@ def base_metadata(
 def candidate_model_input(state_features, move_features, *, device, torch):
     state = torch.tensor(state_features, dtype=torch.float32, device=device)
     moves = torch.tensor(move_features, dtype=torch.float32, device=device)
-    state_batch = state.unsqueeze(0).expand(len(move_features), -1)
+    return candidate_model_input_from_tensors(state, moves, torch=torch)
+
+
+def candidate_model_input_from_tensors(state, moves, *, torch):
+    state_batch = state.unsqueeze(0).expand(len(moves), -1)
     return torch.cat((state_batch, moves), dim=1)
 
 
