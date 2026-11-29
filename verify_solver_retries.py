@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 from artifact_integrity import file_fingerprint
-from compare_solver_retries import _summarize, _trace_moves, _trace_stage_settings
+from compare_solver_retries import _search, _search_prefix, _summarize, _trace_moves, _trace_stage_settings
+from game_model import FreeCellGame
 from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
 
@@ -61,7 +62,17 @@ def _verify_trace(directory, report, game, stage, budget, priority, reproduce):
             raise ValueError(f"reproduced moves or counters differ from the report: {relative}")
 
 
-def verify_retry_report(path, *, reproduce_search=False):
+def _verify_failed_search(report, game, stage, budget, priority):
+    result = _search(
+        FreeCellGame(seed=game["seed"]), budget, report["max_depth"],
+        search_priority=priority, prefix=_search_prefix(game, stage),
+    )
+    differences = [key for key, value in result.items() if key != "elapsed_seconds" and stage.get(key) != value]
+    if differences:
+        raise ValueError(f"reproduced search differs in {', '.join(differences)}")
+
+
+def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=False):
     path = Path(path).resolve()
     report = json.loads(path.read_text(encoding="utf-8"))
     budgets = _validate_settings(report)
@@ -70,11 +81,12 @@ def verify_retry_report(path, *, reproduce_search=False):
         raise ValueError("retry report must contain a list of games with integer seeds")
     stages = _trace_stage_settings(report)
     reproduce = None
-    if reproduce_search:
+    if reproduce_search or reproduce_all_searches:
         from replay import reproduce_search as reproduce
 
     issues = []
     traces = verified = 0
+    reproduced_failures = 0
     for game in games:
         if game["single"] is None or game["first"] is None:
             raise ValueError(f"missing primary search for seed {game['seed']}")
@@ -94,21 +106,36 @@ def verify_retry_report(path, *, reproduce_search=False):
                     verified += 1
             elif stage.get("trace") is not None:
                 issues.append({"seed": game["seed"], "stage": name, "reason": "non-winning stage has a trace"})
+            elif reproduce_all_searches:
+                try:
+                    _verify_failed_search(report, game, stage, budget, priority)
+                except (OSError, KeyError, TypeError, ValueError) as exc:
+                    issues.append({"seed": game["seed"], "stage": name, "reason": str(exc)})
+                else:
+                    reproduced_failures += 1
     if _summarize(games, report.get("model") is not None, budgets) != report.get("summary"):
         issues.append({"reason": "summary differs from the game records"})
-    return {
+    result = {
         "verified": not issues, "games": len(games), "winning_traces": traces,
-        "verified_traces": verified, "reproduced_traces": verified if reproduce_search else 0, "issues": issues,
+        "verified_traces": verified, "reproduced_traces": verified if reproduce is not None else 0, "issues": issues,
     }
+    if reproduce_all_searches:
+        result["reproduced_searches"] = verified + reproduced_failures
+        result["reproduced_failures"] = reproduced_failures
+    return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify a solver retry report and its archived winning traces.")
     parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--reproduce-search", action="store_true", help="Repeat each winning search and compare its results.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--reproduce-search", action="store_true", help="Repeat each winning search and compare its results.")
+    mode.add_argument("--reproduce-all-searches", action="store_true", help="Also repeat searches that did not win.")
     args = parser.parse_args(argv)
     try:
-        result = verify_retry_report(args.report, reproduce_search=args.reproduce_search)
+        result = verify_retry_report(
+            args.report, reproduce_search=args.reproduce_search, reproduce_all_searches=args.reproduce_all_searches,
+        )
     except (OSError, KeyError, TypeError, ValueError) as exc:
         print(f"retry archive verification failed: {exc}", file=sys.stderr)
         return 1

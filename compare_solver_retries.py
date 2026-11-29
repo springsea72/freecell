@@ -146,10 +146,20 @@ def _trace_stage_settings(report):
     return stages
 
 
-def _trace_moves(game, stage):
+def _search_prefix(game, stage):
     prefix_length = stage["prefix_length"]
-    prefix = game["policy"]["moves"][:prefix_length] if prefix_length else []
-    return [move_from_dict(move) for move in (*prefix, *stage["moves"])]
+    if type(prefix_length) is not int or prefix_length < 0:
+        raise ValueError("invalid solver prefix length")
+    if not prefix_length:
+        return []
+    moves = game["policy"]["moves"]
+    if not isinstance(moves, list) or prefix_length > len(moves):
+        raise ValueError("solver prefix exceeds the recorded policy moves")
+    return [move_from_dict(move) for move in moves[:prefix_length]]
+
+
+def _trace_moves(game, stage):
+    return _search_prefix(game, stage) + [move_from_dict(move) for move in stage["moves"]]
 
 
 def _save_winning_traces(output_dir, report):

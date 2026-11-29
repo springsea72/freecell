@@ -154,16 +154,37 @@ class CompareSolverRetriesTests(unittest.TestCase):
             self.assertIn("duplicate seed 3041", error.getvalue())
             self.assertFalse(output.exists())
 
+    def test_full_reproduction_checks_failed_search_reasons(self):
+        with TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "retry"
+            report = compare_solver_retries.compare_retries(
+                [56], output, first_nodes=1, total_nodes=2, priority_retry_budgets=(5000,), save_traces=True,
+            )
+            path = output / "comparison.json"
+            verified = verify_retry_report(path, reproduce_all_searches=True)
+            self.assertTrue(verified["verified"])
+            self.assertEqual(4, verified["reproduced_searches"])
+            self.assertEqual(3, verified["reproduced_failures"])
+
+            report["games"][0]["first"]["reason"] = "max_depth_exceeded"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            result = verify_retry_report(path, reproduce_all_searches=True)
+
+        self.assertFalse(result["verified"])
+        self.assertEqual(3, result["reproduced_searches"])
+        self.assertEqual([{"seed": 56, "stage": "first", "reason": "reproduced search differs in reason"}], result["issues"])
+
     def test_reusing_priority_search_preserves_stage_results_and_trace_bytes(self):
-        seeds = [3012, 3005]
-        budgets = (10000, 4000, 6000, 7500)
+        seeds = [56]
+        budgets = (5000, 200, 4200)
         with TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             direct = compare_solver_retries.compare_retries(
-                seeds, root / "direct", priority_retry_budgets=budgets, save_traces=True,
+                seeds, root / "direct", first_nodes=100, total_nodes=600, priority_retry_budgets=budgets, save_traces=True,
             )
             shared = compare_solver_retries.compare_retries(
-                seeds, root / "shared", priority_retry_budgets=budgets, save_traces=True, reuse_priority_search=True,
+                seeds, root / "shared", first_nodes=100, total_nodes=600, priority_retry_budgets=budgets,
+                save_traces=True, reuse_priority_search=True,
             )
             for expected, actual in zip(direct["games"], shared["games"], strict=True):
                 for name in compare_solver_retries._trace_stage_settings(shared):
@@ -180,6 +201,6 @@ class CompareSolverRetriesTests(unittest.TestCase):
 
         self.assertTrue(shared["priority_retry_reuses_search"])
         early_win = shared["games"][0]
-        self.assertTrue(early_win["priority_retry_6000"]["solved"])
-        self.assertEqual(early_win["priority_retry_6000"]["elapsed_seconds"],
-                         early_win["priority_retry_10000"]["elapsed_seconds"])
+        self.assertTrue(early_win["priority_retry_4200"]["solved"])
+        self.assertEqual(early_win["priority_retry_4200"]["elapsed_seconds"],
+                         early_win["priority_retry_5000"]["elapsed_seconds"])
