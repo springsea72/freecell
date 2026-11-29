@@ -603,6 +603,16 @@ python -B -m benchmarks.time_initial_branch_search --confirmation reports/single
 
 终端交互 `main.py` 的 `hs` 可在发牌起点请求两阶段提示。真实进程里 seed 3502 提示动作 22，seed 3618 提示动作 0，均与对应胜局轨迹的首步一致。执行动作 0 后保存了单步牌局，恢复并撤销后再次得到相同提示。seed 3501 两阶段均未解出，重复请求返回已有结果。首轮和分支分别模拟 `Ctrl+C`，验证取消后可继续输入、重新求解及复用结果。见 `reports/terminal_staged_hint/verification.json`。
 
+### 终端两阶段入口的 150 局验收
+
+逐局启动 `autoplay.py --staged-initial` 与 `main.py` 的交互进程，覆盖发牌 seed 3501–3650。首轮解出 110 局，分支补回 3586、3618、3643 三局，37 局用完两阶段预算，累计展开 211,837 个节点。每局胜负与节点计数均匹配三批实验归档。113 局胜局的完整终端走法与归档一致，保存的 trace 逐字节匹配，精确重跑后走法与搜索计数相同。
+
+113 局的 `hs` 提示均指向归档胜局的首步。输入提示编号后，存档中的动作和牌面与预期一致。37 局未解出时均显示相应提示，保存的牌局仍在初始状态。逐局结果和归档摘要见 `reports/terminal_staged_cli_3501_3650/verification.json`。在保留实验归档的工作区中，可用标准库环境复现。
+
+~~~powershell
+python -B -S -m benchmarks.verify_staged_initial_cli --confirmation reports/single_branch_comparison_3601_3650/confirmation.json --output-dir reports/terminal_staged_cli_3501_3650_reproduction
+~~~
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

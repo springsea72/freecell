@@ -397,6 +397,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `autoplay.py --staged-initial` 可从发牌用 3,750＋1,250 节点求解。真实 seed 3502 首轮胜，3618 分支补回，3501 两阶段均未解出并保留已有输出。两份胜局轨迹与实验归档逐字节一致，终端精确重跑。见 `reports/autoplay_staged_initial/verification.json`。
 - 桌面发牌起点可点「两阶段求解」。真实 Tk 窗口保存的 seed 3502 和 3618 胜局轨迹与终端逐字节一致，分支解法能跳到第 1 步。首轮或分支取消后牌面完整，走牌后停用，全部撤销后重新启用。见 `reports/gui_staged_initial/verification.json`。
 - 终端交互 `hs` 用两阶段方案给出发牌起点的首步提示。seed 3502 和 3618 提示动作 22 和 0。真实落子、恢复、撤销及无解牌面已核对，模拟取消覆盖首轮与分支，重复请求只执行一次成功搜索。见 `reports/terminal_staged_hint/verification.json`。
+- 真实终端入口已逐局验收 seed 3501–3650。`autoplay.py --staged-initial` 解出 113 局，展开 211,837 个节点，与归档一致。113 份胜局轨迹均逐字节匹配并完成精确重跑。`hs` 的 113 个提示均实际落子并核对存档，37 个未解出的发牌均保持原始牌面。见 `reports/terminal_staged_cli_3501_3650/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -416,8 +417,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮集中维护覆盖两阶段双分支、两阶段单分支和独立新发牌复核。
+上一轮集中维护覆盖第三批主对照、三批 CPU 计时和终端两阶段发牌求解。
 
-本轮完成第三批主对照、三批 CPU 计时和终端两阶段发牌求解三项验收。已同步 README、实验记录和交接文档，检查临时文件和 Python 缓存，未发现过时文件。维护计数从 0/3 重新开始。
+本轮集中维护覆盖桌面两阶段求解、终端交互 `hs` 和 150 局终端验收。已同步 README、实验记录和交接文档，清理一份摘要相同的重复验收输出。临时文件和 Python 缓存扫描无其他待清理项。维护计数从 0/3 重新开始。
 
-终端两阶段提示已验收，维护进度为 2/3。下一独立交付在已归档的 150 个发牌上测 `autoplay.py --staged-initial` 和 `main.py` 的 `hs` 入口。逐局核对终端求解胜负、节点、完整走法和轨迹，以及提示的合法编号是否与同一轨迹首步一致。验收后集中维护。
+下一独立交付用真实 Tk 窗口在同一批 seed 3501–3650 上验收「两阶段求解」。逐局核对完成状态及牌面，比较 113 局保存的 trace 与终端归档，检查分支胜局能否跳到第 1 步续搜起点，并验证 37 局未解出时的牌面和保存入口。

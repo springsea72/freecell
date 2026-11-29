@@ -118,7 +118,7 @@ python autoplay.py --seed 3618 --staged-initial --save-trace traces/seed_003618_
 python replay.py traces/seed_003618_staged.json --reproduce-search
 ```
 
-输出中的 `expanded_nodes` 是最后一次搜索的展开数，`total_expanded_nodes` 是两阶段的累计展开数。分支胜局的 trace 包含完整走法，重跑从首步落子后的牌面开始。[真实发牌验收](docs/ai_experiment_notes.md#终端两阶段发牌求解)
+输出中的 `expanded_nodes` 是最后一次搜索的展开数，`total_expanded_nodes` 是两阶段的累计展开数。分支胜局的 trace 包含完整走法，重跑从首步落子后的牌面开始。求解命令与交互提示均已在 150 个归档发牌上逐局核对。[验收与复现命令](docs/ai_experiment_notes.md#终端两阶段入口的-150-局验收)
 
 采集替代求解轨迹时，可在 `autoplay.py` 或 `benchmark.py` 加上 `--search-priority buried-first`，把低牌压埋分数提前。生成的 trace 会记录该优先级，重跑求解时会使用同一设置。固定 50 局中的求解覆盖和新增牌面见 [排序对照](docs/ai_experiment_notes.md#低牌压埋优先的-50-局配对验证)。
 
