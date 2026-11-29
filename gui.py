@@ -2,6 +2,7 @@
 import random
 import threading
 import tkinter as tk
+from dataclasses import dataclass
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import Turn, load_session, save_session
@@ -31,6 +32,14 @@ SOLVE_POLL_INTERVAL_MS = 25
 PLAYBACK_INTERVAL_MS = 200
 DRAG_SCROLL_MARGIN = 28
 DRAG_SCROLL_INTERVAL_MS = 80
+DRAG_DISTANCE = 4
+
+
+@dataclass(frozen=True)
+class SelectedCards:
+    cards: tuple[Card, ...]
+    from_index: int
+    from_free_cell: bool
 
 class GameGUI:
     def __init__(self, root):
@@ -65,10 +74,10 @@ class GameGUI:
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
         self.card_widgets = {}  # Card对象 → Canvas对象
-        self.selected_card = None
-        self.selected_sequence = None
-        self.selected_col_idx = None
+        self.pressed_selection = None
         self.start_pos = None
+        self.press_point = None
+        self.click_selection = None
         self.drag_pointer = None
         self.drag_scroll_after_id = None
         self.history = []
@@ -154,6 +163,7 @@ class GameGUI:
         self.canvas.bind("<Configure>", self._update_scroll_region)
         self.root.bind("<Configure>", self._wrap_status, add="+")
         self.root.bind_all("<Control-z>", self.undo)
+        self.root.bind("<Escape>", self.cancel_selection, add="+")
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
         self.render()
@@ -400,7 +410,7 @@ class GameGUI:
             return
 
         game_snapshot = self.game.clone()
-        self._cancel_drag_scroll()
+        self.cancel_selection()
         self._clear_retry_options()
         self.solve_running = True
         if not hint:
@@ -566,7 +576,7 @@ class GameGUI:
             self.update_playback_controls()
 
     def start_playback(self, moves):
-        self._cancel_drag_scroll()
+        self.cancel_selection()
         self.cancel_playback_after()
         self._clear_retry_options()
         self.playback_generation += 1
@@ -656,7 +666,7 @@ class GameGUI:
         self.update_playback_controls()
 
     def stop_playback(self):
-        self._cancel_drag_scroll()
+        self.cancel_selection()
         self._clear_retry_options()
         if self.solve_cancel_event is not None:
             self.solve_cancel_event.set()
@@ -704,6 +714,7 @@ class GameGUI:
                 y = START_Y + row_idx * SPACING_Y
                 self.draw_card(card, x, y)
         self._draw_hint()
+        self._draw_click_selection()
 
     def _update_scroll_region(self, _event=None):
         longest_column = max(map(len, self.game.columns), default=0)
@@ -770,6 +781,38 @@ class GameGUI:
         region_bottom = float(self.canvas.cget("scrollregion").split()[-1])
         self.canvas.yview_moveto(new_top / region_bottom)
 
+    def _draw_click_selection(self):
+        if self.click_selection is None:
+            return
+        cards = self.click_selection.cards
+        first, _ = self.card_widgets[cards[0]]
+        last, _ = self.card_widgets[cards[-1]]
+        left, top, right, _ = self.canvas.coords(first)
+        bottom = self.canvas.coords(last)[3]
+        self.canvas.create_rectangle(
+            left - 2, top - 2, right + 2, bottom + 2,
+            outline="#c5ef9b", width=3, tags="click_selection",
+        )
+
+    def _clear_click_selection(self):
+        if self.click_selection is not None:
+            self.click_selection = None
+            self.canvas.delete("click_selection")
+
+    def _clear_pressed_cards(self):
+        self.press_point = None
+        self.pressed_selection = None
+        self.start_pos = None
+
+    def cancel_selection(self, _event=None):
+        redraw = self.drag_pointer is not None and self.pressed_selection is not None
+        self._cancel_drag_scroll()
+        self._clear_pressed_cards()
+        self._clear_click_selection()
+        if redraw:
+            self.render()
+            self.check_victory()
+
 
     def draw_slot(self, x, y, label, card: Card):
         self.canvas.create_rectangle(x, y, x + CARD_WIDTH, y + CARD_HEIGHT, outline="white")
@@ -796,79 +839,67 @@ class GameGUI:
         self.card_widgets[card] = (rect, text)
 
 
+    @property
+    def selected_card(self):
+        return self.pressed_selection.cards[0] if self.pressed_selection is not None else None
+
     def on_click(self, event):
         if self.block_manual_input_if_autoplay_active():
             return
 
         self._cancel_drag_scroll()
-        self.selected_card = None
-        self.selected_sequence = None
-        self.selected_col_idx = None
-        self.start_pos = None
-        x_click = self.canvas.canvasx(event.x)
-        y_click = self.canvas.canvasy(event.y)
+        self.press_point = (event.x, event.y)
+        self.start_pos = (self.canvas.canvasx(event.x), self.canvas.canvasy(event.y))
+        self.pressed_selection = self._selection_at(*self.start_pos)
+        if self.pressed_selection is not None:
+            for card in self.pressed_selection.cards:
+                rect, label = self.card_widgets[card]
+                self.canvas.tag_raise(rect)
+                self.canvas.tag_raise(label)
 
-        # 检查列牌
-        for col_idx, column in enumerate(self.game.columns):
-            x = BOARD_LEFT + col_idx * SPACING_X
-            for row_idx in reversed(range(len(column))):  # 🔁 从底部向上遍历
-                card = column[row_idx]
-                y = START_Y + row_idx * SPACING_Y
-                if x <= x_click <= x + CARD_WIDTH and y <= y_click <= y + CARD_HEIGHT:
-                    sequence = self.game.get_valid_sequence_from_column(col_idx, row_idx)
+    def _selection_at(self, x, y):
+        column_index = self.get_column_index_at(x, y)
+        if column_index is not None:
+            column = self.game.columns[column_index]
+            for row in reversed(range(len(column))):
+                top = START_Y + row * SPACING_Y
+                if top <= y <= top + CARD_HEIGHT:
+                    sequence = self.game.get_valid_sequence_from_column(column_index, row)
+                    if len(sequence) == len(column) - row:
+                        return SelectedCards(tuple(sequence), column_index, from_free_cell=False)
+                    break
 
-                    # 情况 1：该牌是列的最后一张（单牌），允许拖动
-                    if row_idx == len(column) - 1:
-                        self.selected_card = card
-                        self.selected_sequence = [card]
-                        self.selected_col_idx = col_idx
-                        self.start_pos = (x_click, y_click)
-                        rect, text = self.card_widgets[card]
-                        self.canvas.tag_raise(rect)
-                        self.canvas.tag_raise(text)
-                        return
-
-                    # 情况 2：该牌是合法连续序列起点，且长度 ≥ 2，允许整列拖动
-                    if sequence and sequence[0] == card and len(sequence) >= 2:
-                        self.selected_card = card
-                        self.selected_sequence = sequence
-                        self.selected_col_idx = col_idx
-                        self.start_pos = (x_click, y_click)
-                        for c in sequence:
-                            rect, text = self.card_widgets[c]
-                            self.canvas.tag_raise(rect)
-                            self.canvas.tag_raise(text)
-                        return
-
-        # 空当位点击（保持原样）
-        for i, card in enumerate(self.game.free_cells):
+        free_index = self.get_free_cell_index_at(x, y)
+        if free_index is not None:
+            card = self.game.free_cells[free_index]
             if card is not None:
-                rect, text = self.card_widgets[card]
-                coords = self.canvas.coords(rect)
-                x1, y1, x2, y2 = coords
-                if x1 <= x_click <= x2 and y1 <= y_click <= y2:
-                    self.selected_card = card
-                    self.selected_sequence = [card]
-                    self.start_pos = (x_click, y_click)
-                    return
-
+                return SelectedCards((card,), free_index, from_free_cell=True)
+        return None
 
     def on_drag(self, event):
         if self.block_manual_input_if_autoplay_active():
             return
 
-        if not self.selected_sequence or not self.start_pos:
+        if self.press_point is None:
+            return
+        if self.drag_pointer is None and not self._passed_drag_threshold(event.x, event.y):
             return
         self.drag_pointer = (event.x, event.y)
-        self._move_drag_to(*self.drag_pointer)
-        self._schedule_drag_scroll()
+        self._clear_click_selection()
+        if self.pressed_selection is not None:
+            self._move_drag_to(*self.drag_pointer)
+            self._schedule_drag_scroll()
+
+    def _passed_drag_threshold(self, x, y):
+        start_x, start_y = self.press_point
+        return max(abs(x - start_x), abs(y - start_y)) >= DRAG_DISTANCE
 
     def _move_drag_to(self, screen_x, screen_y):
         x = self.canvas.canvasx(screen_x)
         y = self.canvas.canvasy(screen_y)
         dx = x - self.start_pos[0]
         dy = y - self.start_pos[1]
-        for card in self.selected_sequence:
+        for card in self.pressed_selection.cards:
             rect, text = self.card_widgets[card]
             self.canvas.move(rect, dx, dy)
             self.canvas.move(text, dx, dy)
@@ -922,61 +953,68 @@ class GameGUI:
         snapshot = self.game.clone()
         if self.game.apply_move(move):
             self.history.append(Turn(snapshot, (move,)))
+            self._clear_click_selection()
             self._clear_search_guidance()
             return True
         return False
 
 
     def on_release(self, event):
-        self._cancel_drag_scroll()
-        if self.block_manual_input_if_autoplay_active():
+        if self.block_manual_input_if_autoplay_active() or self.press_point is None:
+            self._cancel_drag_scroll()
             return
 
-        if not self.selected_card or not self.selected_sequence:
+        dragged = self.drag_pointer is not None or self._passed_drag_threshold(event.x, event.y)
+        self._cancel_drag_scroll()
+        pressed = self.pressed_selection
+        if pressed is None and self.click_selection is None:
+            self._clear_pressed_cards()
             return
 
         if self._inside_canvas(event.x, event.y):
-            self._apply_drop(self.canvas.canvasx(event.x), self.canvas.canvasy(event.y))
+            drop_x = self.canvas.canvasx(event.x)
+            drop_y = self.canvas.canvasy(event.y)
+            if dragged:
+                self._clear_click_selection()
+                if pressed is not None:
+                    self._apply_drop(drop_x, drop_y, pressed)
+            else:
+                self._apply_click(drop_x, drop_y, pressed)
+        else:
+            self._clear_click_selection()
 
-        self.selected_card = None
-        self.selected_sequence = None
-        self.selected_col_idx = None
-        self.start_pos = None
+        self._clear_pressed_cards()
         self.render()
         self.check_victory()
 
-    def _apply_drop(self, drop_x, drop_y):
-        moved = False
+    def _apply_click(self, drop_x, drop_y, pressed):
+        previous = self.click_selection
+        if pressed == previous:
+            self._clear_click_selection()
+            return
+        if previous is not None and self._apply_drop(drop_x, drop_y, previous):
+            return
+        self.click_selection = pressed
 
-        from_col_idx = self.selected_col_idx
-        from_free_idx = self.find_card_in_free_cells(self.selected_card)
+    def _apply_drop(self, drop_x, drop_y, selection):
+        from_idx = selection.from_index
+        count = len(selection.cards)
         to_col_idx = self.get_column_index_at(drop_x, drop_y)
+        if to_col_idx is not None:
+            move_type = MoveType.FREE_TO_COL if selection.from_free_cell else MoveType.COL_TO_COL
+            if self.apply_gui_move(Move(move_type, from_idx, to_col_idx, count=count)):
+                return True
 
-        if from_col_idx is not None:
-            if to_col_idx is not None:
-                moved = self.apply_gui_move(
-                    Move(
-                        MoveType.COL_TO_COL,
-                        from_col_idx,
-                        to_col_idx,
-                        count=len(self.selected_sequence),
-                    )
-                )
-
-            if not moved and len(self.selected_sequence) == 1:
-                free_idx = self.get_free_cell_index_at(drop_x, drop_y)
-                if free_idx is not None:
-                    moved = self.apply_gui_move(Move(MoveType.COL_TO_FREE, from_col_idx, free_idx))
-
-            if not moved and len(self.selected_sequence) == 1 and self.is_home_cell_area(drop_x, drop_y):
-                moved = self.apply_gui_move(Move(MoveType.COL_TO_HOME, from_col_idx))
-
-        elif from_free_idx is not None and len(self.selected_sequence) == 1:
-            if to_col_idx is not None:
-                moved = self.apply_gui_move(Move(MoveType.FREE_TO_COL, from_free_idx, to_col_idx))
-
-            if not moved and self.is_home_cell_area(drop_x, drop_y):
-                moved = self.apply_gui_move(Move(MoveType.FREE_TO_HOME, from_free_idx))
+        if count != 1:
+            return False
+        if not selection.from_free_cell:
+            free_idx = self.get_free_cell_index_at(drop_x, drop_y)
+            if free_idx is not None and self.apply_gui_move(Move(MoveType.COL_TO_FREE, from_idx, free_idx)):
+                return True
+        if self.is_home_cell_area(drop_x, drop_y):
+            move_type = MoveType.FREE_TO_HOME if selection.from_free_cell else MoveType.COL_TO_HOME
+            return self.apply_gui_move(Move(move_type, from_idx))
+        return False
 
     def find_card_column(self, card: Card) -> int:
         for col_idx, col in enumerate(self.game.columns):
@@ -1002,13 +1040,10 @@ class GameGUI:
     def is_home_cell_area(self, x, y) -> bool:
         return HOME_LEFT <= x <= HOME_LEFT + 4 * SPACING_X and SLOT_TOP <= y <= SLOT_TOP + CARD_HEIGHT
 
-    def find_card_in_free_cells(self, card: Card) -> int:
-        for i, c in enumerate(self.game.free_cells):
-            if c == card:
-                return i
-        return None
-
     def auto_move_to_home(self):
+        self._cancel_drag_scroll()
+        self._clear_pressed_cards()
+        self._clear_click_selection()
         snapshot = self.game.clone()
         moves = self.game.move_available_home_cards()
         if moves:
@@ -1020,9 +1055,6 @@ class GameGUI:
         if self.block_manual_input_if_autoplay_active():
             return
 
-        self._cancel_drag_scroll()
-        self.selected_card = None
-        self.selected_sequence = None
         self.auto_move_to_home()
         self.check_victory()
 
@@ -1066,25 +1098,19 @@ class GameGUI:
         self.game = game if game is not None else initial_game
         self.seed_var.set(str(seed))
         self.initial_state_key = initial_game.state_key()
-        self.selected_card = None
-        self.selected_sequence = None
-        self.selected_col_idx = None
-        self.start_pos = None
         self.render()
         self.canvas.yview_moveto(0)
         self.update_playback_controls()
 
 
     def undo(self, event=None):
-        self._cancel_drag_scroll()
+        self.cancel_selection()
         stopped_autoplay = self.is_autoplay_active()
         if stopped_autoplay:
             self.stop_playback()
 
         if self.history:
             self.game = self.history.pop().before
-            self.selected_card = None
-            self.selected_sequence = None
             self._clear_search_guidance()
             self.render()
             if stopped_autoplay:

@@ -104,3 +104,30 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual((), canvas.find_withtag("move_hint"))
         app.undo()
         self.assertEqual(before, app.game.state_key())
+
+    def test_click_selects_cards_then_moves_to_the_next_clicked_target(self):
+        app = self.app
+        self.set_board_height(600)
+        before = app.game.state_key()
+        source = app.game.columns[2][-1]
+        rect, _ = app.card_widgets[source]
+        x, y, _, _ = app.canvas.coords(rect)
+        source_point = SimpleNamespace(x=x + 16, y=y + 16)
+        target_point = SimpleNamespace(x=gui.HOME_LEFT + 20, y=gui.SLOT_TOP + 20)
+
+        app.on_click(source_point)
+        app.on_release(source_point)
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual(1, len(app.canvas.find_withtag("click_selection")))
+        app.cancel_selection()
+        self.assertEqual((), app.canvas.find_withtag("click_selection"))
+
+        app.on_click(source_point)
+        app.on_release(source_point)
+        app.on_click(target_point)
+        app.on_release(target_point)
+
+        self.assertEqual((Move(MoveType.COL_TO_HOME, 2),), app.history[-1].moves)
+        self.assertEqual((), app.canvas.find_withtag("click_selection"))
+        app.undo()
+        self.assertEqual(before, app.game.state_key())

@@ -115,6 +115,9 @@ def make_app(game):
     app.solve_running = False
     app.solve_cancel_event = None
     app.solve_poll_id = None
+    app.press_point = None
+    app.pressed_selection = None
+    app.click_selection = None
     app.drag_pointer = None
     app.drag_scroll_after_id = None
     app.retry_hint = None
@@ -260,9 +263,7 @@ class GuiAutoplayTests(unittest.TestCase):
         app = make_app(one_move_game())
         app.playback_running = True
         card_to_drag = app.game.columns[0][-1]
-        app.selected_card = card_to_drag
-        app.selected_sequence = [card_to_drag]
-        app.selected_col_idx = 0
+        app.pressed_selection = gui.SelectedCards((card_to_drag,), 0, from_free_cell=False)
         app.start_pos = (0, 0)
         before = app.game.state_key()
 
@@ -469,6 +470,25 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIsNone(app.selected_card)
         self.assertIsNone(app.start_pos)
         self.assertEqual(1, app.render_calls)
+
+    def test_selection_requires_the_full_tail_of_the_column(self):
+        game = FreeCellGame(deal=empty_deal())
+        game.columns[0] = [
+            card(Suit.HEARTS, 8), card(Suit.SPADES, 7), card(Suit.DIAMONDS, 4), card(Suit.CLUBS, 3),
+        ]
+        game.columns[1] = [card(Suit.SPADES, 5)]
+        app = make_app(game)
+        app.card_widgets = {card: (1, 2) for card in game.columns[0]}
+        app.canvas.canvasx.side_effect = lambda x: x
+        app.canvas.canvasy.side_effect = lambda y: y
+        before = game.state_key()
+
+        app.on_click(SimpleNamespace(x=30, y=115))
+        app.on_drag(SimpleNamespace(x=110, y=140))
+        app.on_release(SimpleNamespace(x=110, y=140))
+
+        self.assertEqual(before, game.state_key())
+        self.assertEqual([], app.history)
 
     def test_retry_uses_larger_budget_and_preserves_requested_action(self):
         for hint in (False, True):
