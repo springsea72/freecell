@@ -592,6 +592,20 @@ if ($LASTEXITCODE -ne 0) { throw '两阶段对照失败' }
 python -B -m benchmarks.verify_initial_single_branch_comparison --comparison "$staged/comparison.json" --previous-confirmation reports/single_branch_comparison_3601_3650/confirmation.json --output-dir reports/initial_single_branch_verification_3651_3700_reproduction
 ~~~
 
+### 初始牌面首轮失败的全后继诊断
+
+从四批 200 个发牌中取 3,750 节点首轮未解出的 56 局。重跑每局首轮，枚举 1,943 个合法首步。每个后继保留实际坐标，用 1,250 节点、深度 199、默认排序和对称去重求解。202 个既往分支的走法、搜索计数和已有胜局文件均匹配原归档。
+
+139 个首步找到解，覆盖 22 局。现行启发式第二名补回其中 7 局，训练 seed 123 的对照组和价值组各补回相同的 4 局。三种方案合计覆盖其中 9 局，有 13 局均漏过。若能事先知道每个可补回发牌的获胜后继，四批单分支方案的事后上限是 166/200 局，包含首轮解出的 144 局。
+
+1,943 个后继分属 599 个对称类，其中 51 类存在获胜走法，9 类同时包含解出与未解出的坐标，涉及 7 局。例如 seed 3634 的第 5 列末牌移到空当 F0 或 F1 可解，移到 F2 或 F3 时在相同预算内未解出。当前三种选步都漏过该局。
+
+139 条胜局均从发牌合法回放，并从首步后的牌面精确重跑。逐局结果及独立核验见 `reports/all_initial_fallbacks_3501_3700/` 下的 `successors.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.search_all_initial_fallbacks --confirmation reports/single_branch_comparison_3601_3650/confirmation.json --verification reports/initial_single_branch_verification_3651_3700/verification.json --output-dir reports/all_initial_fallbacks_3501_3700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
