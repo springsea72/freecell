@@ -1,6 +1,8 @@
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -9,7 +11,7 @@ from artifact_integrity import file_fingerprint
 from game_model import FreeCellGame
 from solver import solve
 from trace_io import load_trace, moves_from_trace, save_trace
-from verify_policy_comparison import verify_comparison, verify_sweep
+from verify_policy_comparison import main, verify_comparison, verify_sweep
 
 
 class PolicyComparisonVerificationTests(unittest.TestCase):
@@ -83,6 +85,18 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertFalse(check["same_counts"])
         self.assertEqual(self.control.resolve(), replay.call_args.args[1].resolve())
 
+        receipt = self.report.parent / "receipt.json"
+        with patch("replay.reproduce_policy", return_value=(result, moves)), redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(1, main(["--report", str(self.report), "--reproduce-wins", "--output", str(receipt)]))
+        recorded = json.loads(receipt.read_bytes())
+        size, digest = file_fingerprint(self.report)
+        self.assertEqual(report, json.loads(stdout.getvalue()))
+        self.assertEqual(report, {key: recorded[key] for key in report})
+        self.assertEqual({"kind": "report", "path": "comparison.json", "size_bytes": size, "sha256": digest}, recorded["source"])
+        self.assertEqual("reproduce_wins", recorded["mode"])
+        self.assertEqual("cpu", recorded["device"])
+        self.assertFalse(recorded["matched"])
+
     def test_sweep_keeps_verified_budgets_when_another_report_is_missing(self):
         metadata = {field: self.data[field] for field in ("summary", "paired_win_statistics")}
         index = self.report.parent / "sweep.json"
@@ -97,3 +111,45 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertEqual(1, result["verified_budgets"])
         self.assertEqual(3, result["budgets"][0]["result"]["verified_files"])
         self.assertIn("missing.json", result["budgets"][1]["error"])
+
+        receipt = self.report.parent / "receipt.json"
+        with redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(1, main(["--sweep", str(index), "--output", str(receipt)]))
+        recorded = json.loads(receipt.read_bytes())
+        size, digest = file_fingerprint(index)
+        report_size, report_digest = file_fingerprint(self.report)
+        self.assertEqual(result, json.loads(stdout.getvalue()))
+        self.assertEqual(result, {key: recorded[key] for key in result})
+        self.assertEqual({"kind": "sweep", "path": "sweep.json", "size_bytes": size, "sha256": digest}, recorded["source"])
+        self.assertEqual([{"path": "comparison.json", "size_bytes": report_size, "sha256": report_digest}], recorded["reports"])
+        self.assertEqual("replay", recorded["mode"])
+        self.assertIsNone(recorded["device"])
+
+    def test_output_cannot_replace_inputs_even_if_sweep_checks_fail(self):
+        index = self.report.parent / "sweep.json"
+        missing = self.report.parent / "missing.json"
+        index.write_text(json.dumps({"version": 1, "budgets": [
+            {"max_backtracks": 32, "comparison": self.report.name, "summary": {}},
+            {"max_backtracks": 64, "comparison": missing.name},
+        ]}), encoding="utf-8")
+        for target in (index, self.report, self.control, self.trace, missing):
+            with self.subTest(target=target):
+                before = target.read_bytes() if target.exists() else None
+                with redirect_stderr(io.StringIO()) as stderr, redirect_stdout(io.StringIO()) as stdout:
+                    self.assertEqual(1, main(["--sweep", str(index), "--output", str(target)]))
+                self.assertIn("output must differ", stderr.getvalue())
+                self.assertEqual("", stdout.getvalue())
+                self.assertEqual(before, target.read_bytes() if target.exists() else None)
+
+    def test_changed_report_does_not_replace_existing_record(self):
+        receipt = self.report.parent / "receipt.json"
+        receipt.write_bytes(b"old receipt")
+
+        def change_report(*_args, **_kwargs):
+            self.report.write_bytes(self.report.read_bytes() + b" ")
+            return {"verified": True}
+
+        with patch("verify_policy_comparison.verify_comparison_data", side_effect=change_report), redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(1, main(["--report", str(self.report), "--output", str(receipt)]))
+        self.assertIn("source report changed", stderr.getvalue())
+        self.assertEqual(b"old receipt", receipt.read_bytes())

@@ -5,22 +5,54 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 
-from artifact_integrity import file_fingerprint
+from artifact_integrity import file_fingerprint, manifest_file_reference
 from compare_policy import ARMS
+from dataset_jsonl import write_json
 from trace_io import moves_from_trace, verify_trace
 
 
-def verify_comparison(report_path, *, reproduce_wins=False, device="cpu") -> dict:
+def verify_comparison(report_path, *, reproduce_wins=False, device="cpu", _inputs=None) -> dict:
     report_path = Path(report_path).resolve()
-    report = _read_report(report_path, "policy comparison report")
+    report = _read_comparison(report_path, _inputs)
     return verify_comparison_data(report, report_path.parent, reproduce_wins=reproduce_wins, device=device)
 
 
-def _read_report(path, kind):
-    report = json.loads(path.read_text(encoding="utf-8"))
+def _read_report(path, kind, inputs):
+    if inputs is not None:
+        inputs.setdefault(path, None)
+    content = path.read_bytes()
+    if inputs is not None:
+        fingerprint = (len(content), sha256(content).hexdigest())
+        if inputs[path] not in (None, fingerprint):
+            raise ValueError(f"source report changed while it was being verified: {path}")
+        inputs[path] = fingerprint
+    report = json.loads(content.decode("utf-8"))
     if not isinstance(report, dict) or type(report.get("version")) is not int or report["version"] != 1:
         raise ValueError(f"unsupported {kind}")
     return report
+
+
+def _read_comparison(path, inputs):
+    report = _read_report(path, "policy comparison report", inputs)
+    if inputs is not None:
+        # Protect references even if a later sweep setting or summary check fails.
+        checkpoints = report.get("checkpoints")
+        if isinstance(checkpoints, dict):
+            _record_referenced_paths(checkpoints, "reference", path.parent, inputs)
+        rows = report.get("rows")
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict):
+                    _record_referenced_paths(row, "won_trace", path.parent, inputs)
+    return report
+
+
+def _record_referenced_paths(container, field, directory, inputs):
+    for arm in ARMS:
+        artifact = container.get(arm)
+        reference = artifact.get(field) if isinstance(artifact, dict) else None
+        if isinstance(reference, str) and reference and "\0" not in reference:
+            inputs.setdefault((directory / reference).resolve(), None)
 
 
 def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, device="cpu"):
@@ -85,10 +117,10 @@ def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, dev
     return verification
 
 
-def verify_sweep(index_path, *, reproduce_wins=False, device="cpu") -> dict:
+def verify_sweep(index_path, *, reproduce_wins=False, device="cpu", _inputs=None) -> dict:
     index_path = Path(index_path).resolve()
     directory = index_path.parent
-    index = _read_report(index_path, "policy comparison sweep")
+    index = _read_report(index_path, "policy comparison sweep", _inputs)
     budgets = index.get("budgets")
     if not isinstance(budgets, list) or not budgets:
         raise ValueError("policy sweep has no budgets")
@@ -109,7 +141,7 @@ def verify_sweep(index_path, *, reproduce_wins=False, device="cpu") -> dict:
         check = {"max_backtracks": budget, "comparison": reference, "verified": False}
         checks.append(check)
         try:
-            report = _read_report(path, "policy comparison report")
+            report = _read_comparison(path, _inputs)
             settings = report.get("settings")
             if (not isinstance(settings, dict) or type(settings.get("max_backtracks")) is not int
                     or settings["max_backtracks"] != budget or "backtrack_extension" in settings):
@@ -212,6 +244,7 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--report", type=Path)
     source.add_argument("--sweep", type=Path, help="Verify all comparison reports referenced by a sweep index.")
+    parser.add_argument("--output", type=Path, help="Save the verification and source fingerprints as JSON.")
     parser.add_argument("--reproduce-wins", action="store_true", help="Also rerun the model for each verified win.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for --reproduce-wins, default CPU.")
     args = parser.parse_args(argv)
@@ -219,12 +252,44 @@ def main(argv=None):
         parser.error("--device requires --reproduce-wins")
     action, path = (verify_sweep, args.sweep) if args.sweep is not None else (verify_comparison, args.report)
     try:
-        result = action(path, reproduce_wins=args.reproduce_wins, device=args.device or "cpu")
+        device = args.device or "cpu"
+        if args.output is None:
+            result = action(path, reproduce_wins=args.reproduce_wins, device=device)
+        else:
+            path, output = path.resolve(), args.output.resolve()
+            if path == output:
+                raise ValueError("verification output must differ from every archive input")
+            inputs = {}
+            result = action(path, reproduce_wins=args.reproduce_wins, device=device, _inputs=inputs)
+            _write_verification_record(output, path, args, inputs, result)
     except (OSError, ValueError) as exc:
         print(f"failed to verify policy comparison: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
     return 0 if _matches(result) else 1
+
+
+def _write_verification_record(output, source, args, inputs, result):
+    if output in inputs:
+        raise ValueError("verification output must differ from every archive input")
+    reports = {}
+    for path, fingerprint in inputs.items():
+        if fingerprint is not None:
+            if file_fingerprint(path) != fingerprint:
+                raise ValueError(f"source report changed while it was being verified: {path}")
+            size, digest = fingerprint
+            reports[path] = {"path": manifest_file_reference(path, output), "size_bytes": size, "sha256": digest}
+
+    source_kind = "sweep" if args.sweep is not None else "report"
+    write_json(output, {
+        "version": 1,
+        "source": {"kind": source_kind, **reports.pop(source)},
+        "reports": list(reports.values()),
+        "mode": "reproduce_wins" if args.reproduce_wins else "replay",
+        "device": (args.device or "cpu") if args.reproduce_wins else None,
+        "matched": _matches(result),
+        **result,
+    })
 
 
 def _matches(result):

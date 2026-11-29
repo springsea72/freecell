@@ -1466,3 +1466,9 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 按 2007、56、3101、15 的非连续顺序，用 5,000 节点、对称搜索跑 benchmark、综合报告和完整实验。三局胜局相同，benchmark 与完整实验的胜局文件逐字节一致。综合报告的平均实际展开为 2,151，与 benchmark 的逐局记录一致。完整实验在 CPU 训练一轮并生成对比记录，随后移除试跑清单副本。依据嵌入的发牌顺序整轮重跑，监督和对比数据、轨迹、权重与报告均一致。之前的连续范围实验也成功复现。详见 `reports/fixed_seed_batch/experiment_verification.json`。
 
 在同一发牌清单上，用两个已保存的 CPU checkpoint 对照 8 步回退，以及共享一次游玩的 0、8 步两个档。两种模式均逐发牌报告完成，首条在退出前可读。按输出文件比较，开启进度前后的单档报告、双档报告及索引共四份 JSON 均逐字节相同。详见 `reports/fixed_seed_batch/paired_progress_verification.json`。
+
+### 批量对照归档的发布与核验记录
+
+以固定四局验证旧格式兼容。求解对照的五条胜局全部重新回放和精确重跑。模型对照的四份 JSON 与旧归档逐字节相同。模拟第二个回退档报告或索引发布失败后，已发布报告中的胜局分别精确重跑 1 条和 3 条。详见 `reports/atomic_comparison_writes/solver_verification.json` 和 `reports/atomic_comparison_writes/policy/verification.json`。
+
+用 `verify_policy_comparison.py --output` 核验已搬移的模型归档。单报告与两档索引分别重跑 1 条和 3 条胜局。三份核验记录的来源和分档摘要均与对应文件匹配，命令标准输出与默认模式一致。故障归档返回 1，记录保留逐档问题。详见 `reports/policy_verification_records/verification.json`。

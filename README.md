@@ -336,6 +336,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可同时使用 `--reproduce-wins`。
 
+单报告和扫描索引核验都可加 `--output <记录.json>`。记录含来源和已读分档报告的字节数与 SHA-256、核验模式、重跑请求的设备及完整结果。发现归档不一致时也会写下具体问题，并返回退出码 `1`。请为记录使用独立于报告、模型和轨迹的路径。
+
 要分析模型在死路附近的选择，可采集未获胜牌局末尾的候选分数、牌面和结构诊断。`--window-size` 指定每局最多保留的记录数。
 
 ~~~powershell
