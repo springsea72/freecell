@@ -50,6 +50,7 @@ def parse_args(argv=None):
     train_policy.add_validation_arguments(parser)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--report-format", choices=("text", "json", "both"), default="both")
+    parser.add_argument("--include-expanded-nodes", action="store_true", help="Include actual search expansions in the report.")
     parser.add_argument("--player-max-steps", type=int, default=500)
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--model-max-backtracks", type=int, default=0, help="backtrack budget for learned-policy play")
@@ -203,6 +204,7 @@ def run_experiment(args) -> dict:
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
         collapse_symmetries=collapse_symmetries,
+        include_expanded_nodes=getattr(args, "include_expanded_nodes", False),
         solver_records=solver_records,
         dataset=dataset_path,
         baseline_policy="heuristic",
@@ -411,6 +413,8 @@ def _write_manifest(
     }
     if model_backtrack_extension is not None:
         manifest["parameters"]["model_backtrack_extension"] = asdict(model_backtrack_extension)
+    if getattr(args, "include_expanded_nodes", False):
+        manifest["parameters"]["include_expanded_nodes"] = True
     if validation_seed_file is not None:
         manifest["parameters"]["validation_seed_file"] = str(validation_seed_file)
         manifest["training"]["validation_seed_file"] = str(validation_seed_file)

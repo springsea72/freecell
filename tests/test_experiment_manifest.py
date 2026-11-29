@@ -113,6 +113,7 @@ class ExperimentManifestTests(unittest.TestCase):
         args = parse_experiment_args([
             "--seed-start", "1", "--seed-count", "3", "--output-dir", str(output_dir),
             "--collapse-symmetries", "--model-collapse-symmetries", "--comparison-negatives-per-sample", "2",
+            "--include-expanded-nodes",
             "--model-max-backtracks", "32", "--model-extend-backtracks", "64", "8", "--comparison-loss-weight", "0.1",
             "--extra-comparison-dataset", str(extra), "--value-dataset", str(value),
             "--validation-seed-file", str(self.bundle.parent / "seeds.txt"),

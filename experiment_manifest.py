@@ -140,6 +140,11 @@ def experiment_arguments(manifest, directory: Path, output_dir) -> list[str]:
             raise ValueError(f"manifest is missing a valid experiment switch: {name}")
         if value:
             args.append("--" + name.replace("_", "-"))
+    include_expanded_nodes = parameters.get("include_expanded_nodes", False)
+    if type(include_expanded_nodes) is not bool:
+        raise ValueError("manifest has an invalid expansion reporting switch")
+    if include_expanded_nodes:
+        args.append("--include-expanded-nodes")
 
     artifacts = manifest["artifacts"]
     comparison = artifacts.get("comparison", [])
