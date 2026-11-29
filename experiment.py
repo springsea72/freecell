@@ -51,6 +51,7 @@ def parse_args(argv=None):
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--report-format", choices=("text", "json", "both"), default="both")
     parser.add_argument("--include-expanded-nodes", action="store_true", help="Include actual search expansions in the report.")
+    parser.add_argument("--progress", action="store_true", help="Show experiment stages and per-game progress on standard error.")
     parser.add_argument("--player-max-steps", type=int, default=500)
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--model-max-backtracks", type=int, default=0, help="backtrack budget for learned-policy play")
@@ -95,6 +96,15 @@ def parse_args(argv=None):
 
 
 def run_experiment(args) -> dict:
+    progress_enabled = getattr(args, "progress", False)
+
+    def announce(message):
+        if progress_enabled:
+            print(message, file=sys.stderr, flush=True)
+
+    def announce_game(stage, index, total, seed):
+        announce(f"{stage} {index}/{total} seed {seed}")
+
     validation_seed_file = getattr(args, "validation_seed_file", None)
     if validation_seed_file is not None and not Path(validation_seed_file).is_file():
         raise ValueError(f"validation seed file does not exist: {validation_seed_file}")
@@ -141,12 +151,18 @@ def run_experiment(args) -> dict:
         path.mkdir(parents=True, exist_ok=True)
 
     collapse_symmetries = getattr(args, "collapse_symmetries", False)
+
+    def announce_solver_game(index, seed):
+        announce_game("solver", index, len(seeds), seed)
+
+    announce("solving deals")
     solver_records = benchmark.run_benchmark(
         seeds,
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
         save_solved_traces=trace_dir,
         collapse_symmetries=collapse_symmetries,
+        on_game_finished=announce_solver_game if progress_enabled else None,
     )
     solved_trace_paths = [
         trace_dir / benchmark.trace_filename(record.seed)
@@ -156,6 +172,7 @@ def run_experiment(args) -> dict:
     if not solved_trace_paths:
         raise RuntimeError("solve stage failed: no solved traces")
 
+    announce("building supervision dataset")
     dataset_summary = build_dataset(solved_trace_paths, dataset_path, skip_invalid=False)
     samples = dataset_summary["samples_written"]
     if samples <= 0:
@@ -168,6 +185,7 @@ def run_experiment(args) -> dict:
     }
     train_comparison_datasets = []
     if args.comparison_negatives_per_sample > 0:
+        announce("building comparison dataset")
         comparison_summary = comparison_dataset_builder.build_comparison_dataset(
             dataset_path,
             comparison_dataset_path,
@@ -179,6 +197,7 @@ def run_experiment(args) -> dict:
     train_comparison_datasets.extend(extra_comparison_datasets)
     train_comparison_dataset = _comparison_dataset_arg(train_comparison_datasets)
 
+    announce("training policy model")
     train_summary = train_policy.train(
         SimpleNamespace(
             dataset=dataset_path,
@@ -199,6 +218,7 @@ def run_experiment(args) -> dict:
         )
     )
 
+    announce("evaluating report")
     report_data = report.build_report(
         seeds,
         max_nodes=args.max_nodes,
@@ -216,8 +236,10 @@ def run_experiment(args) -> dict:
         model_collapse_symmetries=getattr(args, "model_collapse_symmetries", False),
         model_max_backtracks=model_max_backtracks,
         model_backtrack_extension=extension,
+        on_progress=announce_game if progress_enabled else None,
     )
 
+    announce("writing reports and manifest")
     report_paths = _write_reports(report_data, args.report_format, report_text_path, report_json_path)
 
     summary = {

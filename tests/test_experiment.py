@@ -307,6 +307,8 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual([1, 2], seeds)
             self.assert_path_under(kwargs["save_solved_traces"], output_dir)
             save_mock_traces(kwargs["save_solved_traces"], records)
+            for index, seed in enumerate(seeds, start=1):
+                kwargs["on_game_finished"](index, seed)
             return records
 
         def fake_build_dataset(trace_paths, output_path, skip_invalid=False):
@@ -352,6 +354,8 @@ class ExperimentTests(unittest.TestCase):
             self.assertIs(records, kwargs["solver_records"])
             self.assert_path_under(kwargs["dataset"], output_dir)
             self.assert_path_under(kwargs["model_path"], output_dir)
+            kwargs["on_progress"]("policy_player", 1, len(seeds), seeds[0])
+            kwargs["on_progress"]("learned_policy", 1, len(seeds), seeds[0])
             return {"ok": True}
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -364,10 +368,17 @@ class ExperimentTests(unittest.TestCase):
                 "experiment.report.build_report", side_effect=fake_build_report
             ), patch(
                 "experiment.report.render_json", return_value="{}"
-            ), patch("experiment.comparison_dataset_builder.build_comparison_dataset") as build_comparison:
-                summary = experiment.run_experiment(args(output_dir))
+            ), patch("experiment.comparison_dataset_builder.build_comparison_dataset") as build_comparison, redirect_stderr(
+                io.StringIO(),
+            ) as progress:
+                summary = experiment.run_experiment(args(output_dir, progress=True))
 
             self.assertEqual(["solve", "dataset", "train", "report"], calls)
+            self.assertEqual([
+                "solving deals", "solver 1/2 seed 1", "solver 2/2 seed 2", "building supervision dataset",
+                "training policy model", "evaluating report", "policy_player 1/2 seed 1", "learned_policy 1/2 seed 1",
+                "writing reports and manifest",
+            ], progress.getvalue().splitlines())
             build_comparison.assert_not_called()
             self.assertEqual(2, summary["seeds"])
             self.assertEqual(2, summary["solved_traces"])
