@@ -599,6 +599,8 @@ python -B -m benchmarks.time_initial_branch_search --confirmation reports/single
 
 两份胜局 trace 与实验归档逐字节一致，`replay.py --reproduce-search` 精确重跑动作与节点计数。seed 3501 保留已有输出文件。使用常规 Python 标准库环境运行，两阶段结果、显式预算和模式冲突的拒绝行为见 `reports/autoplay_staged_initial/verification.json`。
 
+桌面「两阶段求解」沿用同一分支选择和预算，可在发牌起点启动。真实 Tk 窗口验收了 seed 3502 的首轮胜局和 seed 3618 的分支胜局，均从第 0 步播放完成。两份导出轨迹与终端逐字节一致，seed 3618 可以跳到第 1 步续搜起点。首轮及分支分别取消时，后台搜索均以 `cancelled` 返回，当前牌面保持完整。seed 3501 两阶段用完预算后仍在发牌起点。另行核对了人工走牌后停用和全部撤销后重新启用。见 `reports/gui_staged_initial/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

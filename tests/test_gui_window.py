@@ -56,12 +56,41 @@ class GuiWindowTests(unittest.TestCase):
             time.sleep(0.005)
         self.assertTrue(complete(), "Tk callback did not finish")
 
+    def test_staged_search_plays_and_saves_the_exact_fallback_route_from_the_initial_deal(self):
+        app = self.app
+        app._reset_game(3618)
+        initial = app.game.state_key()
+        self.assertEqual(tk.NORMAL, app.staged_solve_button.cget("state"))
+        app.staged_solve_button.invoke()
+        self.assertEqual(tk.DISABLED, app.staged_solve_button.cget("state"))
+        self.wait_until(lambda: app.playback_running)
+        app.pause_button.invoke()
+        self.assertEqual(initial, app.game.state_key())
+        self.assertEqual(1, app.playback_search_start_step)
+        self.assertIn("分支", app.trace_details_var.get())
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "staged.json"
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
+                self.assertTrue(app.save_current_trace())
+            trace = load_trace(path)
+
+        self.assertEqual((1250, 199, 1), (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+        self.assertEqual(app.playback_moves, reproduce_search(trace).moves)
+        app.search_start_button.invoke()
+        self.assertEqual(1, app.playback_index)
+        app.stop_button.invoke()
+        self.assertEqual(tk.DISABLED, app.staged_solve_button.cget("state"))
+        app.undo()
+        self.assertEqual(initial, app.game.state_key())
+        self.assertEqual(tk.NORMAL, app.staged_solve_button.cget("state"))
+
     def test_small_window_preserves_controls_and_scrolls_only_when_needed(self):
         app = self.app
         min_width, _ = self.root.minsize()
         self.set_board_height(240, width=min_width)
         for widget in (
-            app.hint_button, app.seek_step_button, app.stop_button, app.save_trace_button,
+            app.staged_solve_button, app.hint_button, app.seek_step_button, app.stop_button, app.save_trace_button,
             app.load_trace_button, app.save_session_button, app.load_session_button,
             app.status_label, app.playback_progress_scale, app.speed_scale,
         ):

@@ -146,6 +146,7 @@ def make_app(game):
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.safe_home_button = FakeButton()
     app.solve_button = FakeButton()
+    app.staged_solve_button = FakeButton()
     app.hint_button = FakeButton()
     app.retry_button = FakeButton()
     app.alternate_retry_button = FakeButton()
@@ -169,6 +170,26 @@ def make_app(game):
 
 
 class GuiAutoplayTests(unittest.TestCase):
+    def test_staged_worker_skips_fallback_when_cancelled_before_search_finishes(self):
+        app = make_app(FreeCellGame(seed=3618))
+        app.current_seed = 3618
+        original = app.game.state_key()
+        with patch("gui.threading.Thread") as thread:
+            app.solve_staged_and_play()
+        worker = thread.call_args.kwargs
+        _, cancel_event, results, _ = worker["args"]
+        app.stop_playback()
+        app._solve_worker(*worker["args"], **worker["kwargs"])
+
+        stages, continuation, error = results.get_nowait()
+        first, move, fallback = stages
+        self.assertTrue(cancel_event.is_set())
+        self.assertEqual("cancelled", first.reason)
+        self.assertEqual((None, None, None, None), (move, fallback, continuation, error))
+        self.assertEqual(original, app.game.state_key())
+        self.assertFalse(app.is_autoplay_active())
+        self.assertFalse(app.can_save_current_trace())
+
     def test_startup_passes_seed_zero_to_the_desktop_window(self):
         with patch("gui.tk.Tk") as tk_root, patch("gui.GameGUI") as make_window:
             self.assertEqual(0, gui.main(["--seed", "0"]))

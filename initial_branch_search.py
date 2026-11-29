@@ -32,14 +32,20 @@ def second_successor(choices):
     return next(choices, None)
 
 
-def solve_staged_initial(board):
-    first = solve(board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True)
-    if first.solved:
+def solve_staged_initial(board, *, cancel_requested=None):
+    first = solve(
+        board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True,
+        cancel_requested=cancel_requested,
+    )
+    if first.solved or (cancel_requested is not None and cancel_requested()):
         return first, None, None
 
     choice = second_successor(heuristic_successors(board))
-    if choice is None:
+    if choice is None or (cancel_requested is not None and cancel_requested()):
         return first, None, None
     move, child = choice
-    fallback = solve(child, max_nodes=FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True)
+    fallback = solve(
+        child, max_nodes=FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True,
+        cancel_requested=cancel_requested,
+    )
     return first, move, fallback

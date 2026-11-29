@@ -11,6 +11,7 @@ from queue import Empty, SimpleQueue
 from artifact_integrity import atomic_output, same_file_path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame, Card, Move, MoveType
+from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, solve_staged_initial
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
@@ -237,6 +238,8 @@ class GameGUI:
         )
         self.safe_home_button.pack(side=tk.LEFT, padx=4)
         tk.Label(deal_controls, textvariable=self.home_progress_var).pack(side=tk.LEFT, padx=4)
+        self.staged_solve_button = tk.Button(deal_controls, text="两阶段求解", command=self.solve_staged_and_play)
+        self.staged_solve_button.pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -606,6 +609,7 @@ class GameGUI:
 
     def update_playback_controls(self):
         self.safe_home_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
+        self._update_staged_solve_button()
         if hasattr(self, "solve_button"):
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "hint_button"):
@@ -649,6 +653,16 @@ class GameGUI:
             solution.result, self.playback_generation, solution.max_nodes, search_priority=solution.search_priority,
         )
 
+    def can_start_staged_solve(self):
+        return self.current_seed is not None and not self.history and not self.is_autoplay_active()
+
+    def _update_staged_solve_button(self):
+        self.staged_solve_button.config(state=tk.NORMAL if self.can_start_staged_solve() else tk.DISABLED)
+
+    def solve_staged_and_play(self):
+        if self.can_start_staged_solve():
+            self._start_solve(max_nodes=FIRST_STAGE_NODES, staged=True)
+
     def _solution_for_current_position(self):
         solution = self.cached_solution
         if solution is not None and solution.state_key == self.game.state_key():
@@ -687,7 +701,7 @@ class GameGUI:
 
     def _start_solve(
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
-        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), retry_continuation=None,
+        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), retry_continuation=None, staged=False,
     ):
         if self.is_autoplay_active():
             return
@@ -706,6 +720,8 @@ class GameGUI:
         self.playback_generation += 1
         token = self.playback_generation
         action = "正在查找走牌提示" if hint else "求解中"
+        if staged:
+            action = "两阶段求解 · 首轮"
         if search_priority == GUI_ALTERNATE_RETRY_PRIORITY:
             action = f"{action} · 低牌压埋优先"
         self.set_status(f"{action}（{max_nodes:,} 节点）…")
@@ -718,17 +734,18 @@ class GameGUI:
         thread = threading.Thread(
             target=self._solve_worker,
             args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
-            kwargs={"search_priority": search_priority, "continuation": continuation},
+            kwargs={"search_priority": search_priority, "continuation": continuation, "staged": staged},
             daemon=True,
         )
         thread.start()
         self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
-            results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation,
+            results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation, staged=staged,
         ))
 
     @staticmethod
     def _solve_worker(
         game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY, continuation=None,
+        staged=False,
     ):
         try:
             next_continuation = None
@@ -738,7 +755,9 @@ class GameGUI:
                 cancel_requested=cancel_event.is_set,
                 search_priority=search_priority,
             )
-            if continuation is not None:
+            if staged:
+                result = solve_staged_initial(game_snapshot, cancel_requested=cancel_event.is_set)
+            elif continuation is not None:
                 result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
             elif max_nodes < GUI_RETRY_MAX_NODES and search_priority == DEFAULT_SEARCH_PRIORITY:
                 result, next_continuation = solve_with_continuation(game_snapshot, max_nodes, **options)
@@ -749,7 +768,9 @@ class GameGUI:
         else:
             results.put((result, next_continuation, None))
 
-    def _poll_solve_result(self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation):
+    def _poll_solve_result(
+        self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation, *, staged=False,
+    ):
         if token != self.playback_generation:
             return
         self.solve_poll_id = None
@@ -757,12 +778,15 @@ class GameGUI:
             result, continuation, error = results.get_nowait()
         except Empty:
             self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
-                results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation,
+                results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation, staged=staged,
             ))
             return
         self.solve_cancel_event = None
         if error is not None:
             self.on_solve_error(error, token)
+            return
+        if staged:
+            self.on_staged_solve_finished(result, token)
             return
         if not result.solved:
             if result.reason == "max_nodes_exceeded" and max_nodes < GUI_RETRY_MAX_NODES:
@@ -783,27 +807,51 @@ class GameGUI:
         self.set_status(f"求解失败：{message}")
         self.update_playback_controls()
 
-    def on_solve_finished(self, result, token, max_nodes=GUI_SOLVE_MAX_NODES, *, search_priority=DEFAULT_SEARCH_PRIORITY):
+    def on_staged_solve_finished(self, results, token):
+        first, move, fallback = results
+        if fallback is None:
+            self.on_solve_finished(first, token, FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH,
+                                   staged_expanded=first.expanded_nodes)
+        else:
+            self.on_solve_finished(fallback, token, FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1,
+                                   search_prefix=(move,), staged_expanded=first.expanded_nodes + fallback.expanded_nodes)
+
+    def on_solve_finished(
+        self, result, token, max_nodes=GUI_SOLVE_MAX_NODES, *, search_priority=DEFAULT_SEARCH_PRIORITY,
+        max_depth=GUI_SOLVE_MAX_DEPTH, search_prefix=(), staged_expanded=None,
+    ):
         if token != self.playback_generation:
             return
 
         self.solve_running = False
+        if result.solved and search_prefix:
+            result = replace(result, moves=[*search_prefix, *result.moves])
         status = self.format_solve_result_status(result)
+        staged = staged_expanded is not None
+        if staged:
+            phase = "分支" if search_prefix else "首轮"
+            status = f"两阶段求解 · {phase} · 共展开 {staged_expanded:,} 节点 · {status}"
         if result.solved:
-            self._cache_solution(result, max_nodes, search_priority)
+            if not staged:
+                self._cache_solution(result, max_nodes, search_priority)
             prefix = session_moves(self.history)
             self.last_solve_result = replace(result, moves=prefix + result.moves) if prefix else result
             self.last_solve_seed = self.pending_solve_seed
             self.last_solve_max_nodes = max_nodes
-            self.last_solve_max_depth = GUI_SOLVE_MAX_DEPTH
+            self.last_solve_max_depth = max_depth
             self.last_solve_search_priority = search_priority
-            self.last_solve_search_start_step = len(prefix) or None
+            start = len(prefix) + len(search_prefix)
+            self.last_solve_search_start_step = start if staged or prefix else None
             self.last_solve_trace_verified = self.verify_result_from_seed(
                 result, self.last_solve_seed, prefix, self.pending_solve_start_key,
             )
 
         if result.solved:
-            self.start_playback(result.moves)
+            if staged:
+                details = f"两阶段求解 · {phase} · 上限 {max_nodes:,} 节点 · 深度 {max_depth}"
+                self.start_playback(result.moves, search_start_step=len(search_prefix), trace_details=details)
+            else:
+                self.start_playback(result.moves)
             self.set_status(status)
         else:
             if self.retry_hint is not None:
@@ -1146,6 +1194,7 @@ class GameGUI:
     def render(self):
         self.undo_button.configure(state=tk.NORMAL if self.history else tk.DISABLED)
         self.redo_button.configure(state=tk.NORMAL if self.redo_history else tk.DISABLED)
+        self._update_staged_solve_button()
         self._update_playback_position_controls()
         self.home_progress_var.set(f"归堆 {self.game.home_card_count()}/52")
         self.canvas.delete("all")
