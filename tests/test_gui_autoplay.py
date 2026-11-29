@@ -232,6 +232,29 @@ class GuiAutoplayTests(unittest.TestCase):
         app.step_playback_once()
         self.assertEqual(after_step, app.game.state_key())
 
+        self.assertTrue(app.seek_playback(2))
+        self.assertEqual(3, app.game.home_card_count())
+        self.assertTrue(app.playback_paused)
+        self.assertEqual(2, app.playback_index)
+        self.assertTrue(app.seek_playback(0))
+        self.assertEqual([original_turn], app.history)
+        self.assertEqual(playback_start, app.game.state_key())
+
+    def test_failed_seek_preserves_the_original_playback_position(self):
+        app = make_app(two_move_game())
+        first = Move(MoveType.COL_TO_HOME, 0)
+        illegal = Move(MoveType.COL_TO_HOME, 1)
+        app.start_playback([first, illegal], paused=True)
+        original = app.game.state_key()
+
+        self.assertFalse(app.seek_playback(2))
+        self.assertFalse(app.seek_playback(-1))
+        self.assertEqual(original, app.game.state_key())
+        self.assertEqual([], app.history)
+        self.assertEqual(0, app.playback_index)
+        self.assertTrue(app.playback_paused)
+        self.assertIn("第 2 步无法执行", app.status_var.get())
+
     def test_stop_playback_prevents_scheduled_callback_from_consuming_move(self):
         app = make_app(two_move_game())
         first_move = Move(MoveType.COL_TO_HOME, 0)

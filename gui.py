@@ -678,12 +678,39 @@ class GameGUI:
         self.playback_step(paused_step=True)
 
     def step_playback_back(self):
-        if not self.playback_running or not self.playback_paused or self.playback_index == 0:
-            return
-        self.playback_index -= 1
-        self._undo_last_turn(keep_for_redo=False)
-        self.set_status(f"已暂停：{self.playback_index}/{len(self.playback_moves)}")
+        self.seek_playback(self.playback_index - 1)
+
+    def seek_playback(self, step):
+        total = len(self.playback_moves)
+        if not self.playback_running or not self.playback_paused or type(step) is not int or not 0 <= step <= total:
+            return False
+        if step == self.playback_index:
+            return True
+
+        if step < self.playback_index:
+            retained_turns = len(self.history) - (self.playback_index - step)
+            self.game = self.history[retained_turns].before
+            del self.history[retained_turns:]
+        else:
+            game = self.game.clone()
+            turns = []
+            for index in range(self.playback_index, step):
+                move = self.playback_moves[index]
+                before = game.clone()
+                if not game.apply_move(move):
+                    self.set_status(f"无法跳到第 {step} 步。第 {index + 1} 步无法执行。")
+                    return False
+                turns.append(Turn(before, (move,)))
+            self.game = game
+            self.history.extend(turns)
+            self.redo_history.clear()
+
+        self.playback_index = step
+        self._clear_search_guidance()
+        self.render()
+        self.set_status(f"已暂停：{step}/{total}")
         self.update_playback_controls()
+        return True
 
     def playback_step(self, token=None, *, paused_step=False):
         if token is None:
@@ -1272,10 +1299,9 @@ class GameGUI:
         else:
             self.set_status("播放已停止，无可撤销" if stopped_autoplay else "没有可撤销的操作")
 
-    def _undo_last_turn(self, *, keep_for_redo=True):
+    def _undo_last_turn(self):
         turn = self.history.pop()
-        if keep_for_redo:
-            self.redo_history.append((turn, self.game))
+        self.redo_history.append((turn, self.game))
         self.game = turn.before
         self._clear_search_guidance()
         self.render()
