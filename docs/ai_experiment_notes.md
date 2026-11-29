@@ -566,6 +566,32 @@ python -B -m benchmarks.compare_staged_initial_branches --comparison "$initial/c
 
 独立重跑第三批的 50 次直接搜索、50 次首轮搜索和 37 条实际坐标分支，核验 41 份胜局轨迹。初始牌面输入对照的 177 条分支也通过重跑。逐局结果和三批汇总见 `reports/single_branch_comparison_3601_3650/` 下的 `comparison.json`、`confirmation.json` 和 `verification.json`。
 
+### 第四批新发牌复核
+
+提交 `41b0c39` 在运行前固定发牌 seed 3651–3700 和四个主方案。两阶段使用 3,750＋1,250 节点，失败后按对应排序取第二个对称不等价后继。模型继续用训练 seed 123 的对照组和价值组组合评分。六份 checkpoint 摘要与归档一致，新发牌与前三批、归档评估及监督、对比、价值训练和验证发牌均无交集。表中每格为解出局数和实际展开节点。
+
+| 预先选定方案 | 第四批 50 局 | 四批共 200 局 |
+| --- | ---: | ---: |
+| 5,000 节点直接搜索 | 35 / 80,623 | 147 / 303,462 |
+| 启发式第二名 | 38 / 74,972 | 151 / 286,809 |
+| 训练 seed 123 对照组第二名 | 35 / 76,296 | 148 / 288,544 |
+| 训练 seed 123 价值组第二名 | 35 / 76,172 | 148 / 288,349 |
+
+第四批首轮解出 34 局。启发式保留了直接搜索的 35 局，并补回 3661、3679、3681。两组模型都补回 3661，也都漏掉直接搜索解出的 3692。两组模型在第四批 4 局选了不同后继，四批合计有 12 局选步不同，解出的 148 个发牌完全相同。四批中，启发式相对直接搜索增加 5 局、漏掉 1 局，少展开 16,653 个节点。
+
+独立验收重跑 50 次直接搜索、50 次首轮搜索及 58 条实际坐标分支，重新计算 48 次主方案的后继选择。79 份胜局轨迹均核对完整走法、搜索计数及合法回放。逐局结果和四批汇总见 `reports/initial_single_branch_verification_3651_3700/verification.json`。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json'
+$initial = 'reports/initial_branch_comparison_3651_3700_reproduction'
+$staged = 'reports/single_branch_comparison_3651_3700_reproduction'
+python -B -m benchmarks.compare_initial_branches --archive $archive --seed-start 3651 --seed-count 50 --output-dir $initial
+if ($LASTEXITCODE -ne 0) { throw '初始牌面对照失败' }
+python -B -m benchmarks.compare_staged_initial_branches --comparison "$initial/comparison.json" --single-branch --output-dir $staged
+if ($LASTEXITCODE -ne 0) { throw '两阶段对照失败' }
+python -B -m benchmarks.verify_initial_single_branch_comparison --comparison "$staged/comparison.json" --previous-confirmation reports/single_branch_comparison_3601_3650/confirmation.json --output-dir reports/initial_single_branch_verification_3651_3700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
