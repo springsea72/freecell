@@ -24,10 +24,17 @@ def load_trace_index(trace_paths):
 
 
 def _same_fields(actual, expected):
-    return actual == expected and all(
-        type(actual[key]) is type(value) and (not isinstance(value, dict) or _same_fields(actual[key], value))
-        for key, value in expected.items()
-    )
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            _same_fields(actual[key], value) for key, value in expected.items()
+        )
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            _same_fields(item, value) for item, value in zip(actual, expected)
+        )
+    return actual == expected
 
 
 def _parent_state(seed, actions, step):
@@ -60,7 +67,7 @@ def _check_alternatives(row, canonical_actions, index):
     return "verified"
 
 
-def check_row(row, index):
+def check_row(row, index, *, verify_state=False):
     if not isinstance(row, dict):
         return "row_is_not_an_object"
     if "trace_provenance" not in row:
@@ -84,12 +91,16 @@ def check_row(row, index):
         return "action_mismatch"
     if is_pair and row.get("source_sample") != f"{trace_id}:{step}":
         return "source_sample_mismatch"
+    if verify_state:
+        game = _parent_state(seed, actions, step)
+        if not _same_fields(row.get("state"), state_to_dict(game)):
+            return "state_mismatch"
     if "winning_alternatives" in row:
         return "invalid_winning_alternatives" if is_pair else _check_alternatives(row, actions, index)
     return "verified"
 
 
-def audit_dataset(dataset, trace_paths):
+def audit_dataset(dataset, trace_paths, *, verify_state=False):
     index = load_trace_index(trace_paths)
     summary = {
         "unique_traces": len(index),
@@ -109,7 +120,7 @@ def audit_dataset(dataset, trace_paths):
             except json.JSONDecodeError:
                 outcome = "invalid_json"
             else:
-                outcome = check_row(row, index)
+                outcome = check_row(row, index, verify_state=verify_state)
             if outcome in ("verified", "untracked"):
                 summary[f"{outcome}_rows"] += 1
             else:
@@ -122,12 +133,13 @@ def audit_dataset(dataset, trace_paths):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check dataset provenance against solved FreeCell traces.")
     parser.add_argument("--dataset", required=True)
+    parser.add_argument("--verify-state", action="store_true", help="Also replay each trace prefix and check the recorded position.")
     sources = parser.add_mutually_exclusive_group(required=True)
     sources.add_argument("--trace", action="append", help="Solved trace JSON path. May repeat.")
     sources.add_argument("--trace-dir", help="Directory containing trace JSON files.")
     args = parser.parse_args(argv)
     try:
-        summary = audit_dataset(args.dataset, trace_paths_from_args(args))
+        summary = audit_dataset(args.dataset, trace_paths_from_args(args), verify_state=args.verify_state)
     except (OSError, ValueError) as exc:
         print(f"audit failed: {exc}", file=sys.stderr)
         return 1

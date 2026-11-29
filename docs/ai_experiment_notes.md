@@ -1294,3 +1294,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 固定 5,252 条监督，`first_legal` 与 `heuristic` 命中分别仍为 1,037 和 2,749。两种策略的 Python 分配峰值均从约 108.4 MB 降到 0.12 MB，明细见 `reports/baseline_streaming/verification.json`。
 
 复跑 seed 1–3 的固定验证实验，两条胜局轨迹、181 条监督和 176 条比较逐字节一致，checkpoint 权重逐项相同。模型元数据仅输出路径不同，报告仅模型路径和求解用时不同。清单中的八个文件全部通过核验。明细见 `reports/streamed_pipeline_smoke/verification.json`。
+
+### 按胜局动作前缀核对样本牌面
+
+`audit_dataset.py --verify-state` 从发牌走到每条记录的步号，核对动作前的牌列、空当与归堆。37 条胜局派生的 3,720 条监督和 3,578 条比较全部通过。在两个副本中把第一条记录的牌面换成下一步牌面，保留原摘要、步号与动作，均被报告为 `state_mismatch`。检查用时约 0.94 和 1.14 秒，明细见 `reports/audit_sample_positions/verification.json`。

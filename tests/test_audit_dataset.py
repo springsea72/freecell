@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import audit_dataset
-from game_model import Move, MoveType
+from dataset_builder import state_to_dict
+from game_model import FreeCellGame, Move, MoveType
 from trace_io import move_to_dict, trace_provenance
 
 
@@ -53,6 +54,26 @@ class AuditDatasetTests(unittest.TestCase):
                 start=4,
             )
         }, report["issues"])
+
+    def test_strict_audit_checks_position_in_supervision_and_comparisons(self):
+        seed = 56
+        move = Move(MoveType.COL_TO_HOME, 2)
+        action = move_to_dict(move)
+        provenance = trace_provenance({"seed": seed}, [move])
+        trace_id = provenance["id"]
+        index = {trace_id: (seed, provenance, [action])}
+        row = {"seed": seed, "step_index": 0, "trace_provenance": provenance}
+        actions = ({"action": action}, {"preferred_action": action, "source_sample": f"{trace_id}:0"})
+
+        for fields in actions:
+            with self.subTest(fields=fields):
+                state = state_to_dict(FreeCellGame(seed=seed))
+                sample = {**row, **fields, "state": state}
+                self.assertEqual("verified", audit_dataset.check_row(sample, index, verify_state=True))
+                card = state["columns"][0][0]
+                card["value"] = float(card["value"])
+                self.assertEqual("verified", audit_dataset.check_row(sample, index))
+                self.assertEqual("state_mismatch", audit_dataset.check_row(sample, index, verify_state=True))
 
 
 if __name__ == "__main__":
