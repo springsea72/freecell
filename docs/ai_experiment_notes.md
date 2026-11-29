@@ -138,6 +138,25 @@ python summarize_policy_comparisons.py --verify-summary reports/5_58_value_stand
 python verify_policy_comparison.py --report reports/5_58_value_standard_archive/s51_100/comparison.json --reproduce-all-games --device cpu --output reports/5_58_value_standard_archive/s51_100/full_reproduction.json
 ~~~
 
+### 两场胜局的首次走法分歧
+
+固定训练 seed 123 的原两份 checkpoint，用 CPU 单线程按归档的组合评分、实际坐标、零回退和 500 步上限重跑发牌 seed 90、96。四条原始游玩的结局和计数与归档一致，两场胜局的动作序列也完全一致。
+
+| 发牌 seed | 首次分歧 | 原走法（对照组 / 价值组） | 对照组换一步后的结果 | 价值组换一步后的结果 |
+| ---: | ---: | --- | --- | --- |
+| 90 | 第 3 步 | 7♥ 入空当 / 7♦ 入同一空当 | 循环终止，20 步，归堆 2 张 | 无合法动作，20 步，归堆 2 张 |
+| 96 | 第 18 步 | 9♥ 移到另一列 / 空当中的 5♦ 移到列 | 循环终止，139 步，归堆 14 张 | 循环终止，66 步，归堆 11 张 |
+
+两组分别把自己的走法排在第一。对照组把价值组的走法均排在第二，价值组把对照组的走法分别排在第三及第二。纯模型分数和组合分数对这两种走法给出的名次一致。分歧处的合法动作数分别为 29 和 4，其后继牌面均未访问。
+
+交换实验从发牌开始，沿用原模型和访问记录，仅在首次分歧位置采用另一组的走法，然后恢复原模型的排序，同时扣除已走步数。价值组交换一步后失去两场原本用 138 和 187 步赢下的牌局，对照组采用两步候选走法后也未获胜。在这两局中，价值组的首次不同走法影响了自己的获胜结果，但单独移交这一手不足以让对照组获胜。本次样本按原有胜局选取，结果的适用范围是这两个发牌和两份固定 checkpoint。
+
+~~~powershell
+python -B -m benchmarks.policy_first_divergence --report reports/5_58_value_standard_archive/s51_100/comparison.json --seeds 90 96
+~~~
+
+输出 JSON 包含源报告及模型摘要、分歧牌面、两种走法的分数和原始及交换后的完整路径。同环境两次运行的输出逐字节一致。另逐步核对了八条路径的合法走法、访问牌面、归堆张数与终止原因。详见 `reports/5_58_value_standard_archive/first_divergence_s90_96/audit.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

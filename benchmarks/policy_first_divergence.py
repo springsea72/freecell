@@ -1,0 +1,191 @@
+"""Swap the first differing move in an exact, zero-backtrack policy comparison."""
+
+import argparse
+import json
+import sys
+from dataclasses import asdict
+from hashlib import sha256
+from itertools import chain
+from pathlib import Path
+from unittest.mock import patch
+
+import learned_policy_eval as policy
+from compare_policy import ARMS
+from console_io import configure_console_encoding
+from dataset_builder import state_to_dict
+from game_model import FreeCellGame
+from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
+from main import describe_move
+from trace_io import load_trace, move_to_dict, moves_from_trace
+from verify_policy_comparison import _recorded_play_options, verify_comparison_data
+
+
+def _reproduce_original(seed, row, directory, bundles, options):
+    paths = {}
+    for arm in ARMS:
+        expected = row[arm]
+        result, moves = policy._play_game_with_moves(seed, bundles[arm], **options)
+        actual = {**asdict(result), "backtracks": result.steps - len(moves)}
+        if any(expected.get(field) != value for field, value in actual.items()):
+            raise ValueError(f"seed {seed}, {arm}: original play counts no longer match")
+        if result.won and moves != moves_from_trace(load_trace(directory / expected["won_trace"])):
+            raise ValueError(f"seed {seed}, {arm}: original winning path no longer matches")
+        paths[arm] = moves
+    return paths
+
+
+def _visit_path(seed, moves):
+    game = FreeCellGame(seed=seed)
+    visited = {game.state_key()}
+    for move in moves:
+        if not game.apply_move(move) or game.state_key() in visited:
+            raise ValueError(f"seed {seed}: illegal or repeated position in zero-backtrack path")
+        visited.add(game.state_key())
+    return game, visited
+
+
+def _move_rankings(game, visited, chosen, bundles):
+    legal_moves = game.generate_legal_moves()
+    game_key = game.state_key()
+    eligible = set()
+    for move in legal_moves:
+        successor = game.clone()
+        if successor.apply_move(move) and successor.state_key() not in visited:
+            eligible.add(move)
+
+    rankings = {}
+    for arm, bundle in bundles.items():
+        scorer = prepare_legal_move_scorer(bundle, "cpu")
+        scored = dict(scorer(game, legal_moves, state_key=game_key))
+        model_order = sorted(scored, key=scored.__getitem__, reverse=True)
+        combined_order = list(policy._ranked_moves(
+            game, bundle, "cpu", "combined", legal_moves=legal_moves,
+            score_moves=scorer, game_key=game_key,
+        ))
+        eligible_order = [move for move in combined_order if move in eligible]
+        if not eligible_order or eligible_order[0] != chosen[arm]:
+            raise ValueError(f"{arm}: ranking and visited history do not reproduce the original choice")
+        rankings[arm] = {
+            label: {
+                "model_score": scored[move],
+                "combined_score": policy._reranked_score(game, move, scored[move]),
+                "model_rank": model_order.index(move) + 1,
+                "combined_rank": combined_order.index(move) + 1,
+                "eligible_rank": eligible_order.index(move) + 1,
+            }
+            for label, move in chosen.items()
+        }
+    return len(legal_moves), len(eligible), rankings
+
+
+def _play_with_swap(seed, bundle, options, prefix, position, forced_move):
+    rank = policy._ranked_moves
+    swaps = 0
+
+    def rank_with_swap(game, *args, **kwargs):
+        nonlocal swaps
+        ranked = rank(game, *args, **kwargs)
+        if kwargs["game_key"] != position:
+            return ranked
+        swaps += 1
+        return chain((forced_move,), (move for move in ranked if move != forced_move))
+
+    # Only this ranking call changes. The evaluator still enforces legality, visited positions and the step limit.
+    with patch.object(policy, "_ranked_moves", rank_with_swap):
+        result, moves = policy._play_game_with_moves(seed, bundle, **options)
+    if swaps != 1 or moves[:len(prefix) + 1] != [*prefix, forced_move]:
+        raise ValueError(f"seed {seed}: replay did not apply exactly one swap after the shared prefix")
+    game, visited = _visit_path(seed, moves)
+    if (result.steps != len(moves) or result.visited_states != len(visited) or result.won != game.is_won()
+            or result.home_cards != sum(map(len, game.home_cells.values()))):
+        raise ValueError(f"seed {seed}: swapped path does not match its terminal counts")
+    return result, moves
+
+
+def _record_path(result, moves):
+    return {**result, "moves": [move_to_dict(move) for move in moves]}
+
+
+def _diagnose(row, directory, bundles, options):
+    seed = row["deal_seed"]
+    paths = _reproduce_original(seed, row, directory, bundles, options)
+    control_path, candidate_path = (paths[arm] for arm in ARMS)
+    first_difference = next(
+        (index for index, pair in enumerate(zip(control_path, candidate_path)) if pair[0] != pair[1]), None,
+    )
+    if first_difference is None:
+        raise ValueError(f"seed {seed}: both models chose the same actions until at least one game ended")
+    prefix = control_path[:first_difference]
+    chosen = {arm: paths[arm][first_difference] for arm in ARMS}
+    game, visited = _visit_path(seed, prefix)
+    legal_count, eligible_count, rankings = _move_rankings(game, visited, chosen, bundles)
+
+    swapped = {}
+    for arm, other in (ARMS, ARMS[::-1]):
+        result, moves = _play_with_swap(seed, bundles[arm], options, prefix, game.state_key(), chosen[other])
+        swapped[arm] = {"first_move_from": other, **_record_path(asdict(result), moves)}
+    return {
+        "seed": seed,
+        "common_prefix_steps": len(prefix),
+        "first_different_step": len(prefix) + 1,
+        "remaining_steps_including_swap": options["max_steps"] - len(prefix),
+        "visited_before_swap": len(visited),
+        "board": state_to_dict(game),
+        "legal_actions": legal_count,
+        "unvisited_actions": eligible_count,
+        "choices": {arm: {**move_to_dict(move), "description": describe_move(game, move)} for arm, move in chosen.items()},
+        "rankings": rankings,
+        "original": {arm: _record_path(row[arm], moves) for arm, moves in paths.items()},
+        "swapped": swapped,
+    }
+
+
+def main(argv=None):
+    configure_console_encoding()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, required=True, help="Paired comparison.json with portable references")
+    parser.add_argument("--seeds", type=int, nargs="+", required=True, help="Deal seeds to diagnose")
+    args = parser.parse_args(argv)
+
+    try:
+        source_bytes = args.report.read_bytes()
+        report = json.loads(source_bytes)
+        if not isinstance(report, dict) or type(report.get("version")) is not int or report["version"] != 1:
+            raise ValueError("unsupported policy comparison report")
+        directory = args.report.resolve().parent
+        verification = verify_comparison_data(report, directory)
+        if not verification["verified"]:
+            raise ValueError(f"comparison archive verification failed: {verification['issues']}")
+        options = _recorded_play_options(report["settings"])
+        if (options["max_backtracks"] or options["backtrack_extension"] is not None
+                or options["collapse_symmetries"] or options["scoring"] != "combined"):
+            raise ValueError("requires exact positions, combined scoring and zero backtracks")
+        rows = {row["deal_seed"]: row for row in report["rows"]}
+        if len(set(args.seeds)) != len(args.seeds) or not set(args.seeds).issubset(rows):
+            raise ValueError("provide distinct deal seeds present in the comparison report")
+
+        torch = _import_torch()
+        torch.set_num_threads(1)
+        bundles = {}
+        for arm in ARMS:
+            checkpoint = report["checkpoints"][arm]
+            bundles[arm], _ = load_checkpoint(
+                directory / checkpoint["reference"], device="cpu", expected_sha256=checkpoint["sha256"],
+            )
+        results = [_diagnose(rows[seed], directory, bundles, options) for seed in args.seeds]
+    except (OSError, ValueError, KeyError, ModuleNotFoundError, RuntimeError) as exc:
+        print(f"diagnosis failed: {exc}", file=sys.stderr)
+        return 1
+
+    print(json.dumps({
+        "source": {"path": str(args.report), "size_bytes": len(source_bytes), "sha256": sha256(source_bytes).hexdigest()},
+        "checkpoints": report["checkpoints"],
+        "settings": report["settings"],
+        "device": "cpu", "pytorch_version": torch.__version__, "pytorch_threads": torch.get_num_threads(),
+        "cases": results,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
