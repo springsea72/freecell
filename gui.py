@@ -12,6 +12,8 @@ from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
 
 CARD_WIDTH = 60
 CARD_HEIGHT = 80
+CANVAS_WIDTH = 1000
+CANVAS_HEIGHT = 600
 SPACING_X = 80
 SPACING_Y = 27
 BOARD_LEFT = 20
@@ -37,8 +39,13 @@ class GameGUI:
         self.main_frame.pack()
 
         # 游戏画布
-        self.canvas = tk.Canvas(self.main_frame, width=1000, height=600, bg=BG_COLOR)
-        self.canvas.pack()
+        self.canvas = tk.Canvas(
+            self.main_frame, width=CANVAS_WIDTH, height=CANVAS_HEIGHT, bg=BG_COLOR, highlightthickness=0,
+        )
+        scrollbar = tk.Scrollbar(self.main_frame, orient=tk.VERTICAL, command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.canvas.pack(side=tk.LEFT)
 
         # 初始化游戏逻辑和界面状态
         self.current_seed = self.new_game_seed()
@@ -132,6 +139,9 @@ class GameGUI:
         self.canvas.bind("<Button-3>", self.on_right_click)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
+        self.canvas.bind("<MouseWheel>", self._scroll_mousewheel)
+        self.canvas.bind("<Button-4>", lambda event: self.canvas.yview_scroll(-1, "units"))
+        self.canvas.bind("<Button-5>", lambda event: self.canvas.yview_scroll(1, "units"))
         self.root.bind_all("<Control-z>", self.undo)
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
@@ -650,6 +660,10 @@ class GameGUI:
         self.canvas.delete("all")
         self.card_widgets.clear()
 
+        longest_column = max(map(len, self.game.columns), default=0)
+        board_bottom = START_Y + max(0, longest_column - 1) * SPACING_Y + CARD_HEIGHT + 12
+        self.canvas.configure(scrollregion=(0, 0, CANVAS_WIDTH, max(CANVAS_HEIGHT, board_bottom)))
+
         # 空当 & home 显示
         for i in range(4):
             x = BOARD_LEFT + i * SPACING_X
@@ -739,6 +753,8 @@ class GameGUI:
         self.selected_sequence = None
         self.selected_col_idx = None
         self.start_pos = None
+        x_click = self.canvas.canvasx(event.x)
+        y_click = self.canvas.canvasy(event.y)
 
         # 检查列牌
         for col_idx, column in enumerate(self.game.columns):
@@ -746,7 +762,7 @@ class GameGUI:
             for row_idx in reversed(range(len(column))):  # 🔁 从底部向上遍历
                 card = column[row_idx]
                 y = START_Y + row_idx * SPACING_Y
-                if x <= event.x <= x + CARD_WIDTH and y <= event.y <= y + CARD_HEIGHT:
+                if x <= x_click <= x + CARD_WIDTH and y <= y_click <= y + CARD_HEIGHT:
                     sequence = self.game.get_valid_sequence_from_column(col_idx, row_idx)
 
                     # 情况 1：该牌是列的最后一张（单牌），允许拖动
@@ -754,7 +770,7 @@ class GameGUI:
                         self.selected_card = card
                         self.selected_sequence = [card]
                         self.selected_col_idx = col_idx
-                        self.start_pos = (event.x, event.y)
+                        self.start_pos = (x_click, y_click)
                         rect, text = self.card_widgets[card]
                         self.canvas.tag_raise(rect)
                         self.canvas.tag_raise(text)
@@ -765,7 +781,7 @@ class GameGUI:
                         self.selected_card = card
                         self.selected_sequence = sequence
                         self.selected_col_idx = col_idx
-                        self.start_pos = (event.x, event.y)
+                        self.start_pos = (x_click, y_click)
                         for c in sequence:
                             rect, text = self.card_widgets[c]
                             self.canvas.tag_raise(rect)
@@ -778,10 +794,10 @@ class GameGUI:
                 rect, text = self.card_widgets[card]
                 coords = self.canvas.coords(rect)
                 x1, y1, x2, y2 = coords
-                if x1 <= event.x <= x2 and y1 <= event.y <= y2:
+                if x1 <= x_click <= x2 and y1 <= y_click <= y2:
                     self.selected_card = card
                     self.selected_sequence = [card]
-                    self.start_pos = (event.x, event.y)
+                    self.start_pos = (x_click, y_click)
                     return
 
 
@@ -791,13 +807,21 @@ class GameGUI:
 
         if not self.selected_sequence or not self.start_pos:
             return
-        dx = event.x - self.start_pos[0]
-        dy = event.y - self.start_pos[1]
+        x = self.canvas.canvasx(event.x)
+        y = self.canvas.canvasy(event.y)
+        dx = x - self.start_pos[0]
+        dy = y - self.start_pos[1]
         for card in self.selected_sequence:
             rect, text = self.card_widgets[card]
             self.canvas.move(rect, dx, dy)
             self.canvas.move(text, dx, dy)
-        self.start_pos = (event.x, event.y)
+        self.start_pos = (x, y)
+
+    def _scroll_mousewheel(self, event):
+        if event.delta:
+            units = max(1, abs(event.delta) // 120)
+            self.canvas.yview_scroll(-units if event.delta > 0 else units, "units")
+        return "break"
 
 
     def get_max_movable_sequence_length(self):
@@ -819,7 +843,8 @@ class GameGUI:
         if not self.selected_card or not self.selected_sequence:
             return
 
-        drop_x, drop_y = event.x, event.y
+        drop_x = self.canvas.canvasx(event.x)
+        drop_y = self.canvas.canvasy(event.y)
         moved = False
 
         from_col_idx = self.selected_col_idx
@@ -948,6 +973,7 @@ class GameGUI:
         self.selected_col_idx = None
         self.start_pos = None
         self.render()
+        self.canvas.yview_moveto(0)
         self.update_playback_controls()
 
 

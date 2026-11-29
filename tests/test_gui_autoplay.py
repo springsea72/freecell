@@ -4,6 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import gui
@@ -383,6 +384,23 @@ class GuiAutoplayTests(unittest.TestCase):
                 result = SolveResult(True, [move], 1, 1, 1, "won")
                 app.on_hint_finished(result, app.playback_generation)
                 self.assertEqual(expected_target, app.canvas.create_rectangle.call_args.args)
+
+    def test_drag_uses_board_coordinates_after_scrolling(self):
+        app = make_app(one_move_game())
+        moved_card = app.game.columns[0][-1]
+        app.card_widgets = {moved_card: (1, 2)}
+        app.canvas.canvasx.side_effect = lambda x: x
+        app.canvas.canvasy.side_effect = lambda y: y + 60
+
+        app.on_click(SimpleNamespace(x=30, y=50))
+        self.assertEqual(moved_card, app.selected_card)
+        app.on_drag(SimpleNamespace(x=110, y=70))
+        app.on_release(SimpleNamespace(x=110, y=70))
+
+        app.canvas.move.assert_any_call(1, 80, 20)
+        self.assertEqual([], app.game.columns[0])
+        self.assertEqual([moved_card], app.game.columns[1])
+        self.assertEqual((Move(MoveType.COL_TO_COL, 0, 1),), app.history[-1].moves)
 
     def test_retry_uses_larger_budget_and_preserves_requested_action(self):
         for hint in (False, True):
