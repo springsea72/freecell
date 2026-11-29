@@ -110,6 +110,7 @@ def make_app(game):
     app.history = []
     app.redo_history = []
     app.saved_session_moves = ()
+    app.saved_session_path = None
     app.playback_moves = []
     app.playback_index = 0
     app.playback_running = False

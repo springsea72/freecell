@@ -97,6 +97,7 @@ class GameGUI:
         self.history = list(history)
         self.redo_history = []
         self.saved_session_moves = self._current_turn_moves()
+        self.saved_session_path = None
         self.playback_moves = []
         self.playback_index = 0
         self.playback_running = False
@@ -319,12 +320,16 @@ class GameGUI:
     def save_current_session(self, _event=None, *, protected_source=None):
         if not self.can_save_session():
             return False
+        previous = self.saved_session_path
+        destination = {"initialfile": f"freecell-{self.current_seed}.json"}
+        if previous is not None:
+            destination = {"initialfile": previous.name, "initialdir": str(previous.parent)}
         path = filedialog.asksaveasfilename(
             parent=self.root,
             title="保存牌局",
             defaultextension=".json",
-            initialfile=f"freecell-{self.current_seed}.json",
             filetypes=[("FreeCell 牌局", "*.json"), ("所有文件", "*.*")],
+            **destination,
         )
         if not path:
             return False
@@ -337,6 +342,7 @@ class GameGUI:
             messagebox.showerror("保存牌局失败", str(exc), parent=self.root)
             return False
         self.saved_session_moves = self._current_turn_moves()
+        self.saved_session_path = Path(path).absolute()
         self.set_status("牌局已保存")
         return True
 
@@ -1336,6 +1342,7 @@ class GameGUI:
         self.history[:] = history
         self.redo_history.clear()
         self.saved_session_moves = self._current_turn_moves()
+        self.saved_session_path = None
         self.clear_saved_solve()
         self.current_seed = seed
         self.game = game if game is not None else FreeCellGame(seed=seed)

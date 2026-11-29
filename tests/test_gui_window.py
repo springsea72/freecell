@@ -620,6 +620,25 @@ class GuiWindowTests(unittest.TestCase):
         self.assertFalse(app.playback_paused)
         self.assertIsNotNone(app.playback_after_id)
 
+    def test_save_dialog_suggests_the_last_successful_destination_for_this_deal(self):
+        app = self.app
+        app.on_right_click(None)
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "folder" / "checkpoint.json"
+            with patch.object(gui.filedialog, "asksaveasfilename", side_effect=[str(path), "", ""]) as dialog:
+                self.assertTrue(app.save_current_session())
+                saved = path.read_bytes()
+                self.assertFalse(app.save_current_session())
+                app._reset_game(15)
+                self.assertFalse(app.save_current_session())
+
+            suggestions = [call.kwargs for call in dialog.call_args_list]
+            self.assertEqual("freecell-56.json", suggestions[0]["initialfile"])
+            self.assertEqual(path.name, suggestions[1]["initialfile"])
+            self.assertEqual(str(path.parent), suggestions[1]["initialdir"])
+            self.assertEqual("freecell-15.json", suggestions[2]["initialfile"])
+            self.assertEqual(saved, path.read_bytes())
+
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
