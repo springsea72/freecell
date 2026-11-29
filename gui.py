@@ -120,6 +120,7 @@ class GameGUI:
         self.seed_var = tk.StringVar(value=str(self.current_seed))
         self.home_progress_var = tk.StringVar()
         self.playback_position_var = tk.StringVar()
+        self.playback_progress_var = tk.IntVar(value=0)
         self.pause_loaded_trace_var = tk.BooleanVar(value=False)
 
         deal_controls = tk.Frame(self.root)
@@ -192,6 +193,11 @@ class GameGUI:
         self.pause_loaded_trace_checkbox.pack(side=tk.LEFT, padx=4)
         self.playback_position_label = tk.Label(self.playback_info_frame, textvariable=self.playback_position_var)
         self.playback_position_label.pack(side=tk.LEFT, padx=4)
+        self.playback_progress_scale = tk.Scale(
+            self.playback_info_frame, from_=0, to=1, orient=tk.HORIZONTAL, length=148, showvalue=False,
+            variable=self.playback_progress_var, command=self.seek_with_playback_scale,
+        )
+        self.playback_progress_scale.pack(side=tk.LEFT, padx=4)
         self.speed_scale = tk.Scale(
             self.playback_info_frame,
             from_=50,
@@ -734,13 +740,22 @@ class GameGUI:
         if generation != self.playback_generation:
             return
         if step is not None:
-            if not self.playback_running:
-                if not self.can_review_completed_playback():
-                    return
-                self.start_playback(self.playback_moves, start_index=self.playback_index, paused=True)
-            self.seek_playback(step)
+            self.jump_to_playback_step(step)
         elif was_playing and self.playback_paused:
             self.toggle_playback_pause()
+
+    def seek_with_playback_scale(self, value):
+        if not self.jump_to_playback_step(int(value)):
+            self._update_playback_position_controls()
+
+    def jump_to_playback_step(self, step):
+        if not self.playback_running:
+            if not self.can_review_completed_playback():
+                return False
+            self.start_playback(self.playback_moves, start_index=self.playback_index, paused=True)
+        elif not self.playback_paused:
+            self.toggle_playback_pause()
+        return self.seek_playback(step)
 
     def can_review_completed_playback(self):
         return (
@@ -750,8 +765,12 @@ class GameGUI:
 
     def _update_playback_position_controls(self):
         enabled = self.playback_running or self.can_review_completed_playback()
-        self.seek_step_button.config(state=tk.NORMAL if enabled else tk.DISABLED)
-        position = f"步号 {self.playback_index}/{len(self.playback_moves)}" if enabled else ""
+        state = tk.NORMAL if enabled else tk.DISABLED
+        self.seek_step_button.config(state=state)
+        total = len(self.playback_moves)
+        self.playback_progress_scale.config(to=total if enabled else 1, state=state)
+        self.playback_progress_var.set(self.playback_index if enabled else 0)
+        position = f"步号 {self.playback_index}/{total}" if enabled else ""
         self.playback_position_var.set(position)
 
     def seek_playback(self, step):

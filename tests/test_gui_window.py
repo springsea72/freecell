@@ -61,7 +61,7 @@ class GuiWindowTests(unittest.TestCase):
         for widget in (
             app.hint_button, app.seek_step_button, app.stop_button, app.save_trace_button,
             app.load_trace_button, app.save_session_button, app.load_session_button,
-            app.status_label, app.speed_scale,
+            app.status_label, app.playback_progress_scale, app.speed_scale,
         ):
             self.assertTrue(widget.winfo_ismapped())
             self.assertEqual(widget.winfo_reqheight(), widget.winfo_height())
@@ -576,6 +576,31 @@ class GuiWindowTests(unittest.TestCase):
         self.assertIsNotNone(app.playback_after_id)
         app.step_playback_once(event)
         self.assertEqual(0, app.playback_index)
+
+    def test_playback_progress_scale_follows_automatic_play_and_can_pause_and_seek(self):
+        app = self.app
+        scale = app.playback_progress_scale
+        self.assertEqual(tk.DISABLED, scale.cget("state"))
+        initial = app.game.state_key()
+        moves = app.game.clone().move_available_home_cards()
+        app.start_playback(moves)
+        self.wait_until(lambda: app.playback_index == 1)
+        self.assertEqual(1, scale.get())
+        self.assertFalse(app.playback_paused)
+        self.assertIsNotNone(app.playback_after_id)
+
+        scale.set(0)
+        self.root.update()
+        self.assertTrue(app.playback_paused)
+        self.assertIsNone(app.playback_after_id)
+        self.assertEqual(initial, app.game.state_key())
+        self.assertEqual("步号 0/2", app.playback_position_var.get())
+
+        scale.set(2)
+        self.root.update()
+        self.assertEqual(2, app.playback_index)
+        self.assertEqual([(move,) for move in moves], [turn.moves for turn in app.history])
+        self.assertTrue(app.playback_paused)
 
     def test_finished_playback_can_be_reviewed_after_redoing_its_final_turn(self):
         app = self.app

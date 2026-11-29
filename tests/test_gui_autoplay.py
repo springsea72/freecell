@@ -132,6 +132,7 @@ def make_app(game):
     app.playback_generation = 0
     app.status_var = FakeVar()
     app.playback_position_var = FakeVar()
+    app.playback_progress_var = FakeVar(0)
     app.pause_loaded_trace_var = FakeVar(False)
     app.hint_move = None
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
@@ -144,6 +145,7 @@ def make_app(game):
     app.step_button = FakeButton()
     app.back_step_button = FakeButton()
     app.seek_step_button = FakeButton()
+    app.playback_progress_scale = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
     app.load_trace_button = FakeButton()
