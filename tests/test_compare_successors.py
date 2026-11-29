@@ -5,10 +5,14 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from artifact_integrity import file_fingerprint
 from autoplay import verify_solution
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
+from benchmarks.policy_divergence_search import main as search_main
+from benchmarks.summarize_divergence_search import summarize_search_reports
 from compare_successors import compare_successors
 from dataset_builder import state_to_dict
+from dataset_jsonl import write_json
 from game_model import FreeCellGame, MoveType, symmetric_state_key
 from learned_policy_eval import PlayResult
 from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
@@ -117,3 +121,55 @@ class CompareSuccessorsTests(unittest.TestCase):
         self.assertEqual(prefix, measured["common_prefix"])
         self.assertEqual(2400, measured["expanded_nodes"])
         self.assertEqual(asdict(retry), measured["retry"])
+
+    def test_cross_group_summary_counts_a_reused_deal_and_exact_position_once(self):
+        game = FreeCellGame(seed=56)
+        solved = solve(game, max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(solved.solved)
+        prefix = solved.moves[:-2]
+        for move in prefix:
+            self.assertTrue(game.apply_move(move))
+        control, candidate = map(move_to_dict, game.generate_legal_moves()[:2])
+        choices = {"control": control, "candidate": candidate}
+        case = {
+            "seed": 56, "first_different_step": len(prefix) + 1, "common_prefix_steps": len(prefix),
+            "board": state_to_dict(game), "choices": choices,
+            "original": {arm: {"moves": [*map(move_to_dict, prefix), choice]} for arm, choice in choices.items()},
+        }
+
+        training_seeds = (17, 321)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "divergence.json"
+            write_json(source, {"cases": [case]})
+            size, digest = file_fingerprint(source)
+            summary = root / "source.json"
+            write_json(summary, {"groups": [
+                {"training_seed": training, "first_deal": 56, "last_deal": 56,
+                 "summary": {"paired_observations": 1, "divergent_paths": 1},
+                 "divergence_report": {"path": source.name, "size_bytes": size, "sha256": digest}}
+                for training in training_seeds
+            ]})
+            reports = []
+            with patch("builtins.print"):
+                for training in training_seeds:
+                    common = ["--summary", str(summary), "--group", str(training), "56"]
+                    fixed, staged, alternate = (root / f"{label}-{training}" for label in ("fixed", "staged", "alternate"))
+                    self.assertEqual(0, search_main([*common, "--compare-total-budgets", "--output-dir", str(fixed)]))
+                    self.assertEqual(0, search_main([
+                        *common, "--staged-against", str(fixed / "comparison.json"), "--output-dir", str(staged),
+                    ]))
+                    self.assertEqual(0, search_main([
+                        *common, "--alternate-against", str(staged / "comparison.json"), "--output-dir", str(alternate),
+                    ]))
+                    reports.append(alternate / "comparison.json")
+            target = root / "merged" / "summary.json"
+            result = summarize_search_reports(summary, reversed(reports), target)
+            with self.assertRaisesRegex(ValueError, "duplicate training seed"):
+                summarize_search_reports(summary, [reports[0], reports[0]], target)
+
+        self.assertEqual(list(training_seeds), [group["training_seed"] for group in result["groups"]])
+        self.assertEqual(2, result["total"]["divergent_cases"])
+        for identity in ("deal_seeds", "exact_positions", "symmetric_positions"):
+            self.assertEqual({"distinct": 1, "by_occurrence_count": {2: 1}}, result["total"][identity])
+        self.assertEqual(2, result["total"]["methods"]["direct"]["solved"])

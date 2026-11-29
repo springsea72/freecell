@@ -334,6 +334,46 @@ python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.jso
 
 已从发牌独立重建 79 个共同牌面，复核 110 次搜索和 52 份胜局 trace 的走法和计数。逐发牌配对、来源摘要及异常归档检查见 `reports/5_58_value_standard_archive/first_divergence_s51_150/alternate_budget_replication_seed_123.json`。
 
+### 三对模型的固定总预算复核
+
+加入训练 seed 17 和 321 的四组 167 条首次分歧记录，保留两个留出区间和每个起点 5,000 节点的总上限。表中每格为解出记录数和实际展开节点数。
+
+| 训练 seed | 发牌 seed | 分歧记录 | 直接 | 平分 | 两阶段 | 换排序 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 17 | 51–100 | 39 | 31 / 42,157 | 29 / 56,244 | 30 / 39,830 | 30 / 38,778 |
+| 17 | 101–150 | 40 | 35 / 39,018 | 36 / 70,837 | 34 / 36,665 | 34 / 37,209 |
+| 123 | 51–100 | 41 | 30 / 62,681 | 26 / 69,651 | 27 / 58,957 | 28 / 60,363 |
+| 123 | 101–150 | 38 | 29 / 45,934 | 28 / 57,956 | 27 / 50,007 | 24 / 52,044 |
+| 321 | 51–100 | 43 | 31 / 65,093 | 28 / 79,206 | 27 / 63,776 | 28 / 62,647 |
+| 321 | 101–150 | 45 | 35 / 61,035 | 33 / 67,916 | 34 / 56,696 | 34 / 57,724 |
+| 合计 | 51–150 | 246 | 191 / 315,918 | 180 / 401,810 | 179 / 305,931 | 178 / 308,765 |
+
+直接搜索在六组中的五组解出最多。训练 seed 17 的第二批由平分多解出 1 条，累计多展开 31,819 个节点。逐条与直接搜索配对，平分、两阶段和换排序各有 11、7、4 条独有解，也各有 22、19、17 条仅直接搜索解出。246 条记录来自 100 个发牌，其中 54 个发牌出现在三个模型对。保留列和空当位置时有 225 个不同的共同牌面，其中 18 个被多个模型对复用。按列和空当交换合并后有 223 个不同牌面。合计以分歧记录为统计单位，逐组结果保留模型对的差异。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+$groups = @("$archive/alternate_s51_100_seed_123/comparison.json", "$archive/alternate_s101_150_seed_123/comparison.json")
+foreach ($training in 17, 321) {
+    foreach ($first in 51, 101) {
+        $last = $first + 49
+        $group = "s${first}_${last}_seed_${training}"
+        $fixed = "$archive/fixed_total_${group}_reproduction"
+        $staged = "$archive/staged_${group}_reproduction"
+        $alternate = "$archive/alternate_${group}_reproduction"
+        python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group $training $first --compare-total-budgets --output-dir $fixed
+        if ($LASTEXITCODE -ne 0) { throw "固定总预算对照失败 $group" }
+        python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group $training $first --staged-against "$fixed/comparison.json" --output-dir $staged
+        if ($LASTEXITCODE -ne 0) { throw "两阶段对照失败 $group" }
+        python -B -m benchmarks.policy_divergence_search --summary "$archive/summary.json" --group $training $first --alternate-against "$staged/comparison.json" --output-dir $alternate
+        if ($LASTEXITCODE -ne 0) { throw "换排序对照失败 $group" }
+        $groups += "$alternate/comparison.json"
+    }
+}
+python -B -m benchmarks.summarize_divergence_search --summary "$archive/summary.json" --output-dir "$archive/fixed_budget_all_groups_reproduction" @groups
+~~~
+
+新增四组共独立重跑 1,474 次搜索和 793 份胜局轨迹，覆盖固定总预算报告里的两档节点设置。六组汇总的逐组胜局、实际展开、配对差异及牌面复用数均已复算。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_all_groups/summary.json` 及同目录的 `verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

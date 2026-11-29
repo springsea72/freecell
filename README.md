@@ -371,6 +371,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 取得首次分歧诊断汇总后，可用 `python -m benchmarks.policy_divergence_search` 对已归档的两个分歧后继分别续搜。`--group 123 51` 选择训练 seed 123、发牌从 51 开始的归档组。`--compare-total-budgets` 比较直接搜索与双分支平分。`--staged-against <固定总预算报告>` 使用同一批牌面复核两阶段方案。`--alternate-against <两阶段报告>` 在相同总预算下复用首轮设置，失败后从共同牌面以低牌压埋优先重搜。各模式保存可按记录起点精确重跑的胜局 trace。 [完整命令和换排序结果](docs/ai_experiment_notes.md#共同牌面的换排序对照)
 
+多个归档组的换排序报告可交给 `python -m benchmarks.summarize_divergence_search` 汇总，得到各组的四种方案表现、直接搜索的配对差异，以及发牌和共同牌面的复用次数。 [六组对照和复现命令](docs/ai_experiment_notes.md#三对模型的固定总预算复核)
+
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
 核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可选择 `--reproduce-wins` 或 `--reproduce-all-games`。
