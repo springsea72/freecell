@@ -1358,3 +1358,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 实验展开统计与旧清单复现
 
 固定验证的端到端实验启用 `--include-expanded-nodes`，三局平均展开 2,465.67 次。整轮复现自动恢复该选项，文本和 JSON 报告、数据、轨迹与权重全部匹配。同次复核也成功复现缺少该选项的旧清单。见 `reports/experiment_expanded_nodes/verification.json`。
+
+### seed 27 增量的第二批独立实战
+
+保持训练 seed 71、211、509 的原三对 checkpoint，使用新发牌 seed 2951–3000，沿用组合评分、实际坐标、500 步上限和归堆至少 8 张时从 32 步延长至 64 步的选择性回退。每份 checkpoint 均通过完整的留出划分检查。等量重复对照和新增覆盖分别为 17/150、15/150 胜。按发牌，新组获胜次数更多、对照更多和两方相同的局数分别为 5、6、39。32 份胜局回放通过，每个 checkpoint 抽一份，共六份精确重跑。详见 `reports/policy_seed_27_incremental/holdout_2951_3000/primary_verification.json`。
