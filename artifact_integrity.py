@@ -24,6 +24,12 @@ def manifest_file_reference(path, manifest_path) -> str:
         return absolute.as_posix()
 
 
+def write_text_atomically(path, content: str, *, newline="\n") -> None:
+    data = content.replace("\n", newline).encode("utf-8")
+    with atomic_output(path) as handle:
+        handle.write(data)
+
+
 @contextmanager
 def atomic_output(path):
     target = Path(path).resolve()

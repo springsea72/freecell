@@ -1,13 +1,14 @@
 import argparse
 import sys
 from dataclasses import asdict
+from os import linesep
 from pathlib import Path
 from types import SimpleNamespace
 
 import benchmark
 import comparison_dataset_builder
 import learned_policy_eval
-from artifact_integrity import file_fingerprint, manifest_file_reference
+from artifact_integrity import file_fingerprint, manifest_file_reference, write_text_atomically
 from dataset_builder import build_dataset
 from dataset_jsonl import write_json
 from experiment_manifest import MANIFEST_SCHEMA, MANIFEST_VERSION
@@ -254,14 +255,14 @@ def run_experiment(args) -> dict:
 
 
 def _write_reports(report_data, report_format, text_path: Path, json_path: Path) -> list[Path]:
-    paths = []
+    reports = []
     if report_format in ("text", "both"):
-        text_path.write_text(report.render_text(report_data) + "\n", encoding="utf-8")
-        paths.append(text_path)
+        reports.append((text_path, report.render_text(report_data)))
     if report_format in ("json", "both"):
-        json_path.write_text(report.render_json(report_data) + "\n", encoding="utf-8")
-        paths.append(json_path)
-    return paths
+        reports.append((json_path, report.render_json(report_data)))
+    for path, content in reports:
+        write_text_atomically(path, content + "\n", newline=linesep)
+    return [path for path, _ in reports]
 
 
 def _artifact_records(manifest_path, paths):

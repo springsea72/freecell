@@ -69,6 +69,20 @@ def mock_build_comparison(_dataset, output, **_options):
 
 
 class ExperimentTests(unittest.TestCase):
+    def test_report_write_failure_keeps_the_existing_file(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            text_path = root / "report.txt"
+            json_path = root / "report.json"
+            json_path.write_bytes(b"existing report\n")
+
+            with patch.object(Path, "replace", side_effect=PermissionError("report is in use")):
+                with self.assertRaises(PermissionError):
+                    experiment._write_reports({"solver": {}}, "json", text_path, json_path)
+
+            self.assertEqual(b"existing report\n", json_path.read_bytes())
+            self.assertEqual([json_path], list(root.iterdir()))
+
     def test_parse_rejects_invalid_seed_count(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             experiment.parse_args(["--seed-start", "1", "--seed-count", "0", "--output-dir", "out"])

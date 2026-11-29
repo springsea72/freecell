@@ -3,7 +3,7 @@ from contextlib import closing, contextmanager
 from hashlib import sha256
 from pathlib import Path
 
-from artifact_integrity import atomic_output
+from artifact_integrity import atomic_output, write_text_atomically
 
 
 def iter_jsonl(path, *, expected_sha256=None):
@@ -54,5 +54,4 @@ def write_jsonl(path, rows, *, checksum=False) -> str | None:
 
 def write_json(path, data, *, sort_keys=True, newline="\n") -> None:
     content = json.dumps(data, ensure_ascii=False, sort_keys=sort_keys, indent=2) + "\n"
-    with atomic_output(path) as handle:
-        handle.write(content.replace("\n", newline).encode("utf-8"))
+    write_text_atomically(path, content, newline=newline)
