@@ -126,6 +126,10 @@ class GameGUI:
         self.undo_button.pack(side=tk.LEFT, padx=4)
         self.redo_button = tk.Button(deal_controls, text="重做", command=self.redo)
         self.redo_button.pack(side=tk.LEFT, padx=4)
+        self.safe_home_button = tk.Button(
+            deal_controls, text="安全归堆", command=lambda: self.auto_move_to_home(safe_only=True),
+        )
+        self.safe_home_button.pack(side=tk.LEFT, padx=4)
         tk.Label(deal_controls, textvariable=self.home_progress_var).pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
@@ -196,7 +200,7 @@ class GameGUI:
         self.render()
         self.root.update_idletasks()
         board_width = BOARD_LEFT + 7 * SPACING_X + CARD_WIDTH + BOARD_PADDING + scrollbar.winfo_reqwidth()
-        min_width = max(board_width, self.playback_controls_frame.winfo_reqwidth())
+        min_width = max(board_width, deal_controls.winfo_reqwidth(), self.playback_controls_frame.winfo_reqwidth())
         controls_height = self.root.winfo_reqheight() - CANVAS_HEIGHT
         self.root.minsize(min_width, controls_height + START_Y + CARD_HEIGHT + BOARD_PADDING)
 
@@ -404,6 +408,7 @@ class GameGUI:
         return True
 
     def update_playback_controls(self):
+        self.safe_home_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "solve_button"):
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "hint_button"):
@@ -1121,22 +1126,23 @@ class GameGUI:
     def is_home_cell_area(self, x, y) -> bool:
         return HOME_LEFT <= x <= HOME_LEFT + 4 * SPACING_X and SLOT_TOP <= y <= SLOT_TOP + CARD_HEIGHT
 
-    def auto_move_to_home(self):
+    def auto_move_to_home(self, *, safe_only=False):
+        if self.block_manual_input_if_autoplay_active():
+            return
         self._cancel_drag_scroll()
         self._clear_pressed_cards()
         self._clear_click_selection()
         snapshot = self.game.clone()
-        moves = self.game.move_available_home_cards()
+        moves = self.game.move_available_home_cards(safe_only=safe_only)
         if moves:
             self.history.append(Turn(snapshot, moves))
             self.redo_history.clear()
             self._clear_search_guidance()
+        if safe_only:
+            self.set_status(f"已安全归堆 {len(moves)} 张牌" if moves else "当前没有可安全归堆的牌")
         self.render()
 
     def on_right_click(self, event):
-        if self.block_manual_input_if_autoplay_active():
-            return
-
         self.auto_move_to_home()
 
 
