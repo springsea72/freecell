@@ -419,6 +419,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在两批独立发牌 seed 3851–3950 上，同为 5,000 节点总上限，直接搜索与冻结规则各解出 69 局，启发式两阶段解出 72 局。冻结规则在其中 1 局触发续搜。 [三种方案的 100 局配对对照](docs/ai_experiment_notes.md#三种固定预算方案的-100-局配对对照)
 
+在其中 31 个模型分流发牌上，加入价值监督后有 5 局改选首步。两份冻结模型均补回 seed 3889，完整 100 局的胜局发牌相同。 [模型分支的价值监督对照](docs/ai_experiment_notes.md#冻结分流中的价值监督对照)
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)

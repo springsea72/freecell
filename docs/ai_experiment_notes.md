@@ -888,6 +888,23 @@ python -B -m benchmarks.compare_foundation_routing_holdout --calibration-verific
 python -B -m benchmarks.compare_foundation_routing_pooled --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --prior-routing-verification reports/foundation_routing_execution/verification.json --second-holdout-verification reports/foundation_routing_holdout_3901_3950/verification.json --output-dir reports/foundation_routing_pooled_3851_3950_reproduction
 ~~~
 
+### 冻结分流中的价值监督对照
+
+在上述 100 局实际进入模型分支的 31 个发牌上，配对比较冻结的 `original_no_value` 与 `original_value`。两份模型沿用相同监督数据、动作比较数据、随机 seed 123 与验证划分，价值损失权重分别为 0 和 0.1。发牌与两个 checkpoint 的训练及验证划分均无交叉。搜索沿用原首轮结果、组合评分、第二个对称不等价后继及 1,250 节点分支上限。
+
+逐一比较了 1,079 个合法动作的原始分数与组合分数，两类分数均全部变化。3863、3880、3888、3891 和 3899 改选了不同对称类的首步，五局在两组中都耗尽预算。两份模型均只在 seed 3889 的追加分支解出，首步与胜局轨迹相同。
+
+| 模型 | 31 个分支解出 | 分支实际展开节点 | 完整 100 局解出 | 完整 100 局实际展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| `original_no_value` | 1/31 | 26,486 | 69/100 | 153,484 |
+| `original_value` | 1/31 | 26,301 | 69/100 | 153,299 |
+
+分数、排序与 62 次追加搜索经独立复核。使用价值模型完整重跑 100 局，实际调用模型 31 次，两批胜局发牌均与原规则一致。报告及两份胜局轨迹逐字节复跑。逐动作分数、原始坐标和复核记录见 `reports/foundation_routing_value_3851_3950/`。
+
+~~~powershell
+python -B -m benchmarks.compare_foundation_routing_value --pooled-verification reports/foundation_routing_pooled_3851_3950/verification.json --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/foundation_routing_value_3851_3950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
