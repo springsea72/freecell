@@ -174,6 +174,33 @@ python -B -m benchmarks.policy_first_divergence --report reports/5_58_value_stan
 
 全部 100 条原始路径和 82 条交换路径均逐步核验，两场原胜局及上一轮的两个诊断逐字段一致。另用单独的 seed 53 检查只有相同路径的汇总。完整报告重复运行逐字节一致，核验摘要在 `reports/5_58_value_standard_archive/first_divergence_s51_100/verification.json`。
 
+### 六份标准归档的单步交换复核
+
+同一实验已覆盖训练 seed 17、123 和 321 的两批留出发牌。100 个不同发牌共形成 300 次配对，其中 54 次的完整走法相同、246 次有分歧。首次分歧的中位数为第 5 步。每一行的平均归堆变化及交换后胜局均在同一批有分歧的发牌上计算。
+
+| 训练 seed | 发牌 seed | 有分歧 | 首次分歧中位步 | 对照组归堆变化 | 价值组归堆变化 | 价值组胜局（前 → 后） |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 123 | 51–100 | 41 | 6 | +0.07 | −2.00 | 2 → 0 |
+| 123 | 101–150 | 38 | 6 | −0.13 | +0.68 | 0 → 0 |
+| 17 | 51–100 | 39 | 5 | −0.33 | +0.64 | 0 → 0 |
+| 17 | 101–150 | 40 | 6 | −0.33 | +0.55 | 0 → 0 |
+| 321 | 51–100 | 43 | 5 | 0.00 | −0.40 | 0 → 0 |
+| 321 | 101–150 | 45 | 5 | +0.62 | +0.82 | 0 → 1 |
+
+246 次交换前后，对照组均为 0 胜，归堆总数相同。价值组失去 seed 90 和 96 两场胜局，在训练 seed 321 的发牌 seed 117 新增一胜。该局原走法在 37 步、归堆 12 张时循环终止。第 4 步使用对照组选择的 J♠ 入空当，代替价值组原选的 Q♠ 入同一空当，后续按价值模型继续游玩，于第 255 步获胜。J♠ 在该价值组的组合评分中排第二。价值组跨六份归档的平均归堆变化为 +0.04 张。它在交换前未获胜的 244 次配对中合计多归堆 102 张。上述结果使用三对固定 checkpoint 和相同的发牌集合，交换后的结果取决于发牌及对应模型。
+
+逐份核对了源报告、checkpoint 摘要和发牌隔离记录。六份诊断分别运行两次，输出逐字节一致。600 条原始路径和 492 条交换路径均从发牌逐步重放，独立核对合法性、访问记录、归堆和终止原因。两条原胜局与归档 trace 完全一致。联合汇总记录每份报告的路径及摘要，并按训练 seed 和发牌区间列出终止原因变化。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json`。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive'
+$output = 'reports/5_58_value_standard_archive/first_divergence_replay'
+New-Item -ItemType Directory -Force -Path $output | Out-Null
+foreach ($group in 's51_100', 's51_100_seed_17', 's51_100_seed_321', 's101_150_seed_123', 's101_150_seed_17', 's101_150_seed_321') {
+    python -B -m benchmarks.policy_first_divergence --report "$archive/$group/comparison.json" --all-deals > "$output/$group.json"
+    if ($LASTEXITCODE -ne 0) { throw "诊断失败，归档 $group" }
+}
+~~~
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
