@@ -93,7 +93,7 @@ class GameGUI:
         self.drag_scroll_after_id = None
         self.history = list(history)
         self.redo_history = []
-        self.saved_session_turn = self.history[-1] if self.history else None
+        self.saved_session_moves = self._current_turn_moves()
         self.playback_moves = []
         self.playback_index = 0
         self.playback_running = False
@@ -285,6 +285,9 @@ class GameGUI:
     def can_save_session(self):
         return not self.solve_running and (not self.playback_running or self.playback_paused)
 
+    def _current_turn_moves(self):
+        return tuple(turn.moves for turn in self.history)
+
     def save_current_session(self):
         if not self.can_save_session():
             return False
@@ -303,7 +306,7 @@ class GameGUI:
             self.set_status("保存牌局失败")
             messagebox.showerror("保存牌局失败", str(exc), parent=self.root)
             return False
-        self.saved_session_turn = self.history[-1] if self.history else None
+        self.saved_session_moves = self._current_turn_moves()
         self.set_status("牌局已保存")
         return True
 
@@ -738,8 +741,7 @@ class GameGUI:
         self.update_playback_controls()
 
     def close_window(self):
-        current_turn = self.history[-1] if self.history else None
-        if current_turn is not self.saved_session_turn:
+        if self._current_turn_moves() != self.saved_session_moves:
             choice = messagebox.askyesnocancel(
                 "关闭游戏", "要在关闭前保存当前牌局吗？",
                 detail="选择「是」保存并关闭，「否」直接关闭，「取消」继续游戏。",
@@ -1170,7 +1172,7 @@ class GameGUI:
         self.pending_solve_start_key = None
         self.history[:] = history
         self.redo_history.clear()
-        self.saved_session_turn = self.history[-1] if self.history else None
+        self.saved_session_moves = self._current_turn_moves()
         self.clear_saved_solve()
         self.current_seed = seed
         self.game = game if game is not None else FreeCellGame(seed=seed)

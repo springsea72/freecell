@@ -109,7 +109,7 @@ def make_app(game):
     app.pending_solve_start_key = game.state_key()
     app.history = []
     app.redo_history = []
-    app.saved_session_turn = None
+    app.saved_session_moves = ()
     app.playback_moves = []
     app.playback_index = 0
     app.playback_running = False

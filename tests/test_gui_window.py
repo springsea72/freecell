@@ -254,7 +254,7 @@ class GuiWindowTests(unittest.TestCase):
             app._reset_game(56)
             self.assertTrue(app.load_session_file(path))
 
-        saved = app.saved_session_turn
+        saved = app.history[-1]
         self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
         app.undo_button.invoke()
         self.assertEqual("归堆 0/52", app.home_progress_var.get())
@@ -324,6 +324,14 @@ class GuiWindowTests(unittest.TestCase):
         self.assertTrue(app.playback_running and app.playback_paused)
         self.assertIsNone(app.playback_after_id)
         self.assertEqual(1, app.playback_index)
+
+        app.back_step_button.invoke()
+        app.step_button.invoke()
+        self.assertEqual(expected, app.game.state_key())
+        with patch.object(gui.messagebox, "askyesnocancel") as confirm, patch.object(self.root, "destroy") as destroy:
+            app.close_window()
+        confirm.assert_not_called()
+        destroy.assert_called_once()
 
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
