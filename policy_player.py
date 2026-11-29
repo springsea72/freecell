@@ -1,10 +1,12 @@
 import argparse
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from dataset_builder import state_to_dict
 from game_model import FreeCellGame
 from policy_baseline import choose_action
+from seed_io import seeds_from_args
 from trace_io import move_from_dict, move_to_dict
 
 
@@ -111,6 +113,7 @@ def parse_args(argv=None):
     seed_group.add_argument("--seed", type=int)
     seed_group.add_argument("--seeds", type=int, nargs="+")
     seed_group.add_argument("--seed-start", type=int)
+    seed_group.add_argument("--seed-file", type=Path, help="Read fixed seeds in file order, one per line.")
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--policy", default="heuristic")
     parser.add_argument("--max-steps", type=int, default=500)
@@ -128,17 +131,13 @@ def parse_args(argv=None):
     return args
 
 
-def seeds_from_args(args):
-    if args.seed is not None:
-        return [args.seed]
-    if args.seeds is not None:
-        return list(args.seeds)
-    return list(range(args.seed_start, args.seed_start + args.seed_count))
-
-
 def main(argv=None):
     args = parse_args(argv)
-    seeds = seeds_from_args(args)
+    try:
+        seeds = seeds_from_args(args)
+    except (OSError, ValueError) as exc:
+        print(f"failed to read policy player seeds: {exc}", file=sys.stderr)
+        return 1
 
     def announce_game(index, seed):
         print(f"policy_player {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)

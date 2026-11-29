@@ -268,6 +268,8 @@ python learned_policy_eval.py --model models/policy.pt --seed-start 1 --seed-cou
 
 独立游玩时，`policy_player.py` 和 `learned_policy_eval.py` 都支持 `--progress`，逐局在标准错误流显示已完成数量和 seed。游玩结果可从标准输出单独保存。
 
+`policy_player.py --seed-file benchmarks/paired_seeds.txt` 可按文件顺序游玩，便于与 benchmark、综合报告及实验对照。
+
 用 `--save-won-traces <目录>` 保存的策略胜局会同时记录回退上限、实际回退数、落子上限、实际落子数和已访问牌面判定方式。`replay.py` 会显示这些信息。
 
 用生成该胜局时的 checkpoint，可以按 trace 中的设置重新运行策略。

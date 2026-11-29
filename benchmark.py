@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Iterable, List
 
 from game_model import FreeCellGame
-from seed_io import load_seeds
+from seed_io import seeds_from_args
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import load_trace, save_trace, verify_trace
 
@@ -69,15 +69,6 @@ def parse_args(argv=None):
     if args.max_depth < 0:
         parser.error("--max-depth must be non-negative")
     return args
-
-
-def seeds_from_args(args) -> List[int]:
-    seeds = getattr(args, "seeds", None)
-    if seeds is not None:
-        return list(seeds)
-    if getattr(args, "seed_file", None) is not None:
-        return load_seeds(args.seed_file)
-    return list(range(args.seed_start, args.seed_start + args.seed_count))
 
 
 def trace_filename(seed: int) -> str:

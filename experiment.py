@@ -14,6 +14,7 @@ from dataset_builder import build_dataset
 from dataset_jsonl import write_json
 from experiment_manifest import MANIFEST_SCHEMA, MANIFEST_VERSION
 import report
+from seed_io import seeds_from_args
 import train_policy
 
 
@@ -137,7 +138,7 @@ def run_experiment(args) -> dict:
     report_json_path = output_dir / "report.json"
     manifest_path = output_dir / "manifest.json"
 
-    seeds = benchmark.seeds_from_args(args)
+    seeds = seeds_from_args(args)
     if len(seeds) != len(set(seeds)):
         raise ValueError("experiment seeds must be unique")
     outputs = [dataset_path, model_path, manifest_path]

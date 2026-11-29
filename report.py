@@ -8,7 +8,7 @@ import benchmark
 import learned_policy_eval
 import policy_baseline
 import policy_player
-from benchmark import seeds_from_args
+from seed_io import seeds_from_args
 
 
 def build_report(

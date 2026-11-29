@@ -1,6 +1,8 @@
 import io
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 import policy_player
@@ -133,17 +135,20 @@ class PolicyPlayerTests(unittest.TestCase):
         self.assertEqual("heuristic", summary["policy"])
 
     def test_cli_valid_args_returns_zero(self):
-        result = policy_player.PlayResult(1, "heuristic", False, 3, "max_steps", 5, 4)
+        seeds = [56, 15]
+        results = [policy_player.PlayResult(seed, "heuristic", False, 3, "max_steps", 5, 4) for seed in seeds]
+        stdout, progress = io.StringIO(), io.StringIO()
 
-        with patch("policy_player.play_game", return_value=result):
-            stdout = io.StringIO()
-            with redirect_stdout(stdout), redirect_stderr(io.StringIO()) as progress:
-                exit_code = policy_player.main(["--seed", "1", "--policy", "heuristic", "--max-steps", "3", "--progress"])
+        with tempfile.TemporaryDirectory() as directory, patch("policy_player.play_game", side_effect=results):
+            path = Path(directory) / "deals.txt"
+            path.write_text("56 # first\n15\n", encoding="utf-8-sig")
+            with redirect_stdout(stdout), redirect_stderr(progress):
+                exit_code = policy_player.main(["--seed-file", str(path), "--max-steps", "3", "--progress"])
 
         self.assertEqual(0, exit_code)
         self.assertIn("summary", stdout.getvalue())
         self.assertIn("policy: heuristic", stdout.getvalue())
-        self.assertEqual(["policy_player 1/1 seed 1"], progress.getvalue().splitlines())
+        self.assertEqual(["policy_player 1/2 seed 56", "policy_player 2/2 seed 15"], progress.getvalue().splitlines())
 
     def test_cli_unknown_policy_returns_nonzero(self):
         stderr = io.StringIO()
