@@ -677,6 +677,28 @@ python -B -m benchmarks.train_initial_fallback_ablation --archive-dir reports/5_
 python -B -m benchmarks.compare_initial_fallback_holdout --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/initial_fallback_holdout_3751_3800_reproduction
 ~~~
 
+### 独立 50 局中首轮失败的后继与名次
+
+对上一节首轮未解出的 15 局重跑首轮，再按实际坐标搜索全部 513 个合法首步。每支上限 1,250 节点、深度 199，使用默认排序和对称去重。54 个获胜首步覆盖 8 局。启发式和四个模型的固定第二名合计只补回 3772、3799；其余 6 局具备可解后继，单分支的事后上限为 43/50 局。
+
+直接搜索解出的 3776 有 5 个获胜首步。表中记录最早出现的获胜实际坐标，以及按对称类保留首个实际坐标后最早出现的获胜代表。
+
+| 排序 | 3776 获胜首步的实际坐标名次 | 去重后获胜代表名次 |
+| --- | ---: | ---: |
+| 纯启发式 | 9 | 6 |
+| 原比较，价值权重 0 | 9 | 7 |
+| 原比较，价值权重 0.1 | 6 | 4 |
+| 等量替换，价值权重 0 | 6 | 5 |
+| 等量替换，价值权重 0.1 | 6 | 5 |
+
+513 个后继分属 153 个对称类。4 局的 9 个对称类出现同类坐标间的胜负差异。按完整后继结果回看，原比较数据的两个模型若固定选第三名，各可补回 3 局，固定选第二名各补回 1 局。第三名在两组共同补回 3760、3773，另分别补回 3799、3789。这一名次比较使用了已知后继结果，下一组新发牌用于独立核对。
+
+29 条归档分支与旧结果逐项一致。独立复核 2,565 个名次条目和全部 54 份胜局轨迹。逐局结果和复核记录见 `reports/initial_fallback_holdout_successors_3751_3800/` 下的 `successors.json` 与 `verification.json`。
+
+~~~powershell
+python -B -m benchmarks.analyze_initial_fallback_holdout --verification reports/initial_fallback_holdout_3751_3800/verification.json --output-dir reports/initial_fallback_holdout_successors_3751_3800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
