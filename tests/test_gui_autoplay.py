@@ -130,6 +130,7 @@ def make_app(game):
     app.playback_generation = 0
     app.status_var = FakeVar()
     app.playback_position_var = FakeVar()
+    app.pause_loaded_trace_var = FakeVar(False)
     app.hint_move = None
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.safe_home_button = FakeButton()

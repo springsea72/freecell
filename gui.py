@@ -116,6 +116,7 @@ class GameGUI:
         self.seed_var = tk.StringVar(value=str(self.current_seed))
         self.home_progress_var = tk.StringVar()
         self.playback_position_var = tk.StringVar()
+        self.pause_loaded_trace_var = tk.BooleanVar(value=False)
 
         deal_controls = tk.Frame(self.root)
         deal_controls.grid(row=1, column=0, pady=8)
@@ -161,7 +162,7 @@ class GameGUI:
         self.stop_button.pack(side=tk.LEFT, padx=4)
         self.save_trace_button = tk.Button(self.playback_controls_frame, text="保存 trace", command=self.save_current_trace)
         self.save_trace_button.pack(side=tk.LEFT, padx=4)
-        self.load_trace_button = tk.Button(self.playback_controls_frame, text="加载 trace 播放", command=self.load_trace_and_play)
+        self.load_trace_button = tk.Button(self.playback_controls_frame, text="加载 trace", command=self.load_trace_and_play)
         self.load_trace_button.pack(side=tk.LEFT, padx=4)
         self.save_session_button = tk.Button(self.playback_controls_frame, text="保存牌局", command=self.save_current_session)
         self.save_session_button.pack(side=tk.LEFT, padx=4)
@@ -178,6 +179,10 @@ class GameGUI:
             text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
         )
         self.params_label.pack(side=tk.LEFT, padx=4)
+        self.pause_loaded_trace_checkbox = tk.Checkbutton(
+            self.playback_info_frame, text="加载解法后暂停", variable=self.pause_loaded_trace_var,
+        )
+        self.pause_loaded_trace_checkbox.pack(side=tk.LEFT, padx=4)
         self.playback_position_label = tk.Label(self.playback_info_frame, textvariable=self.playback_position_var)
         self.playback_position_label.pack(side=tk.LEFT, padx=4)
         self.speed_scale = tk.Scale(
@@ -366,7 +371,7 @@ class GameGUI:
         ):
             return False
         self._reset_game(seed)
-        self.play_loaded_trace(moves)
+        self.play_loaded_trace(moves, at_step=0 if self.pause_loaded_trace_var.get() else None)
         return True
 
     def play_loaded_trace(self, moves, *, at_step=None):

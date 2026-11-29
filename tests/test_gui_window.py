@@ -572,6 +572,30 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual([(moves[0],)], [turn.moves for turn in app.history])
         self.assertEqual("归堆 1/52", app.home_progress_var.get())
 
+    def test_file_loading_can_start_paused_or_play_automatically(self):
+        app = self.app
+        initial = app.game.state_key()
+        solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(solution.solved)
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "solution.json"
+            gui.save_trace(path, app.current_seed, 5000, 200, solution, collapse_symmetries=True)
+            app.pause_loaded_trace_checkbox.invoke()
+            self.assertTrue(app.load_trace_file(path))
+            self.assertTrue(app.playback_paused)
+            self.assertEqual(0, app.playback_index)
+            self.assertIsNone(app.playback_after_id)
+            self.assertEqual(initial, app.game.state_key())
+            self.assertEqual(f"步号 0/{len(solution.moves)}", app.playback_position_var.get())
+
+            app.stop_button.invoke()
+            app.pause_loaded_trace_checkbox.invoke()
+            self.assertTrue(app.load_trace_file(path))
+
+        self.assertTrue(app.playback_running)
+        self.assertFalse(app.playback_paused)
+        self.assertIsNotNone(app.playback_after_id)
+
     def test_opening_at_the_end_of_a_trace_pauses_and_allows_rewind(self):
         app = self.app
         solution = gui.solve(app.game, max_nodes=5000, collapse_symmetries=True)
