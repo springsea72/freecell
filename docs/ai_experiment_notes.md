@@ -1034,3 +1034,9 @@ python match_trace_datasets.py --primary reports/solver_priority_train_s50/defau
 ### 归堆进度对照的成对训练
 
 以训练随机种子 71、211、509 完成六份 CPU 模型。两组使用相同的 4,865 条监督样本和各 4,281 条对比，逐对核对了输入摘要、模型摘要及数据划分。独立发牌 seed 为 2551–2600，主配置沿用选择性回退，另记录固定 32 步和 64 步。六份 checkpoint 与预先记录的评估设置见 `reports/policy_loop_phase_matched_training/`。
+
+### 归堆进度对照的首批实战
+
+在发牌 seed 2551–2600 上，按发牌随机替换与按发牌及归堆张数匹配两组，选择性回退时分别胜 13/150 和 9/150 局，固定 32 步时胜 11 对 8 局，固定 64 步时胜 14 对 9 局。选择性回退主配置下，三份匹配归堆的模型分别少胜 1 局、持平和少胜 3 局。三档共 64 条胜局已逐条通过回放。
+
+这批结果比较了两种替换方式。下一步把同训练随机种子、使用完整原对比的 checkpoint 放到同一批发牌和预算下，核对两种替换各自相对于原训练的表现。明细见 `reports/policy_loop_phase_matched_training/holdout_2551_2600/summary.json`。
