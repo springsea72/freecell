@@ -46,6 +46,7 @@ def parse_args(argv=None):
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--format", choices=("text", "csv"), default="text")
     parser.add_argument("--include-expanded-nodes", action="store_true", help="Include actual node expansions in the output.")
+    parser.add_argument("--progress", action="store_true", help="Show completed game counts on standard error.")
     parser.add_argument("--save-solved-traces", default=None)
     parser.add_argument("--search-priority", choices=SEARCH_PRIORITIES, default=DEFAULT_SEARCH_PRIORITY)
     parser.add_argument(
@@ -86,13 +87,14 @@ def run_benchmark(
     *,
     collapse_symmetries=False,
     search_priority=DEFAULT_SEARCH_PRIORITY,
+    on_game_finished=None,
 ) -> List[BenchmarkRecord]:
     records = []
     trace_dir = Path(save_solved_traces) if save_solved_traces is not None else None
     if trace_dir is not None:
         trace_dir.mkdir(parents=True, exist_ok=True)
 
-    for seed in seeds:
+    for index, seed in enumerate(seeds, start=1):
         game = FreeCellGame(seed=seed)
         started = time.perf_counter()
         result = solve(
@@ -123,6 +125,8 @@ def run_benchmark(
                 expanded_nodes=result.expanded_nodes,
             )
         )
+        if on_game_finished is not None:
+            on_game_finished(index, seed)
     return records
 
 
@@ -221,13 +225,19 @@ def render(records: List[BenchmarkRecord], output_format: str, *, include_expand
 
 def main(argv=None):
     args = parse_args(argv)
+    seeds = seeds_from_args(args)
+
+    def show_progress(index, seed):
+        print(f"benchmarked {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)
+
     records = run_benchmark(
-        seeds_from_args(args),
+        seeds,
         max_nodes=args.max_nodes,
         max_depth=args.max_depth,
         save_solved_traces=args.save_solved_traces,
         collapse_symmetries=args.collapse_symmetries,
         search_priority=args.search_priority,
+        on_game_finished=show_progress if args.progress else None,
     )
     print(render(records, args.format, include_expanded_nodes=args.include_expanded_nodes))
     return 0

@@ -1,7 +1,7 @@
 import io
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +16,16 @@ class BenchmarkTests(unittest.TestCase):
 
         self.assertEqual([1, 2, 3], benchmark.seeds_from_args(explicit))
         self.assertEqual([4, 5, 6], benchmark.seeds_from_args(ranged))
+
+    def test_progress_does_not_enter_the_csv_output(self):
+        with redirect_stdout(io.StringIO()) as csv_output, redirect_stderr(io.StringIO()) as progress:
+            self.assertEqual(0, benchmark.main([
+                "--seeds", "56", "15", "--max-nodes", "1", "--format", "csv", "--progress",
+            ]))
+
+        self.assertEqual(["benchmarked 1/2 seed 56", "benchmarked 2/2 seed 15"], progress.getvalue().splitlines())
+        self.assertNotIn("benchmarked", csv_output.getvalue())
+        self.assertTrue(csv_output.getvalue().startswith("seed,solved,"))
 
     def test_summary_metrics(self):
         records = [

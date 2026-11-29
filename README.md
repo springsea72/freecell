@@ -87,7 +87,7 @@ Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,
 
 节点上限按搜索保存的牌面条目计数，包含初始牌面。`explored_nodes` 也会计入预算触发后从队列取出即跳过展开的牌面。`expanded_nodes` 统计实际开始枚举动作的牌面，桌面求解状态和 `autoplay.py` 均会显示。
 
-批量测试加 `benchmark.py --include-expanded-nodes`，可在文本或 CSV 末列查看逐局计数，摘要会给出平均展开量。
+批量测试加 `benchmark.py --include-expanded-nodes`，可在文本或 CSV 末列查看逐局计数，摘要会给出平均展开量。加 `--progress` 可从标准错误流看逐局进度，标准输出可单独保存为 CSV。
 
 综合报告和实验可加 `--include-expanded-nodes`，在求解部分查看平均展开量。实验清单会记录该选项，整轮复现沿用原报告范围。
 
