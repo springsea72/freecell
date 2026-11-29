@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import autoplay
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
+from replay import reproduce_search
 from session_io import Turn, save_session
 from solver import SolveResult
 from trace_io import load_trace, moves_from_trace, verify_trace
@@ -35,6 +36,32 @@ def two_step_home_game():
 
 
 class AutoplayTests(unittest.TestCase):
+    def test_staged_initial_branch_win_saves_the_exact_search_prefix_and_budget(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "staged.json"
+            with redirect_stdout(io.StringIO()) as output:
+                code = autoplay.main(["--seed", "3618", "--staged-initial", "--save-trace", str(path)])
+            trace = load_trace(path)
+
+        self.assertEqual(0, code)
+        self.assertIn("fallback_attempted: True", output.getvalue())
+        self.assertIn("verified_won: True", output.getvalue())
+        self.assertEqual((1250, 199, 1), (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+        self.assertTrue(trace["collapse_symmetries"])
+        self.assertTrue(verify_trace(trace))
+        self.assertEqual(moves_from_trace(trace), reproduce_search(trace).moves)
+
+    def test_staged_initial_rejects_conflicting_settings_before_search(self):
+        configurations = (
+            ["--resume", "session.json"], ["--seed", "1", "--max-nodes", "5001"],
+            ["--seed", "1", "--max-depth", "199"], ["--seed", "1", "--search-priority", "buried-first"],
+        )
+        for options in configurations:
+            with self.subTest(options=options), patch("autoplay.solve_staged_initial") as search, redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, autoplay.main(["--staged-initial", *options]))
+                self.assertIn("--staged-initial requires an initial deal", error.getvalue())
+                search.assert_not_called()
+
     def test_autoplay_solved_path_verification_success_exits_zero(self):
         game = two_step_home_game()
         moves = [Move(MoveType.COL_TO_HOME, 0), Move(MoveType.COL_TO_HOME, 0)]

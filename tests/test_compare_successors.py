@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 from artifact_integrity import file_fingerprint
 from autoplay import verify_solution
-from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
 from benchmarks.compare_initial_branches import _measure_deal
 from benchmarks.compare_staged_initial_branches import _measure_deal as measure_staged_deal
 from benchmarks.compare_staged_initial_branches import _summarize as summarize_staged_deals
@@ -21,6 +20,7 @@ from compare_successors import compare_successors
 from dataset_builder import state_to_dict
 from dataset_jsonl import write_json
 from game_model import FreeCellGame, Move, MoveType, symmetric_state_key
+from initial_branch_search import heuristic_successors
 from learned_policy_eval import PlayResult
 from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, SolveResult, solve
 from trace_io import move_from_dict, move_to_dict
@@ -134,7 +134,7 @@ class CompareSuccessorsTests(unittest.TestCase):
         alternate_free_cell = board.clone()
         self.assertTrue(alternate_free_cell.apply_move(Move(MoveType.COL_TO_FREE, 0, 1)))
 
-        choices = _distinct_heuristic_successors(board)
+        choices = heuristic_successors(board)
         first_move, first_child = next(choices)
         second_move, second_child = next(choices)
 

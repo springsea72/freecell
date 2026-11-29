@@ -16,8 +16,7 @@ from benchmarks.policy_divergence_search import (
 from benchmarks.summarize_divergence_search import _tally
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
-from game_model import symmetric_state_key
-from learned_policy_eval import _ranked_moves
+from initial_branch_search import heuristic_successors
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import move_to_dict
 
@@ -26,27 +25,11 @@ BRANCH_BUDGET = STAGED_TOTAL_BUDGET // 2
 BRANCH_DEPTH = MAX_DEPTH - 1
 
 
-def _distinct_heuristic_successors(board):
-    return _distinct_successors(board, _ranked_moves(board, None, None, "heuristic"))
-
-
-def _distinct_successors(board, ranked):
-    seen = set()
-    for move in ranked:
-        child = board.clone()
-        if not child.apply_move(move):
-            raise ValueError("ranking returned an illegal move")
-        key = symmetric_state_key(child.state_key())
-        if key not in seen:
-            seen.add(key)
-            yield move, child
-
-
 def _measure_case(case, training_seed, baseline, output_dir):
     pair, board, symmetric, _ = _decision_pair(case)
     branches = {}
     moves = {}
-    for rank, (move, child) in enumerate(islice(_distinct_heuristic_successors(board), 2), 1):
+    for rank, (move, child) in enumerate(islice(heuristic_successors(board), 2), 1):
         name = f"rank_{rank}"
         result = solve(child, max_nodes=BRANCH_BUDGET, max_depth=BRANCH_DEPTH, collapse_symmetries=True)
         outcome = {**asdict(result), "moves": list(map(move_to_dict, result.moves))}

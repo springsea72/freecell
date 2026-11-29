@@ -107,6 +107,15 @@ python gui.py --trace traces/seed_000001.json
 
 Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,000 节点、深度 200。对称搜索合并只交换了牌列或空当位置的局面。`autoplay.py`、`benchmark.py`、`report.py` 和 `experiment.py` 可以通过 `--collapse-symmetries` 启用相同搜索。trace 中的动作仍使用原牌局坐标。
 
+在终端加 `--staged-initial` 可从初始牌面试用两阶段搜索。首轮用 3,750 节点和深度 200。首轮未解出时，按启发式排序挑出第二个对称不等价的后继，再用 1,250 节点和深度 199。该选项使用默认排序和对称去重，总预算为 5,000 节点。
+
+```bash
+python autoplay.py --seed 3618 --staged-initial --save-trace traces/seed_003618_staged.json
+python replay.py traces/seed_003618_staged.json --reproduce-search
+```
+
+输出中的 `expanded_nodes` 是最后一次搜索的展开数，`total_expanded_nodes` 是两阶段的累计展开数。分支胜局的 trace 包含完整走法，重跑从首步落子后的牌面开始。[真实发牌验收](docs/ai_experiment_notes.md#终端两阶段发牌求解)
+
 采集替代求解轨迹时，可在 `autoplay.py` 或 `benchmark.py` 加上 `--search-priority buried-first`，把低牌压埋分数提前。生成的 trace 会记录该优先级，重跑求解时会使用同一设置。固定 50 局中的求解覆盖和新增牌面见 [排序对照](docs/ai_experiment_notes.md#低牌压埋优先的-50-局配对验证)。
 
 节点预算耗尽时，「加大预算重试」会接着原来的搜索继续，累计上限提高到 10,000 节点。「换排序重试」会从当前牌面重新搜索，优先考虑被压埋的低牌，上限也是 10,000 节点。若一种重试仍未找到解，牌面不变时可以再试另一种。保存的 trace 会记录找到这条解法时的预算和搜索顺序。

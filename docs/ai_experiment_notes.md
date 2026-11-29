@@ -587,6 +587,18 @@ python -B -m benchmarks.time_initial_branch_search --confirmation reports/single
 
 全部 2,400 次计时逐次核对归档中的走法及搜索计数，另行复算每轮总时间、逐局分位数和方法位置。报告见 `reports/initial_branch_timing_3501_3650/timings.json`，验收见同目录的 `verification.json`。
 
+### 终端两阶段发牌求解
+
+`autoplay.py --staged-initial` 采用本机计时对照中的纯启发式方案。首轮用 3,750 节点，失利后只从第二个对称不等价后继搜索 1,250 节点。终端显示各阶段是否执行、结束原因和累计展开节点。胜局 trace 记录实际找到解的阶段预算、深度及搜索起点。
+
+| 发牌 seed | 结果 | 搜索起点 | 记录节点上限 | 完整路径长度 |
+| ---: | --- | ---: | ---: | ---: |
+| 3502 | 首轮解出 | 0 | 3,750 | 103 |
+| 3618 | 分支补回 | 1 | 1,250 | 102 |
+| 3501 | 两阶段均未解出 | — | — | — |
+
+两份胜局 trace 与实验归档逐字节一致，`replay.py --reproduce-search` 精确重跑动作与节点计数。seed 3501 保留已有输出文件。使用常规 Python 标准库环境运行，两阶段结果、显式预算和模式冲突的拒绝行为见 `reports/autoplay_staged_initial/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

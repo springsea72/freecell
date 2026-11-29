@@ -12,14 +12,15 @@ from statistics import median
 from time import get_clock_info, perf_counter_ns
 
 from artifact_integrity import manifest_file_reference
-from benchmarks.compare_heuristic_branches import BRANCH_DEPTH, _distinct_heuristic_successors, _distinct_successors
-from benchmarks.policy_divergence_search import MAX_DEPTH, STAGED_BRANCH_BUDGET, STAGED_TOTAL_BUDGET
 from benchmarks.rank_divergent_successors import _check_split, _fingerprint
 from benchmarks.search_all_divergent_successors import _read_reference
 from compare_policy import ARMS
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
+from initial_branch_search import (
+    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, distinct_successors, heuristic_successors, second_successor,
+)
 from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
 from learned_policy_eval import _ranked_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
@@ -27,7 +28,6 @@ from trace_io import move_to_dict
 
 
 METHODS = ("direct", "heuristic", *ARMS)
-FIRST_STAGE_BUDGET = STAGED_TOTAL_BUDGET - STAGED_BRANCH_BUDGET
 ROUNDS = len(METHODS)
 
 
@@ -45,10 +45,10 @@ def _load_expected(confirmation_path):
         verification_path, verification_payload = _read_reference(confirmation_path, batch["verification"])
         verified_path, _ = _read_reference(verification_path, json.loads(verification_payload)["report"])
         report = json.loads(report_payload)
-        expected_settings = {"first_stage_nodes": FIRST_STAGE_BUDGET, "first_stage_depth": MAX_DEPTH,
-                             "nodes_per_branch": STAGED_BRANCH_BUDGET, "branch_depth": BRANCH_DEPTH,
+        expected_settings = {"first_stage_nodes": FIRST_STAGE_NODES, "first_stage_depth": INITIAL_DEPTH,
+                             "nodes_per_branch": FALLBACK_NODES, "branch_depth": INITIAL_DEPTH - 1,
                              "fallback_branches_per_strategy": 1, "fallback_ranks": [1, 2], "model_scoring": "combined",
-                             "total_nodes": STAGED_TOTAL_BUDGET, "collapse_symmetries": True,
+                             "total_nodes": FIRST_STAGE_NODES + FALLBACK_NODES, "collapse_symmetries": True,
                              "search_priority": DEFAULT_SEARCH_PRIORITY}
         if path.resolve() != verified_path.resolve() or any(report["settings"].get(k) != v for k, v in expected_settings.items()):
             raise ValueError("verification or single-branch settings do not match the source report")
@@ -74,15 +74,14 @@ def _load_expected(confirmation_path):
 
 def _second_branch(board, scorer):
     if scorer is None:
-        choices = _distinct_heuristic_successors(board)
+        choices = heuristic_successors(board)
     else:
         ranked = _ranked_moves(
             board, None, None, "combined", legal_moves=board.generate_legal_moves(),
             score_moves=scorer, game_key=board.state_key(),
         )
-        choices = _distinct_successors(board, ranked)
-    next(choices, None)
-    choice = next(choices, None)
+        choices = distinct_successors(board, ranked)
+    choice = second_successor(choices)
     if choice is None:
         raise ValueError("timing deal has fewer than two distinct legal successors")
     return choice
@@ -91,15 +90,15 @@ def _second_branch(board, scorer):
 def _trial(seed, method, scorer):
     started = perf_counter_ns()
     board = FreeCellGame(seed=seed)
-    budget = STAGED_TOTAL_BUDGET if method == "direct" else FIRST_STAGE_BUDGET
-    first = solve(board, max_nodes=budget, max_depth=MAX_DEPTH, collapse_symmetries=True)
+    budget = FIRST_STAGE_NODES + FALLBACK_NODES if method == "direct" else FIRST_STAGE_NODES
+    first = solve(board, max_nodes=budget, max_depth=INITIAL_DEPTH, collapse_symmetries=True)
     first_done = perf_counter_ns()
     if method == "direct" or first.solved:
         return (first, None, None), {"first_ns": first_done - started, "selection_ns": 0, "fallback_ns": 0,
                                      "total_ns": first_done - started}
     move, child = _second_branch(board, scorer)
     selected = perf_counter_ns()
-    fallback = solve(child, max_nodes=STAGED_BRANCH_BUDGET, max_depth=BRANCH_DEPTH, collapse_symmetries=True)
+    fallback = solve(child, max_nodes=FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True)
     finished = perf_counter_ns()
     return (first, move, fallback), {"first_ns": first_done - started, "selection_ns": selected - first_done,
                                     "fallback_ns": finished - selected, "total_ns": finished - started}
