@@ -16,7 +16,7 @@ from solver import (
     INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, SolveResult, solve, solve_with_continuation,
 )
 from tkinter import filedialog, messagebox, simpledialog
-from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
+from trace_io import load_trace, moves_from_trace, save_trace, trace_search_start_step, verify_trace
 
 
 CARD_WIDTH = 60
@@ -50,7 +50,8 @@ def load_playable_trace(path):
         raise ValueError("这是牌局存档。请使用「恢复牌局」，或用 gui.py --resume 打开。")
     if not verify_trace(trace):
         raise ValueError("trace 验证失败")
-    return trace["seed"], moves_from_trace(trace)
+    moves = moves_from_trace(trace)
+    return trace["seed"], moves, trace_search_start_step(trace, len(moves))
 
 
 @dataclass(frozen=True)
@@ -113,6 +114,7 @@ class GameGUI:
         self.trace_directory = None if trace_path is None else Path(trace_path).absolute().parent
         self.playback_moves = []
         self.playback_index = 0
+        self.playback_search_start_step = 0
         self.playback_running = False
         self.playback_paused = False
         self.completed_playback_turn = None
@@ -183,6 +185,8 @@ class GameGUI:
         self.save_trace_button.pack(side=tk.LEFT, padx=4)
         self.load_trace_button = tk.Button(file_controls, text="加载 trace", command=self.load_trace_and_play)
         self.load_trace_button.pack(side=tk.LEFT, padx=4)
+        self.search_start_button = tk.Button(file_controls, text="跳到续搜起点", command=self.jump_to_search_start)
+        self.search_start_button.pack(side=tk.LEFT, padx=4)
         self.save_session_button = tk.Button(file_controls, text="保存牌局", command=self.save_current_session)
         self.save_session_button.pack(side=tk.LEFT, padx=4)
         self.load_session_button = tk.Button(file_controls, text="恢复牌局", command=self.open_session)
@@ -425,7 +429,7 @@ class GameGUI:
 
     def load_trace_file(self, path):
         try:
-            seed, moves = load_playable_trace(path)
+            seed, moves, search_start_step = load_playable_trace(path)
         except (OSError, ValueError) as exc:
             self.set_status(f"加载 trace 失败：{exc}")
             messagebox.showerror("加载 trace 失败", str(exc), parent=self.root)
@@ -436,19 +440,21 @@ class GameGUI:
         ):
             return False
         self._reset_game(seed)
-        self.play_loaded_trace(moves, at_step=0 if self.pause_loaded_trace_var.get() else None)
+        self.play_loaded_trace(
+            moves, at_step=0 if self.pause_loaded_trace_var.get() else None, search_start_step=search_start_step,
+        )
         self.trace_directory = Path(path).absolute().parent
         return True
 
-    def play_loaded_trace(self, moves, *, at_step=None):
+    def play_loaded_trace(self, moves, *, at_step=None, search_start_step=0):
         if at_step is None:
-            self.start_playback(moves)
+            self.start_playback(moves, search_start_step=search_start_step)
             self.set_status(f"已加载 trace：seed={self.current_seed}，path length={len(moves)}")
             return
         for move in moves[:at_step]:
             self.apply_gui_move(move)
         self.render()
-        self.start_playback(moves, start_index=at_step, paused=True)
+        self.start_playback(moves, start_index=at_step, paused=True, search_start_step=search_start_step)
 
 
     def set_status(self, text):
@@ -758,13 +764,14 @@ class GameGUI:
         if had_retry:
             self.update_playback_controls()
 
-    def start_playback(self, moves, *, start_index=0, paused=False):
+    def start_playback(self, moves, *, start_index=0, paused=False, search_start_step=0):
         self.cancel_selection()
         self.cancel_playback_after()
         self._clear_retry_options()
         self.playback_generation += 1
         self.playback_moves = list(moves)
         self.playback_index = start_index
+        self.playback_search_start_step = search_start_step
         self.playback_paused = paused
         self.completed_playback_turn = None
 
@@ -844,10 +851,18 @@ class GameGUI:
         if not self.playback_running:
             if not self.can_review_completed_playback():
                 return False
-            self.start_playback(self.playback_moves, start_index=self.playback_index, paused=True)
+            self.start_playback(
+                self.playback_moves, start_index=self.playback_index, paused=True,
+                search_start_step=self.playback_search_start_step,
+            )
         elif not self.playback_paused:
             self.toggle_playback_pause()
         return self.seek_playback(step)
+
+    def jump_to_search_start(self):
+        if not self.playback_search_start_step:
+            return False
+        return self.jump_to_playback_step(self.playback_search_start_step)
 
     def can_review_completed_playback(self):
         return (
@@ -859,9 +874,15 @@ class GameGUI:
         enabled = self.playback_running or self.can_review_completed_playback()
         state = tk.NORMAL if enabled else tk.DISABLED
         self.seek_step_button.config(state=state)
+        self.search_start_button.config(state=tk.NORMAL if enabled and self.playback_search_start_step else tk.DISABLED)
         total = len(self.playback_moves)
-        self.playback_progress_scale.config(to=total if enabled else 1, state=state)
-        self.playback_progress_var.set(self.playback_index if enabled else 0)
+        if enabled:
+            self.playback_progress_scale.config(to=total, state=state)
+            self.playback_progress_var.set(self.playback_index)
+        else:
+            # Shrinking the range can queue a seek callback if the thumb is beyond the new limit.
+            self.playback_progress_var.set(0)
+            self.playback_progress_scale.config(to=1, state=state)
         position = f"步号 {self.playback_index}/{total}" if enabled else ""
         self.playback_position_var.set(position)
 
@@ -968,6 +989,7 @@ class GameGUI:
         self.playback_paused = False
         self.playback_moves = []
         self.playback_index = 0
+        self.playback_search_start_step = 0
         self.completed_playback_turn = None
         self.set_status("空闲")
         self.update_playback_controls()
@@ -1556,7 +1578,7 @@ def main(argv=None):
             return 1
     if args.trace is not None:
         try:
-            seed, trace_moves = load_playable_trace(args.trace)
+            seed, trace_moves, search_start_step = load_playable_trace(args.trace)
             if args.at_step is not None and not 0 <= args.at_step <= len(trace_moves):
                 raise ValueError(f"步号必须在 0 到 {len(trace_moves)} 之间")
         except (OSError, ValueError) as exc:
@@ -1566,7 +1588,7 @@ def main(argv=None):
     root = tk.Tk()
     app = GameGUI(root, seed=seed, session=session, session_path=args.resume, trace_path=args.trace)
     if trace_moves is not None:
-        app.play_loaded_trace(trace_moves, at_step=args.at_step)
+        app.play_loaded_trace(trace_moves, at_step=args.at_step, search_start_step=search_start_step)
     root.mainloop()
     return 0
 

@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，565 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，566 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -383,6 +383,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 首批 41 个共同起点已完成固定总预算对照。总上限 2,000 节点时直接和平分分别解出 24 与 11 局，5,000 节点时分别解出 30 与 26 局。平分独有解在两档分别为 1 与 3 局。246 次搜索和 112 份胜局 trace 均独立重跑。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_total_s51_100_seed_123/verification.json`。
 - 首批 41 个共同起点的两阶段方案解出 27 局，实际展开 58,957 个节点。首轮解出 25 局，余下 16 局的后继搜索补回 seed 51、94。73 次搜索及 27 份胜局 trace 独立重跑。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/staged_s51_100_seed_123/verification.json`。
 - 第二批独立发牌有 38 个首次分歧。5,000 节点上限下，直接、平分、两阶段分别解出 29、28、27 局，实际展开 45,934、57,956、50,007 个节点。296 次搜索及 144 份胜局 trace 均独立重跑。两批配对和报告摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_replication_seed_123.json`。
+- 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -395,4 +396,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 前一轮完成单步干预胜局的导出和分歧后继续搜。本轮完成首批固定总预算对照、两阶段对照和第二批独立发牌复核。已集中同步 README、实验文档和交接记录，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-下一独立交付让桌面回放识别 trace 记录的 `search_start_step`，提供跳到续搜起点的入口。用本轮归档的 seed 137 对照走法验证第 5 步牌面、暂停后的存档和继续播放，并用普通解法核对现有加载与回放流程。
+本轮已验收桌面回放跳到续搜起点，维护进度为 1/3。下一独立交付让桌面定位到策略 trace 记录的干预动作之前。用 seed 117 的真实单步干预解法校验跳到第 3 步后暂停，单步落下第 4 步的 J♠，存档与终端导出一致。复核带续搜起点和普通解法的既有入口。
