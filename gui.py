@@ -92,6 +92,7 @@ class GameGUI:
         self.drag_pointer = None
         self.drag_scroll_after_id = None
         self.history = list(history)
+        self.redo_history = []
         self.saved_session_turn = self.history[-1] if self.history else None
         self.playback_moves = []
         self.playback_index = 0
@@ -122,6 +123,8 @@ class GameGUI:
         tk.Button(deal_controls, text="按 seed 开局", command=self.start_seeded_game).pack(side=tk.LEFT, padx=4)
         self.undo_button = tk.Button(deal_controls, text="撤销", command=self.undo)
         self.undo_button.pack(side=tk.LEFT, padx=4)
+        self.redo_button = tk.Button(deal_controls, text="重做", command=self.redo)
+        self.redo_button.pack(side=tk.LEFT, padx=4)
         tk.Label(deal_controls, textvariable=self.home_progress_var).pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
@@ -185,6 +188,7 @@ class GameGUI:
         self.canvas.bind("<Configure>", self._update_scroll_region)
         self.root.bind("<Configure>", self._wrap_status, add="+")
         self.root.bind("<Control-z>", self.undo, add="+")
+        self.root.bind("<Control-y>", self.redo, add="+")
         self.root.bind("<Escape>", self.cancel_selection, add="+")
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
@@ -657,7 +661,7 @@ class GameGUI:
         if not self.playback_running or not self.playback_paused or self.playback_index == 0:
             return
         self.playback_index -= 1
-        self._undo_last_turn()
+        self._undo_last_turn(keep_for_redo=False)
         self.set_status(f"已暂停：{self.playback_index}/{len(self.playback_moves)}")
         self.update_playback_controls()
 
@@ -743,6 +747,7 @@ class GameGUI:
 
     def render(self):
         self.undo_button.configure(state=tk.NORMAL if self.history else tk.DISABLED)
+        self.redo_button.configure(state=tk.NORMAL if self.redo_history else tk.DISABLED)
         self.home_progress_var.set(f"归堆 {self.game.home_card_count()}/52")
         self.canvas.delete("all")
         self.card_widgets.clear()
@@ -1015,6 +1020,7 @@ class GameGUI:
         snapshot = self.game.clone()
         if self.game.apply_move(move):
             self.history.append(Turn(snapshot, (move,)))
+            self.redo_history.clear()
             self._clear_click_selection()
             self._clear_search_guidance()
             return True
@@ -1109,6 +1115,7 @@ class GameGUI:
         moves = self.game.move_available_home_cards()
         if moves:
             self.history.append(Turn(snapshot, moves))
+            self.redo_history.clear()
             self._clear_search_guidance()
         self.render()
 
@@ -1151,6 +1158,7 @@ class GameGUI:
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
         self.history[:] = history
+        self.redo_history.clear()
         self.saved_session_turn = self.history[-1] if self.history else None
         self.clear_saved_solve()
         self.current_seed = seed
@@ -1173,10 +1181,26 @@ class GameGUI:
         else:
             self.set_status("播放已停止，无可撤销" if stopped_autoplay else "没有可撤销的操作")
 
-    def _undo_last_turn(self):
-        self.game = self.history.pop().before
+    def _undo_last_turn(self, *, keep_for_redo=True):
+        turn = self.history.pop()
+        if keep_for_redo:
+            self.redo_history.append((turn, self.game))
+        self.game = turn.before
         self._clear_search_guidance()
         self.render()
+
+    def redo(self, event=None):
+        if not self.redo_history:
+            return
+        self.cancel_selection()
+        stopped_autoplay = self.is_autoplay_active()
+        if stopped_autoplay:
+            self.stop_playback()
+        turn, self.game = self.redo_history.pop()
+        self.history.append(turn)
+        self._clear_search_guidance()
+        self.render()
+        self.set_status("已重做，播放已停止" if stopped_autoplay else "已重做")
 
 
 

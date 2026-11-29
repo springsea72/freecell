@@ -238,6 +238,45 @@ class GuiWindowTests(unittest.TestCase):
         self.assertFalse(app.game.is_won())
         self.assertEqual("归堆 51/52", app.home_progress_var.get())
         self.assertFalse(canvas.find_withtag("victory_text"))
+        app.redo_button.invoke()
+        self.assertTrue(app.game.is_won())
+        self.assertEqual("归堆 52/52", app.home_progress_var.get())
+        self.assertEqual(1, len(canvas.find_withtag("victory_text")))
+
+    def test_redo_restores_saved_group_and_stops_scheduled_playback(self):
+        app = self.app
+        app.on_right_click(None)
+        after_group = app.game.state_key()
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "grouped.json"
+            gui.save_session(path, app.current_seed, app.history)
+            app._reset_game(56)
+            self.assertTrue(app.load_session_file(path))
+
+        saved = app.saved_session_turn
+        self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
+        app.undo_button.invoke()
+        self.assertEqual("归堆 0/52", app.home_progress_var.get())
+        self.assertEqual(tk.NORMAL, app.redo_button.cget("state"))
+        app.start_playback(app.game.generate_legal_moves()[:1])
+        token = app.playback_generation
+        app.redo_button.invoke()
+        app.playback_step(token)
+
+        self.assertFalse(app.playback_running)
+        self.assertEqual(after_group, app.game.state_key())
+        self.assertIs(saved, app.history[-1])
+        self.assertEqual("归堆 2/52", app.home_progress_var.get())
+        self.assertEqual("已重做，播放已停止", app.status_var.get())
+        self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
+
+        app.undo_button.invoke()
+        branch = next(move for move in app.game.generate_legal_moves() if move.move_type == MoveType.COL_TO_FREE)
+        self.assertTrue(app.apply_gui_move(branch))
+        app.render()
+        self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
+        self.assertEqual([(branch,)], [turn.moves for turn in app.history])
 
     def test_save_trace_after_a_manual_turn_reproduces_the_suffix(self):
         app = self.app
@@ -304,3 +343,4 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(length - 1, app.playback_index)
         self.assertTrue(app.playback_paused)
         self.assertEqual(tk.NORMAL, app.step_button.cget("state"))
+        self.assertEqual(tk.DISABLED, app.redo_button.cget("state"))
