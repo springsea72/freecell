@@ -9,7 +9,7 @@ from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from learned_policy import load_checkpoint, load_model
 from learned_policy_eval import BacktrackExtension, SCORING_MODES, _backtrack_settings, _play_game_with_moves
-from session_io import save_session_moves
+from session_io import SESSION_FORMAT, save_session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
 
@@ -125,6 +125,8 @@ def main(argv=None):
 
     try:
         trace = load_trace(trace_path)
+        if trace.get("format") == SESSION_FORMAT:
+            raise ValueError("input is a saved session. Open it with main.py --resume or gui.py --resume.")
     except (OSError, ValueError) as exc:
         print(f"failed to load trace: {exc}", file=sys.stderr)
         return 1

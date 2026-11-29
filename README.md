@@ -103,7 +103,7 @@ python replay.py traces/seed_000001.json --reproduce-search
 
 损坏或格式不符的 trace 会在桌面版显示错误，并保留当前牌局。终端核验失败时返回退出码 `1`。
 
-如果误用 `--resume` 打开解法 trace，程序会提示用 `replay.py` 回放，或在桌面选择「加载 trace」。
+如果误用 `--resume` 打开解法 trace，程序会提示用 `replay.py` 回放，或在桌面选择「加载 trace」。如果把牌局存档传给 `replay.py`，程序会提示用 `main.py --resume` 或 `gui.py --resume` 继续游玩。
 
 保存解法时，程序先在同目录写完临时文件，再替换目标。目标文件被占用导致保存失败时，原先的解法文件会保留。
 

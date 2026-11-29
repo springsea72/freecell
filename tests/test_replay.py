@@ -10,7 +10,7 @@ from unittest.mock import patch
 import replay
 from game_model import FreeCellGame, Move, MoveType
 from learned_policy_eval import BacktrackExtension, PlayResult
-from session_io import load_session
+from session_io import load_session, save_session_moves
 from solver import SolveResult, solve
 from trace_io import move_to_dict, save_trace
 
@@ -40,6 +40,21 @@ class ReplayTests(unittest.TestCase):
                     exit_code = replay.main([str(path)])
 
         self.assertEqual(1, exit_code)
+
+    def test_replay_cli_points_saved_sessions_to_resume(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "game.json"
+            output = Path(tmpdir) / "export.json"
+            game = FreeCellGame(seed=56)
+            save_session_moves(source, 56, [game.move_available_home_cards()])
+            original = source.read_bytes()
+            with redirect_stderr(StringIO()) as error:
+                self.assertEqual(1, replay.main([str(source), "--save-session", str(output)]))
+            self.assertFalse(output.exists())
+            self.assertEqual(original, source.read_bytes())
+
+        self.assertIn("input is a saved session", error.getvalue())
+        self.assertIn("main.py --resume", error.getvalue())
 
     def test_replay_cli_handles_json_with_incorrect_trace_shape(self):
         with tempfile.TemporaryDirectory() as tmpdir:
