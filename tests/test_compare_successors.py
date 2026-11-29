@@ -8,6 +8,7 @@ from unittest.mock import patch
 from artifact_integrity import file_fingerprint
 from autoplay import verify_solution
 from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
+from benchmarks.compare_initial_branches import _measure_deal
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from benchmarks.policy_divergence_search import main as search_main
 from benchmarks.rank_divergent_successors import _check_split, _select
@@ -23,6 +24,36 @@ from trace_io import move_from_dict, move_to_dict
 
 
 class CompareSuccessorsTests(unittest.TestCase):
+    def test_initial_comparison_reuses_exact_branches_and_charges_each_selected_strategy(self):
+        first = Move(MoveType.COL_TO_FREE, 0, 0)
+        equivalent = Move(MoveType.COL_TO_FREE, 0, 1)
+        second = Move(MoveType.COL_TO_FREE, 2, 0)
+
+        def scorer(preferred):
+            def score(board, legal, *, state_key):
+                priorities = {preferred: 100.0, second: 80.0}
+                return [(move, priorities.get(move, 0.0)) for move in legal]
+            return score
+
+        def search(seed, board, budget, depth, target, output_dir, prefix=()):
+            if not prefix:
+                self.assertEqual((5000, 200), (budget, depth))
+                return {"solved": False, "expanded_nodes": 40}
+            self.assertEqual((2500, 199), (budget, depth))
+            move, = prefix
+            return {"solved": move == equivalent, "expanded_nodes": {first: 9, equivalent: 6, second: 11}[move]}
+
+        scorers = {(123, "control"): scorer(first), (123, "candidate"): scorer(equivalent)}
+        with patch("benchmarks.compare_initial_branches._search", side_effect=search) as measure:
+            result = _measure_deal(1, [123], scorers, Path("unused"))
+
+        self.assertEqual(4, measure.call_count)
+        self.assertEqual(20, result["heuristic"]["expanded_nodes"])
+        for outcomes in result["choices_by_training_seed"][123].values():
+            self.assertEqual(result["heuristic"], outcomes["control"])
+            self.assertEqual(17, outcomes["candidate"]["expanded_nodes"])
+            self.assertTrue(outcomes["candidate"]["solved"])
+
     def test_branch_ranking_uses_the_exact_selected_coordinate_to_determine_coverage(self):
         moves = [Move(MoveType.COL_TO_FREE, 0, 0), Move(MoveType.COL_TO_FREE, 0, 1), Move(MoveType.COL_TO_FREE, 2, 0)]
         branches = {

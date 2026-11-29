@@ -29,13 +29,12 @@ def _fingerprint(payload):
     return {"size_bytes": len(payload), "sha256": sha256(payload).hexdigest()}
 
 
-def _checkpoint_specs(archive_path, archive, previous):
+def _checkpoint_specs(archive_path, archive, selections):
     groups = {(g["training_seed"], g["first_deal"]): g for g in archive["groups"]}
     specs = {}
     evaluations = defaultdict(set)
     group_keys = {}
-    for row in previous["groups"]:
-        selection = row["selection"]
+    for selection in selections:
         training, first, last = (selection[name] for name in ("training_seed", "first_deal", "last_deal"))
         path, payload = _read_reference(archive_path, groups[training, first]["source_report"])
         report = json.loads(payload)
@@ -90,19 +89,31 @@ def _load_scorers(specs, evaluations, target):
     return scorers, dict(checkpoints)
 
 
-def _select(branches, scores):
+def _pick_moves(branches, scores):
     ordered = sorted(branches, key=scores.__getitem__, reverse=True)
     chosen = {}
     for move in ordered:
         branch = branches[move]
-        chosen.setdefault(branch["symmetry_class"], branch)
+        chosen.setdefault(branch["symmetry_class"], move)
         if len(chosen) == 2:
             break
-    return {
-        "indices": [branch["index"] for branch in chosen.values()],
-        "solved": any(branch["solved"] for branch in chosen.values()),
-        "expanded_nodes": sum(branch["expanded_nodes"] for branch in chosen.values()),
-    }
+    return list(chosen.values())
+
+
+def _selection_outcome(branches):
+    return {"indices": [branch["index"] for branch in branches], "solved": any(branch["solved"] for branch in branches),
+            "expanded_nodes": sum(branch["expanded_nodes"] for branch in branches)}
+
+
+def _select(branches, scores):
+    return _selection_outcome([branches[move] for move in _pick_moves(branches, scores)])
+
+
+def _model_scores(board, legal, scorer):
+    native = dict(scorer(board, legal, state_key=board.state_key()))
+    if native.keys() != set(legal) or not all(isfinite(score) for score in native.values()):
+        raise ValueError("checkpoint did not score every legal move")
+    return {"model": native, "combined": {move: _reranked_score(board, move, native[move]) for move in legal}}
 
 
 def _score_case(row, archived, previous, first_deal, scorers):
@@ -135,10 +146,7 @@ def _score_case(row, archived, previous, first_deal, scorers):
     scores = {}
     choices = {mode: {} for mode in SCORING}
     for arm in ARMS:
-        native = dict(scorers[arm](board, legal, state_key=board.state_key()))
-        if native.keys() != branches.keys() or not all(isfinite(score) for score in native.values()):
-            raise ValueError(f"checkpoint did not score every legal move: {pair.seed}, {arm}")
-        scores[arm] = {"model": native, "combined": {move: _reranked_score(board, move, native[move]) for move in legal}}
+        scores[arm] = _model_scores(board, legal, scorers[arm])
         for mode in SCORING:
             choices[mode][arm] = _select(branches, scores[arm][mode])
     for move, branch in branches.items():
@@ -191,7 +199,9 @@ def run(successors_path, target):
     rows = {(row["training_seed"], row["seed"]): row for row in report["cases"]}
     if expected != _fingerprint(previous_payload) or len(rows) != len(report["cases"]) or rows.keys() != failures.keys():
         raise ValueError("successor archive does not cover exactly the archived direct-search failures")
-    specs, evaluations, group_keys = _checkpoint_specs(archive_path, json.loads(archive_payload), previous)
+    specs, evaluations, group_keys = _checkpoint_specs(
+        archive_path, json.loads(archive_payload), (group["selection"] for group in previous["groups"]),
+    )
     torch = _import_torch()
     torch.set_num_threads(1)
     scorers, checkpoints = _load_scorers(specs, evaluations, target)

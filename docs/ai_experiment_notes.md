@@ -442,6 +442,30 @@ python -B -m benchmarks.rank_divergent_successors --successors "$archive/all_suc
 
 从原发牌重建牌面，用独立评分入口复算 771 条合法走法上的 1,542 个模型分数，核对五种选步组合选中的 550 个分支和其中 21 份不同胜局轨迹。重复运行得到相同评分和选步。组内配对、实际坐标及摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/ranked_successors_after_direct_failure/rankings.json`，验收见同目录的 `verification.json`。
 
+### 新发牌的初始牌面双分支对照
+
+发牌 seed 3501–3550 在搜索前固定，与六份 checkpoint 的训练、对比训练、价值训练、验证以及此前归档评估发牌均无交集。直接搜索从初始牌面用 5,000 节点和 200 步深度。双分支从同一牌面选两个对称不等价的合法走法，各从其实际坐标后继搜索 2,500 节点和 199 步。各次搜索均使用默认排序及对称去重。六份 checkpoint 的仅模型评分和组合评分在这 50 局选出的两个走法与顺序全部一致，表中合列。相同走法的实测搜索结果可复用，各方案分别计入两支的实际展开节点。
+
+| 方案 | 50 局解出 | 实际展开节点 | 直接搜索失败的 14 局中补回 |
+| --- | ---: | ---: | ---: |
+| 直接搜索 | 36 | 77,606 | — |
+| 纯启发式双分支 | 31 | 101,715 | 2 |
+| 训练 seed 17 对照组 | 33 | 98,504 | 3 |
+| 训练 seed 17 价值组 | 32 | 99,511 | 3 |
+| 训练 seed 123 对照组 | 32 | 99,505 | 2 |
+| 训练 seed 123 价值组 | 32 | 97,752 | 2 |
+| 训练 seed 321 对照组 | 32 | 99,324 | 3 |
+| 训练 seed 321 价值组 | 32 | 98,928 | 2 |
+
+在直接搜索失败的子集中，纯启发式补回 seed 3515、3540。模型选步均补回 seed 3513、3515，训练 seed 17 的两组和训练 seed 321 的对照组另补回 seed 3509。全体 50 局中，训练 seed 17 有 1 局仅对照组解出，训练 seed 123 的两组覆盖一致，训练 seed 321 的两组各有 1 局独有解。报告保留逐局配对及其对应的实际坐标分支。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+python -B -m benchmarks.compare_initial_branches --archive "$archive/summary.json" --seed-start 3501 --seed-count 50 --output-dir reports/initial_branch_comparison_3501_3550_reproduction
+~~~
+
+独立复算六份模型的选步，重跑 50 次直接搜索和 166 条实际坐标分支，共核验 131 份胜局轨迹。完整报告见 `reports/initial_branch_comparison_3501_3550/comparison.json`，验收见同目录的 `verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
