@@ -47,6 +47,7 @@ def build_failure_dataset(
     window_size=DEFAULT_WINDOW_SIZE,
     *,
     manifest_path=None,
+    expected_checkpoint_sha256=None,
 ) -> dict:
     if window_size < 1:
         raise ValueError("window_size must be >= 1")
@@ -54,17 +55,20 @@ def build_failure_dataset(
         raise ValueError("max_steps must be >= 0")
 
     seeds = list(seeds)
-    if manifest_path is None:
-        model_bundle = learned_policy.load_model(model_path, device=device)
-        run_device = device
-    else:
+    if manifest_path is not None:
         model_path = Path(model_path).resolve()
         output_path = Path(output_path).resolve()
         manifest_path = Path(manifest_path).resolve()
         if len({model_path, output_path, manifest_path}) != 3:
             raise ValueError("model, output, and manifest must be distinct files")
-        model_bundle, checkpoint_checksum = learned_policy.load_checkpoint(model_path, device=device)
+    if manifest_path is not None or expected_checkpoint_sha256 is not None:
+        model_bundle, checkpoint_checksum = learned_policy.load_checkpoint(
+            model_path, device=device, expected_sha256=expected_checkpoint_sha256,
+        )
         run_device = None
+    else:
+        model_bundle = learned_policy.load_model(model_path, device=device)
+        run_device = device
     reasons = Counter()
     wins = 0
     failures = 0

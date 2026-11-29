@@ -182,6 +182,12 @@ python degradation_comparison_dataset_builder.py --failure-dataset reports/failu
 
 可选的 `--manifest` 会写出模型和窗口数据的 SHA-256、发牌 seed 顺序、运行参数和采集计数。引用路径相对于清单所在目录，Windows 跨盘符的引用使用绝对路径。
 
+可以根据清单重新采集窗口。程序校验 checkpoint，并在新的窗口 SHA-256 和采集计数都匹配后替换输出。checkpoint 移动后可用 `--model` 指定新位置。
+
+~~~powershell
+python reproduce_failure_dataset.py --manifest reports/failure_windows_manifest.json --output reports/reproduced_failure_windows.jsonl
+~~~
+
 `report.py` 和 `experiment.py` 的模型游玩部分支持 `--model-max-steps`、`--model-max-backtracks` 和 `--model-collapse-symmetries`。两者也可用 `--model-max-backtracks 32 --model-extend-backtracks 64 8` 启用选择性回退。文本和 JSON 报告记录预算、启用时的延长条件、实际回退总数和已访问牌面判定方式。`experiment.py` 也会把对应的运行参数保存到 manifest。求解器的牌面判定由 `--collapse-symmetries` 控制。
 
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
