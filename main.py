@@ -7,24 +7,42 @@ from game_model import FreeCellGame
 from session_io import Turn, load_session, save_session
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
-    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve,
+    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve, solve_with_continuation,
 )
 
 
-def move_hint(game, legal_moves, *, max_nodes=INTERACTIVE_SOLVE_MAX_NODES, search_priority=DEFAULT_SEARCH_PRIORITY):
-    if not legal_moves:
-        return "当前没有合法动作。"
-    try:
-        result = solve(
-            game, max_nodes=max_nodes, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
-            collapse_symmetries=True, search_priority=search_priority,
-        )
-    except KeyboardInterrupt:
-        return "\n已取消走牌提示。"
-    if result.solved and result.moves and result.moves[0] in legal_moves:
-        move = result.moves[0]
-        return f"走牌提示：输入 {legal_moves.index(move)}，{move}。"
-    return "当前求解预算内未找到走牌提示。"
+def read_play_command(game, legal_moves, prompt):
+    continuation = None
+    while True:
+        cmd = input(prompt).strip().lower()
+        if cmd not in ("h", "h+", "h2"):
+            return cmd
+        if not legal_moves:
+            print("当前没有合法动作。")
+            continue
+        try:
+            if cmd == "h":
+                result, continuation = solve_with_continuation(
+                    game, INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
+                    collapse_symmetries=True,
+                )
+            elif cmd == "h+" and continuation is not None:
+                pending, continuation = continuation, None
+                result = pending.resume(INTERACTIVE_RETRY_MAX_NODES)
+            else:
+                priority = BURIED_FIRST_SEARCH_PRIORITY if cmd == "h2" else DEFAULT_SEARCH_PRIORITY
+                result = solve(
+                    game, max_nodes=INTERACTIVE_RETRY_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
+                    collapse_symmetries=True, search_priority=priority,
+                )
+        except KeyboardInterrupt:
+            print("\n已取消走牌提示。")
+            continue
+        if result.solved and result.moves and result.moves[0] in legal_moves:
+            move = result.moves[0]
+            print(f"走牌提示：输入 {legal_moves.index(move)}，{move}。")
+        else:
+            print("当前求解预算内未找到走牌提示。")
 
 
 def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
@@ -41,7 +59,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
             return 1
     print(f"发牌 seed {seed}")
     redo = []
-    prompt = "\n请输入动作编号（a 批量归堆，h 提示，h2 换排序提示，u 撤销，d 重做，r 重玩，q 退出）："
+    prompt = "\n请输入动作编号（a 批量归堆，h 提示，h+ 加预算，h2 换排序，u 撤销，d 重做，r 重玩，q 退出）："
     won_prompt = "\n获胜后可选（u 撤销，r 重玩，q 退出）："
 
     while True:
@@ -65,16 +83,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
                 print("当前没有合法动作，可以撤销、重做、重玩或退出。")
 
         try:
-            cmd = input(won_prompt if won else prompt).strip().lower()
-            while not won and cmd in ("h", "h2"):
-                if cmd == "h2":
-                    print(move_hint(
-                        game, moves, max_nodes=INTERACTIVE_RETRY_MAX_NODES,
-                        search_priority=BURIED_FIRST_SEARCH_PRIORITY,
-                    ))
-                else:
-                    print(move_hint(game, moves))
-                cmd = input(prompt).strip().lower()
+            cmd = input(won_prompt).strip().lower() if won else read_play_command(game, moves, prompt)
             if cmd == "r" and history and not won:
                 confirm = input("清除本局操作并从同一发牌重玩？[y/N] ").strip().lower()
                 if confirm not in ("y", "yes"):

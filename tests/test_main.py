@@ -3,7 +3,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import main
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
@@ -77,7 +77,9 @@ class CommandLineGameTests(unittest.TestCase):
 
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "game.json"
-            with patch("main.solve", side_effect=[KeyboardInterrupt, solved, solved]) as solve, patch(
+            with patch("main.solve_with_continuation", side_effect=[KeyboardInterrupt, (solved, None)]) as initial_search, patch(
+                "main.solve", return_value=solved,
+            ) as retry, patch(
                 "builtins.input", side_effect=["h", "h", "h2", "q"],
             ), redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(0, main.main(seed=seed, save_path=path))
@@ -89,10 +91,31 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertIn("已取消走牌提示", output.getvalue())
         self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 {index}，{hint}"))
         self.assertEqual(1, output.getvalue().count("当前牌局状态"))
-        self.assertEqual(
-            [(5000, "default"), (5000, "default"), (10000, "buried-first")],
-            [(call.kwargs["max_nodes"], call.kwargs["search_priority"]) for call in solve.call_args_list],
+        self.assertEqual([5000, 5000], [call.args[1] for call in initial_search.call_args_list])
+        retry.assert_called_once_with(
+            retry.call_args.args[0], max_nodes=10000, max_depth=200, collapse_symmetries=True,
+            search_priority="buried-first",
         )
+
+    def test_hint_can_resume_after_alternate_search_and_resets_after_a_move(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        move = game.generate_legal_moves()[0]
+        limited = SolveResult(False, [], 5000, 4999, 1, "max_nodes_exceeded")
+        continuation = Mock()
+        continuation.resume.return_value = SolveResult(True, [move], 6000, 6999, 1, "won")
+        with patch("main.solve_with_continuation", return_value=(limited, continuation)) as initial_search, patch(
+            "main.solve", return_value=limited,
+        ) as retry, patch("builtins.input", side_effect=["h", "h2", "h+", "0", "h+", "q"]), redirect_stdout(
+            io.StringIO(),
+        ) as output:
+            self.assertEqual(0, main.main(seed=seed))
+
+        initial_search.assert_called_once()
+        continuation.resume.assert_called_once_with(10000)
+        self.assertEqual(["buried-first", "default"], [call.kwargs["search_priority"] for call in retry.call_args_list])
+        self.assertEqual(1, output.getvalue().count(f"走牌提示：输入 0，{move}。"))
+        self.assertEqual(2, output.getvalue().count("当前牌局状态"))
 
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56
