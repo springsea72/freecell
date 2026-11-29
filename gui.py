@@ -738,8 +738,9 @@ class GameGUI:
         self.update_playback_controls()
 
     def close_window(self):
-        if self.history and self.history[-1] is not self.saved_session_turn:
-            if not messagebox.askyesno("关闭游戏", "本局还有未保存的操作。要直接关闭吗？", parent=self.root):
+        current_turn = self.history[-1] if self.history else None
+        if current_turn is not self.saved_session_turn:
+            if not messagebox.askyesno("关闭游戏", "本局有尚未保存的改动。要直接关闭吗？", parent=self.root):
                 return
         self.stop_playback()
         self.root.destroy()

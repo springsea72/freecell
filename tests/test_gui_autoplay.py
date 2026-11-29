@@ -739,6 +739,30 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual([(first,)], [turn.moves for turn in app.history])
         self.assertTrue(app.root.destroyed)
 
+    def test_close_window_detects_undoing_all_saved_turns(self):
+        seed = 56
+        original = make_app(FreeCellGame(seed=seed))
+        original._reset_game(seed)
+        original.auto_move_to_home()
+        app = make_app(FreeCellGame(seed=seed))
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "saved.json"
+            gui.save_session(path, seed, original.history)
+            self.assertTrue(app.load_session_file(path))
+            app.undo()
+
+            self.assertEqual([], app.history)
+            with patch("gui.messagebox.askyesno", return_value=False) as confirm:
+                app.close_window()
+                self.assertFalse(app.root.destroyed)
+                confirm.assert_called_once()
+                app.redo()
+                app.close_window()
+                self.assertTrue(app.root.destroyed)
+                confirm.assert_called_once()
+
+        self.assertEqual(original.game.state_key(), app.game.state_key())
+
     def test_manual_input_allowed_after_stop_or_finish(self):
         stopped = make_app(one_move_game())
         stopped.playback_running = True
