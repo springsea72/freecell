@@ -218,6 +218,8 @@ python reproduce_failure_dataset.py --manifest reports/failure_windows_manifest.
 
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 
+`train_policy.py --validation-seed-file <文件>` 可明确指定验证发牌，每行写一个 seed，支持 `#` 注释。配对训练可使用同一文件，验证发牌的监督、比较和价值记录都会从训练中排除。
+
 提供价值数据且存在留出状态时，训练会记录 `value_validation`，包括唯一状态数、模型误差、训练标签均值和归堆张数线性基线的误差。误差用 RMSE 表示，基线只使用价值训练数据拟合。结果保存在训练摘要、checkpoint 和实验 manifest 中。
 
 ## 代码入口

@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，457 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，459 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -215,7 +215,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 已单独配平 seed 27。两组保留前一轮 49 个发牌的 5,146 条监督记录，各追加 106 条，公共比较仍是原 4,281 行。三组训练随机种子和独立发牌 seed 2851–2900 已锁定。
 - seed 27 增量的三对模型已训练并校验划分。新增牌面的首选动作命中从 178/318 到 189/318，配平的既有牌面从 217/318 到 204/318。独立发牌 seed 2851–2900 上，选择性回退为 19 对 17 胜，固定 32 步各 13 胜，固定 64 步各 19 胜，100 份胜局通过回放。保留现行训练默认。
 - `matched_training_inputs.py` 可核验清单下的两组输入。已从报告目录核对每组 5,252 条监督和 4,281 条公共比较。
-- `train_policy.py --matched-manifest --matched-arm` 在逐行加载时核对输入 SHA-256 与行数，并将清单与文件摘要写入 checkpoint。用真实的两组各 5,252 行训练一轮，两种入口的参数、指标与已有元数据逐项一致。下一步支持用同一份发牌文件固定两组的验证集。
+- `train_policy.py --matched-manifest --matched-arm` 在逐行加载时核对输入 SHA-256 与行数，并将清单与文件摘要写入 checkpoint。用真实的两组各 5,252 行训练一轮，两种入口的参数、指标与已有元数据逐项一致。
+- `train_policy.py --validation-seed-file` 支持显式留出发牌，验证发牌中的辅助样本一并隔离。下一步用真实配平输入核对两组验证牌局和排除的比较记录。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -224,4 +225,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成了配平清单校验、训练入口和两组真实训练对照。维护时复核了 README、更新了交接和实验记录，未发现待清理的临时文件。验证见 `reports/policy_matched_training_verification/`。
+上轮完成了配平清单校验、训练入口和真实训练对照，维护时更新文档、检查了临时文件。本轮完成显式验证发牌入口，进度为 1/3 步。

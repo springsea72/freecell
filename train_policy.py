@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import mean
 
 import learned_policy
+from compare_solver import load_seeds
 from dataset_builder import winning_action_indices
 from dataset_jsonl import open_jsonl
 from matched_training_inputs import SUPERVISION_FILES, load_matched_training_inputs
@@ -192,20 +193,33 @@ def value_features_from_sample(sample):
     return state_features, move_features[0]
 
 
-def split_samples(samples, validation_split: float, seed: int):
-    if not 0.0 <= validation_split < 1.0:
+def split_samples(samples, validation_split: float | None, seed: int, *, validation_deals=None):
+    if validation_deals is None and (validation_split is None or not 0.0 <= validation_split < 1.0):
         raise ValueError("validation_split must be >= 0 and < 1")
     if not samples:
         raise ValueError("training split contains no samples")
-    if validation_split == 0.0:
+    if validation_deals is None and validation_split == 0.0:
         return list(samples), []
 
     deal_seeds = sorted({_sample_seed(sample, required=True) for sample in samples})
-    if len(deal_seeds) < 2:
-        raise ValueError("seed-based validation needs at least two deal seeds; use --validation-split 0")
-    random.Random(seed).shuffle(deal_seeds)
-    validation_count = max(1, min(len(deal_seeds) - 1, int(len(deal_seeds) * validation_split)))
-    validation_seeds = set(deal_seeds[:validation_count])
+    if validation_deals is None:
+        if len(deal_seeds) < 2:
+            raise ValueError("seed-based validation needs at least two deal seeds; use --validation-split 0")
+        random.Random(seed).shuffle(deal_seeds)
+        validation_count = max(1, min(len(deal_seeds) - 1, int(len(deal_seeds) * validation_split)))
+        validation_seeds = set(deal_seeds[:validation_count])
+    else:
+        validation_deals = list(validation_deals)
+        if not validation_deals or any(type(deal) is not int for deal in validation_deals):
+            raise ValueError("explicit validation requires integer deal seeds")
+        validation_seeds = set(validation_deals)
+        if len(validation_seeds) != len(validation_deals):
+            raise ValueError("explicit validation deal seeds must be distinct")
+        unknown = validation_seeds.difference(deal_seeds)
+        if unknown:
+            raise ValueError(f"validation deal seeds are absent from supervision: {sorted(unknown)}")
+        if len(validation_seeds) == len(deal_seeds):
+            raise ValueError("explicit validation leaves no training deal seeds")
     train_samples = []
     validation_samples = []
     for sample in samples:
@@ -231,6 +245,8 @@ def train(args) -> dict:
     winning_set_loss_weight = getattr(args, "winning_set_loss_weight", DEFAULT_WINNING_SET_LOSS_WEIGHT)
     if not 0 <= winning_set_loss_weight <= 1:
         raise ValueError("winning-set-loss-weight must be between 0 and 1")
+    validation_seed_file = getattr(args, "validation_seed_file", None)
+    validation_deals = None if validation_seed_file is None else load_seeds(validation_seed_file)
     manifest_path = getattr(args, "matched_manifest", None)
     matched_inputs = None if manifest_path is None else load_matched_training_inputs(manifest_path, args.matched_arm)
     comparison_datasets = comparison_dataset_paths(getattr(args, "comparison_dataset", None))
@@ -258,7 +274,9 @@ def train(args) -> dict:
     )
     if matched_inputs is not None and len(samples) != matched_inputs.supervision_rows:
         raise ValueError(f"matched manifest expected {matched_inputs.supervision_rows} supervision rows, got {len(samples)}")
-    train_samples, validation_samples = split_samples(samples, args.validation_split, args.seed)
+    train_samples, validation_samples = split_samples(
+        samples, args.validation_split, args.seed, validation_deals=validation_deals,
+    )
     validation_seeds = set(_deal_seeds(validation_samples))
 
     hidden_size = getattr(args, "hidden_size", learned_policy.DEFAULT_HIDDEN_SIZE)
@@ -388,6 +406,8 @@ def train(args) -> dict:
     metadata["value_sampling"] = value_sampling
     metadata["value_validation"] = value_validation
     metadata["supervision"] = supervision
+    if validation_seed_file is not None:
+        metadata["training_args"]["validation_seed_file"] = str(validation_seed_file)
     if matched_inputs is not None:
         metadata["matched_training_inputs"] = {
             "manifest": str(manifest_path), "manifest_sha256": matched_inputs.manifest_sha256,
@@ -428,6 +448,8 @@ def train(args) -> dict:
     }
     if matched_inputs is not None:
         summary["matched_training_inputs"] = metadata["matched_training_inputs"]
+    if validation_seed_file is not None:
+        summary["validation_seed_file"] = str(validation_seed_file)
     return summary
 
 
@@ -712,12 +734,16 @@ def parse_args(argv=None):
     parser.add_argument("--value-loss-weight", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--validation-split", type=float, default=0.2)
+    validation = parser.add_mutually_exclusive_group()
+    validation.add_argument("--validation-split", type=float)
+    validation.add_argument("--validation-seed-file", type=Path, help="Use an exact list of validation deal seeds.")
     args = parser.parse_args(argv)
     if (args.matched_manifest is None) != (args.matched_arm is None):
         parser.error("--matched-manifest and --matched-arm must be supplied together")
     if args.matched_manifest is not None and args.comparison_dataset is not None:
         parser.error("--matched-manifest already specifies the shared comparison dataset")
+    if args.validation_split is None and args.validation_seed_file is None:
+        args.validation_split = 0.2
     return args
 
 
@@ -800,6 +826,8 @@ def main(argv=None):
             print(f"{key}: {value}")
     if "matched_training_inputs" in summary:
         print(f"matched_training_inputs: {summary['matched_training_inputs']}")
+    if "validation_seed_file" in summary:
+        print(f"validation_seed_file: {summary['validation_seed_file']}")
     return 0
 
 

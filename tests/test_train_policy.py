@@ -97,6 +97,49 @@ def json_line(row):
 
 
 class TrainPolicyTests(unittest.TestCase):
+    def test_explicit_validation_uses_the_same_deals_with_extra_training_samples(self):
+        control = [{**tiny_sample(), "seed": seed} for seed in (1, 2, 3)]
+        candidate = [*control, {**tiny_sample(), "seed": 4}]
+        left, left_validation = train_policy.split_samples(control, None, 71, validation_deals=[2])
+        right, right_validation = train_policy.split_samples(candidate, None, 211, validation_deals=[2])
+
+        self.assertEqual([2], [sample["seed"] for sample in left_validation])
+        self.assertEqual(left_validation, right_validation)
+        self.assertEqual([1, 3], [sample["seed"] for sample in left])
+        self.assertEqual([1, 3, 4], [sample["seed"] for sample in right])
+        for deals, message in (
+            ([4], "absent from supervision"), ([1, 2, 3], "leaves no training"), ([2, 2], "must be distinct"),
+        ):
+            with self.subTest(deals=deals), self.assertRaisesRegex(ValueError, message):
+                train_policy.split_samples(control, None, 71, validation_deals=deals)
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_validation_seed_file_excludes_the_same_deal_from_auxiliary_training(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            dataset, comparison, values = (root / name for name in ("samples.jsonl", "comp.jsonl", "values.jsonl"))
+            split_file, output = root / "validation.txt", root / "model.pt"
+            for path, row in ((dataset, tiny_sample()), (comparison, comparison_pair()), (values, value_sample())):
+                write_jsonl(path, [{**row, "seed": seed} for seed in (1, 2)])
+            split_file.write_text("# Common validation deal\n2\n", encoding="utf-8")
+            args = train_policy.parse_args([
+                "--dataset", str(dataset), "--comparison-dataset", str(comparison), "--value-dataset", str(values),
+                "--validation-seed-file", str(split_file), "--output", str(output), "--epochs", "1", "--device", "cpu",
+            ])
+
+            summary = train_policy.train(args)
+            metadata = learned_policy.load_model(output, device="cpu").metadata
+
+        splits = summary["data_split"]
+        self.assertEqual([2], splits["validation_seeds"])
+        self.assertEqual([1], splits["train_seeds"])
+        self.assertEqual([1], splits["comparison_train_seeds"])
+        self.assertEqual([1], splits["value_train_seeds"])
+        self.assertEqual(1, splits["comparison_validation_rows_excluded"])
+        self.assertEqual(1, splits["value_validation_rows_excluded"])
+        self.assertEqual(str(split_file), metadata["training_args"]["validation_seed_file"])
+        self.assertIsNone(metadata["training_args"]["validation_split"])
+
     @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
     def test_matched_manifest_trains_and_rejects_changed_comparison_before_model_creation(self):
         with tempfile.TemporaryDirectory() as tmpdir:
