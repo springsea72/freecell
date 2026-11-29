@@ -108,6 +108,7 @@ def make_app(game):
     app.pending_solve_seed = 1
     app.pending_solve_start_key = game.state_key()
     app.history = []
+    app.saved_session_turn = None
     app.playback_moves = []
     app.playback_index = 0
     app.playback_running = False
@@ -644,6 +645,33 @@ class GuiAutoplayTests(unittest.TestCase):
 
         self.assertTrue(cancel_event.is_set())
         self.assertIn(poll, app.root.cancelled)
+        self.assertTrue(app.root.destroyed)
+
+    def test_close_window_distinguishes_an_edited_branch_from_the_saved_history(self):
+        app = make_app(FreeCellGame(seed=56))
+        app._reset_game(56)
+        first, alternative = app.game.generate_legal_moves()[:2]
+        self.assertTrue(app.apply_gui_move(first))
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "game.json"
+            with patch("gui.filedialog.asksaveasfilename", return_value=str(path)):
+                self.assertTrue(app.save_current_session())
+            original = path.read_bytes()
+            app.undo()
+            self.assertTrue(app.apply_gui_move(alternative))
+
+            with patch("gui.messagebox.askyesno", side_effect=[False, True]) as confirm:
+                app.close_window()
+                self.assertFalse(app.root.destroyed)
+                self.assertEqual([(alternative,)], [turn.moves for turn in app.history])
+                self.assertTrue(app.load_session_file(path))
+                app.close_window()
+
+            self.assertEqual(original, path.read_bytes())
+
+        self.assertEqual(2, confirm.call_count)
+        self.assertEqual([(first,)], [turn.moves for turn in app.history])
         self.assertTrue(app.root.destroyed)
 
     def test_manual_input_allowed_after_stop_or_finish(self):
