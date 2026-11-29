@@ -1326,3 +1326,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 实验报告替换与输入检查
 
 真实 Windows 文件占用时，已有 JSON 报告保持原字节。解除占用后生成的文本和 JSON 报告与旧序列化结果逐字节一致。缺少附加比较，或将同一比较文件同时设为输入及生成目标，都会在求解前报错。取消生成比较后，同目录中的原文件可以正常用于训练，实测新清单八个文件全部通过核验。见 `reports/atomic_experiment_reports/verification.json` 和 `reports/experiment_input_preflight/verification.json`。
+
+### 记录实际实验运行环境
+
+从旧清单重跑固定验证实验，数据、轨迹、权重与报告全部匹配。新清单记录 CPython 3.13.14、Windows AMD64、PyTorch 2.12.1+cpu、16 个算子线程和实际设备 CPU，CUDA 构建字段为空。八个文件也通过清单核验。见 `reports/experiment_runtime/verification.json`。

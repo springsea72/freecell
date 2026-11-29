@@ -384,6 +384,9 @@ class ExperimentTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(experiment.MANIFEST_VERSION, manifest["version"])
             self.assertEqual(experiment.MANIFEST_SCHEMA, manifest["schema"])
+            self.assertEqual(experiment.platform.python_version(), manifest["runtime"]["python_version"])
+            self.assertEqual(experiment.platform.system(), manifest["runtime"]["system"])
+            self.assertEqual("cpu", manifest["runtime"]["device"])
             artifacts = manifest["artifacts"]
             dataset, = artifacts["supervision"]
             self.assertEqual("dataset.jsonl", dataset["path"])

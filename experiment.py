@@ -1,4 +1,5 @@
 import argparse
+import platform
 import sys
 from dataclasses import asdict
 from os import linesep
@@ -280,6 +281,24 @@ def _artifact_records(manifest_path, paths):
     return entries
 
 
+def _runtime_environment(device) -> dict:
+    runtime = {
+        "python_version": platform.python_version(),
+        "python_implementation": platform.python_implementation(),
+        "system": platform.system(),
+        "architecture": platform.machine(),
+        "device": device,
+    }
+    torch = sys.modules.get("torch")
+    if torch is not None:
+        runtime.update(
+            torch_version=str(torch.__version__),
+            torch_threads=torch.get_num_threads(),
+            torch_cuda_build=torch.version.cuda,
+        )
+    return runtime
+
+
 def _write_manifest(
     manifest_path: Path,
     *,
@@ -309,6 +328,7 @@ def _write_manifest(
     manifest = {
         "version": MANIFEST_VERSION,
         "schema": MANIFEST_SCHEMA,
+        "runtime": _runtime_environment(summary["device"]),
         "artifacts": {role: _artifact_records(manifest_path, paths) for role, paths in artifact_paths.items()},
         "parameters": {
             "max_nodes": args.max_nodes,
