@@ -314,6 +314,38 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(original, saved.state_key())
         self.assertEqual([2], [len(turn.moves) for turn in history])
 
+    def test_opening_a_session_preserves_the_incoming_file_while_saving_current_game(self):
+        app = self.app
+        app.on_right_click(None)
+        current = app.game.state_key()
+        incoming_game = FreeCellGame(seed=15)
+        incoming_before = incoming_game.clone()
+        incoming_moves = incoming_game.move_available_home_cards(safe_only=True)
+
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source = root / "incoming.json"
+            backup = root / "backup.json"
+            gui.save_session(source, 15, [gui.Turn(incoming_before, incoming_moves)])
+            incoming_bytes = source.read_bytes()
+            with patch.object(gui.messagebox, "askyesnocancel", return_value=True), patch.object(
+                gui.filedialog, "asksaveasfilename", side_effect=[str(source), str(backup)],
+            ), patch.object(gui.messagebox, "showerror") as error:
+                self.assertFalse(app.load_session_file(source))
+                self.assertEqual(56, app.current_seed)
+                self.assertEqual(current, app.game.state_key())
+                error.assert_called_once()
+                self.assertTrue(app.load_session_file(source))
+
+            self.assertEqual(incoming_bytes, source.read_bytes())
+            saved_seed, saved, history = gui.load_session(backup)
+
+        self.assertEqual(15, app.current_seed)
+        self.assertEqual(incoming_game.state_key(), app.game.state_key())
+        self.assertEqual(56, saved_seed)
+        self.assertEqual(current, saved.state_key())
+        self.assertEqual([2], [len(turn.moves) for turn in history])
+
     def test_undo_button_restores_a_grouped_turn_and_stops_playback(self):
         app = self.app
         before = app.game.state_key()

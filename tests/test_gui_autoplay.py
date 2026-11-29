@@ -727,9 +727,7 @@ class GuiAutoplayTests(unittest.TestCase):
             app.undo()
             self.assertTrue(app.apply_gui_move(alternative))
 
-            with patch("gui.messagebox.askyesnocancel", return_value=None) as confirm, patch(
-                "gui.messagebox.askyesno", return_value=True,
-            ) as replace:
+            with patch("gui.messagebox.askyesnocancel", side_effect=[None, False]) as confirm:
                 app.close_window()
                 self.assertFalse(app.root.destroyed)
                 self.assertEqual([(alternative,)], [turn.moves for turn in app.history])
@@ -738,8 +736,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
             self.assertEqual(original, path.read_bytes())
 
-        confirm.assert_called_once()
-        replace.assert_called_once()
+        self.assertEqual(2, confirm.call_count)
         self.assertEqual([(first,)], [turn.moves for turn in app.history])
         self.assertTrue(app.root.destroyed)
 
@@ -896,7 +893,7 @@ class GuiAutoplayTests(unittest.TestCase):
         trace = {"seed": 123, "moves": [{"move_type": "COL_TO_HOME", "from_idx": 0}]}
 
         with patch("gui.load_trace", return_value=trace), patch("gui.verify_trace", return_value=True), patch(
-            "gui.messagebox.askyesno", return_value=False,
+            "gui.messagebox.askyesnocancel", return_value=None,
         ) as confirm:
             self.assertFalse(app.load_trace_file("good.json"))
 
@@ -975,7 +972,7 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertTrue(app.apply_gui_move(prior_move))
             prior_state = app.game.state_key()
             with patch("gui.filedialog.askopenfilename", return_value=str(path)), patch(
-                "gui.messagebox.askyesno", side_effect=[False, True],
+                "gui.messagebox.askyesnocancel", side_effect=[None, False],
             ) as confirm:
                 self.assertFalse(app.open_session())
                 self.assertEqual(0, app.current_seed)

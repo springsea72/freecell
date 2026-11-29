@@ -5,6 +5,7 @@ import sys
 import threading
 import tkinter as tk
 from dataclasses import dataclass, replace
+from pathlib import Path
 from queue import Empty, SimpleQueue
 
 from console_io import configure_console_encoding
@@ -297,7 +298,7 @@ class GameGUI:
     def _has_unsaved_session_changes(self):
         return self._current_turn_moves() != self.saved_session_moves
 
-    def save_current_session(self):
+    def save_current_session(self, *, protected_source=None):
         if not self.can_save_session():
             return False
         path = filedialog.asksaveasfilename(
@@ -310,8 +311,10 @@ class GameGUI:
         if not path:
             return False
         try:
+            if protected_source is not None and Path(path).resolve() == Path(protected_source).resolve():
+                raise ValueError("当前选中的文件正在打开，请另选存档路径。")
             save_session(path, self.current_seed, self.history)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             self.set_status("保存牌局失败")
             messagebox.showerror("保存牌局失败", str(exc), parent=self.root)
             return False
@@ -334,7 +337,9 @@ class GameGUI:
             self.set_status("恢复牌局失败")
             messagebox.showerror("恢复牌局失败", str(exc), parent=self.root)
             return False
-        if not self.confirm_replacing_played_deal("恢复牌局", f"要清除这局的操作，并恢复 seed {seed} 的存档吗？"):
+        if not self.confirm_replacing_played_deal(
+            "恢复牌局", f"要清除这局的操作，并恢复 seed {seed} 的存档吗？", protected_source=path,
+        ):
             return False
         self._reset_game(seed, game=game, history=history)
         self.set_status("牌局已恢复")
@@ -348,7 +353,9 @@ class GameGUI:
             messagebox.showerror("加载 trace 失败", str(exc), parent=self.root)
             return False
 
-        if not self.confirm_replacing_played_deal("加载 trace", f"要清除这局的操作，并播放 seed {seed} 的解法吗？"):
+        if not self.confirm_replacing_played_deal(
+            "加载 trace", f"要清除这局的操作，并播放 seed {seed} 的解法吗？", protected_source=path,
+        ):
             return False
         self._reset_game(seed)
         self.play_loaded_trace(moves)
@@ -750,7 +757,7 @@ class GameGUI:
         self.set_status("空闲")
         self.update_playback_controls()
 
-    def _confirm_save_before(self, title, action):
+    def _confirm_save_before(self, title, action, *, protected_source=None):
         choice = messagebox.askyesnocancel(
             title, f"要在{action}前保存当前牌局吗？",
             detail=f"选择「是」保存后{action}，「否」直接{action}，「取消」继续当前牌局。",
@@ -762,7 +769,7 @@ class GameGUI:
             return True
         if not self.can_save_session():
             self.stop_playback()
-        return self.save_current_session()
+        return self.save_current_session(protected_source=protected_source)
 
     def close_window(self):
         if self._has_unsaved_session_changes() and not self._confirm_save_before("关闭游戏", "关闭"):
@@ -1216,7 +1223,7 @@ class GameGUI:
         self._reset_game(self.new_game_seed())
 
     def replay_current_deal(self):
-        if self.confirm_replacing_played_deal("重玩此局", "要清除这局的操作并从同一发牌重玩吗？", offer_save=True):
+        if self.confirm_replacing_played_deal("重玩此局", "要清除这局的操作并从同一发牌重玩吗？"):
             self._reset_game(self.current_seed)
 
     def start_seeded_game(self):
@@ -1224,17 +1231,16 @@ class GameGUI:
             "按 seed 开局", "输入发牌 seed", initialvalue=self.current_seed, parent=self.root,
         )
         if seed is not None and self.confirm_replacing_played_deal(
-            "按 seed 开局", f"要清除这局的操作，并用 seed {seed} 开局吗？", offer_save=True,
+            "按 seed 开局", f"要清除这局的操作，并用 seed {seed} 开局吗？",
         ):
             self._reset_game(seed)
 
-    def confirm_replacing_played_deal(self, title, prompt, *, offer_save=False):
+    def confirm_replacing_played_deal(self, title, prompt, *, protected_source=None):
         if self.game.is_won():
             return True
-        changed = self._has_unsaved_session_changes()
-        if offer_save and changed:
-            return self._confirm_save_before(title, "切换牌局")
-        if not self.history and not changed:
+        if self._has_unsaved_session_changes():
+            return self._confirm_save_before(title, "切换牌局", protected_source=protected_source)
+        if not self.history:
             return True
         return messagebox.askyesno(title, prompt, parent=self.root)
 
