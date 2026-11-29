@@ -123,6 +123,25 @@ class AutoplayTests(unittest.TestCase):
         self.assertEqual(list(prefix), moves_from_trace(trace)[:2])
         self.assertTrue(verify_trace(trace))
 
+    def test_resume_rejects_a_trace_destination_linked_to_the_input(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source, alias = root / "game.json", root / "linked.json"
+            save_session(source, 56, [])
+            try:
+                alias.hardlink_to(source)
+            except OSError as exc:
+                self.skipTest(f"hard links unavailable: {exc}")
+            original = source.read_bytes()
+
+            with patch("autoplay.solve") as solve, redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, autoplay.main(["--resume", str(source), "--save-trace", str(alias)]))
+
+            solve.assert_not_called()
+            self.assertIn("different path from --resume", error.getvalue())
+            self.assertTrue(alias.samefile(source))
+            self.assertEqual(original, source.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()

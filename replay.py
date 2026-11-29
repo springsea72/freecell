@@ -5,6 +5,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from artifact_integrity import same_file_path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from learned_policy import load_checkpoint, load_model
@@ -107,15 +108,6 @@ def reproduce_policy(trace, model_path=None, *, device="cpu"):
     )
 
 
-def _same_file_path(first: Path, second: Path) -> bool:
-    if first.resolve() == second.resolve():
-        return True
-    try:
-        return first.samefile(second)
-    except FileNotFoundError:
-        return False
-
-
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description="Replay and verify a saved FreeCell trace.")
@@ -176,9 +168,9 @@ def main(argv=None):
         return 1
     if args.save_session is not None:
         try:
-            if _same_file_path(args.save_session, trace_path):
+            if same_file_path(args.save_session, trace_path):
                 raise ValueError("--save-session must use a different path from the trace")
-            if args.model is not None and _same_file_path(args.save_session, args.model):
+            if args.model is not None and same_file_path(args.save_session, args.model):
                 raise ValueError("--save-session must use a different path from the model checkpoint")
             moves = moves_from_trace(trace)
             step = len(moves)

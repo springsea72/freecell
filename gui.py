@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from queue import Empty, SimpleQueue
 
+from artifact_integrity import same_file_path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
@@ -399,10 +400,10 @@ class GameGUI:
         if not path:
             return False
         try:
-            if protected_source is not None and Path(path).resolve() == Path(protected_source).resolve():
+            if protected_source is not None and same_file_path(path, protected_source):
                 raise ValueError("当前选中的文件正在打开，请另选存档路径。")
             save_session(path, self.current_seed, self.history)
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             self.set_status("保存牌局失败")
             messagebox.showerror("保存牌局失败", str(exc), parent=self.root)
             return False

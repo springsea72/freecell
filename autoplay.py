@@ -3,6 +3,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from artifact_integrity import same_file_path
 from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from session_io import load_session, session_moves
@@ -45,10 +46,10 @@ def main(argv=None):
         prefix = []
     else:
         try:
-            if args.save_trace is not None and Path(args.save_trace).resolve() == args.resume.resolve():
+            if args.save_trace is not None and same_file_path(args.save_trace, args.resume):
                 raise ValueError("--save-trace must use a different path from --resume")
             seed, game, history = load_session(args.resume)
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             print(f"failed to load session: {exc}", file=sys.stderr)
             return 1
         prefix = session_moves(history)

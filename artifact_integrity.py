@@ -5,6 +5,16 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+def same_file_path(first, second) -> bool:
+    first, second = Path(first), Path(second)
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return first.samefile(second)
+    except FileNotFoundError:
+        return False
+
+
 def file_fingerprint(path) -> tuple[int, str]:
     digest = sha256()
     size = 0

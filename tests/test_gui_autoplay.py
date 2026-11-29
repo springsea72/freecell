@@ -1042,6 +1042,30 @@ class GuiAutoplayTests(unittest.TestCase):
 
         self.assertEqual([card(Suit.SPADES, 1)], finished.game.home_cells[Suit.SPADES])
 
+    def test_save_before_open_preserves_the_source_through_a_hard_link(self):
+        app = make_app(two_move_game())
+        self.assertTrue(app.apply_gui_move(Move(MoveType.COL_TO_HOME, 0)))
+        before, history = app.game.state_key(), app.history.copy()
+        with TemporaryDirectory() as tmpdir:
+            source, alias = Path(tmpdir) / "game.json", Path(tmpdir) / "linked.json"
+            gui.save_session(source, 56, [])
+            try:
+                alias.hardlink_to(source)
+            except OSError as exc:
+                self.skipTest(f"hard links unavailable: {exc}")
+            original = source.read_bytes()
+
+            with patch("gui.messagebox.askyesnocancel", return_value=True), patch(
+                "gui.filedialog.asksaveasfilename", return_value=str(alias),
+            ), patch("gui.messagebox.showerror") as error:
+                self.assertFalse(app.load_session_file(source))
+
+            self.assertIn("请另选存档路径", error.call_args.args[1])
+            self.assertTrue(alias.samefile(source))
+            self.assertEqual(original, source.read_bytes())
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual(history, app.history)
+
     def test_save_trace_without_reproducible_result_does_not_save(self):
         app = make_app(one_move_game())
 
