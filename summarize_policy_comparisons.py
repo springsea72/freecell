@@ -8,22 +8,33 @@ from statistics import mean
 
 from compare_policy import ARMS, WIN_OUTCOMES
 from dataset_jsonl import write_json
+from verify_policy_comparison import verify_comparison_data
 
 
-def summarize_policy_comparisons(paths) -> dict:
+def summarize_policy_comparisons(paths, *, verify_archives=False) -> dict:
     groups = {}
     for path in paths:
         path = Path(path)
         with path.open(encoding="utf-8") as handle:
             report = json.load(handle)
         settings, checkpoints = _report_identity(report, path)
+        source = {"path": str(path), "checkpoint_sha256": dict(zip(ARMS, checkpoints, strict=True))}
+        if verify_archives:
+            try:
+                verified = verify_comparison_data(report, path.resolve().parent)
+            except ValueError as exc:
+                raise ValueError(f"{path}: {exc}") from exc
+            if not verified["verified"]:
+                first = verified["issues"][0]
+                raise ValueError(f"{path}: archive verification failed for {first['path']}: {first['reason']}")
+            source["archive_verification"] = verified
         identity = json.dumps(settings, sort_keys=True)
         group = groups.setdefault(identity, {
             "settings": settings, "sources": [], "deals": defaultdict(dict), "checkpoint_pairs": set(),
         })
         if checkpoints[0] != checkpoints[1] and checkpoints[::-1] in group["checkpoint_pairs"]:
             raise ValueError(f"{path}: control and candidate are reversed for an existing checkpoint pair")
-        group["sources"].append({"path": str(path), "checkpoint_sha256": dict(zip(ARMS, checkpoints, strict=True))})
+        group["sources"].append(source)
         group["checkpoint_pairs"].add(checkpoints)
         for seed, outcome in _report_outcomes(report, path):
             observations = group["deals"][seed]
@@ -116,12 +127,13 @@ def _summarize_group(group):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Summarize repeated policy comparisons by their distinct deals.")
     parser.add_argument("--comparison", type=Path, action="append", required=True)
+    parser.add_argument("--verify-archives", action="store_true", help="Verify checkpoints and winning traces before including a report.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.output.resolve() in {path.resolve() for path in args.comparison}:
             raise ValueError("output must be distinct from the comparison reports")
-        result = summarize_policy_comparisons(args.comparison)
+        result = summarize_policy_comparisons(args.comparison, verify_archives=args.verify_archives)
         write_json(args.output, result)
     except (OSError, ValueError) as exc:
         print(f"failed to summarize policy comparisons: {exc}", file=sys.stderr)

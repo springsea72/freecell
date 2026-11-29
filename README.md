@@ -240,6 +240,8 @@ python verify_policy_comparison.py --report reports/policy_compare/comparison.js
 
 `summarize_policy_comparisons.py` 可重复传入 `--comparison` 来汇总基线和候选定义相同的多份报告。每组给出两方总胜局和以 `paired_observations` 为分母的胜率。`mean_deal_win_rate_difference` 先对每个发牌计算差异，再给各发牌等权计算平均值。
 
+汇总带摘要的新档案时可加 `--verify-archives`，核验模型与胜局后才写入结果。输入核验失败时保留已有汇总文件。
+
 ~~~powershell
 python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a/comparison.json --comparison reports/policy_compare_run_b/comparison.json --output reports/policy_by_deal.json
 ~~~

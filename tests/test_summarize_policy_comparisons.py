@@ -60,3 +60,19 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
             self.assertEqual(1, code)
             self.assertIn("checkpoint pair already counted for deal seed 41", stderr.getvalue())
             self.assertEqual(b"previous", output.read_bytes())
+
+    def test_archive_verification_failure_preserves_existing_summary(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            source = Path(tmpdir) / "source.json"
+            output = source.parent / "output.json"
+            write_report(source, ("a", "b"), {41: (False, True)})
+            output.write_bytes(b"previous summary")
+            stderr = io.StringIO()
+
+            with redirect_stderr(stderr):
+                code = summaries.main(["--comparison", str(source), "--verify-archives", "--output", str(output)])
+
+            self.assertEqual(1, code)
+            self.assertIn("missing portable checkpoint reference", stderr.getvalue())
+            self.assertEqual(b"previous summary", output.read_bytes())
+            self.assertEqual(1, summaries.summarize_policy_comparisons([source])["groups"][0]["summary"]["candidate_wins"])

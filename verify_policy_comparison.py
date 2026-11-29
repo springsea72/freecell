@@ -13,7 +13,7 @@ from trace_io import moves_from_trace, verify_trace
 def verify_comparison(report_path, *, reproduce_wins=False, device="cpu") -> dict:
     report_path = Path(report_path).resolve()
     report = _read_report(report_path, "policy comparison report")
-    return _verify_comparison(report, report_path, reproduce_wins=reproduce_wins, device=device)
+    return verify_comparison_data(report, report_path.parent, reproduce_wins=reproduce_wins, device=device)
 
 
 def _read_report(path, kind):
@@ -23,8 +23,7 @@ def _read_report(path, kind):
     return report
 
 
-def _verify_comparison(report, report_path, *, reproduce_wins, device):
-    directory = report_path.parent
+def verify_comparison_data(report, directory: Path, *, reproduce_wins=False, device="cpu"):
     settings, checkpoints, deals, rows = (report.get(name) for name in ("settings", "checkpoints", "deals", "rows"))
     if not isinstance(settings, dict) or not isinstance(checkpoints, dict):
         raise ValueError("comparison report is missing settings or checkpoints")
@@ -118,7 +117,7 @@ def verify_sweep(index_path, *, reproduce_wins=False, device="cpu") -> dict:
             for field in ("summary", "paired_win_statistics"):
                 if not isinstance(entry.get(field), dict) or entry[field] != report.get(field):
                     raise ValueError(f"comparison {field} does not match the sweep index")
-            result = _verify_comparison(report, path, reproduce_wins=reproduce_wins, device=device)
+            result = verify_comparison_data(report, path.parent, reproduce_wins=reproduce_wins, device=device)
             identity = (
                 report["deals"], {name: value for name, value in settings.items() if name != "max_backtracks"},
                 tuple(report["checkpoints"][arm]["sha256"] for arm in ARMS),

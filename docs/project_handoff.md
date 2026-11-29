@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，500 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，501 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -273,7 +273,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 配对报告记录可搬移的 checkpoint 引用，以及每份胜局的字节数和 SHA-256。真实两档报告的四个 checkpoint 引用与三份胜局都已核对。
 - `verify_policy_comparison.py` 可核验搬移后的模型、胜局及其逐局记录。在无第三方包的实际进程中验证了两档报告，也检出副本中等长改写的模型和缺失的胜局。
 - 配对核验可用 `--reproduce-wins` 调用归档 checkpoint。搬移后两档的三份胜局全部重现相同动作、步数和回退数。
-- `verify_policy_comparison.py --sweep` 核验整组预算。实测两档、三份胜局均通过，改写一档索引摘要后保留另一档的结果并报告差异。下一步给按发牌汇总加可选的归档核验。
+- `verify_policy_comparison.py --sweep` 核验整组预算。实测两档、三份胜局均通过，改写一档索引摘要后保留另一档的结果并报告差异。
+- 配对汇总可加 `--verify-archives`。真实两档均核验成功，损坏的归档保留已有汇总，默认仍可处理旧报告。下一轮补齐交互式终端在胜利后撤销或重玩的入口。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -282,4 +283,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上轮完成配对胜局汇总、归档引用和搬移核验，文档已更新，未发现待清理的临时文件。本轮完成归档胜局模型重跑和批量预算索引核验，进度为 2/3 步。
+本轮完成归档胜局重跑、批量预算索引核验和汇总入口核验。已更新 README、交接文档与 AI 实验记录，未发现待清理的临时文件，下一轮从 0/3 步开始。
