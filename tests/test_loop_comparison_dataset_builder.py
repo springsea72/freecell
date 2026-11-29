@@ -181,6 +181,36 @@ class LoopComparisonDatasetBuilderTests(unittest.TestCase):
         for pattern in forbidden:
             self.assertNotIn(pattern, source)
 
+    def test_cli_preserves_output_after_a_late_invalid_line(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            failure_dataset = Path(tmpdir) / "failure.jsonl"
+            output = Path(tmpdir) / "pairs.jsonl"
+            failure_dataset.write_text(json.dumps(row()) + "\n\n{invalid\n", encoding="utf-8")
+            output.write_bytes(b'{"old": true}\n')
+            stderr = io.StringIO()
+
+            with redirect_stderr(stderr):
+                exit_code = loop_comparison_dataset_builder.main(
+                    ["--failure-dataset", str(failure_dataset), "--output", str(output)]
+                )
+
+            self.assertEqual(1, exit_code)
+            self.assertIn("invalid JSON at line 3", stderr.getvalue())
+            self.assertEqual(b'{"old": true}\n', output.read_bytes())
+            self.assertEqual({failure_dataset, output}, set(output.parent.iterdir()))
+
+    def test_dataset_can_replace_its_input_after_finishing_the_read(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dataset = Path(tmpdir) / "dataset.jsonl"
+            sample = row(rejected_indices=(2, 0))
+            dataset.write_text(json.dumps(sample) + "\n", encoding="utf-8")
+            expected, expected_summary = loop_comparison_dataset_builder.build_loop_comparison_samples([sample], 2)
+
+            summary = loop_comparison_dataset_builder.build_loop_comparison_dataset(dataset, dataset, 2)
+
+            self.assertEqual(expected_summary, summary)
+            self.assertEqual(expected, loop_comparison_dataset_builder.load_jsonl(dataset))
+
 
 if __name__ == "__main__":
     unittest.main()

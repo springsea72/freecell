@@ -4,10 +4,10 @@ import sys
 from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import learned_policy
 import learned_policy_eval
+from dataset_jsonl import write_jsonl
 from dataset_builder import home_card_count, state_to_dict
 from game_model import FreeCellGame, Move, MoveType, Suit
 from trace_io import move_to_dict
@@ -254,24 +254,6 @@ def _run_result(seed, won, terminal_reason, terminal_step, records) -> dict:
         "terminal_step": terminal_step,
         "samples": samples,
     }
-
-
-def write_jsonl(path, rows) -> None:
-    target = Path(path).resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = None
-    try:
-        with NamedTemporaryFile(
-            mode="w", encoding="utf-8", newline="\n", dir=target.parent,
-            prefix=".failure-windows-", suffix=".partial", delete=False,
-        ) as handle:
-            temporary = Path(handle.name)
-            for row in rows:
-                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-        temporary.replace(target)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def parse_args(argv=None):

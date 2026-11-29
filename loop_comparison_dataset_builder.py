@@ -1,7 +1,9 @@
 import argparse
-import json
 import sys
+from contextlib import closing
 from pathlib import Path
+
+from dataset_jsonl import iter_jsonl, write_jsonl
 
 
 LOOP_COMPARISON_VERSION = 1
@@ -12,45 +14,47 @@ POLICY = "learned"
 
 
 def load_jsonl(path) -> list[dict]:
-    rows = []
-    with Path(path).open("r", encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"invalid JSON at line {line_number}: {exc}") from exc
-    return rows
+    return list(iter_jsonl(path))
 
 
 def build_loop_comparison_samples(rows, max_pairs_per_sample=DEFAULT_MAX_PAIRS_PER_SAMPLE) -> tuple[list[dict], dict]:
+    pairs, summary = _prepare_pairs(rows, max_pairs_per_sample)
+    return list(pairs), summary
+
+
+def _prepare_pairs(rows, max_pairs_per_sample):
     if max_pairs_per_sample < 1:
         raise ValueError("max_pairs_per_sample must be >= 1")
 
-    pairs = []
-    loop_rows = 0
-    skipped_no_alternative = 0
-    rows_without_evidence = 0
-    skipped_invalid_evidence = 0
+    summary = {
+        "rows_read": 0,
+        "loop_rows": 0,
+        "pairs_written": 0,
+        "skipped_no_alternative": 0,
+        "rows_without_evidence": 0,
+        "skipped_invalid_evidence": 0,
+    }
+    return _iter_pairs(rows, max_pairs_per_sample, summary), summary
 
+
+def _iter_pairs(rows, max_pairs_per_sample, summary):
     for row in rows:
+        summary["rows_read"] += 1
         if "loop_rejected_action_indices" not in row:
-            rows_without_evidence += 1
+            summary["rows_without_evidence"] += 1
         if row.get("would_loop"):
-            loop_rows += 1
-            skipped_no_alternative += 1
+            summary["loop_rows"] += 1
+            summary["skipped_no_alternative"] += 1
             continue
 
         rejected_indices = row.get("loop_rejected_action_indices", [])
         if not isinstance(rejected_indices, list):
-            skipped_invalid_evidence += 1
+            summary["skipped_invalid_evidence"] += 1
             continue
         if not rejected_indices:
             continue
 
-        loop_rows += 1
+        summary["loop_rows"] += 1
         legal_moves = row.get("legal_moves") or []
         preferred_index = row.get("chosen_action_index")
         if (
@@ -59,20 +63,12 @@ def build_loop_comparison_samples(rows, max_pairs_per_sample=DEFAULT_MAX_PAIRS_P
             or any(not _valid_index(index, legal_moves) or index == preferred_index for index in rejected_indices)
             or len(set(rejected_indices)) != len(rejected_indices)
         ):
-            skipped_invalid_evidence += 1
+            summary["skipped_invalid_evidence"] += 1
             continue
 
         for rejected_index in rejected_indices[:max_pairs_per_sample]:
-            pairs.append(pair_from_row(row, preferred_index, rejected_index))
-
-    return pairs, {
-        "rows_read": len(rows),
-        "loop_rows": loop_rows,
-        "pairs_written": len(pairs),
-        "skipped_no_alternative": skipped_no_alternative,
-        "rows_without_evidence": rows_without_evidence,
-        "skipped_invalid_evidence": skipped_invalid_evidence,
-    }
+            yield pair_from_row(row, preferred_index, rejected_index)
+            summary["pairs_written"] += 1
 
 
 def pair_from_row(row: dict, preferred_index: int, rejected_index: int) -> dict:
@@ -104,19 +100,10 @@ def build_loop_comparison_dataset(
     output_path,
     max_pairs_per_sample=DEFAULT_MAX_PAIRS_PER_SAMPLE,
 ) -> dict:
-    rows = load_jsonl(failure_dataset_path)
-    pairs, summary = build_loop_comparison_samples(rows, max_pairs_per_sample=max_pairs_per_sample)
-    write_jsonl(output_path, pairs)
+    with closing(iter_jsonl(failure_dataset_path)) as rows:
+        pairs, summary = _prepare_pairs(rows, max_pairs_per_sample)
+        write_jsonl(output_path, pairs)
     return summary
-
-
-def write_jsonl(path, rows) -> None:
-    target = Path(path)
-    if target.parent != Path("."):
-        target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="utf-8", newline="\n") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
 
 def _score_at(model_scores, index: int) -> float:
