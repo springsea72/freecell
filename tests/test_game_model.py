@@ -233,6 +233,27 @@ class FreeCellGameTests(unittest.TestCase):
             game.home_cells[Suit.HEARTS],
         )
 
+    def test_safe_batch_home_keeps_cards_that_can_receive_an_unhomed_card(self):
+        game = FreeCellGame(deal=empty_deal())
+        game.home_cells[Suit.SPADES] = [card(Suit.SPADES, 1)]
+        game.home_cells[Suit.CLUBS] = [card(Suit.CLUBS, 1)]
+        game.columns[0] = [card(Suit.SPADES, 3), card(Suit.SPADES, 2)]
+        game.free_cells = [card(Suit.HEARTS, 1), card(Suit.DIAMONDS, 1), card(Suit.DIAMONDS, 2), None]
+
+        self.assertEqual(
+            tuple(Move(MoveType.FREE_TO_HOME, index) for index in range(3)) + (Move(MoveType.COL_TO_HOME, 0),),
+            game.move_available_home_cards(safe_only=True),
+        )
+        self.assertEqual([card(Suit.SPADES, 3)], game.columns[0])
+        self.assertTrue(game.can_move_to_home(game.columns[0][-1]))
+        self.assertEqual((), game.move_available_home_cards(safe_only=True))
+
+        game.free_cells[3] = card(Suit.HEARTS, 2)
+        self.assertEqual(
+            (Move(MoveType.FREE_TO_HOME, 3), Move(MoveType.COL_TO_HOME, 0)),
+            game.move_available_home_cards(safe_only=True),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -125,6 +125,12 @@ class FreeCellGame:
         expected_value = len(home_stack) + 1
         return card.value == expected_value
 
+    def can_move_safely_to_home(self, card: Card | None) -> bool:
+        if not self.can_move_to_home(card):
+            return False
+        opposite_suits = (Suit.SPADES, Suit.CLUBS) if card.color() == "red" else (Suit.HEARTS, Suit.DIAMONDS)
+        return all(len(self.home_cells[suit]) >= card.value - 1 for suit in opposite_suits)
+
     @staticmethod
     def is_valid_sequence(sequence: List[Card]) -> bool:
         if not sequence:
@@ -252,17 +258,21 @@ class FreeCellGame:
     def auto_move_to_home(self) -> bool:
         return bool(self.move_available_home_cards())
 
-    def move_available_home_cards(self) -> tuple[Move, ...]:
+    def move_available_home_cards(self, *, safe_only=False) -> tuple[Move, ...]:
         moves = []
         while True:
             round_start = len(moves)
 
-            for col_idx in range(len(self.columns)):
+            for col_idx, column in enumerate(self.columns):
+                if safe_only and (not column or not self.can_move_safely_to_home(column[-1])):
+                    continue
                 move = Move(MoveType.COL_TO_HOME, col_idx)
                 if self.apply_move(move):
                     moves.append(move)
 
-            for free_idx in range(len(self.free_cells)):
+            for free_idx, card in enumerate(self.free_cells):
+                if safe_only and not self.can_move_safely_to_home(card):
+                    continue
                 move = Move(MoveType.FREE_TO_HOME, free_idx)
                 if self.apply_move(move):
                     moves.append(move)
