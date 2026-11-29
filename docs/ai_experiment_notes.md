@@ -1716,3 +1716,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 真实单报告中重跑 100 条游玩记录时，`--progress` 输出 153 条阶段和逐局事件。两档扫描整批重跑、只重跑胜局、只检查归档分别输出 32、15、12 条。四种试跑的首条标准错误流事件均在退出前可读，启用前后标准输出和核验记录逐字节一致。详见 `reports/policy_verification_progress/audit.json`。
 
 把 5.58 的六份报告按现行格式汇总后，`--verify-summary` 从另一工作目录复查六份来源的原始字节摘要并重算 300 次配对。单独改写总体与逐发牌结果、等长改写来源报告均返回退出码 1，并定位到相应差异。详见 `reports/policy_summary_verification/audit.json`。
+
+试用 5.58 归档副本的 15 个硬链接作为汇总或核验输出，命令均拒绝写入并保留文件身份及内容。覆盖来源报告、扫描索引、checkpoint、胜局 trace，以及只记录旧路径的 checkpoint。用独立路径重建的六份报告汇总与历史文件逐字节一致，seed 90、96 两条胜局均精确重跑。见 `reports/policy_archive_hardlink_protection/verification.json`。

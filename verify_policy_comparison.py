@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from pickle import UnpicklingError
 
-from artifact_integrity import file_fingerprint, manifest_file_reference
+from artifact_integrity import file_fingerprint, manifest_file_reference, same_file_path
 from compare_policy import ARMS, MODEL_SCORING
 from dataset_jsonl import write_json
 from learned_policy import load_checkpoint
@@ -378,7 +378,7 @@ def main(argv=None):
             result = action(path, **options)
         else:
             path, output = path.resolve(), args.output.resolve()
-            if path == output:
+            if same_file_path(path, output):
                 raise ValueError("verification output must differ from every archive input")
             inputs = {}
             result = action(path, _inputs=inputs, **options)
@@ -391,7 +391,7 @@ def main(argv=None):
 
 
 def _write_verification_record(output, source, args, inputs, result):
-    if output in inputs:
+    if any(same_file_path(output, path) for path in inputs):
         raise ValueError("verification output must differ from every archive input")
     reports = {}
     for path, fingerprint in inputs.items():

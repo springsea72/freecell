@@ -105,15 +105,24 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
 
             for target in (source, checkpoint, legacy_checkpoint, trace):
                 before = target.read_bytes()
-                alias = target.parent / ".." / target.parent.name / target.name
-                with self.subTest(target=target), redirect_stderr(io.StringIO()) as stderr, patch(
-                    "summarize_policy_comparisons.verify_comparison_data",
-                ) as verify:
-                    code = summaries.main(["--comparison", str(source), "--verify-archives", "--output", str(alias)])
-                self.assertEqual(1, code)
-                self.assertIn("output must be distinct", stderr.getvalue())
-                self.assertEqual(before, target.read_bytes())
-                verify.assert_not_called()
+                for hard_link in (False, True):
+                    with self.subTest(target=target, hard_link=hard_link):
+                        alias = target.parent / ".." / target.parent.name / target.name
+                        if hard_link:
+                            alias = target.with_suffix(".alias")
+                            try:
+                                alias.hardlink_to(target)
+                            except OSError as exc:
+                                self.skipTest(f"hard links unavailable: {exc}")
+                        with redirect_stderr(io.StringIO()) as stderr, patch(
+                            "summarize_policy_comparisons.verify_comparison_data",
+                        ) as verify:
+                            code = summaries.main(["--comparison", str(source), "--verify-archives", "--output", str(alias)])
+                        self.assertEqual(1, code)
+                        self.assertIn("output must be distinct", stderr.getvalue())
+                        self.assertTrue(alias.samefile(target))
+                        self.assertEqual(before, alias.read_bytes())
+                        verify.assert_not_called()
 
     def test_same_size_report_change_preserves_existing_summary(self):
         with tempfile.TemporaryDirectory() as tmpdir:

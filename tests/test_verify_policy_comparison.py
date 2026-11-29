@@ -199,13 +199,23 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
             {"max_backtracks": 64, "comparison": missing.name},
         ]}), encoding="utf-8")
         for target in (index, self.report, self.control, self.trace, missing):
-            with self.subTest(target=target):
-                before = target.read_bytes() if target.exists() else None
-                with redirect_stderr(io.StringIO()) as stderr, redirect_stdout(io.StringIO()) as stdout:
-                    self.assertEqual(1, main(["--sweep", str(index), "--output", str(target)]))
-                self.assertIn("output must differ", stderr.getvalue())
-                self.assertEqual("", stdout.getvalue())
-                self.assertEqual(before, target.read_bytes() if target.exists() else None)
+            before = target.read_bytes() if target.exists() else None
+            for hard_link in ((False, True) if before is not None else (False,)):
+                with self.subTest(target=target, hard_link=hard_link):
+                    output = target
+                    if hard_link:
+                        output = target.with_suffix(".alias")
+                        try:
+                            output.hardlink_to(target)
+                        except OSError as exc:
+                            self.skipTest(f"hard links unavailable: {exc}")
+                    with redirect_stderr(io.StringIO()) as stderr, redirect_stdout(io.StringIO()) as stdout:
+                        self.assertEqual(1, main(["--sweep", str(index), "--output", str(output)]))
+                    self.assertIn("output must differ", stderr.getvalue())
+                    self.assertEqual("", stdout.getvalue())
+                    self.assertEqual(before, target.read_bytes() if target.exists() else None)
+                    if hard_link:
+                        self.assertTrue(output.samefile(target))
 
     def test_changed_report_does_not_replace_existing_record(self):
         receipt = self.report.parent / "receipt.json"

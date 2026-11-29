@@ -388,6 +388,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
 - `replay.py --save-session` 同时保护输入 trace 和策略 checkpoint。真实副本的同一路径、相对路径、硬链接及符号链接冲突在写入前被拒绝。模型与输出同名且文件尚不存在时，命令也会拒绝创建。用独立输出路径可在同一命令中保存 seed 117 第 3 步并精确重跑 255 步。见 `reports/replay_session_input_protection/verification.json`。
 - 从存档续搜、回放导出和桌面切换前保存共用同一文件检查。实际 seed 137 的存档和解法副本验证了同一路径与硬链接冲突，桌面保留 seed 56 的未保存牌面。使用独立路径时，桌面先保存再打开，`autoplay.py` 从第 5 步重建的解法与既有归档逐字节一致。见 `reports/session_transition_input_protection/verification.json`。
+- 配对汇总及核验记录识别输入文件的硬链接。15 组实际归档副本冲突被拒，涵盖扫描索引、分档报告、checkpoint 和胜局 trace。六份报告的独立汇总逐字节匹配历史结果，两条胜局精确重跑。见 `reports/policy_archive_hardlink_protection/verification.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -398,6 +399,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-前一轮完成固定总预算及两阶段续搜对照。本轮完成桌面续搜起点、干预前跳转和命令行命名步号。已集中同步 README、实验文档与交接记录，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
+前一轮完成桌面续搜起点、干预前跳转和命令行命名步号。本轮完成策略重跑、存档续搜和桌面切换，以及配对汇总和核验记录的输入文件保护。已集中同步 README、实验文档和交接记录，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-本轮已验收策略重跑、存档续搜和桌面切换的输入文件保护，维护进度为 2/3。下一独立交付把同一文件检查用于模型配对汇总与核验记录，保护来源报告、checkpoint 和胜局 trace。用归档副本的硬链接确认冲突时保留输入，再验证正常汇总及核验输出。验收后集中维护。
+下一独立交付让桌面回放显示已加载解法记录的搜索预算、深度和排序。用 seed 137 的续搜 trace 验证 1,250 节点和深度 199，用 seed 2940 核对换排序记录，并检查旧轨迹缺少字段和更换解法时的显示。

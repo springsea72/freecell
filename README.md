@@ -353,7 +353,7 @@ python verify_policy_comparison.py --report reports/policy_compare/comparison.js
 
 汇总带摘要的新档案时可加 `--verify-archives`，核验模型与胜局后才写入结果。输入核验失败时保留已有汇总文件。
 
-汇总输出须使用独立于来源报告、其中引用的 checkpoint 及胜局轨迹的路径。两种汇总模式都会在发布前拒绝重合路径。
+配对汇总和核验记录须使用独立于扫描索引、来源报告、checkpoint 及胜局 trace 的输出路径。即使输出路径写法不同，命令也会在发布前拒绝指向同一输入文件的硬链接或符号链接。
 
 用同一批发牌对照多个训练随机 seed 的完整示例见 [5.58 跨训练随机 seed 复核](docs/ai_experiment_notes.md#跨训练随机-seed-复核)。该例将 100 个不同发牌的 300 次配对汇总为逐发牌报告。
 
@@ -369,7 +369,7 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可选择 `--reproduce-wins` 或 `--reproduce-all-games`。
 
-单报告和扫描索引核验都可加 `--output <记录.json>`。记录含来源和已读分档报告的字节数与 SHA-256、核验模式、重跑请求的设备及完整结果。发现归档不一致时也会写下具体问题，并返回退出码 `1`。请为记录使用独立于报告、模型和轨迹的路径。
+单报告和扫描索引核验都可加 `--output <记录.json>`。记录含来源和已读分档报告的字节数与 SHA-256、核验模式、重跑请求的设备及完整结果。发现归档不一致时也会写下具体问题，并返回退出码 `1`。
 
 加 `--progress` 可从标准错误流查看核验发牌数、模型重跑进度及当前回退预算。标准输出的 JSON 和 `--output` 记录可单独读取。
 

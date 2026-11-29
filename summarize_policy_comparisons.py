@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import mean
 
-from artifact_integrity import file_fingerprint
+from artifact_integrity import file_fingerprint, same_file_path
 from compare_policy import ARMS, WIN_OUTCOMES
 from dataset_jsonl import write_json
 from verify_policy_comparison import comparison_artifact_paths, verify_comparison_data
@@ -16,7 +16,7 @@ from verify_policy_comparison import comparison_artifact_paths, verify_compariso
 def summarize_policy_comparisons(paths, *, verify_archives=False, output_path=None) -> dict:
     paths = [Path(path) for path in paths]
     output = Path(output_path).resolve() if output_path is not None else None
-    if output is not None and output in {path.resolve() for path in paths}:
+    if output is not None and any(same_file_path(output, path) for path in paths):
         raise ValueError("output must be distinct from the comparison reports")
     groups = {}
     snapshots = {}
@@ -29,7 +29,9 @@ def summarize_policy_comparisons(paths, *, verify_archives=False, output_path=No
             raise ValueError(f"source comparison report changed during summarizing: {path}")
         report = json.loads(content.decode("utf-8"))
         settings, checkpoints = _report_identity(report, path)
-        if output is not None and output in comparison_artifact_paths(report, resolved_path.parent):
+        if output is not None and any(
+            same_file_path(output, artifact) for artifact in comparison_artifact_paths(report, resolved_path.parent)
+        ):
             raise ValueError(f"output must be distinct from the checkpoints and winning traces referenced by {path}")
         source = {
             "path": str(path), "report_size_bytes": size, "report_sha256": digest,
