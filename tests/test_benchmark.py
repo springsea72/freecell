@@ -34,8 +34,8 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_csv_output_contains_header_and_records(self):
         records = [
-            benchmark.BenchmarkRecord(1, True, "won", 10, 20, 5, 3, 0.5),
-            benchmark.BenchmarkRecord(2, False, "max_nodes_exceeded", 30, 40, 7, 0, 1.5),
+            benchmark.BenchmarkRecord(1, True, "won", 10, 20, 5, 3, 0.5, expanded_nodes=8),
+            benchmark.BenchmarkRecord(2, False, "max_nodes_exceeded", 30, 40, 7, 0, 1.5, expanded_nodes=18),
         ]
 
         output = benchmark.render(records, "csv")
@@ -47,6 +47,13 @@ class BenchmarkTests(unittest.TestCase):
         self.assertIn("1,True,won,10,20,5,3,0.500000", output)
         self.assertIn("2,False,max_nodes_exceeded,30,40,7,0,1.500000", output)
         self.assertIn("metric,value", output)
+        self.assertNotIn("expanded_nodes", output)
+
+        extended = benchmark.render(records, "csv", include_expanded_nodes=True)
+        self.assertIn("elapsed_seconds,expanded_nodes", extended)
+        self.assertIn("2,False,max_nodes_exceeded,30,40,7,0,1.500000,18", extended)
+        self.assertIn("average_expanded_nodes,13.00", extended)
+        self.assertIn("average_expanded_nodes: 13.00", benchmark.render(records, "text", include_expanded_nodes=True))
 
     def test_unsolved_game_returns_normal_result(self):
         result = SolveResult(False, [], 1, 0, 0, "max_nodes_exceeded")
@@ -62,7 +69,7 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(0.25, records[0].elapsed_seconds)
 
     def test_main_passes_symmetry_option_and_returns_zero_for_unsolved_benchmark(self):
-        result = SolveResult(False, [], 1, 0, 0, "max_nodes_exceeded")
+        result = SolveResult(False, [], 1, 0, 0, "max_nodes_exceeded", expanded_nodes=0)
 
         with patch("benchmark.solve", return_value=result) as solve, patch(
             "benchmark.time.perf_counter", side_effect=[10.0, 10.25]
@@ -71,10 +78,12 @@ class BenchmarkTests(unittest.TestCase):
             with redirect_stdout(output):
                 exit_code = benchmark.main([
                     "--seeds", "1", "--max-nodes", "1", "--max-depth", "1", "--collapse-symmetries",
+                    "--include-expanded-nodes",
                 ])
 
         self.assertEqual(0, exit_code)
         self.assertIn("max_nodes_exceeded", output.getvalue())
+        self.assertIn("average_expanded_nodes: 0.00", output.getvalue())
         self.assertTrue(solve.call_args.kwargs["collapse_symmetries"])
 
     def test_save_solved_traces_only_saves_solved_results(self):

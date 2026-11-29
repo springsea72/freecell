@@ -22,6 +22,7 @@ class BenchmarkRecord:
     max_frontier: int
     path_length: int
     elapsed_seconds: float
+    expanded_nodes: int | None = None
 
 
 @dataclass
@@ -32,6 +33,7 @@ class BenchmarkSummary:
     average_elapsed_seconds: float
     average_explored_nodes: float
     average_path_length_for_solved: float
+    average_expanded_nodes: float | None = None
 
 
 def parse_args(argv=None):
@@ -43,6 +45,7 @@ def parse_args(argv=None):
     parser.add_argument("--max-nodes", type=int, default=50000)
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--format", choices=("text", "csv"), default="text")
+    parser.add_argument("--include-expanded-nodes", action="store_true", help="Include actual node expansions in the output.")
     parser.add_argument("--save-solved-traces", default=None)
     parser.add_argument("--search-priority", choices=SEARCH_PRIORITIES, default=DEFAULT_SEARCH_PRIORITY)
     parser.add_argument(
@@ -117,6 +120,7 @@ def run_benchmark(
                 max_frontier=result.max_frontier,
                 path_length=len(result.moves),
                 elapsed_seconds=elapsed_seconds,
+                expanded_nodes=result.expanded_nodes,
             )
         )
     return records
@@ -132,6 +136,8 @@ def summarize(records: List[BenchmarkRecord]) -> BenchmarkSummary:
 
     average_elapsed_seconds = sum(record.elapsed_seconds for record in records) / total_games
     average_explored_nodes = sum(record.explored_nodes for record in records) / total_games
+    counts = [record.expanded_nodes for record in records if record.expanded_nodes is not None]
+    average_expanded_nodes = sum(counts) / total_games if len(counts) == total_games else None
     average_path_length_for_solved = (
         sum(record.path_length for record in solved_records) / solved_games if solved_games else 0.0
     )
@@ -142,28 +148,31 @@ def summarize(records: List[BenchmarkRecord]) -> BenchmarkSummary:
         average_elapsed_seconds=average_elapsed_seconds,
         average_explored_nodes=average_explored_nodes,
         average_path_length_for_solved=average_path_length_for_solved,
+        average_expanded_nodes=average_expanded_nodes,
     )
 
 
-def format_text(records: List[BenchmarkRecord], summary: BenchmarkSummary) -> str:
-    lines = [
-        "seed solved reason explored_nodes generated_nodes max_frontier path_length elapsed_seconds",
+def _record_columns(include_expanded_nodes):
+    columns = ["seed", "solved", "reason", "explored_nodes", "generated_nodes", "max_frontier", "path_length", "elapsed_seconds"]
+    if include_expanded_nodes:
+        columns.append("expanded_nodes")
+    return columns
+
+
+def _record_values(record, include_expanded_nodes):
+    values = [
+        record.seed, record.solved, record.reason, record.explored_nodes, record.generated_nodes,
+        record.max_frontier, record.path_length, f"{record.elapsed_seconds:.6f}",
     ]
+    if include_expanded_nodes:
+        values.append(record.expanded_nodes)
+    return values
+
+
+def format_text(records: List[BenchmarkRecord], summary: BenchmarkSummary, *, include_expanded_nodes=False) -> str:
+    lines = [" ".join(_record_columns(include_expanded_nodes))]
     for record in records:
-        lines.append(
-            " ".join(
-                [
-                    str(record.seed),
-                    str(record.solved),
-                    record.reason,
-                    str(record.explored_nodes),
-                    str(record.generated_nodes),
-                    str(record.max_frontier),
-                    str(record.path_length),
-                    f"{record.elapsed_seconds:.6f}",
-                ]
-            )
-        )
+        lines.append(" ".join(str(value) if value is not None else "-" for value in _record_values(record, include_expanded_nodes)))
 
     lines.extend(
         [
@@ -177,37 +186,17 @@ def format_text(records: List[BenchmarkRecord], summary: BenchmarkSummary) -> st
             f"average_path_length_for_solved: {summary.average_path_length_for_solved:.2f}",
         ]
     )
+    if include_expanded_nodes:
+        average = summary.average_expanded_nodes
+        lines.append("average_expanded_nodes: " + (f"{average:.2f}" if average is not None else "-"))
     return "\n".join(lines)
 
 
-def format_csv(records: List[BenchmarkRecord], summary: BenchmarkSummary) -> str:
+def format_csv(records: List[BenchmarkRecord], summary: BenchmarkSummary, *, include_expanded_nodes=False) -> str:
     output = io.StringIO()
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(
-        [
-            "seed",
-            "solved",
-            "reason",
-            "explored_nodes",
-            "generated_nodes",
-            "max_frontier",
-            "path_length",
-            "elapsed_seconds",
-        ]
-    )
-    for record in records:
-        writer.writerow(
-            [
-                record.seed,
-                record.solved,
-                record.reason,
-                record.explored_nodes,
-                record.generated_nodes,
-                record.max_frontier,
-                record.path_length,
-                f"{record.elapsed_seconds:.6f}",
-            ]
-        )
+    writer.writerow(_record_columns(include_expanded_nodes))
+    writer.writerows(_record_values(record, include_expanded_nodes) for record in records)
 
     writer.writerow([])
     writer.writerow(["metric", "value"])
@@ -217,14 +206,17 @@ def format_csv(records: List[BenchmarkRecord], summary: BenchmarkSummary) -> str
     writer.writerow(["average_elapsed_seconds", f"{summary.average_elapsed_seconds:.6f}"])
     writer.writerow(["average_explored_nodes", f"{summary.average_explored_nodes:.2f}"])
     writer.writerow(["average_path_length_for_solved", f"{summary.average_path_length_for_solved:.2f}"])
+    if include_expanded_nodes:
+        average = summary.average_expanded_nodes
+        writer.writerow(["average_expanded_nodes", f"{average:.2f}" if average is not None else None])
     return output.getvalue().rstrip("\n")
 
 
-def render(records: List[BenchmarkRecord], output_format: str) -> str:
+def render(records: List[BenchmarkRecord], output_format: str, *, include_expanded_nodes=False) -> str:
     summary = summarize(records)
     if output_format == "csv":
-        return format_csv(records, summary)
-    return format_text(records, summary)
+        return format_csv(records, summary, include_expanded_nodes=include_expanded_nodes)
+    return format_text(records, summary, include_expanded_nodes=include_expanded_nodes)
 
 
 def main(argv=None):
@@ -237,7 +229,7 @@ def main(argv=None):
         collapse_symmetries=args.collapse_symmetries,
         search_priority=args.search_priority,
     )
-    print(render(records, args.format))
+    print(render(records, args.format, include_expanded_nodes=args.include_expanded_nodes))
     return 0
 
 
