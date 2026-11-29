@@ -1,6 +1,6 @@
 import io
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -237,7 +237,7 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(2, len(moves))
         self.assertEqual(5, len(initial.clone().move_available_home_cards()))
         with TemporaryDirectory() as tmpdir:
-            source = Path(tmpdir) / "safe.json"
+            source = Path(tmpdir) / "new" / "sessions" / "safe.json"
             restored = Path(tmpdir) / "restored.json"
             with patch("builtins.input", side_effect=["s", "s", "q"]), redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(0, main.main(seed=seed, save_path=source))
@@ -251,6 +251,17 @@ class CommandLineGameTests(unittest.TestCase):
             with patch("builtins.input", side_effect=["u", "d", "q"]), redirect_stdout(io.StringIO()):
                 self.assertEqual(0, main.main(resume_path=source, save_path=restored))
             self.assertEqual(source.read_bytes(), restored.read_bytes())
+
+    def test_save_does_not_replace_an_existing_parent_file_with_a_directory(self):
+        with TemporaryDirectory() as tmpdir:
+            parent = Path(tmpdir) / "not_a_directory"
+            parent.write_bytes(b"existing file")
+            with patch("builtins.input", return_value="q"), redirect_stdout(io.StringIO()), redirect_stderr(
+                io.StringIO(),
+            ) as error:
+                self.assertEqual(1, main.main(seed=15, save_path=parent / "game.json"))
+            self.assertIn("保存牌局失败", error.getvalue())
+            self.assertEqual(b"existing file", parent.read_bytes())
 
     def test_replay_a_saved_deal_only_after_confirmation(self):
         seed = 56

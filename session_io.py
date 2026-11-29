@@ -34,6 +34,7 @@ def save_session_moves(path, seed: int, turns: Iterable[Iterable[Move]]) -> None
         "seed": seed,
         "turns": [[move_to_dict(move) for move in moves] for moves in turns],
     }
+    target.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False) as handle:

@@ -53,6 +53,8 @@ python main.py --resume game.json --save-session game.json
 python gui.py --resume game.json
 ~~~
 
+保存牌局或从解法导出牌局时，会自动创建需要的上级目录。
+
 ## 常用命令
 
 求解、保存并验证一局：
