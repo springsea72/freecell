@@ -23,6 +23,7 @@ def build_report(
     model_max_steps=500,
     *,
     collapse_symmetries=False,
+    include_expanded_nodes=False,
     solver_records=None,
     model_collapse_symmetries=False,
     model_max_backtracks=0,
@@ -49,8 +50,11 @@ def build_report(
         baseline_summary = policy_baseline.evaluate_file(dataset, policy=baseline_policy)
         baseline_summary["skipped"] = False
 
+    solver = {**_solver_summary_to_dict(solver_summary), "collapse_symmetries": collapse_symmetries}
+    if include_expanded_nodes:
+        solver["average_expanded_nodes"] = solver_summary.average_expanded_nodes
     result = {
-        "solver": {**_solver_summary_to_dict(solver_summary), "collapse_symmetries": collapse_symmetries},
+        "solver": solver,
         "policy_baseline": baseline_summary,
         "policy_player": _player_summary_to_dict(player_summary),
     }
@@ -71,18 +75,21 @@ def build_report(
 
 
 def render_text(report) -> str:
+    solver = report["solver"]
     lines = [
         "solver",
-        f"collapse_symmetries: {report['solver'].get('collapse_symmetries', False)}",
-        f"games: {report['solver']['games']}",
-        f"solved: {report['solver']['solved']}",
-        f"solve_rate: {report['solver']['solve_rate']:.6f}",
-        f"average_elapsed_seconds: {report['solver']['average_elapsed_seconds']:.6f}",
-        f"average_explored_nodes: {report['solver']['average_explored_nodes']:.2f}",
-        f"average_path_length_for_solved: {report['solver']['average_path_length_for_solved']:.2f}",
-        "",
-        "policy_baseline",
+        f"collapse_symmetries: {solver.get('collapse_symmetries', False)}",
+        f"games: {solver['games']}",
+        f"solved: {solver['solved']}",
+        f"solve_rate: {solver['solve_rate']:.6f}",
+        f"average_elapsed_seconds: {solver['average_elapsed_seconds']:.6f}",
+        f"average_explored_nodes: {solver['average_explored_nodes']:.2f}",
+        f"average_path_length_for_solved: {solver['average_path_length_for_solved']:.2f}",
     ]
+    if "average_expanded_nodes" in solver:
+        average = solver["average_expanded_nodes"]
+        lines.append("average_expanded_nodes: " + (f"{average:.2f}" if average is not None else "-"))
+    lines.extend(("", "policy_baseline"))
 
     baseline = report["policy_baseline"]
     if baseline.get("skipped"):
@@ -167,6 +174,7 @@ def parse_args(argv=None):
     parser.add_argument("--max-nodes", type=int, default=5000)
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--collapse-symmetries", action="store_true")
+    parser.add_argument("--include-expanded-nodes", action="store_true", help="Include the average number of actual search expansions.")
     parser.add_argument("--dataset")
     parser.add_argument("--baseline-policy", choices=sorted(policy_baseline.POLICIES), default="heuristic")
     parser.add_argument("--player-policy", choices=sorted(policy_baseline.POLICIES), default="heuristic")
@@ -223,6 +231,7 @@ def main(argv=None):
             max_nodes=args.max_nodes,
             max_depth=args.max_depth,
             collapse_symmetries=args.collapse_symmetries,
+            include_expanded_nodes=args.include_expanded_nodes,
             dataset=args.dataset,
             baseline_policy=args.baseline_policy,
             player_policy=args.player_policy,

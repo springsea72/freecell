@@ -67,6 +67,8 @@ Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,
 
 批量测试加 `benchmark.py --include-expanded-nodes`，可在文本或 CSV 末列查看逐局计数，摘要会给出平均展开量。
 
+综合报告使用 `report.py --include-expanded-nodes` 可以在求解部分查看平均展开量。
+
 新保存的求解器 trace 会记录实际搜索模式，`replay.py` 会在验证结果旁显示它。
 
 要用记录中的发牌 seed、预算和模式重新求解并比较动作序列，可运行：
