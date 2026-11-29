@@ -121,6 +121,8 @@ python compare_solver.py --output-dir reports/solver_paired
 python compare_solver_retries.py --seed-start 901 --seed-count 50 --output-dir reports/solver_retries
 ~~~
 
+可用 `--priority-retry-budgets 6000 7500 10000` 加入三个换排序预算档。额外档共用首轮，每档分别将其预算加在首轮上限之后。报告按档给出胜局、发牌 seed 和实际展开量。
+
 要在同一批决策牌面比较两个等归堆的合法后继，可运行：
 
 ~~~powershell

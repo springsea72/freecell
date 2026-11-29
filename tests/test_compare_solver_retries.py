@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import compare_solver_retries
@@ -39,9 +41,34 @@ class CompareSolverRetriesTests(unittest.TestCase):
 
     def test_successful_first_search_skips_both_retries_and_policy(self):
         with patch("compare_solver_retries._search", return_value={"solved": True}) as search:
-            row = compare_solver_retries._single_deal(2, 10000, 5000, 200, lambda _: self.fail("unexpected policy play"), 4)
+            row = compare_solver_retries._single_deal(
+                2, 10000, 5000, 200, lambda _: self.fail("unexpected policy play"), 4, (6000, 7500),
+            )
 
         self.assertEqual(2, search.call_count)
         self.assertIsNone(row["priority_retry"])
+        self.assertIsNone(row["priority_retry_6000"])
+        self.assertIsNone(row["priority_retry_7500"])
         self.assertIsNone(row["policy"])
         self.assertIsNone(row["rewind_retry"])
+
+    def test_extra_priority_budgets_share_the_first_search_and_report_each_limit(self):
+        def search_result(_game, budget, _depth, **_kwargs):
+            return {
+                "solved": budget >= 7500, "generated_nodes": budget - 1,
+                "expanded_nodes": budget // 1000, "elapsed_seconds": 0.01,
+            }
+
+        with TemporaryDirectory() as tmpdir, patch(
+            "compare_solver_retries._search", side_effect=search_result,
+        ) as search:
+            report = compare_solver_retries.compare_retries(
+                [1], Path(tmpdir) / "comparison", priority_retry_budgets=(7500, 5000, 6000, 6000),
+            )
+
+        self.assertEqual([10000, 5000, 5000, 6000, 7500], [call.args[1] for call in search.call_args_list])
+        self.assertEqual([6000, 7500], report["additional_priority_retry_budgets"])
+        self.assertEqual(11, report["summary"]["priority_6000"]["expanded_nodes"])
+        self.assertEqual([], report["summary"]["priority_6000"]["winning_seeds"])
+        self.assertEqual(12, report["summary"]["priority_7500"]["expanded_nodes"])
+        self.assertEqual([1], report["summary"]["priority_7500"]["winning_seeds"])

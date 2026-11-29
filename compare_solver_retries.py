@@ -8,7 +8,7 @@ from time import perf_counter
 
 from autoplay import verify_solution
 from game_model import FreeCellGame
-from solver import solve
+from solver import BURIED_FIRST_SEARCH_PRIORITY, solve
 from trace_io import move_to_dict
 
 
@@ -33,7 +33,7 @@ def _search(start, max_nodes, max_depth, *, search_priority="default", prefix=()
     }
 
 
-def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves):
+def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets=()):
     deal = FreeCellGame(seed=seed)
     retry_nodes = total_nodes - first_nodes
     if seed % 2:
@@ -43,10 +43,14 @@ def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_
         first = _search(deal, first_nodes, max_depth)
         single = _search(deal, total_nodes, max_depth)
     row = {"seed": seed, "single": single, "first": first, "priority_retry": None, "policy": None, "rewind_retry": None}
+    for budget in priority_retry_budgets:
+        row[f"priority_retry_{budget}"] = None
     if first["solved"]:
         return row
 
-    row["priority_retry"] = _search(deal, retry_nodes, max_depth, search_priority="buried-first")
+    row["priority_retry"] = _search(deal, retry_nodes, max_depth, search_priority=BURIED_FIRST_SEARCH_PRIORITY)
+    for budget in priority_retry_budgets:
+        row[f"priority_retry_{budget}"] = _search(deal, budget, max_depth, search_priority=BURIED_FIRST_SEARCH_PRIORITY)
     if policy_play is not None:
         started = perf_counter()
         result, moves = policy_play(seed)
@@ -61,10 +65,12 @@ def _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_
     return row
 
 
-def _summarize(games, include_model):
+def _summarize(games, include_model, priority_retry_budgets=()):
     progress = {"single": ("single",), "priority": ("first", "priority_retry")}
     if include_model:
         progress["model"] = ("first", "policy", "rewind_retry")
+    for budget in priority_retry_budgets:
+        progress[f"priority_{budget}"] = ("first", f"priority_retry_{budget}")
     summary = {}
     for solution, stages in progress.items():
         wins, stage_wins = [], dict.fromkeys(stages, 0)
@@ -98,12 +104,17 @@ def _summarize(games, include_model):
 
 def compare_retries(
     seeds, output_dir, *, total_nodes=10000, first_nodes=5000, max_depth=200,
-    model_path=None, max_steps=500, rewind_moves=4,
+    model_path=None, max_steps=500, rewind_moves=4, priority_retry_budgets=(),
 ):
     if not 0 < first_nodes < total_nodes:
         raise ValueError("first node budget must be positive and smaller than the total")
     if min(max_depth, max_steps, rewind_moves) < 0:
         raise ValueError("depth, policy step and rewind limits must be non-negative")
+    priority_retry_budgets = tuple(priority_retry_budgets)
+    if any(type(budget) is not int or budget < 1 for budget in priority_retry_budgets):
+        raise ValueError("priority retry budgets must be positive integers")
+    retry_nodes = total_nodes - first_nodes
+    priority_retry_budgets = sorted(set(priority_retry_budgets) - {retry_nodes})
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=False)
     model_info, policy_play = None, None
@@ -126,13 +137,18 @@ def compare_retries(
                 max_backtracks=0, scoring="combined",
             )
 
-    games = [_single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves) for seed in seeds]
+    games = [
+        _single_deal(seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets)
+        for seed in seeds
+    ]
     report = {
         "version": 1, "total_nodes": total_nodes, "first_nodes": first_nodes,
-        "retry_nodes": total_nodes - first_nodes, "max_depth": max_depth,
-        "collapse_symmetries": True, "retry_priority": "buried-first", "model": model_info,
-        "summary": _summarize(games, model_path is not None), "games": games,
+        "retry_nodes": retry_nodes, "max_depth": max_depth,
+        "collapse_symmetries": True, "retry_priority": BURIED_FIRST_SEARCH_PRIORITY, "model": model_info,
+        "summary": _summarize(games, model_path is not None, priority_retry_budgets), "games": games,
     }
+    if priority_retry_budgets:
+        report["additional_priority_retry_budgets"] = priority_retry_budgets
     (output_dir / "comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
@@ -145,6 +161,10 @@ def main(argv=None):
     parser.add_argument("--total-nodes", type=int, default=10000)
     parser.add_argument("--first-nodes", type=int, default=5000)
     parser.add_argument("--max-depth", type=int, default=200)
+    parser.add_argument(
+        "--priority-retry-budgets", type=int, nargs="+", default=(),
+        help="Also compare these low-card-first retry budgets after the shared first search.",
+    )
     parser.add_argument("--model", type=Path, help="Also compare a retry from a rewound CPU policy play.")
     parser.add_argument("--model-max-steps", type=int, default=500)
     parser.add_argument("--rewind-moves", type=int, default=4)
@@ -157,6 +177,7 @@ def main(argv=None):
             range(args.seed_start, args.seed_start + args.seed_count), args.output_dir, total_nodes=args.total_nodes,
             first_nodes=args.first_nodes, max_depth=args.max_depth, model_path=args.model,
             max_steps=args.model_max_steps, rewind_moves=args.rewind_moves,
+            priority_retry_budgets=args.priority_retry_budgets,
         )
     except (OSError, ModuleNotFoundError, RuntimeError, ValueError) as exc:
         print(f"retry comparison failed: {exc}", file=sys.stderr)
