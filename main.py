@@ -3,7 +3,7 @@ import random
 import sys
 
 from console_io import configure_console_encoding
-from game_model import FreeCellGame, MoveType
+from game_model import FreeCellGame, Move, MoveType
 from session_io import Turn, load_session, save_session
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
@@ -20,13 +20,22 @@ def describe_move(game, move):
     return f"{move}（{label}）"
 
 
-def read_play_command(game, legal_moves, prompt):
+def read_play_command(game, legal_moves, prompt) -> str | Move:
     continuation = None
     hints = {}
     while True:
         cmd = input(prompt).strip().lower()
         if cmd not in ("h", "h+", "h2"):
-            return cmd
+            if cmd in ("a", "s", "u", "d", "r", "q"):
+                return cmd
+            try:
+                index = int(cmd)
+            except ValueError:
+                index = -1
+            if 0 <= index < len(legal_moves):
+                return legal_moves[index]
+            print("无效编号，请重新输入。")
+            continue
         if not legal_moves:
             print("当前没有合法动作。")
             continue
@@ -148,15 +157,7 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False):
                 print("当前没有可安全归堆的牌。" if safe_only else "当前没有可归堆的牌。")
             continue
 
-        try:
-            move_idx = int(cmd)
-        except ValueError:
-            print("无效编号，请重新输入。")
-            continue
-        if not 0 <= move_idx < len(moves):
-            print("无效编号，请重新输入。")
-            continue
-        move = moves[move_idx]
+        move = cmd
         before = game.clone()
         if game.apply_move(move):
             history.append(Turn(before, (move,)))

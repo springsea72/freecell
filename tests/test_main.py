@@ -172,6 +172,29 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(1, len(original_history))
         self.assertEqual(moves, original_history[0].moves)
 
+    def test_invalid_action_numbers_keep_the_display_and_hint_cache_for_the_same_turn(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        move = Move(MoveType.COL_TO_HOME, 2)
+        index = game.generate_legal_moves().index(move)
+        solved = SolveResult(True, [move], 1, 1, 1, "won")
+        commands = ["h", "invalid", "-1", "999999", "h", str(index), "q"]
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "game.json"
+            with patch("main.solve_with_continuation", return_value=(solved, None)) as solver, patch(
+                "builtins.input", side_effect=commands,
+            ), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=path))
+            stored_seed, stored_game, history = load_session(path)
+
+        solver.assert_called_once()
+        self.assertEqual(2, output.getvalue().count("当前牌局状态"))
+        self.assertEqual(3, output.getvalue().count("无效编号，请重新输入"))
+        self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 {index}，{move}（A♠）。"))
+        self.assertEqual(seed, stored_seed)
+        self.assertEqual(1, stored_game.home_card_count())
+        self.assertEqual([(move,)], [turn.moves for turn in history])
+
     def test_redo_restores_saved_turns_and_clears_after_a_new_move(self):
         seed = 56
         game = FreeCellGame(seed=seed)
