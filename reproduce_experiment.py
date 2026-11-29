@@ -16,15 +16,21 @@ from experiment_manifest import experiment_arguments, load_experiment_manifest, 
 DATA_AND_TRACE_ROLES = ("supervision", "comparison", "value", "validation_seeds", "solver_traces")
 
 
-def reproduce_experiment(manifest_path, output_dir, *, match_torch_threads=False) -> dict:
+def reproduce_experiment(manifest_path, output_dir, *, match_torch_threads=False, progress=False) -> dict:
+    def announce(message):
+        if progress:
+            print(message, file=sys.stderr, flush=True)
+
     source = Path(manifest_path).resolve()
     destination = Path(output_dir).resolve()
+    announce("verifying source experiment")
     manifest = load_experiment_manifest(source)
     verified = verify_manifest_files(manifest, source.parent)
     if not verified["verified"]:
         return {"matched": False, "source_verification": verified}
 
     args = experiment.parse_args(experiment_arguments(manifest, source.parent, destination))
+    args.progress = progress
     original_artifacts = manifest["artifacts"]
     threads = _recorded_torch_threads(manifest) if match_torch_threads else None
     original_reports = _normalized_reports(source.parent, original_artifacts["reports"])
@@ -32,13 +38,16 @@ def reproduce_experiment(manifest_path, output_dir, *, match_torch_threads=False
     with _temporary_torch_threads(threads):
         original_weights = _checkpoint_weights(source.parent, original_artifacts["checkpoint"])
         destination.mkdir(parents=True, exist_ok=False)
+        announce("rerunning experiment")
         summary = experiment.run_experiment(args)
     rebuilt = Path(summary["manifest_path"])
+    announce("verifying reproduced experiment")
     new_manifest = load_experiment_manifest(rebuilt)
     new_verification = verify_manifest_files(new_manifest, rebuilt.parent)
     if not new_verification["verified"]:
         return {"matched": False, "source_verification": verified, "reproduction_verification": new_verification}
 
+    announce("comparing experiment artifacts")
     rebuilt_artifacts = new_manifest["artifacts"]
     new_weights = _checkpoint_weights(rebuilt.parent, rebuilt_artifacts["checkpoint"])
     checks = {
@@ -51,7 +60,6 @@ def reproduce_experiment(manifest_path, output_dir, *, match_torch_threads=False
         "matched": all(checks.values()), "checks": checks,
         "source_manifest": str(source), "reproduced_manifest": str(rebuilt),
         "source_verification": verified, "reproduction_verification": new_verification,
-        "runtime": _compare_runtime(manifest.get("runtime"), new_manifest.get("runtime")),
         "runtime": _compare_runtime(manifest.get("runtime"), new_manifest.get("runtime")),
     }
     write_json(destination / "reproduction.json", result)
@@ -108,17 +116,6 @@ def _temporary_torch_threads(threads):
         torch.set_num_threads(previous)
 
 
-def _compare_runtime(original, reproduced):
-    differences = None
-    if isinstance(original, dict) and isinstance(reproduced, dict):
-        differences = {
-            name: {"original": original.get(name), "reproduced": reproduced.get(name)}
-            for name in sorted(original.keys() | reproduced.keys())
-            if original.get(name) != reproduced.get(name)
-        }
-    return {"original": original, "reproduced": reproduced, "differences": differences}
-
-
 def _checkpoint_weights(directory, records):
     import torch
 
@@ -155,9 +152,12 @@ def main(argv=None):
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="A new directory for the reproduced experiment.")
     parser.add_argument("--match-torch-threads", action="store_true", help="Use the recorded PyTorch thread count for the rerun.")
+    parser.add_argument("--progress", action="store_true", help="Show verification and experiment progress on standard error.")
     args = parser.parse_args(argv)
     try:
-        result = reproduce_experiment(args.manifest, args.output_dir, match_torch_threads=args.match_torch_threads)
+        result = reproduce_experiment(
+            args.manifest, args.output_dir, match_torch_threads=args.match_torch_threads, progress=args.progress,
+        )
     except (OSError, ValueError, RuntimeError, ModuleNotFoundError, pickle.UnpicklingError, KeyError, TypeError) as exc:
         print(f"failed to reproduce experiment: {exc}", file=sys.stderr)
         return 1

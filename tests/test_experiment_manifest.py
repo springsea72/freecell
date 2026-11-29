@@ -3,7 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import Mock, call, patch
@@ -138,6 +138,19 @@ class ExperimentManifestTests(unittest.TestCase):
         self.assertFalse(result["matched"])
         self.assertEqual("content_mismatch", result["source_verification"]["issues"][0]["reason"])
         run.assert_not_called()
+        self.assertFalse(destination.exists())
+
+    def test_reproduction_cli_progress_stops_at_failed_source_verification(self):
+        from reproduce_experiment import main
+
+        (self.bundle / "dataset.jsonl").write_bytes(b"edit")
+        destination = self.bundle.parent / "reproduction"
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as progress:
+            code = main(["--manifest", str(self.manifest), "--output-dir", str(destination), "--progress"])
+
+        self.assertEqual(1, code)
+        self.assertFalse(json.loads(output.getvalue())["matched"])
+        self.assertEqual(["verifying source experiment"], progress.getvalue().splitlines())
         self.assertFalse(destination.exists())
 
     def test_reproduction_runtime_reports_actual_differences_and_unknown_older_environment(self):
