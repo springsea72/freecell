@@ -108,6 +108,8 @@ class GameGUI:
         self.replay_deal_button = tk.Button(deal_controls, text="重玩此局", command=self.replay_current_deal)
         self.replay_deal_button.pack(side=tk.LEFT, padx=4)
         tk.Button(deal_controls, text="按 seed 开局", command=self.start_seeded_game).pack(side=tk.LEFT, padx=4)
+        self.undo_button = tk.Button(deal_controls, text="撤销", command=self.undo)
+        self.undo_button.pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -165,7 +167,7 @@ class GameGUI:
         self.canvas.bind("<Button-5>", lambda event: self.canvas.yview_scroll(1, "units"))
         self.canvas.bind("<Configure>", self._update_scroll_region)
         self.root.bind("<Configure>", self._wrap_status, add="+")
-        self.root.bind_all("<Control-z>", self.undo)
+        self.root.bind("<Control-z>", self.undo, add="+")
         self.root.bind("<Escape>", self.cancel_selection, add="+")
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
@@ -702,6 +704,7 @@ class GameGUI:
 
 
     def render(self):
+        self.undo_button.configure(state=tk.NORMAL if self.history else tk.DISABLED)
         self.canvas.delete("all")
         self.card_widgets.clear()
 
@@ -1136,12 +1139,9 @@ class GameGUI:
             self.game = self.history.pop().before
             self._clear_search_guidance()
             self.render()
-            if stopped_autoplay:
-                self.set_status("已撤销，播放已停止")
+            self.set_status("已撤销，播放已停止" if stopped_autoplay else "已撤销")
         else:
-            if stopped_autoplay:
-                self.set_status("播放已停止，无可撤销")
-            print("没有可撤销的历史操作")
+            self.set_status("播放已停止，无可撤销" if stopped_autoplay else "没有可撤销的操作")
 
 
 

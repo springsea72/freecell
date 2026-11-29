@@ -178,3 +178,22 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual("0", app.seed_var.get())
         self.assertEqual(gui.FreeCellGame(seed=0).state_key(), app.game.state_key())
         self.assertEqual([], app.history)
+
+    def test_undo_button_restores_a_grouped_turn_and_stops_playback(self):
+        app = self.app
+        before = app.game.state_key()
+        self.assertEqual(tk.DISABLED, app.undo_button.cget("state"))
+
+        app.on_right_click(None)
+        self.assertEqual(2, len(app.history[0].moves))
+        self.assertEqual(tk.NORMAL, app.undo_button.cget("state"))
+        app.start_playback(app.game.generate_legal_moves()[:1])
+        self.assertTrue(app.playback_running)
+        app.undo_button.invoke()
+
+        self.assertFalse(app.playback_running)
+        self.assertIsNone(app.playback_after_id)
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([], app.history)
+        self.assertEqual(tk.DISABLED, app.undo_button.cget("state"))
+        self.assertEqual("已撤销，播放已停止", app.status_var.get())
