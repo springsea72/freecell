@@ -187,7 +187,7 @@ def _save_winning_traces(output_dir, report):
 def compare_retries(
     seeds, output_dir, *, total_nodes=10000, first_nodes=5000, max_depth=200,
     model_path=None, max_steps=500, rewind_moves=4, priority_retry_budgets=(), save_traces=False,
-    reuse_priority_search=False,
+    reuse_priority_search=False, on_game_finished=None,
 ):
     if not 0 < first_nodes < total_nodes:
         raise ValueError("first node budget must be positive and smaller than the total")
@@ -221,13 +221,15 @@ def compare_retries(
                 max_backtracks=0, scoring="combined",
             )
 
-    games = [
-        _single_deal(
+    games = []
+    for index, seed in enumerate(seeds, start=1):
+        game = _single_deal(
             seed, total_nodes, first_nodes, max_depth, policy_play, rewind_moves, priority_retry_budgets,
             reuse_priority_search=reuse_priority_search,
         )
-        for seed in seeds
-    ]
+        games.append(game)
+        if on_game_finished is not None:
+            on_game_finished(index, seed)
     report = {
         "version": 1, "total_nodes": total_nodes, "first_nodes": first_nodes,
         "retry_nodes": retry_nodes, "max_depth": max_depth,
@@ -260,6 +262,7 @@ def main(argv=None):
         help="Also compare these low-card-first retry budgets after the shared first search.",
     )
     parser.add_argument("--save-traces", action="store_true", help="Save replayable winning solver stages.")
+    parser.add_argument("--progress", action="store_true", help="Show completed search counts on standard error.")
     parser.add_argument(
         "--reuse-priority-search", action="store_true",
         help="Reuse one search for multiple alternate-priority budgets and report cumulative time per stage.",
@@ -275,12 +278,17 @@ def main(argv=None):
 
     try:
         seeds = load_seeds(args.seed_file) if args.seed_file is not None else range(args.seed_start, args.seed_start + args.seed_count)
+
+        def show_progress(index, seed):
+            print(f"searched {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)
+
         report = compare_retries(
             seeds, args.output_dir, total_nodes=args.total_nodes,
             first_nodes=args.first_nodes, max_depth=args.max_depth, model_path=args.model,
             max_steps=args.model_max_steps, rewind_moves=args.rewind_moves,
             priority_retry_budgets=args.priority_retry_budgets, save_traces=args.save_traces,
             reuse_priority_search=args.reuse_priority_search,
+            on_game_finished=show_progress if args.progress else None,
         )
     except (OSError, ModuleNotFoundError, RuntimeError, ValueError) as exc:
         print(f"retry comparison failed: {exc}", file=sys.stderr)

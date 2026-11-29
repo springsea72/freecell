@@ -154,6 +154,23 @@ class CompareSolverRetriesTests(unittest.TestCase):
             self.assertIn("duplicate seed 3041", error.getvalue())
             self.assertFalse(output.exists())
 
+    def test_comparison_progress_reports_completed_deals_on_standard_error(self):
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source = root / "seeds.txt"
+            source.write_text("56\n15\n", encoding="utf-8")
+            output = root / "report"
+            with redirect_stderr(io.StringIO()) as progress, redirect_stdout(io.StringIO()) as summary:
+                self.assertEqual(0, compare_solver_retries.main([
+                    "--seed-file", str(source), "--first-nodes", "1", "--total-nodes", "2",
+                    "--progress", "--output-dir", str(output),
+                ]))
+            report = json.loads((output / "comparison.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(["searched 1/2 seed 56", "searched 2/2 seed 15"], progress.getvalue().splitlines())
+        self.assertNotIn("searched", summary.getvalue())
+        self.assertEqual([56, 15], [row["seed"] for row in report["games"]])
+
     def test_full_reproduction_checks_failed_search_reasons(self):
         with TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "retry"
