@@ -677,7 +677,7 @@ class GuiAutoplayTests(unittest.TestCase):
                     self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
                     self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
 
-                    app.retry_search()
+                    app.retry_search(FakeEvent())
                     worker = thread.call_args.kwargs
                     self.assertEqual(gui.GUI_RETRY_MAX_NODES, worker["args"][-1])
                     self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
@@ -743,7 +743,7 @@ class GuiAutoplayTests(unittest.TestCase):
             app.root.run(app.solve_poll_id)
             self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
             self.assertEqual(gui.tk.NORMAL, app.alternate_retry_button.kwargs["state"])
-            app.retry_search(search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY)
+            app.retry_search_with_alternate_priority(FakeEvent())
             worker = thread.call_args.kwargs
 
         with patch("gui.solve", return_value=win) as solve:

@@ -154,7 +154,7 @@ class GameGUI:
         self.retry_button.pack(side=tk.LEFT, padx=4)
         self.alternate_retry_button = tk.Button(
             self.playback_controls_frame, text="换排序重试",
-            command=lambda: self.retry_search(search_priority=GUI_ALTERNATE_RETRY_PRIORITY),
+            command=self.retry_search_with_alternate_priority,
         )
         self.alternate_retry_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
@@ -229,6 +229,8 @@ class GameGUI:
         self.root.bind("<Control-y>", self.redo, add="+")
         self.root.bind("<Control-h>", self.move_safe_cards_home, add="+")
         self.root.bind("<F1>", self.request_hint, add="+")
+        self.root.bind("<Shift-F1>", self.retry_search, add="+")
+        self.root.bind("<Control-F1>", self.retry_search_with_alternate_priority, add="+")
         self.root.bind("<Control-s>", self.save_current_session, add="+")
         self.root.bind("<Control-o>", self.open_session, add="+")
         self.root.bind("<Control-Shift-O>", self.load_trace_and_play, add="+")
@@ -531,7 +533,7 @@ class GameGUI:
                 return
         self._start_solve(hint=True)
 
-    def retry_search(self, *, search_priority=DEFAULT_SEARCH_PRIORITY):
+    def retry_search(self, _event=None, *, search_priority=DEFAULT_SEARCH_PRIORITY):
         if self.retry_hint is not None and search_priority in self.retry_priorities:
             remaining_retries = tuple(priority for priority in self.retry_priorities if priority != search_priority)
             self._start_solve(
@@ -539,6 +541,9 @@ class GameGUI:
                 search_priority=search_priority, remaining_retries=remaining_retries,
                 retry_continuation=self.retry_continuation,
             )
+
+    def retry_search_with_alternate_priority(self, _event=None):
+        self.retry_search(search_priority=GUI_ALTERNATE_RETRY_PRIORITY)
 
     def _start_solve(
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
