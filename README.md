@@ -245,6 +245,8 @@ python reproduce_failure_dataset.py --manifest reports/failure_windows_manifest.
 python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 ~~~
 
+在同一命令上加 `--reproduce-search`，核验文件后会按记录设置重跑清单里的全部求解轨迹。结果列出逐条路径是否相同，任一条未能重现时返回退出码 `1`。
+
 `train_policy.py` 和 `experiment.py` 支持可选的 comparison 和 value JSONL。训练默认按发牌 seed 留出验证集，该批 seed 的辅助样本也会被排除。只有一个发牌 seed 时，请使用 `--validation-split 0`。固定牌局对照与复现参数见 [AI 实验记录](docs/ai_experiment_notes.md)。
 
 `train_policy.py` 与 `experiment.py` 都支持 `--validation-seed-file <文件>`，每行写一个 seed，支持 `#` 注释。配对训练可使用同一文件，验证发牌的监督、比较和价值记录都会从训练中排除。

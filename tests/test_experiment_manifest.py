@@ -7,6 +7,9 @@ from hashlib import sha256
 from pathlib import Path
 
 import experiment_manifest
+from game_model import FreeCellGame
+from solver import solve
+from trace_io import load_trace, save_trace
 
 
 class ExperimentManifestTests(unittest.TestCase):
@@ -63,3 +66,27 @@ class ExperimentManifestTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "no artifact fingerprints"):
             experiment_manifest.verify_experiment_artifacts(self.manifest)
+
+    def test_search_reproduction_checks_each_trace_in_addition_to_its_digest(self):
+        trace_path = self.bundle / "trace.json"
+        solved = solve(FreeCellGame(seed=1), max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(solved.solved)
+        save_trace(trace_path, 1, 5000, 200, solved, collapse_symmetries=True)
+        wrong_limits = self.bundle / "changed_limits.json"
+        other_trace = {**load_trace(trace_path), "max_nodes": 1}
+        wrong_limits.write_text(json.dumps(other_trace), encoding="utf-8")
+        records = []
+        for path in (trace_path, wrong_limits):
+            content = path.read_bytes()
+            records.append({"path": path.name, "bytes": len(content), "sha256": sha256(content).hexdigest()})
+        self.data["artifacts"]["solver_traces"] = records
+        self.manifest.write_text(json.dumps(self.data), encoding="utf-8")
+
+        with redirect_stdout(io.StringIO()) as output:
+            code = experiment_manifest.main(["--manifest", str(self.manifest), "--reproduce-search"])
+
+        self.assertEqual(1, code)
+        result = json.loads(output.getvalue())
+        self.assertTrue(result["verified"])
+        self.assertEqual(1, result["search_reproduction"]["matched"])
+        self.assertEqual("search_not_solved", result["search_reproduction"]["results"][1]["reason"])
