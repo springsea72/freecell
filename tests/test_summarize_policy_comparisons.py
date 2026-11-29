@@ -34,6 +34,7 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
 
         self.assertEqual(
             {"distinct_deals": 4, "distinct_checkpoint_pairs": 2, "paired_observations": 6,
+             "control_wins": 3, "candidate_wins": 2, "control_win_rate": 0.5, "candidate_win_rate": 2 / 6,
              "deals_with_more_candidate_wins": 0, "deals_with_more_control_wins": 1, "deals_with_equal_wins": 3,
              "deals_with_both_exclusive_win_directions": 1, "mean_deal_win_rate_difference": -0.125},
             fixed["summary"],

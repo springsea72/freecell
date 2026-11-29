@@ -73,8 +73,10 @@ def _report_outcomes(report, path):
 
 def _summarize_group(group):
     deals = []
+    outcomes = Counter()
     for seed, observations in sorted(group["deals"].items()):
         wins = Counter(observations.values())
+        outcomes.update(wins)
         counts = {outcome: wins[outcome] for outcome in WIN_OUTCOMES.values()}
         difference = counts["candidate_only"] - counts["control_only"]
         deals.append({
@@ -84,13 +86,21 @@ def _summarize_group(group):
             "candidate_minus_control_wins": difference,
             "candidate_minus_control_win_rate": difference / len(observations),
         })
+    paired_observations = sum(outcomes.values())
+    both_won = outcomes[WIN_OUTCOMES[True, True]]
+    control_wins = outcomes[WIN_OUTCOMES[True, False]] + both_won
+    candidate_wins = outcomes[WIN_OUTCOMES[False, True]] + both_won
     return {
         "settings": group["settings"],
         "sources": group["sources"],
         "summary": {
             "distinct_deals": len(deals),
             "distinct_checkpoint_pairs": len(group["checkpoint_pairs"]),
-            "paired_observations": sum(deal["checkpoint_pairs"] for deal in deals),
+            "paired_observations": paired_observations,
+            "control_wins": control_wins,
+            "candidate_wins": candidate_wins,
+            "control_win_rate": control_wins / paired_observations,
+            "candidate_win_rate": candidate_wins / paired_observations,
             "deals_with_more_candidate_wins": sum(deal["candidate_minus_control_wins"] > 0 for deal in deals),
             "deals_with_more_control_wins": sum(deal["candidate_minus_control_wins"] < 0 for deal in deals),
             "deals_with_equal_wins": sum(deal["candidate_minus_control_wins"] == 0 for deal in deals),
