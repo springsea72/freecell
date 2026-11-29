@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，559 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，560 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -372,6 +372,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 模型对照汇总保存各源报告实际读入的字节数和 SHA-256，发布前复查。5.58 六份报告的摘要均与文件匹配，原有汇总字段全部一致。等长改写一份已通过归档核验的报告副本后，命令返回 1，已有汇总逐字节完整。见 `reports/policy_summary_provenance/audit.json`。
 - `summarize_policy_comparisons.py --verify-summary` 核对来源摘要并重算总体及逐发牌结果。已从另一工作目录复核 5.58 的六份报告。故障副本分别诊断汇总和逐发牌改写、等长来源改写及旧汇总缺失摘要。见 `reports/policy_summary_verification/audit.json`。
 - 桌面重复请求提示时保留可用重试上下文。真实 seed 2007 首轮达到 5,000 节点，三次 `F1` 回调仍只有一次首轮搜索。加预算沿同一搜索继续到 10,000 节点，得到 A♣ 归堆提示。落子、换局分别触发新搜索。见 `reports/gui_hint_retry_preservation/audit.json`。
+- 桌面「求解播放」可复用同一牌面的完整提示解法。真实 seed 2940 复用 10,000 节点、低牌压埋优先的 141 步解法。seed 56 安全归堆两张牌后，复用 5,000 节点、默认排序的 107 步解法，导出的 109 步 trace 记录搜索从第 2 步后开始。两个 trace 均精确重跑，动作和搜索计数一致。牌面改变后启动新求解。见 `reports/gui_hint_solution_reuse/audit.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -382,4 +383,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮已完成模型对照汇总的输入保护、来源摘要、独立复核和集中维护。本轮重复提示保留重试已验收，进度为 1/3。下一独立交付让同一牌面的成功提示复用完整解法启动播放，并核对导出 trace 的原搜索预算、排序和起点。
+上一轮已完成模型对照汇总的输入保护、来源摘要、独立复核和集中维护。本轮已验收重复提示保留重试，以及求解播放复用提示解法，进度为 2/3。下一独立交付让普通求解成功后回到同一搜索起点时复用该解法，验证停止后请求提示、重新播放和导出 trace，并在该步验收后集中维护。

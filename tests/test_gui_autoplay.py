@@ -534,6 +534,35 @@ class GuiAutoplayTests(unittest.TestCase):
             app.request_hint()
         start.assert_called_once_with(hint=True)
 
+    def test_solve_and_play_reuses_successful_alternate_hint_only_on_the_same_board(self):
+        app = make_app(one_move_game())
+        move = Move(MoveType.COL_TO_HOME, 0)
+        original_state = app.game.state_key()
+        result = SolveResult(True, [move], 6, 5, 2, "won")
+        with patch("gui.threading.Thread") as thread:
+            app._start_solve(
+                hint=True, max_nodes=gui.GUI_RETRY_MAX_NODES, search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY,
+            )
+            thread.call_args.kwargs["args"][2].put((result, None, None))
+            app.root.run(app.solve_poll_id)
+
+            with patch.object(app, "verify_result_from_seed", return_value=True) as verify:
+                app.solve_and_play()
+            self.assertEqual(1, thread.call_count)
+            verify.assert_called_once_with(result, app.current_seed, [], original_state)
+            self.assertEqual(original_state, app.game.state_key())
+            self.assertEqual([], app.history)
+            self.assertTrue(app.playback_running)
+            self.assertEqual([move], app.playback_moves)
+            self.assertTrue(app.can_save_current_trace())
+            self.assertEqual(gui.GUI_RETRY_MAX_NODES, app.last_solve_max_nodes)
+            self.assertEqual(gui.GUI_ALTERNATE_RETRY_PRIORITY, app.last_solve_search_priority)
+
+            app.root.run(app.playback_after_id)
+            self.assertNotEqual(original_state, app.game.state_key())
+            app.solve_and_play()
+            self.assertEqual(2, thread.call_count)
+
     def test_hint_outlines_a_movable_run_and_the_last_card_of_the_target_column(self):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [card(Suit.SPADES, 11), card(Suit.HEARTS, 8), card(Suit.SPADES, 7)]

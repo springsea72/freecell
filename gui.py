@@ -13,7 +13,7 @@ from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
-    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve, solve_with_continuation,
+    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, SolveResult, solve, solve_with_continuation,
 )
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
@@ -58,6 +58,15 @@ class SelectedCards:
     cards: tuple[Card, ...]
     from_index: int
     from_free_cell: bool
+
+
+@dataclass(frozen=True)
+class CachedHint:
+    state_key: tuple
+    result: SolveResult
+    max_nodes: int
+    search_priority: str
+
 
 class GameGUI:
     def __init__(self, root, *, seed=None, session=None, session_path=None, trace_path=None):
@@ -521,16 +530,31 @@ class GameGUI:
             self.load_session_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
 
     def solve_and_play(self):
-        self._start_solve()
+        if self.is_autoplay_active():
+            return
+        hint = self._hint_for_current_position()
+        if hint is None:
+            self._start_solve()
+            return
+        self.pending_solve_seed = self.current_seed
+        self.pending_solve_start_key = hint.state_key
+        self.on_solve_finished(
+            hint.result, self.playback_generation, hint.max_nodes, search_priority=hint.search_priority,
+        )
+
+    def _hint_for_current_position(self):
+        hint = self.cached_hint
+        if hint is not None and hint.state_key == self.game.state_key():
+            return hint
+        return None
 
     def request_hint(self, _event=None):
         if self.is_autoplay_active():
             return
-        if self.cached_hint is not None:
-            state, move = self.cached_hint
-            if state == self.game.state_key():
-                self._show_hint(move)
-                return
+        hint = self._hint_for_current_position()
+        if hint is not None:
+            self._show_hint(hint.result.moves[0])
+            return
         if self.retry_hint is True:
             self._show_no_hint()
             return
@@ -635,7 +659,7 @@ class GameGUI:
                 self.retry_priorities = remaining_retries
                 self.retry_continuation = continuation if continuation is not None else remaining_continuation
         if hint:
-            self.on_hint_finished(result, token)
+            self.on_hint_finished(result, token, max_nodes, search_priority=search_priority)
         else:
             self.on_solve_finished(result, token, max_nodes, search_priority=search_priority)
 
@@ -673,13 +697,13 @@ class GameGUI:
             self.set_status(status)
             self.update_playback_controls()
 
-    def on_hint_finished(self, result, token):
+    def on_hint_finished(self, result, token, max_nodes=GUI_SOLVE_MAX_NODES, *, search_priority=DEFAULT_SEARCH_PRIORITY):
         if token != self.playback_generation:
             return
         self.solve_running = False
         if result.solved and result.moves and self.game.can_apply_move(result.moves[0]):
             move = result.moves[0]
-            self.cached_hint = self.game.state_key(), move
+            self.cached_hint = CachedHint(self.game.state_key(), result, max_nodes, search_priority)
             self._show_hint(move)
         else:
             self._show_no_hint()
