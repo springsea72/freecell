@@ -10,6 +10,7 @@ from autoplay import verify_solution
 from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
 from benchmarks.compare_initial_branches import _measure_deal
 from benchmarks.compare_staged_initial_branches import _measure_deal as measure_staged_deal
+from benchmarks.compare_staged_initial_branches import _summarize as summarize_staged_deals
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from benchmarks.policy_divergence_search import main as search_main
 from benchmarks.rank_divergent_successors import _check_split, _select
@@ -25,6 +26,25 @@ from trace_io import move_from_dict, move_to_dict
 
 
 class CompareSuccessorsTests(unittest.TestCase):
+    def test_single_branch_summaries_charge_only_the_selected_rank(self):
+        first = {"solved": False, "expanded_nodes": 1800}
+        baseline = {"solved": False, "expanded_nodes": 2400}
+        fallback = {
+            "heuristic": {"indices": [4, 9], "solved": True, "expanded_nodes": 940},
+            "successors": [
+                {"index": 4, "outcome": {"solved": False, "expanded_nodes": 850}},
+                {"index": 9, "outcome": {"solved": True, "expanded_nodes": 90}},
+            ],
+        }
+        result = summarize_staged_deals(
+            [{"seed": 56, "baseline_direct": baseline, "first_stage": first, "fallback": fallback}],
+            [], single_branch=True,
+        )
+
+        rank_one, rank_two = (result["by_fallback_rank"][rank]["heuristic"] for rank in (1, 2))
+        self.assertEqual((0, 2650, []), (rank_one["solved"], rank_one["expanded_nodes"], rank_one["staged_only_seeds"]))
+        self.assertEqual((1, 1890, [56]), (rank_two["solved"], rank_two["expanded_nodes"], rank_two["staged_only_seeds"]))
+
     def test_staged_initial_comparison_skips_branches_after_the_first_search_solves(self):
         first = {"solved": True, "expanded_nodes": 150}
         baseline = {"seed": 56, "direct": {"solved": True, "expanded_nodes": 155}}

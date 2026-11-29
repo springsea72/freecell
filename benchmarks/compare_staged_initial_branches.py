@@ -34,11 +34,11 @@ def _validate_choices(fallback, baseline, training_seeds):
             raise ValueError("selected branch does not match the archived move or coordinates")
 
 
-def _measure_deal(baseline, training_seeds, scorers, output_dir):
+def _measure_deal(baseline, training_seeds, scorers, output_dir, *, first_budget=STAGED_DIRECT_BUDGET):
     seed = baseline["seed"]
     board = FreeCellGame(seed=seed)
     storage = output_dir / "traces" / f"seed_{seed:06d}"
-    first = _search(seed, board, STAGED_DIRECT_BUDGET, MAX_DEPTH, storage / "first_stage.json", output_dir)
+    first = _search(seed, board, first_budget, MAX_DEPTH, storage / "first_stage.json", output_dir)
     fallback = None
     if not first["solved"]:
         fallback = _measure_branches(
@@ -73,19 +73,41 @@ def _summarize_strategy(cases, select):
     }
 
 
-def _summarize(cases, training_seeds):
+def _ranked_branch_outcome(fallback, choice, rank):
+    if rank is None:
+        return choice
+    indices = choice["indices"]
+    if len(indices) < rank:
+        return None
+    index = indices[rank - 1]
+    return next(branch["outcome"] for branch in fallback["successors"] if branch["index"] == index)
+
+
+def _summarize_policies(cases, training_seeds, *, rank=None):
     return {
-        "deals": len(cases), "baseline_direct": _totals([row["baseline_direct"] for row in cases]),
-        "first_stage": {**_totals([row["first_stage"] for row in cases]),
-                        "solved_seeds": [row["seed"] for row in cases if row["first_stage"]["solved"]]},
-        "heuristic": _summarize_strategy(cases, lambda fallback: fallback["heuristic"]),
+        "heuristic": _summarize_strategy(cases, lambda fallback: _ranked_branch_outcome(fallback, fallback["heuristic"], rank)),
         "by_training_seed": {training: {arm: _summarize_strategy(
-            cases, lambda fallback: fallback["choices_by_training_seed"][training]["combined"][arm],
+            cases, lambda fallback: _ranked_branch_outcome(
+                fallback, fallback["choices_by_training_seed"][training]["combined"][arm], rank,
+            ),
         ) for arm in ARMS} for training in training_seeds},
     }
 
 
-def run(comparison_path, output_dir):
+def _summarize(cases, training_seeds, *, single_branch=False):
+    summary = {
+        "deals": len(cases), "baseline_direct": _totals([row["baseline_direct"] for row in cases]),
+        "first_stage": {**_totals([row["first_stage"] for row in cases]),
+                        "solved_seeds": [row["seed"] for row in cases if row["first_stage"]["solved"]]},
+    }
+    if single_branch:
+        summary["by_fallback_rank"] = {rank: _summarize_policies(cases, training_seeds, rank=rank) for rank in (1, 2)}
+    else:
+        summary.update(_summarize_policies(cases, training_seeds))
+    return summary
+
+
+def run(comparison_path, output_dir, *, single_branch=False):
     payload = comparison_path.read_bytes()
     baseline = json.loads(payload)
     settings = {"direct_nodes": STAGED_TOTAL_BUDGET, "direct_depth": MAX_DEPTH, "nodes_per_branch": BRANCH_BUDGET,
@@ -115,15 +137,19 @@ def run(comparison_path, output_dir):
         raise ValueError("baseline direct-search counts disagree with its cases")
 
     output_dir.mkdir(parents=True, exist_ok=False)
-    cases = [_measure_deal(row, training_seeds, scorers, output_dir) for row in baseline["cases"]]
+    first_budget = STAGED_TOTAL_BUDGET - STAGED_BRANCH_BUDGET if single_branch else STAGED_DIRECT_BUDGET
+    cases = [_measure_deal(row, training_seeds, scorers, output_dir, first_budget=first_budget) for row in baseline["cases"]]
+    run_settings = {"total_nodes": STAGED_TOTAL_BUDGET, "first_stage_nodes": first_budget, "first_stage_depth": MAX_DEPTH,
+                    "nodes_per_branch": STAGED_BRANCH_BUDGET, "branch_depth": BRANCH_DEPTH,
+                    "search_priority": DEFAULT_SEARCH_PRIORITY, "collapse_symmetries": True,
+                    "model_scoring": "combined", "device": "cpu", "pytorch_version": str(torch.__version__),
+                    "pytorch_threads": torch.get_num_threads()}
+    if single_branch:
+        run_settings.update(fallback_branches_per_strategy=1, fallback_ranks=[1, 2])
     return {
         "baseline_report": {"path": manifest_file_reference(comparison_path, target), **_fingerprint(payload)},
-        "settings": {"total_nodes": STAGED_TOTAL_BUDGET, "first_stage_nodes": STAGED_DIRECT_BUDGET, "first_stage_depth": MAX_DEPTH,
-                     "nodes_per_branch": STAGED_BRANCH_BUDGET, "branch_depth": BRANCH_DEPTH,
-                     "search_priority": DEFAULT_SEARCH_PRIORITY, "collapse_symmetries": True,
-                     "model_scoring": "combined", "device": "cpu", "pytorch_version": str(torch.__version__),
-                     "pytorch_threads": torch.get_num_threads()},
-        "checkpoints": checkpoints, "deals": seeds, "cases": cases, "summary": _summarize(cases, training_seeds),
+        "settings": run_settings, "checkpoints": checkpoints, "deals": seeds, "cases": cases,
+        "summary": _summarize(cases, training_seeds, single_branch=single_branch),
     }
 
 
@@ -132,10 +158,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--comparison", type=Path, required=True, help="Report from compare_initial_branches")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for the comparison and traces")
+    parser.add_argument("--single-branch", action="store_true", help="Use 3,750 first-stage nodes and compare fallback ranks separately")
     args = parser.parse_args(argv)
     target = args.output_dir / "comparison.json"
     try:
-        write_json(target, run(args.comparison, args.output_dir))
+        write_json(target, run(args.comparison, args.output_dir, single_branch=args.single_branch))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, ModuleNotFoundError) as exc:
         print(f"staged initial comparison failed: {exc}", file=sys.stderr)
         return 1

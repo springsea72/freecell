@@ -383,6 +383,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 `python -m benchmarks.compare_staged_initial_branches --comparison <初始牌面报告> --output-dir <新目录>` 使用同一批发牌先直接搜索 2,500 节点，失败后给两个初始后继各 1,250 节点。报告逐局对照原 5,000 节点直接搜索的覆盖和实际展开。 [两阶段结果与复现命令](docs/ai_experiment_notes.md#初始牌面先直接搜索再开分支)
 
+同一命令加 `--single-branch`，首轮改用 3,750 节点，失败后给一个初始后继 1,250 节点。报告分别计算只选第一名和只选第二名的覆盖与开销。 [单分支结果与复现命令](docs/ai_experiment_notes.md#初始牌面两阶段单分支对照)
+
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
 核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可选择 `--reproduce-wins` 或 `--reproduce-all-games`。
