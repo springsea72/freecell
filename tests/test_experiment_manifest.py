@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import experiment_manifest
+from experiment import parse_args as parse_experiment_args
 from game_model import FreeCellGame
 from solver import solve
 from trace_io import load_trace, save_trace
@@ -90,3 +91,36 @@ class ExperimentManifestTests(unittest.TestCase):
         self.assertTrue(result["verified"])
         self.assertEqual(1, result["search_reproduction"]["matched"])
         self.assertEqual("search_not_solved", result["search_reproduction"]["results"][1]["reason"])
+
+    def test_experiment_arguments_use_portable_inputs_and_skip_generated_comparisons(self):
+        output_dir = self.bundle.parent / "reproduced"
+        extra = self.bundle.parent / "extra comparison.jsonl"
+        value = self.bundle.parent / "value.jsonl"
+        generated = self.bundle / "comparison_dataset.jsonl"
+        for path in (extra, value, generated):
+            path.write_bytes(b"{}\n")
+
+        def artifact(path, name):
+            data = path.read_bytes()
+            return {"path": name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
+
+        self.data["artifacts"]["comparison"] = [artifact(generated, generated.name), artifact(extra, f"../{extra.name}")]
+        self.data["artifacts"]["value"] = [artifact(value, f"../{value.name}")]
+        self.data["seed_range"] = {"start": 1, "count": 3, "seeds": [1, 2, 3]}
+        args = parse_experiment_args([
+            "--seed-start", "1", "--seed-count", "3", "--output-dir", str(output_dir),
+            "--collapse-symmetries", "--model-collapse-symmetries", "--comparison-negatives-per-sample", "2",
+            "--model-max-backtracks", "32", "--model-extend-backtracks", "64", "8", "--comparison-loss-weight", "0.1",
+            "--extra-comparison-dataset", str(extra), "--value-dataset", str(value),
+            "--validation-seed-file", str(self.bundle.parent / "seeds.txt"),
+        ])
+        self.data["parameters"] = {
+            **vars(args), "extra_comparison_datasets": ["old/extra.jsonl"], "value_datasets": ["old/value.jsonl"],
+            "model_backtrack_extension": {"max_backtracks": 64, "min_home_cards": 8},
+        }
+        self.manifest.write_text(json.dumps(self.data, default=str), encoding="utf-8")
+
+        rebuilt = experiment_manifest.verify_experiment_artifacts(self.manifest, argument_output_dir=output_dir)
+        self.assertTrue(rebuilt["verified"])
+        self.assertEqual(args, parse_experiment_args(rebuilt["experiment_arguments"]))
+        self.assertFalse(output_dir.exists())

@@ -11,9 +11,16 @@ from artifact_integrity import file_fingerprint
 MANIFEST_VERSION = 1
 MANIFEST_SCHEMA = "freecell_experiment_manifest"
 REQUIRED_ARTIFACTS = ("supervision", "checkpoint", "reports", "solver_traces")
+EXPERIMENT_VALUE_OPTIONS = (
+    "max_nodes", "max_depth", "epochs", "batch_size", "hidden_size", "progress_loss_weight",
+    "comparison_negatives_per_sample", "comparison_negative_strategy", "comparison_loss_weight",
+    "value_loss_weight", "lr", "device", "report_format", "player_max_steps", "model_max_steps",
+    "model_max_backtracks", "training_seed",
+)
+EXPERIMENT_SWITCHES = ("collapse_symmetries", "model_collapse_symmetries")
 
 
-def verify_experiment_artifacts(manifest_path, *, reproduce_search=False) -> dict:
+def verify_experiment_artifacts(manifest_path, *, reproduce_search=False, argument_output_dir=None) -> dict:
     manifest_path = Path(manifest_path).resolve()
     with manifest_path.open(encoding="utf-8") as handle:
         manifest = json.load(handle)
@@ -57,6 +64,8 @@ def verify_experiment_artifacts(manifest_path, *, reproduce_search=False) -> dic
     result = {"verified": not issues, "files": file_count, "verified_files": file_count - len(issues), "issues": issues}
     if reproduce_search and not issues:
         result["search_reproduction"] = _reproduce_searches(artifacts["solver_traces"], manifest_path.parent)
+    if argument_output_dir is not None and not issues:
+        result["experiment_arguments"] = _experiment_arguments(manifest, manifest_path.parent, argument_output_dir)
     return result
 
 
@@ -103,13 +112,74 @@ def _reproduce_searches(records, directory):
     return {"traces": len(checks), "matched": sum(item["same_path"] for item in checks), "results": checks}
 
 
+def _experiment_arguments(manifest, directory: Path, output_dir) -> list[str]:
+    parameters = manifest.get("parameters")
+    seed_range = manifest.get("seed_range")
+    if not isinstance(parameters, dict) or not isinstance(seed_range, dict):
+        raise ValueError("manifest has no experiment parameters or seed range")
+    start, count, seeds = seed_range.get("start"), seed_range.get("count"), seed_range.get("seeds")
+    if (type(start) is not int or type(count) is not int or count < 1 or not isinstance(seeds, list)
+            or len(seeds) != count or any(type(seed) is not int or seed != start + i for i, seed in enumerate(seeds))):
+        raise ValueError("manifest has an inconsistent experiment seed range")
+    args = ["--seed-start", str(start), "--seed-count", str(count), "--output-dir", str(Path(output_dir).resolve())]
+    for name in EXPERIMENT_VALUE_OPTIONS:
+        value = parameters.get(name)
+        if type(value) not in (int, float, str):
+            raise ValueError(f"manifest is missing a valid experiment parameter: {name}")
+        args.extend(("--" + name.replace("_", "-"), str(value)))
+    for name in EXPERIMENT_SWITCHES:
+        value = parameters.get(name)
+        if type(value) is not bool:
+            raise ValueError(f"manifest is missing a valid experiment switch: {name}")
+        if value:
+            args.append("--" + name.replace("_", "-"))
+
+    artifacts = manifest["artifacts"]
+    comparison = artifacts.get("comparison", [])
+    negatives = parameters["comparison_negatives_per_sample"]
+    extra_comparison = parameters.get("extra_comparison_datasets")
+    if type(negatives) is not int or negatives < 0 or not isinstance(extra_comparison, list):
+        raise ValueError("manifest has invalid comparison inputs")
+    generated = int(negatives > 0)
+    if len(comparison) != generated + len(extra_comparison):
+        raise ValueError("manifest comparison paths do not match recorded inputs")
+    for record in comparison[generated:]:
+        args.extend(("--extra-comparison-dataset", str((directory / record["path"]).resolve())))
+    values = artifacts.get("value", [])
+    value_inputs = parameters.get("value_datasets")
+    if not isinstance(value_inputs, list) or len(values) != len(value_inputs):
+        raise ValueError("manifest value paths do not match recorded inputs")
+    for record in values:
+        args.extend(("--value-dataset", str((directory / record["path"]).resolve())))
+
+    validation = artifacts.get("validation_seeds", [])
+    if len(validation) != int("validation_seed_file" in parameters):
+        raise ValueError("manifest validation seed path does not match recorded input")
+    if validation:
+        args.extend(("--validation-seed-file", str((directory / validation[0]["path"]).resolve())))
+    else:
+        split = parameters.get("validation_split")
+        if type(split) not in (int, float) or not 0 <= split < 1:
+            raise ValueError("manifest has an invalid validation split")
+        args.extend(("--validation-split", str(split)))
+    extension = parameters.get("model_backtrack_extension")
+    if extension is not None:
+        if not isinstance(extension, dict) or not all(type(extension.get(key)) is int for key in ("max_backtracks", "min_home_cards")):
+            raise ValueError("manifest has invalid model backtrack extension parameters")
+        args.extend(("--model-extend-backtracks", str(extension["max_backtracks"]), str(extension["min_home_cards"])))
+    return args
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify the files recorded in a FreeCell experiment manifest.")
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--reproduce-search", action="store_true", help="Rerun every recorded solver trace after verifying files.")
+    parser.add_argument("--arguments-for", type=Path, metavar="OUTPUT_DIR", help="Print the experiment arguments for a new output directory.")
     args = parser.parse_args(argv)
     try:
-        result = verify_experiment_artifacts(args.manifest, reproduce_search=args.reproduce_search)
+        result = verify_experiment_artifacts(
+            args.manifest, reproduce_search=args.reproduce_search, argument_output_dir=args.arguments_for,
+        )
     except (OSError, ValueError) as exc:
         print(f"experiment manifest verification failed: {exc}", file=sys.stderr)
         return 1

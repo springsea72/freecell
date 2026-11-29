@@ -1310,3 +1310,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 从实验清单批量重跑求解
 
 `experiment_manifest.py --reproduce-search` 在摘要核验后按每条轨迹记录的设置继续求解。固定验证实验的八个文件通过，两条路径均精确重现。在一个副本中将其中一条的节点预算改为 1，并同步更新字节数和摘要。原胜局仍能回放，重跑报告 `search_not_solved`，另一条路径照常重现。明细见 `reports/experiment_search_reproduction/verification.json`。
+
+### 从清单恢复整轮实验参数
+
+`experiment_manifest.py --arguments-for` 在核验后导出可直接交给 `experiment.py` 的参数数组。实际从另一工作目录恢复固定验证实验，验证列表仍选中 seed 3，监督、比较和两条轨迹逐字节相同，checkpoint 权重逐项相同。测试另覆盖附加比较、价值输入及回退扩展。明细见 `reports/experiment_parameter_rebuild/verification.json`。
