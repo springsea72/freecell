@@ -637,6 +637,10 @@ class GuiWindowTests(unittest.TestCase):
             self.assertEqual(path.name, suggestions[1]["initialfile"])
             self.assertEqual(str(path.parent), suggestions[1]["initialdir"])
             self.assertEqual("freecell-15.json", suggestions[2]["initialfile"])
+            self.assertEqual(str(path.parent), suggestions[2]["initialdir"])
+            with patch.object(gui.filedialog, "askopenfilename", return_value="") as open_dialog:
+                self.assertFalse(app.open_session())
+            self.assertEqual(str(path.parent), open_dialog.call_args.kwargs["initialdir"])
             self.assertEqual(saved, path.read_bytes())
 
     def test_restoring_a_session_suggests_its_file_name_and_directory(self):

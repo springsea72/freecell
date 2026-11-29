@@ -97,7 +97,8 @@ class GameGUI:
         self.history = list(history)
         self.redo_history = []
         self.saved_session_moves = self._current_turn_moves()
-        self.saved_session_path = Path(session_path).absolute() if session_path is not None else None
+        self.session_directory = None
+        self._remember_session_path(session_path)
         self.playback_moves = []
         self.playback_index = 0
         self.playback_running = False
@@ -317,13 +318,18 @@ class GameGUI:
     def _has_unsaved_session_changes(self):
         return self._current_turn_moves() != self.saved_session_moves
 
+    def _remember_session_path(self, path):
+        self.saved_session_path = Path(path).absolute() if path is not None else None
+        if self.saved_session_path is not None:
+            self.session_directory = self.saved_session_path.parent
+
     def save_current_session(self, _event=None, *, protected_source=None):
         if not self.can_save_session():
             return False
         previous = self.saved_session_path
-        destination = {"initialfile": f"freecell-{self.current_seed}.json"}
-        if previous is not None:
-            destination = {"initialfile": previous.name, "initialdir": str(previous.parent)}
+        destination = {"initialfile": previous.name if previous is not None else f"freecell-{self.current_seed}.json"}
+        if self.session_directory is not None:
+            destination["initialdir"] = str(self.session_directory)
         path = filedialog.asksaveasfilename(
             parent=self.root,
             title="保存牌局",
@@ -342,15 +348,17 @@ class GameGUI:
             messagebox.showerror("保存牌局失败", str(exc), parent=self.root)
             return False
         self.saved_session_moves = self._current_turn_moves()
-        self.saved_session_path = Path(path).absolute()
+        self._remember_session_path(path)
         self.set_status("牌局已保存")
         return True
 
     def open_session(self):
+        location = {"initialdir": str(self.session_directory)} if self.session_directory is not None else {}
         path = filedialog.askopenfilename(
             parent=self.root,
             title="恢复牌局",
             filetypes=[("FreeCell 牌局", "*.json"), ("所有文件", "*.*")],
+            **location,
         )
         return self.load_session_file(path) if path else False
 
@@ -1342,7 +1350,7 @@ class GameGUI:
         self.history[:] = history
         self.redo_history.clear()
         self.saved_session_moves = self._current_turn_moves()
-        self.saved_session_path = Path(session_path).absolute() if session_path is not None else None
+        self._remember_session_path(session_path)
         self.clear_saved_solve()
         self.current_seed = seed
         self.game = game if game is not None else FreeCellGame(seed=seed)
