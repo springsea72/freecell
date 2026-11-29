@@ -3,17 +3,19 @@ import json
 import sys
 from collections import Counter, deque
 from dataclasses import dataclass
+from os.path import relpath
 from pathlib import Path
 
 import learned_policy
 import learned_policy_eval
-from dataset_jsonl import write_jsonl
+from dataset_jsonl import write_json, write_jsonl
 from dataset_builder import home_card_count, state_to_dict
 from game_model import FreeCellGame, Move, MoveType, Suit
 from trace_io import move_to_dict
 
 
 FAILURE_DATASET_VERSION = 1
+FAILURE_MANIFEST_VERSION = 1
 POLICY_NAME = "learned"
 DEFAULT_MAX_STEPS = 500
 DEFAULT_WINDOW_SIZE = 10
@@ -43,6 +45,8 @@ def build_failure_dataset(
     max_steps=DEFAULT_MAX_STEPS,
     device="auto",
     window_size=DEFAULT_WINDOW_SIZE,
+    *,
+    manifest_path=None,
 ) -> dict:
     if window_size < 1:
         raise ValueError("window_size must be >= 1")
@@ -50,7 +54,17 @@ def build_failure_dataset(
         raise ValueError("max_steps must be >= 0")
 
     seeds = list(seeds)
-    model_bundle = learned_policy.load_model(model_path, device=device)
+    if manifest_path is None:
+        model_bundle = learned_policy.load_model(model_path, device=device)
+        run_device = device
+    else:
+        model_path = Path(model_path).resolve()
+        output_path = Path(output_path).resolve()
+        manifest_path = Path(manifest_path).resolve()
+        if len({model_path, output_path, manifest_path}) != 3:
+            raise ValueError("model, output, and manifest must be distinct files")
+        model_bundle, checkpoint_checksum = learned_policy.load_checkpoint(model_path, device=device)
+        run_device = None
     reasons = Counter()
     wins = 0
     failures = 0
@@ -59,7 +73,9 @@ def build_failure_dataset(
     def failure_rows():
         nonlocal wins, failures, samples_written
         for seed in seeds:
-            result = collect_failure_window(seed, model_bundle, max_steps=max_steps, device=device, window_size=window_size)
+            result = collect_failure_window(
+                seed, model_bundle, max_steps=max_steps, device=run_device, window_size=window_size,
+            )
             if result["won"]:
                 wins += 1
                 continue
@@ -69,14 +85,45 @@ def build_failure_dataset(
             samples_written += len(result["samples"])
             yield from result["samples"]
 
-    write_jsonl(output_path, failure_rows())
-    return {
+    dataset_checksum = write_jsonl(output_path, failure_rows(), checksum=manifest_path is not None)
+    summary = {
         "games": len(seeds),
         "wins": wins,
         "failures": failures,
         "samples_written": samples_written,
         "reasons": dict(sorted(reasons.items())),
     }
+    if manifest_path is not None:
+        write_json(manifest_path, {
+            "version": FAILURE_MANIFEST_VERSION,
+            "dataset_version": FAILURE_DATASET_VERSION,
+            "checkpoint": {
+                "path": _manifest_reference(model_path, manifest_path),
+                "sha256": checkpoint_checksum,
+            },
+            "dataset": {
+                "path": _manifest_reference(output_path, manifest_path),
+                "sha256": dataset_checksum,
+            },
+            "config": {
+                "seeds": seeds,
+                "max_steps": max_steps,
+                "window_size": window_size,
+                "device_requested": str(device) if device is not None else "auto",
+                "device_resolved": str(model_bundle.device),
+                "scoring": "combined",
+                "visit_key": "exact",
+            },
+            "summary": summary,
+        })
+    return summary
+
+
+def _manifest_reference(path: Path, manifest_path: Path) -> str:
+    try:
+        return Path(relpath(path, manifest_path.parent)).as_posix()
+    except ValueError:  # Windows paths on different drives cannot be relative.
+        return path.as_posix()
 
 
 def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, device=None, window_size=DEFAULT_WINDOW_SIZE):
@@ -264,6 +311,7 @@ def parse_args(argv=None):
     seed_group.add_argument("--seed-start", type=int)
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--manifest", help="Write a JSON manifest with input settings and output SHA-256.")
     parser.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--window-size", type=int, default=DEFAULT_WINDOW_SIZE)
@@ -297,6 +345,7 @@ def main(argv=None):
             max_steps=args.max_steps,
             device=args.device,
             window_size=args.window_size,
+            manifest_path=args.manifest,
         )
     except (ModuleNotFoundError, OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"failed to build failure dataset: {exc}", file=sys.stderr)

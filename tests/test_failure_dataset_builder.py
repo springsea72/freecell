@@ -3,7 +3,9 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import failure_dataset_builder
@@ -320,6 +322,47 @@ class FailureDatasetBuilderTests(unittest.TestCase):
 
         self.assertEqual(1, exit_code)
         self.assertIn("model does not exist", stderr.getvalue())
+
+    def test_cli_manifest_records_checkpoint_output_and_ordered_seeds(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            model = Path(tmpdir) / "model.pt"
+            model.write_bytes(b"checkpoint")
+            output = model.parent / "failures.jsonl"
+            manifest_path = model.parent / "metadata" / "manifest.json"
+            with patch.object(failure_dataset_builder, "FreeCellGame", NoLegalAfterOneGame), patch.object(
+                failure_dataset_builder.learned_policy, "load_model", return_value=SimpleNamespace(device="cpu"),
+            ) as load, patch.object(
+                failure_dataset_builder.learned_policy, "prepare_legal_move_scorer", side_effect=prepare_score,
+            ), redirect_stdout(io.StringIO()):
+                exit_code = failure_dataset_builder.main([
+                    "--model", str(model), "--seeds", "3", "1", "3", "--output", str(output),
+                    "--manifest", str(manifest_path), "--max-steps", "8", "--window-size", "4",
+                ])
+
+            self.assertEqual(0, exit_code)
+            self.assertEqual(b"checkpoint", load.call_args.args[0].getvalue())
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual({"path": "../model.pt", "sha256": sha256(b"checkpoint").hexdigest()}, manifest["checkpoint"])
+            self.assertEqual({"path": "../failures.jsonl", "sha256": sha256(output.read_bytes()).hexdigest()}, manifest["dataset"])
+            self.assertEqual(3, manifest["summary"]["samples_written"])
+            self.assertEqual(
+                {"seeds": [3, 1, 3], "max_steps": 8, "window_size": 4, "device_requested": "auto",
+                 "device_resolved": "cpu", "scoring": "combined", "visit_key": "exact"},
+                manifest["config"],
+            )
+
+    def test_manifest_cannot_replace_the_dataset_or_the_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            model = Path(tmpdir) / "model.pt"
+            output = model.parent / "existing.jsonl"
+            model.write_bytes(b"checkpoint")
+            output.write_bytes(b"dataset")
+            for manifest_path in (model, output):
+                with self.subTest(manifest_path=manifest_path):
+                    with self.assertRaisesRegex(ValueError, "must be distinct files"):
+                        failure_dataset_builder.build_failure_dataset(model, [1], output, manifest_path=manifest_path)
+            self.assertEqual(b"checkpoint", model.read_bytes())
+            self.assertEqual(b"dataset", output.read_bytes())
 
 
 if __name__ == "__main__":
