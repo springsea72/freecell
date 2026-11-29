@@ -98,12 +98,12 @@ def make_app(game):
     app.game = game
     app.current_seed = 1
     app.seed_var = FakeVar("1")
-    app.initial_state_key = game.state_key()
     app.last_solve_result = None
     app.last_solve_seed = None
     app.last_solve_max_nodes = None
     app.last_solve_max_depth = None
     app.last_solve_search_priority = gui.DEFAULT_SEARCH_PRIORITY
+    app.last_solve_search_start_step = None
     app.last_solve_trace_verified = False
     app.pending_solve_seed = 1
     app.pending_solve_start_key = game.state_key()
@@ -710,7 +710,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
         save.assert_called_once_with(
             "trace.json", 123, 5000, 200, result, collapse_symmetries=True,
-            search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY,
+            search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY, search_start_step=None,
         )
 
     def test_load_invalid_trace_does_not_change_game(self):
@@ -791,7 +791,6 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual(0, app.current_seed)
         self.assertEqual("0", app.seed_var.get())
         self.assertEqual(FreeCellGame(seed=0).state_key(), app.game.state_key())
-        self.assertEqual(app.game.state_key(), app.initial_state_key)
         self.assertEqual([], app.history)
         self.assertFalse(app.playback_running)
 
@@ -856,7 +855,6 @@ class GuiAutoplayTests(unittest.TestCase):
 
         self.assertEqual("56", app.seed_var.get())
         self.assertEqual(saved, app.game.state_key())
-        self.assertEqual(initial, app.initial_state_key)
         app.undo()
         self.assertEqual(after_home, app.game.state_key())
         app.undo()

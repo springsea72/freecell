@@ -70,6 +70,8 @@ python replay.py traces/seed_000001.json --reproduce-search
 
 若 trace 记录了 `search_start_step`，重跑时会先走完这段动作前缀，再从该牌面使用记录的节点上限、深度和排序继续搜索。完整回放仍从原发牌开始。
 
+手动走牌或恢复存档后使用「求解播放」，找到解法即可保存包含已有操作和求解后续的完整 trace。`search_start_step` 按实际移动次数计数，批量归堆中的每次移动都计一步。
+
 在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
 
 ~~~powershell

@@ -2,7 +2,7 @@
 import random
 import threading
 import tkinter as tk
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import Turn, load_session, save_session
@@ -64,13 +64,7 @@ class GameGUI:
         # 初始化游戏逻辑和界面状态
         self.current_seed = self.new_game_seed()
         self.game = FreeCellGame(seed=self.current_seed)
-        self.initial_state_key = self.game.state_key()
-        self.last_solve_result = None
-        self.last_solve_seed = None
-        self.last_solve_max_nodes = None
-        self.last_solve_max_depth = None
-        self.last_solve_search_priority = DEFAULT_SEARCH_PRIORITY
-        self.last_solve_trace_verified = False
+        self.clear_saved_solve()
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
         self.card_widgets = {}  # Card对象 → Canvas对象
@@ -190,12 +184,18 @@ class GameGUI:
         self.last_solve_max_nodes = None
         self.last_solve_max_depth = None
         self.last_solve_search_priority = DEFAULT_SEARCH_PRIORITY
+        self.last_solve_search_start_step = None
         self.last_solve_trace_verified = False
 
-    def verify_result_from_seed(self, result, seed):
+    def verify_result_from_seed(self, result, seed, prefix, start_key):
         if seed is None or result is None or not result.solved:
             return False
         game = FreeCellGame(seed=seed)
+        for move in prefix:
+            if not game.apply_move(move):
+                return False
+        if game.state_key() != start_key:
+            return False
         for move in result.moves:
             if not game.apply_move(move):
                 return False
@@ -232,6 +232,7 @@ class GameGUI:
                 self.last_solve_result,
                 collapse_symmetries=GUI_COLLAPSE_SYMMETRIES,
                 search_priority=self.last_solve_search_priority,
+                search_start_step=self.last_solve_search_start_step,
             )
         except Exception as exc:
             self.set_status(f"保存 trace 失败：{exc}")
@@ -513,18 +514,16 @@ class GameGUI:
         self.solve_running = False
         status = self.format_solve_result_status(result)
         if result.solved:
-            self.last_solve_result = result
+            prefix = [move for turn in self.history for move in turn.moves]
+            self.last_solve_result = replace(result, moves=prefix + result.moves) if prefix else result
             self.last_solve_seed = self.pending_solve_seed
             self.last_solve_max_nodes = max_nodes
             self.last_solve_max_depth = GUI_SOLVE_MAX_DEPTH
             self.last_solve_search_priority = search_priority
-            if self.pending_solve_start_key == self.initial_state_key:
-                self.last_solve_trace_verified = self.verify_result_from_seed(
-                    result,
-                    self.last_solve_seed,
-                )
-            else:
-                self.last_solve_trace_verified = False
+            self.last_solve_search_start_step = len(prefix) or None
+            self.last_solve_trace_verified = self.verify_result_from_seed(
+                result, self.last_solve_seed, prefix, self.pending_solve_start_key,
+            )
 
         if result.solved:
             self.start_playback(result.moves)
@@ -1113,10 +1112,8 @@ class GameGUI:
         self.saved_session_turn = self.history[-1] if self.history else None
         self.clear_saved_solve()
         self.current_seed = seed
-        initial_game = FreeCellGame(seed=seed)
-        self.game = game if game is not None else initial_game
+        self.game = game if game is not None else FreeCellGame(seed=seed)
         self.seed_var.set(str(seed))
-        self.initial_state_key = initial_game.state_key()
         self.render()
         self.canvas.yview_moveto(0)
         self.update_playback_controls()

@@ -1,5 +1,7 @@
 import time
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -10,6 +12,7 @@ except ImportError as exc:
 
 import gui
 from game_model import Move, MoveType
+from replay import reproduce_search
 from solver import SolveResult
 
 
@@ -221,3 +224,26 @@ class GuiWindowTests(unittest.TestCase):
         app.undo_button.invoke()
         self.assertFalse(app.game.is_won())
         self.assertFalse(canvas.find_withtag("victory_text"))
+
+    def test_save_trace_after_a_manual_turn_reproduces_the_suffix(self):
+        app = self.app
+        app.on_right_click(None)
+        prefix = list(app.history[0].moves)
+        self.assertEqual(2, len(prefix))
+        app.solve_button.invoke()
+        self.wait_until(lambda: not app.solve_running)
+        self.assertTrue(app.playback_running)
+        suffix = app.playback_moves.copy()
+        self.assertEqual(tk.NORMAL, app.save_trace_button.cget("state"))
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "solution.json"
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
+                app.save_trace_button.invoke()
+            trace = gui.load_trace(path)
+
+        self.assertEqual(56, trace["seed"])
+        self.assertEqual(2, trace["search_start_step"])
+        self.assertEqual(prefix + suffix, gui.moves_from_trace(trace))
+        self.assertTrue(gui.verify_trace(trace))
+        self.assertEqual(prefix + suffix, reproduce_search(trace).moves)
