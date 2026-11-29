@@ -18,6 +18,7 @@ python -m unittest discover -s tests
 python main.py
 python main.py --seed 56
 python gui.py
+python gui.py --seed 56
 ~~~
 
 GUI 显示当前发牌 seed，可用「按 seed 开局」重现同一局。「走牌提示」在当前牌局上后台搜索，找到完整解法时给出第一步。牌桌上用金色实线框标明要移动的牌，用蓝色虚线框标明目标位置，玩家可以自行拖动。「停止」可以取消求解或结束播放。GUI 也支持撤销、调节播放速度，以及保存和加载已验证的解法 trace。
@@ -41,6 +42,7 @@ GUI 显示当前发牌 seed，可用「按 seed 开局」重现同一局。「�
 ~~~powershell
 python main.py --seed 56 --save-session game.json
 python main.py --resume game.json --save-session game.json
+python gui.py --resume game.json
 ~~~
 
 ## 常用命令

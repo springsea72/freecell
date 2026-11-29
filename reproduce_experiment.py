@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 
 import experiment
-from autoplay import configure_console_encoding
+from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from experiment_manifest import experiment_arguments, load_experiment_manifest, verify_manifest_files
 

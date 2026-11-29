@@ -3,16 +3,11 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
-
-
-def configure_console_encoding():
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
 
 
 def verify_solution(game, moves):

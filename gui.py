@@ -1,9 +1,13 @@
 # gui.py
+import argparse
 import random
+import sys
 import threading
 import tkinter as tk
 from dataclasses import dataclass, replace
 from queue import Empty, SimpleQueue
+
+from console_io import configure_console_encoding
 from game_model import FreeCellGame, Card, Move, MoveType
 from session_io import Turn, load_session, save_session, session_moves
 from solver import (
@@ -44,7 +48,7 @@ class SelectedCards:
     from_free_cell: bool
 
 class GameGUI:
-    def __init__(self, root):
+    def __init__(self, root, *, seed=None, session=None):
         self.root = root
         self.root.title("空当接龙 FreeCell")
         self.root.columnconfigure(0, weight=1)
@@ -64,8 +68,12 @@ class GameGUI:
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # 初始化游戏逻辑和界面状态
-        self.current_seed = self.new_game_seed()
-        self.game = FreeCellGame(seed=self.current_seed)
+        if session is None:
+            self.current_seed = self.new_game_seed() if seed is None else seed
+            self.game = FreeCellGame(seed=self.current_seed)
+            history = []
+        else:
+            self.current_seed, self.game, history = session
         self.clear_saved_solve()
         self.pending_solve_seed = None
         self.pending_solve_start_key = None
@@ -76,8 +84,8 @@ class GameGUI:
         self.click_selection = None
         self.drag_pointer = None
         self.drag_scroll_after_id = None
-        self.history = []
-        self.saved_session_turn = None
+        self.history = list(history)
+        self.saved_session_turn = self.history[-1] if self.history else None
         self.playback_moves = []
         self.playback_index = 0
         self.playback_running = False
@@ -90,7 +98,7 @@ class GameGUI:
         self.retry_continuation = None
         self.playback_after_id = None
         self.playback_generation = 0
-        self.status_var = tk.StringVar(value="空闲")
+        self.status_var = tk.StringVar(value="牌局已恢复" if session is not None else "空闲")
         self.hint_move = None
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
@@ -1141,7 +1149,26 @@ class GameGUI:
 
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    configure_console_encoding()
+    parser = argparse.ArgumentParser(description="在桌面窗口游玩空当接龙。")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--seed", type=int, help="用指定 seed 开局。")
+    source.add_argument("--resume", help="直接打开牌局存档。")
+    args = parser.parse_args(argv)
+    session = None
+    if args.resume is not None:
+        try:
+            session = load_session(args.resume)
+        except (OSError, ValueError) as exc:
+            print(f"恢复牌局失败：{exc}", file=sys.stderr)
+            return 1
+
     root = tk.Tk()
-    app = GameGUI(root)
+    GameGUI(root, seed=args.seed, session=session)
     root.mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

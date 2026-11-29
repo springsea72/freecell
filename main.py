@@ -2,15 +2,10 @@ import argparse
 import random
 import sys
 
+from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from session_io import Turn, load_session, save_session
 from solver import INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve
-
-
-def configure_console_encoding():
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
 
 
 def move_hint(game, legal_moves):
