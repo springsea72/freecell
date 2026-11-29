@@ -19,11 +19,8 @@ from compare_policy import ARMS
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
-from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, distinct_successors, heuristic_successors,
-)
+from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, ranked_successors
 from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
-from learned_policy_eval import _ranked_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import move_to_dict
 
@@ -74,15 +71,7 @@ def _load_expected(confirmation_path):
 
 
 def _ranked_branch(board, scorer, rank):
-    if scorer is None:
-        choices = heuristic_successors(board)
-    else:
-        ranked = _ranked_moves(
-            board, None, None, "combined", legal_moves=board.generate_legal_moves(),
-            score_moves=scorer, game_key=board.state_key(),
-        )
-        choices = distinct_successors(board, ranked)
-    choice = next(islice(choices, rank - 1, rank), None)
+    choice = next(islice(ranked_successors(board, scorer), rank - 1, rank), None)
     if choice is None:
         raise ValueError(f"deal has fewer than {rank} distinct legal successors")
     return choice

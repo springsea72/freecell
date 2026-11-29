@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit, symmetric_state_key
+from initial_branch_search import solve_foundation_routed_initial
 from solver import FoundationStats, SolveResult, solve, solve_with_continuation
 
 
@@ -104,6 +105,20 @@ class SolverTests(unittest.TestCase):
         self.assertEqual(51, stats.peak_cards)
         self.assertTrue(solve(won_game(), foundation_stats=stats).solved)
         self.assertIsNone(stats.peak_cards)
+
+    def test_foundation_routing_skips_model_for_first_stage_win_or_cancellation(self):
+        def unexpected_scoring(*args, **kwargs):
+            self.fail("the model should not score a finished or cancelled search")
+
+        won = solve_foundation_routed_initial(two_step_home_game(), unexpected_scoring)
+        self.assertEqual("first_stage", won.route)
+        self.assertIs(won.first, won.result)
+        self.assertTrue(won.result.solved)
+        self.assertEqual(51, won.peak_foundation_cards)
+        cancelled = solve_foundation_routed_initial(FreeCellGame(seed=1), unexpected_scoring, cancel_requested=lambda: True)
+        self.assertEqual("first_stage", cancelled.route)
+        self.assertEqual("cancelled", cancelled.result.reason)
+        self.assertIsNone(cancelled.peak_foundation_cards)
 
     def test_search_continuation_checks_cancellation_before_next_move(self):
         game = two_step_home_game()

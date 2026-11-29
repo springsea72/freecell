@@ -811,6 +811,18 @@ python -B -m benchmarks.audit_initial_foundation_triggers --archive-verification
 python -B -S -m benchmarks.verify_solver_foundation_stats --early-verification reports/initial_fallback_foundation_triggers_3501_3700/verification.json --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --holdout-verification reports/initial_fallback_foundation_holdout_3851_3900/verification.json --output-dir reports/solver_foundation_stats_reproduction
 ~~~
 
+### 冻结阈值的单路径执行
+
+`solve_foundation_routed_initial` 在一次 3,750 节点首轮搜索中取得峰值和续搜队列。首轮未解出时，峰值达到 30 张便续搜至总上限 5,000 节点，其余牌局用模型组合评分选第二个对称不等价后继，给该分支 1,250 节点。续搜结果的走法和计数从发牌开始，模型分支结果的走法从首步后开始，完整胜局轨迹包含首步。
+
+验证使用预留的 seed 3851–3900 和三个已知触发发牌。记录实际求解、续搜和评分调用。30 局只执行首轮，20 局执行首轮和模型分支，3692、3776、3836 只执行首轮和原队列续搜。两个触发胜局和一个触发未解出结果均与归档一致。全部 53 局的所选路径、走法和计数一致，33 份胜局轨迹逐字节复跑。
+
+相对原对照中的搜索工作，合计省下 88,981 次展开，其中 66,113 次来自省去取峰值的重复首轮，22,868 次来自不执行未选中的追加路径。统计以求解器实际展开数计。逐局调用记录、结果和轨迹见 `reports/foundation_routing_execution/`。
+
+~~~powershell
+python -B -m benchmarks.verify_foundation_routing --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --holdout-verification reports/initial_fallback_foundation_holdout_3851_3900/verification.json --early-verification reports/initial_fallback_foundation_triggers_3501_3700/verification.json --output-dir reports/foundation_routing_execution_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
