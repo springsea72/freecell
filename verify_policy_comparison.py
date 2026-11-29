@@ -45,23 +45,39 @@ def _read_comparison(path, inputs):
     report = _read_report(path, "policy comparison report", inputs)
     if inputs is not None:
         # Protect references even if a later sweep setting or summary check fails.
-        checkpoints = report.get("checkpoints")
-        if isinstance(checkpoints, dict):
-            _record_referenced_paths(checkpoints, "reference", path.parent, inputs)
-        rows = report.get("rows")
-        if isinstance(rows, list):
-            for row in rows:
-                if isinstance(row, dict):
-                    _record_referenced_paths(row, "won_trace", path.parent, inputs)
+        for artifact in comparison_artifact_paths(report, path.parent):
+            inputs.setdefault(artifact, None)
     return report
 
 
-def _record_referenced_paths(container, field, directory, inputs):
-    for arm in ARMS:
-        artifact = container.get(arm)
-        reference = artifact.get(field) if isinstance(artifact, dict) else None
-        if isinstance(reference, str) and reference and "\0" not in reference:
-            inputs.setdefault((directory / reference).resolve(), None)
+def comparison_artifact_paths(report, directory):
+    checkpoints = report.get("checkpoints")
+    if isinstance(checkpoints, dict):
+        for arm in ARMS:
+            checkpoint = checkpoints.get(arm)
+            if not isinstance(checkpoint, dict):
+                continue
+            reference = checkpoint.get("reference")
+            if _is_path_reference(reference):
+                yield (directory / reference).resolve()
+            elif _is_path_reference(checkpoint.get("path")):
+                # Older comparisons stored the checkpoint argument relative to the working directory.
+                yield Path(checkpoint["path"]).resolve()
+
+    rows = report.get("rows")
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            for arm in ARMS:
+                result = row.get(arm)
+                reference = result.get("won_trace") if isinstance(result, dict) else None
+                if _is_path_reference(reference):
+                    yield (directory / reference).resolve()
+
+
+def _is_path_reference(value):
+    return isinstance(value, str) and bool(value) and "\0" not in value
 
 
 def verify_comparison_data(

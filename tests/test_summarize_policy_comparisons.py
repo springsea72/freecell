@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import patch
 
 import summarize_policy_comparisons as summaries
 
@@ -76,3 +77,33 @@ class SummarizePolicyComparisonsTests(unittest.TestCase):
             self.assertIn("missing portable checkpoint reference", stderr.getvalue())
             self.assertEqual(b"previous summary", output.read_bytes())
             self.assertEqual(1, summaries.summarize_policy_comparisons([source])["groups"][0]["summary"]["candidate_wins"])
+
+    def test_output_cannot_replace_a_report_checkpoint_or_winning_trace(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source = root / "archive" / "comparison.json"
+            source.parent.mkdir()
+            checkpoint = root / "control.pt"
+            legacy_checkpoint = root / "candidate.pt"
+            trace = source.parent / "win.json"
+            for path in (checkpoint, legacy_checkpoint, trace):
+                path.write_bytes(path.name.encode())
+
+            write_report(source, ("a", "b"), {41: (True, False)})
+            report = json.loads(source.read_bytes())
+            report["checkpoints"]["control"]["reference"] = "../control.pt"
+            report["checkpoints"]["candidate"]["path"] = str(legacy_checkpoint)
+            report["rows"][0]["control"]["won_trace"] = "win.json"
+            source.write_text(json.dumps(report), encoding="utf-8")
+
+            for target in (source, checkpoint, legacy_checkpoint, trace):
+                before = target.read_bytes()
+                alias = target.parent / ".." / target.parent.name / target.name
+                with self.subTest(target=target), redirect_stderr(io.StringIO()) as stderr, patch(
+                    "summarize_policy_comparisons.verify_comparison_data",
+                ) as verify:
+                    code = summaries.main(["--comparison", str(source), "--verify-archives", "--output", str(alias)])
+                self.assertEqual(1, code)
+                self.assertIn("output must be distinct", stderr.getvalue())
+                self.assertEqual(before, target.read_bytes())
+                verify.assert_not_called()

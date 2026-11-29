@@ -8,20 +8,26 @@ from statistics import mean
 
 from compare_policy import ARMS, WIN_OUTCOMES
 from dataset_jsonl import write_json
-from verify_policy_comparison import verify_comparison_data
+from verify_policy_comparison import comparison_artifact_paths, verify_comparison_data
 
 
-def summarize_policy_comparisons(paths, *, verify_archives=False) -> dict:
+def summarize_policy_comparisons(paths, *, verify_archives=False, output_path=None) -> dict:
+    paths = [Path(path) for path in paths]
+    output = Path(output_path).resolve() if output_path is not None else None
+    if output is not None and output in {path.resolve() for path in paths}:
+        raise ValueError("output must be distinct from the comparison reports")
     groups = {}
     for path in paths:
-        path = Path(path)
-        with path.open(encoding="utf-8") as handle:
+        resolved_path = path.resolve()
+        with resolved_path.open(encoding="utf-8") as handle:
             report = json.load(handle)
         settings, checkpoints = _report_identity(report, path)
+        if output is not None and output in comparison_artifact_paths(report, resolved_path.parent):
+            raise ValueError(f"output must be distinct from the checkpoints and winning traces referenced by {path}")
         source = {"path": str(path), "checkpoint_sha256": dict(zip(ARMS, checkpoints, strict=True))}
         if verify_archives:
             try:
-                verified = verify_comparison_data(report, path.resolve().parent)
+                verified = verify_comparison_data(report, resolved_path.parent)
             except ValueError as exc:
                 raise ValueError(f"{path}: {exc}") from exc
             if not verified["verified"]:
@@ -131,10 +137,9 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        if args.output.resolve() in {path.resolve() for path in args.comparison}:
-            raise ValueError("output must be distinct from the comparison reports")
-        result = summarize_policy_comparisons(args.comparison, verify_archives=args.verify_archives)
-        write_json(args.output, result)
+        output = args.output.resolve()
+        result = summarize_policy_comparisons(args.comparison, verify_archives=args.verify_archives, output_path=output)
+        write_json(output, result)
     except (OSError, ValueError) as exc:
         print(f"failed to summarize policy comparisons: {exc}", file=sys.stderr)
         return 1
