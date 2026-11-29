@@ -37,7 +37,10 @@ class ComparePolicyTests(unittest.TestCase):
 
         def save(trace_dir, result, moves, **settings):
             saved_traces.append((trace_dir.name, result.seed, settings))
-            return trace_dir / f"seed_{result.seed:06d}.json"
+            trace_dir.mkdir(parents=True, exist_ok=True)
+            path = trace_dir / f"seed_{result.seed:06d}.json"
+            path.write_bytes(b"trace")
+            return path
 
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -63,8 +66,11 @@ class ComparePolicyTests(unittest.TestCase):
         self.assertEqual(6, result["settings"]["max_backtracks"])
         self.assertEqual(dict(initial_max_backtracks=4, min_home_cards=8), result["settings"]["backtrack_extension"])
         self.assertEqual("candidate/seed_000022.json", result["rows"][1]["candidate"]["won_trace"])
+        self.assertEqual({"bytes": 5, "sha256": sha256(b"trace").hexdigest()},
+                         result["rows"][1]["candidate"]["won_trace_fingerprint"])
         self.assertIsNone(result["rows"][1]["control"]["won_trace"])
         self.assertEqual(sha256(b"control").hexdigest(), result["checkpoints"]["control"]["sha256"])
+        self.assertEqual("../control.pt", result["checkpoints"]["control"]["reference"])
         self.assertEqual(list(compare_policy.SPLIT_FIELDS), result["checkpoints"]["candidate"]["missing_split_fields"])
         trace_options = dict(max_steps=10, max_backtracks=4, visited_identity="symmetric", scoring="model", backtrack_extension=extension)
         expected_traces = [
@@ -108,7 +114,10 @@ class ComparePolicyTests(unittest.TestCase):
             return {budget: play(seed, model, max_backtracks=budget, **settings) for budget in budgets}
 
         def save(trace_dir, result, moves, **settings):
-            return trace_dir / f"seed_{result.seed:06d}.json"
+            trace_dir.mkdir(parents=True, exist_ok=True)
+            path = trace_dir / f"seed_{result.seed:06d}.json"
+            path.write_bytes(b"trace")
+            return path
 
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -131,6 +140,11 @@ class ComparePolicyTests(unittest.TestCase):
                         *inputs, root / f"standalone_{budget}", max_backtracks=budget, require_holdout=True,
                     )
                     report = json.loads((output / entry["comparison"]).read_text(encoding="utf-8"))
+                    for arm in compare_policy.ARMS:
+                        swept = report["checkpoints"][arm].pop("reference")
+                        single_run = standalone["checkpoints"][arm].pop("reference")
+                        self.assertEqual(root / f"{arm}.pt", ((output / entry["comparison"]).parent / swept).resolve())
+                        self.assertEqual(root / f"{arm}.pt", (root / f"standalone_{budget}" / single_run).resolve())
                     self.assertEqual(standalone, report)
                     self.assertEqual(standalone["summary"], entry["summary"])
                     self.assertEqual(standalone["paired_win_statistics"], entry["paired_win_statistics"])

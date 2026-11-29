@@ -6,6 +6,7 @@ from dataclasses import asdict
 from pathlib import Path
 from statistics import mean
 
+from artifact_integrity import file_fingerprint, manifest_file_reference
 from compare_solver import load_seeds
 from learned_policy import load_checkpoint
 from learned_policy_eval import (
@@ -66,8 +67,6 @@ def paired_win_statistics(pairs: dict) -> dict:
     discordant = control_only + candidate_only
     difference = candidate_only - control_only
     deals = sum(pairs.values())
-    if not deals:
-        raise ValueError("paired win statistics require at least one deal")
     if not deals:
         raise ValueError("paired win statistics require at least one deal")
 
@@ -167,7 +166,7 @@ def _compare_at_budgets(
                     seed, models[arm], max_backtracks=budget, backtrack_extension=backtrack_extension, **options,
                 )}
             for budget, (result, moves) in played.items():
-                trace_path = None
+                row = {**asdict(result), "backtracks": result.steps - len(moves), "won_trace": None}
                 if result.won:
                     destination = destinations[budget]
                     path = _save_won_play_trace(
@@ -175,8 +174,10 @@ def _compare_at_budgets(
                         visited_identity=visited_identity, scoring=scoring, backtrack_extension=backtrack_extension,
                         checkpoint_sha256=checkpoints[arm]["sha256"],
                     )
-                    trace_path = path.relative_to(destination).as_posix()
-                rows[budget][arm] = {**asdict(result), "backtracks": result.steps - len(moves), "won_trace": trace_path}
+                    size, digest = file_fingerprint(path)
+                    row["won_trace"] = path.relative_to(destination).as_posix()
+                    row["won_trace_fingerprint"] = {"bytes": size, "sha256": digest}
+                rows[budget][arm] = row
         for budget, row in rows.items():
             results[budget].append(row)
 
@@ -185,8 +186,13 @@ def _compare_at_budgets(
         pairs = dict.fromkeys(WIN_OUTCOMES.values(), 0)
         for row in rows:
             pairs[WIN_OUTCOMES[(row["control"]["won"], row["candidate"]["won"])]] += 1
+        path = destinations[budget] / "comparison.json"
         report = {
-            "version": 1, "deals": seeds, "checkpoints": checkpoints,
+            "version": 1, "deals": seeds,
+            "checkpoints": {
+                arm: {**checkpoint, "reference": manifest_file_reference(checkpoint["path"], path)}
+                for arm, checkpoint in checkpoints.items()
+            },
             "settings": {
                 "scoring": scoring, "visited_identity": visited_identity,
                 "max_steps": max_steps, **budget_settings[budget], "require_holdout": require_holdout,
@@ -194,7 +200,6 @@ def _compare_at_budgets(
             "summary": {arm: _summarize([row[arm] for row in rows]) for arm in ARMS},
             "paired_wins": pairs, "paired_win_statistics": paired_win_statistics(pairs), "rows": rows,
         }
-        path = destinations[budget] / "comparison.json"
         path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         reports[budget] = report
     return reports
