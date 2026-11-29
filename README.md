@@ -264,6 +264,8 @@ python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 
 复现报告还会列出两次运行的环境差异。旧清单缺少环境记录时，`runtime.differences` 为 `null`。环境差异供诊断，是否匹配由产物检查决定。
 
+清单记录了 PyTorch 线程数时，可加 `--match-torch-threads`，在复现期间采用该线程数。复现退出后会恢复调用进程原先的线程设置。
+
 ~~~powershell
 python reproduce_experiment.py --manifest reports/my_experiment/manifest.json --output-dir reports/my_experiment_reproduced
 ~~~

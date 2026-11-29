@@ -1,16 +1,17 @@
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from hashlib import sha256
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import experiment_manifest
 from experiment import parse_args as parse_experiment_args
 from game_model import FreeCellGame
-from reproduce_experiment import _compare_runtime, reproduce_experiment
+from reproduce_experiment import _compare_runtime, _temporary_torch_threads, reproduce_experiment
 from solver import solve
 from trace_io import load_trace, save_trace
 
@@ -147,3 +148,13 @@ class ExperimentManifestTests(unittest.TestCase):
         )
         self.assertEqual({}, _compare_runtime(current, current)["differences"])
         self.assertIsNone(_compare_runtime(None, current)["differences"])
+
+    def test_matching_threads_restores_the_caller_setting_after_a_failed_run(self):
+        torch = Mock()
+        torch.get_num_threads.return_value = 1
+        with patch.dict(sys.modules, {"torch": torch}), self.assertRaisesRegex(OSError, "training failed"):
+            with _temporary_torch_threads(16):
+                torch.set_num_threads.assert_called_once_with(16)
+                raise OSError("training failed")
+
+        self.assertEqual([call(16), call(1)], torch.set_num_threads.call_args_list)

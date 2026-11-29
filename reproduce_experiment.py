@@ -2,6 +2,7 @@ import argparse
 import json
 import pickle
 import sys
+from contextlib import contextmanager
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -15,7 +16,7 @@ from experiment_manifest import experiment_arguments, load_experiment_manifest, 
 DATA_AND_TRACE_ROLES = ("supervision", "comparison", "value", "validation_seeds", "solver_traces")
 
 
-def reproduce_experiment(manifest_path, output_dir) -> dict:
+def reproduce_experiment(manifest_path, output_dir, *, match_torch_threads=False) -> dict:
     source = Path(manifest_path).resolve()
     destination = Path(output_dir).resolve()
     manifest = load_experiment_manifest(source)
@@ -25,11 +26,13 @@ def reproduce_experiment(manifest_path, output_dir) -> dict:
 
     args = experiment.parse_args(experiment_arguments(manifest, source.parent, destination))
     original_artifacts = manifest["artifacts"]
-    original_weights = _checkpoint_weights(source.parent, original_artifacts["checkpoint"])
+    threads = _recorded_torch_threads(manifest) if match_torch_threads else None
     original_reports = _normalized_reports(source.parent, original_artifacts["reports"])
 
-    destination.mkdir(parents=True, exist_ok=False)
-    summary = experiment.run_experiment(args)
+    with _temporary_torch_threads(threads):
+        original_weights = _checkpoint_weights(source.parent, original_artifacts["checkpoint"])
+        destination.mkdir(parents=True, exist_ok=False)
+        summary = experiment.run_experiment(args)
     rebuilt = Path(summary["manifest_path"])
     new_manifest = load_experiment_manifest(rebuilt)
     new_verification = verify_manifest_files(new_manifest, rebuilt.parent)
@@ -78,6 +81,33 @@ def _compare_runtime(original, reproduced):
     return {"original": original, "reproduced": reproduced, "differences": differences}
 
 
+def _recorded_torch_threads(manifest):
+    runtime = manifest.get("runtime")
+    threads = runtime.get("torch_threads") if isinstance(runtime, dict) else None
+    if type(threads) is not int or threads < 1:
+        raise ValueError("manifest has no valid PyTorch thread count to match")
+    return threads
+
+
+@contextmanager
+def _temporary_torch_threads(threads):
+    if threads is None:
+        yield
+        return
+
+    import torch
+
+    previous = torch.get_num_threads()
+    if threads == previous:
+        yield
+        return
+    torch.set_num_threads(threads)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(previous)
+
+
 def _compare_runtime(original, reproduced):
     differences = None
     if isinstance(original, dict) and isinstance(reproduced, dict):
@@ -124,9 +154,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Reproduce a FreeCell experiment and compare its results.")
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="A new directory for the reproduced experiment.")
+    parser.add_argument("--match-torch-threads", action="store_true", help="Use the recorded PyTorch thread count for the rerun.")
     args = parser.parse_args(argv)
     try:
-        result = reproduce_experiment(args.manifest, args.output_dir)
+        result = reproduce_experiment(args.manifest, args.output_dir, match_torch_threads=args.match_torch_threads)
     except (OSError, ValueError, RuntimeError, ModuleNotFoundError, pickle.UnpicklingError, KeyError, TypeError) as exc:
         print(f"failed to reproduce experiment: {exc}", file=sys.stderr)
         return 1
