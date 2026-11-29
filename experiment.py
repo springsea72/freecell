@@ -45,7 +45,7 @@ def parse_args(argv=None):
     parser.add_argument("--value-loss-weight", type=float, default=0.0)
     parser.add_argument("--lr", type=float, default=0.001)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--validation-split", type=float, default=0.2)
+    train_policy.add_validation_arguments(parser)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--report-format", choices=("text", "json", "both"), default="both")
     parser.add_argument("--player-max-steps", type=int, default=500)
@@ -78,7 +78,9 @@ def parse_args(argv=None):
         parser.error("--value-loss-weight must be non-negative")
     if args.lr <= 0:
         parser.error("--lr must be positive")
-    if args.validation_split < 0 or args.validation_split >= 1:
+    if args.validation_seed_file is not None:
+        args.validation_split = None
+    elif not 0 <= args.validation_split < 1:
         parser.error("--validation-split must be >= 0 and < 1")
     if args.player_max_steps < 0:
         parser.error("--player-max-steps must be non-negative")
@@ -90,6 +92,9 @@ def parse_args(argv=None):
 
 
 def run_experiment(args) -> dict:
+    validation_seed_file = getattr(args, "validation_seed_file", None)
+    if validation_seed_file is not None and not Path(validation_seed_file).is_file():
+        raise ValueError(f"validation seed file does not exist: {validation_seed_file}")
     model_max_backtracks = getattr(args, "model_max_backtracks", 0)
     extension_values = getattr(args, "model_extend_backtracks", None)
     extension = learned_policy_eval.BacktrackExtension(*extension_values) if extension_values is not None else None
@@ -182,6 +187,7 @@ def run_experiment(args) -> dict:
             seed=args.training_seed,
             device=args.device,
             validation_split=args.validation_split,
+            validation_seed_file=validation_seed_file,
         )
     )
 
@@ -358,6 +364,10 @@ def _write_manifest(
     }
     if model_backtrack_extension is not None:
         manifest["parameters"]["model_backtrack_extension"] = asdict(model_backtrack_extension)
+    validation_seed_file = getattr(args, "validation_seed_file", None)
+    if validation_seed_file is not None:
+        manifest["parameters"]["validation_seed_file"] = str(validation_seed_file)
+        manifest["training"]["validation_seed_file"] = str(validation_seed_file)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 

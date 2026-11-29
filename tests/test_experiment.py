@@ -110,12 +110,15 @@ class ExperimentTests(unittest.TestCase):
             inputs = [root / name for name in ("first.jsonl", "second.jsonl")]
             for path in inputs:
                 path.touch()
+            validation_file = root / "validation.txt"
+            validation_file.write_text("2\n", encoding="utf-8")
             parsed = experiment.parse_args([
                 "--seed-start", "1", "--seed-count", "2", "--output-dir", str(root / "experiment"),
                 "--report-format", "json", "--collapse-symmetries",
                 "--model-max-backtracks", "16", "--model-extend-backtracks", "64", "8", "--model-collapse-symmetries",
                 "--value-dataset", str(inputs[0]), "--value-dataset", str(inputs[1]),
                 "--value-loss-weight", "0.1",
+                "--validation-seed-file", str(validation_file),
             ])
             with patch("experiment.benchmark.run_benchmark", return_value=records) as run_benchmark, patch(
                 "experiment.build_dataset", return_value={"samples_written": 3}
@@ -130,6 +133,10 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(0.1, train_args.value_loss_weight)
         self.assertEqual([str(path) for path in inputs], manifest["paths"]["value_datasets"])
         self.assertEqual(0.1, manifest["parameters"]["value_loss_weight"])
+        self.assertEqual(validation_file, train_args.validation_seed_file)
+        self.assertIsNone(train_args.validation_split)
+        self.assertEqual(str(validation_file), manifest["parameters"]["validation_seed_file"])
+        self.assertEqual(str(validation_file), manifest["training"]["validation_seed_file"])
         self.assertTrue(manifest["parameters"]["collapse_symmetries"])
         self.assertTrue(manifest["parameters"]["model_collapse_symmetries"])
         self.assertEqual(16, manifest["parameters"]["model_max_backtracks"])

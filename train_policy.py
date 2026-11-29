@@ -707,6 +707,12 @@ def _set_seed(seed: int, torch) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def add_validation_arguments(parser):
+    validation = parser.add_mutually_exclusive_group()
+    validation.add_argument("--validation-split", type=float, default=0.2)
+    validation.add_argument("--validation-seed-file", type=Path, help="Use an exact list of validation deal seeds.")
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Train a minimal imitation policy on FreeCell JSONL samples.")
     data_source = parser.add_mutually_exclusive_group(required=True)
@@ -734,16 +740,14 @@ def parse_args(argv=None):
     parser.add_argument("--value-loss-weight", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    validation = parser.add_mutually_exclusive_group()
-    validation.add_argument("--validation-split", type=float)
-    validation.add_argument("--validation-seed-file", type=Path, help="Use an exact list of validation deal seeds.")
+    add_validation_arguments(parser)
     args = parser.parse_args(argv)
     if (args.matched_manifest is None) != (args.matched_arm is None):
         parser.error("--matched-manifest and --matched-arm must be supplied together")
     if args.matched_manifest is not None and args.comparison_dataset is not None:
         parser.error("--matched-manifest already specifies the shared comparison dataset")
-    if args.validation_split is None and args.validation_seed_file is None:
-        args.validation_split = 0.2
+    if args.validation_seed_file is not None:
+        args.validation_split = None
     return args
 
 
