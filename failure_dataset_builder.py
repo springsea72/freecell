@@ -2,12 +2,13 @@ import argparse
 import json
 import sys
 from collections import Counter, deque
+from dataclasses import dataclass
 from pathlib import Path
 
 import learned_policy
 import learned_policy_eval
 from dataset_builder import home_card_count, state_to_dict
-from game_model import FreeCellGame, MoveType, Suit
+from game_model import FreeCellGame, Move, MoveType, Suit
 from trace_io import move_to_dict
 
 
@@ -15,6 +16,16 @@ FAILURE_DATASET_VERSION = 1
 POLICY_NAME = "learned"
 DEFAULT_MAX_STEPS = 500
 DEFAULT_WINDOW_SIZE = 10
+
+
+@dataclass(frozen=True)
+class _WindowStep:
+    game: FreeCellGame
+    scored_moves: list[tuple[Move, float]]
+    chosen_index: int
+    step_index: int
+    visited_states: int
+    successor: FreeCellGame | None = None
 
 
 def seeds_from_args(args) -> list[int]:
@@ -72,52 +83,33 @@ def collect_failure_window(seed, model_bundle, max_steps=DEFAULT_MAX_STEPS, devi
     score_moves = None
 
     if game.is_won():
-        return _run_result(True, "won", steps, records)
+        return _run_result(seed, True, "won", steps, records)
 
     while steps < max_steps:
         if score_moves is None:
             score_moves = learned_policy.prepare_legal_move_scorer(model_bundle, device)
         scored_moves = score_moves(game, state_key=game_key)
         if not scored_moves:
-            reason = "won" if game.is_won() else "no_legal_moves"
-            return _run_result(game.is_won(), reason, steps, records)
+            won = game.is_won()
+            return _run_result(seed, won, "won" if won else "no_legal_moves", steps, records)
 
         selected = _select_non_looping_move(game, scored_moves, visited)
         if selected is None:
-            terminal_record = _record_from_scored_moves(
-                seed,
-                game,
-                scored_moves,
-                _top_reranked_index(game, scored_moves),
-                step_index=steps,
-                visited_states=len(visited),
-                would_loop=True,
-            )
-            records.append(terminal_record)
-            return _run_result(False, "loop_detected", steps, records)
+            chosen_index = _top_reranked_index(game, scored_moves)
+            records.append(_WindowStep(game, scored_moves, chosen_index, steps, len(visited)))
+            return _run_result(seed, False, "loop_detected", steps, records)
 
         chosen_index, successor, successor_key = selected
-        record = _record_from_scored_moves(
-            seed,
-            game,
-            scored_moves,
-            chosen_index,
-            step_index=steps,
-            visited_states=len(visited),
-            would_loop=False,
-            successor=successor,
-        )
-
-        records.append(record)
+        records.append(_WindowStep(game, scored_moves, chosen_index, steps, len(visited), successor))
         steps += 1
         game = successor
         game_key = successor_key
         visited.add(game_key)
 
         if game.is_won():
-            return _run_result(True, "won", steps, records)
+            return _run_result(seed, True, "won", steps, records)
 
-    return _run_result(game.is_won(), "max_steps", steps, records)
+    return _run_result(seed, game.is_won(), "max_steps", steps, records)
 
 
 def _select_non_looping_move(game, scored_moves, visited):
@@ -143,27 +135,26 @@ def _top_reranked_index(game, scored_moves) -> int:
     )
 
 
-def _record_from_scored_moves(
-    seed, game, scored_moves, chosen_index, step_index, visited_states, would_loop, *, successor=None,
-) -> dict:
-    legal_moves = [move for move, _ in scored_moves]
-    model_scores = [float(score) for _, score in scored_moves]
-    chosen_action = legal_moves[chosen_index]
+def _record_from_scored_moves(seed, step: _WindowStep) -> dict:
+    game = step.game
+    legal_moves = [move for move, _ in step.scored_moves]
+    model_scores = [float(score) for _, score in step.scored_moves]
+    chosen_action = legal_moves[step.chosen_index]
     row = {
         "version": FAILURE_DATASET_VERSION,
         "seed": seed,
         "policy": POLICY_NAME,
-        "step_index": step_index,
+        "step_index": step.step_index,
         "state": state_to_dict(game),
         "legal_moves": [move_to_dict(move) for move in legal_moves],
         "chosen_action": move_to_dict(chosen_action),
-        "chosen_action_index": chosen_index,
+        "chosen_action_index": step.chosen_index,
         "model_scores": model_scores,
         "home_cards": home_card_count(game),
-        "visited_states": visited_states,
-        "would_loop": would_loop,
+        "visited_states": step.visited_states,
+        "would_loop": step.successor is None,
     }
-    row.update(_diagnostics_from_game(game, chosen_action, successor=successor))
+    row.update(_diagnostics_from_game(game, chosen_action, successor=step.successor))
     return row
 
 
@@ -242,8 +233,8 @@ def _card_color(card) -> str:
     return "black" if card.suit in (Suit.SPADES, Suit.CLUBS) else "red"
 
 
-def _run_result(won, terminal_reason, terminal_step, records) -> dict:
-    samples = list(records)
+def _run_result(seed, won, terminal_reason, terminal_step, records) -> dict:
+    samples = [] if won else [_record_from_scored_moves(seed, step) for step in records]
     for window_index, sample in enumerate(samples):
         sample["terminal_reason"] = terminal_reason
         sample["terminal_step"] = terminal_step
@@ -253,7 +244,7 @@ def _run_result(won, terminal_reason, terminal_step, records) -> dict:
         "won": won,
         "terminal_reason": terminal_reason,
         "terminal_step": terminal_step,
-        "samples": samples if not won else [],
+        "samples": samples,
     }
 
 

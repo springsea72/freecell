@@ -158,6 +158,40 @@ class FailureDatasetBuilderTests(unittest.TestCase):
         self.assertEqual("loop_detected", rows[0]["terminal_reason"])
         self.assertTrue(rows[0]["would_loop"])
 
+    def test_only_retained_steps_are_materialized_with_their_original_boards(self):
+        game = FreeCellGame(seed=1)
+
+        def score(position, *, state_key):
+            index = sum(card is not None for card in position.free_cells)
+            return [(Move(MoveType.COL_TO_FREE, index, index), 1.0)]
+
+        with patch("failure_dataset_builder.FreeCellGame", return_value=game), patch(
+            "failure_dataset_builder.learned_policy.prepare_legal_move_scorer", return_value=score,
+        ), patch.object(
+            failure_dataset_builder, "_record_from_scored_moves", wraps=failure_dataset_builder._record_from_scored_moves,
+        ) as materialize:
+            result = failure_dataset_builder.collect_failure_window(1, object(), max_steps=4, window_size=2)
+
+        self.assertEqual(2, materialize.call_count)
+        self.assertEqual("max_steps", result["terminal_reason"])
+        rows = result["samples"]
+        self.assertEqual([2, 3], [row["step_index"] for row in rows])
+        self.assertEqual([2, 1], [row["empty_free_cells"] for row in rows])
+        self.assertEqual([False, True], [row["is_terminal_step"] for row in rows])
+        self.assertTrue(all(row["chosen_reduces_buffer"] for row in rows))
+
+    def test_winning_play_skips_record_materialization(self):
+        game = FreeCellGame(deal=[[] for _ in range(8)])
+        game.home_cells = {suit: [card(suit, value) for value in range(1, 14)] for suit in Suit}
+        game.columns[0] = [game.home_cells[Suit.SPADES].pop()]
+        with patch("failure_dataset_builder.FreeCellGame", return_value=game), patch(
+            "failure_dataset_builder.learned_policy.prepare_legal_move_scorer", return_value=lambda *args, **kw: [(MOVE_HOME, 1.0)],
+        ), patch.object(failure_dataset_builder, "_record_from_scored_moves") as materialize:
+            result = failure_dataset_builder.collect_failure_window(1, object())
+
+        materialize.assert_not_called()
+        self.assertEqual({"won": True, "terminal_reason": "won", "terminal_step": 1, "samples": []}, result)
+
     def test_model_scores_align_with_legal_moves(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "failures.jsonl"
