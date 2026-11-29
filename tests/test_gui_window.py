@@ -523,6 +523,14 @@ class GuiWindowTests(unittest.TestCase):
 
     def test_seek_dialog_can_target_the_end_and_keeps_playback_paused(self):
         app = self.app
+        self.assertTrue(self.root.bind("<Control-g>"))
+        self.assertIn(str(self.root), app.canvas.bindtags())
+        popup = tk.Toplevel(self.root)
+        popup.withdraw()
+        try:
+            self.assertNotIn(str(self.root), tk.Entry(popup).bindtags())
+        finally:
+            popup.destroy()
         original = app.game.state_key()
         moves = app.game.clone().move_available_home_cards()
         app.start_playback(moves)
@@ -531,7 +539,7 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
 
         with patch.object(gui.simpledialog, "askinteger", side_effect=[len(moves), None, 0]) as dialog:
-            app.seek_step_button.invoke()
+            app.choose_playback_step(SimpleNamespace(widget=app.canvas))
             self.assertEqual(len(moves), app.playback_index)
             self.assertTrue(app.playback_paused)
             self.assertIsNone(app.playback_after_id)

@@ -209,6 +209,7 @@ class GameGUI:
         self.root.bind("<Configure>", self._wrap_status, add="+")
         self.root.bind("<Control-z>", self.undo, add="+")
         self.root.bind("<Control-y>", self.redo, add="+")
+        self.root.bind("<Control-g>", self.choose_playback_step, add="+")
         self.root.bind("<Escape>", self.cancel_selection, add="+")
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
@@ -694,7 +695,7 @@ class GameGUI:
     def step_playback_back(self):
         self.seek_playback(self.playback_index - 1)
 
-    def choose_playback_step(self):
+    def choose_playback_step(self, _event=None):
         if not self.playback_running and not self.can_review_completed_playback():
             return
         was_playing = self.playback_running and not self.playback_paused
