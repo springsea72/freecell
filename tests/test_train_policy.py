@@ -727,6 +727,22 @@ class TrainPolicyTests(unittest.TestCase):
 
         self.assertEqual(1.0, accuracy)
 
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_cpu_comparison_inputs_reuse_the_same_loss_and_respect_cache_budget(self):
+        pairs = [comparison_pair()]
+        device = torch.device("cpu")
+        prepared = train_policy._prepare_comparison_inputs(pairs, device, torch)
+        model = learned_policy.create_model(hidden_size=16, torch=torch).eval()
+
+        self.assertTrue(torch.is_tensor(prepared[0]))
+        self.assertEqual(
+            train_policy._evaluate_comparison_samples(model, pairs, device, torch),
+            train_policy._evaluate_comparison_samples(model, prepared, device, torch),
+        )
+        with patch.object(train_policy, "COMPARISON_INPUT_CACHE_BYTES", 0):
+            self.assertIs(pairs, train_policy._prepare_comparison_inputs(pairs, device, torch))
+        self.assertIs(pairs, train_policy._prepare_comparison_inputs(pairs, torch.device("cuda"), torch))
+
     def test_cli_rejects_negative_comparison_loss_weight(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             dataset = Path(tmpdir) / "tiny.jsonl"

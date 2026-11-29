@@ -14,6 +14,7 @@ from policy_features import SUITS, features_from_sample, features_from_state_and
 COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
 VALUE_TARGETS = ("solver_outcome_state_value",)
 DEFAULT_WINNING_SET_LOSS_WEIGHT = 1.0
+COMPARISON_INPUT_CACHE_BYTES = 32 * 1024 * 1024
 
 
 def load_samples(path) -> list[dict]:
@@ -200,6 +201,8 @@ def train(args) -> dict:
         "value_train_seeds": _deal_seeds(value_samples),
         "value_validation_rows_excluded": value_validation_rows,
     }
+    if comparison_loss_weight > 0:
+        comparison_samples = _prepare_comparison_inputs(comparison_samples, device, torch)
 
     model = learned_policy.create_model(hidden_size=hidden_size, torch=torch).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -440,16 +443,29 @@ def _action_supervision_loss(scores, targets, set_weight, torch):
 
 
 def _comparison_loss(model, pair, device, torch):
-    state_features, preferred_features, rejected_features = comparison_features_from_pair(pair)
-    model_input = learned_policy.candidate_model_input(
-        state_features, [preferred_features, rejected_features], device=device, torch=torch,
-    )
+    model_input = pair if torch.is_tensor(pair) else _comparison_model_input(pair, device, torch)
     outputs = model(model_input)
     action_scores = learned_policy.action_scores_from_output(outputs)
     score_diff = action_scores[0] - action_scores[1]
     target = torch.ones((), dtype=torch.float32, device=device)
     loss = torch.nn.functional.binary_cross_entropy_with_logits(score_diff, target)
     return loss, bool(score_diff.detach().cpu().item() > 0)
+
+
+def _prepare_comparison_inputs(pairs, device, torch):
+    # Keep the dense float32 comparison inputs on CPU within a fixed memory budget.
+    features_per_action = learned_policy.STATE_FEATURE_SIZE + learned_policy.MOVE_FEATURE_SIZE
+    bytes_per_pair = 2 * features_per_action * 4
+    if device.type != "cpu" or len(pairs) * bytes_per_pair > COMPARISON_INPUT_CACHE_BYTES:
+        return pairs
+    return [_comparison_model_input(pair, device, torch) for pair in pairs]
+
+
+def _comparison_model_input(pair, device, torch):
+    state_features, preferred_features, rejected_features = comparison_features_from_pair(pair)
+    return learned_policy.candidate_model_input(
+        state_features, [preferred_features, rejected_features], device=device, torch=torch,
+    )
 
 
 def comparison_features_from_pair(pair):
