@@ -341,6 +341,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `reproduce_experiment.py --progress` 显示两次产物核验、重跑及比对。真实 CPU 复现收到 12 条事件，除新输出目录外，与常规复现的 JSON 结果一致。来源摘要核验失败时在训练前返回。
 - 单独运行 `policy_player.py` 和 `learned_policy_eval.py` 可用 `--progress` 查看逐局游玩进度。两种策略按指定顺序游玩三局，首条事件在结束前可读，标准输出分别逐字节一致。
 - `experiment_manifest.py --progress --reproduce-search` 显示开始核验及逐条重跑进度。真实五局实验的八份产物通过摘要校验，四条胜局路径精确重现，启用前后 JSON 逐字节一致。
+- `benchmark.py --seed-file` 可按固定清单顺序测试。四个非连续发牌与显式 `--seeds` 对照时，搜索计数一致，三个胜局文件逐字节相同且通过回放。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -349,4 +350,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-本轮完成整轮复现、独立策略游玩及清单逐轨迹核验的进度，进度为 3/3。已同步 README、交接文档与 AI 实验记录，未发现待清理的临时文件。下一轮依次让 benchmark、综合报告和完整实验使用同一份固定发牌清单。
+上一轮完成整轮复现、独立策略游玩及清单逐轨迹核验的进度，已同步文档，未发现待清理的临时文件。固定发牌清单已接入 benchmark，本轮进度为 1/3。接着接入综合报告和完整实验。

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Iterable, List
 
 from game_model import FreeCellGame
+from seed_io import load_seeds
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import load_trace, save_trace, verify_trace
 
@@ -41,6 +42,7 @@ def parse_args(argv=None):
     seed_group = parser.add_mutually_exclusive_group(required=True)
     seed_group.add_argument("--seeds", type=int, nargs="+", help="Explicit seed list.")
     seed_group.add_argument("--seed-start", type=int, help="First seed in a generated range.")
+    seed_group.add_argument("--seed-file", type=Path, help="Read fixed seeds in file order, one per line.")
     parser.add_argument("--seed-count", type=int, help="Number of seeds when using --seed-start.")
     parser.add_argument("--max-nodes", type=int, default=50000)
     parser.add_argument("--max-depth", type=int, default=200)
@@ -56,7 +58,7 @@ def parse_args(argv=None):
     )
     args = parser.parse_args(argv)
 
-    if args.seeds is not None and args.seed_count is not None:
+    if args.seed_start is None and args.seed_count is not None:
         parser.error("--seed-count can only be used with --seed-start")
     if args.seed_start is not None and args.seed_count is None:
         parser.error("--seed-count is required with --seed-start")
@@ -72,6 +74,8 @@ def parse_args(argv=None):
 def seeds_from_args(args) -> List[int]:
     if args.seeds is not None:
         return list(args.seeds)
+    if getattr(args, "seed_file", None) is not None:
+        return load_seeds(args.seed_file)
     return list(range(args.seed_start, args.seed_start + args.seed_count))
 
 
@@ -225,7 +229,11 @@ def render(records: List[BenchmarkRecord], output_format: str, *, include_expand
 
 def main(argv=None):
     args = parse_args(argv)
-    seeds = seeds_from_args(args)
+    try:
+        seeds = seeds_from_args(args)
+    except (OSError, ValueError) as exc:
+        print(f"failed to read benchmark seeds: {exc}", file=sys.stderr)
+        return 1
 
     def show_progress(index, seed):
         print(f"benchmarked {index}/{len(seeds)} seed {seed}", file=sys.stderr, flush=True)

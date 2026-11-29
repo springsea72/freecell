@@ -89,6 +89,8 @@ Tkinter 的走牌提示和求解播放都使用对称搜索，默认预算为 5,
 
 批量测试加 `benchmark.py --include-expanded-nodes`，可在文本或 CSV 末列查看逐局计数，摘要会给出平均展开量。加 `--progress` 可从标准错误流看逐局进度，标准输出可单独保存为 CSV。
 
+`benchmark.py --seed-file benchmarks/paired_seeds.txt` 可复用固定发牌清单。每行一个 seed，允许空行与 `#` 注释，按文件顺序运行。
+
 综合报告和实验可加 `--include-expanded-nodes`，在求解部分查看平均展开量。实验清单会记录该选项，整轮复现沿用原报告范围。
 
 `report.py --progress` 会把逐局求解、基线策略游玩和所选模型游玩的进度输出到标准错误流，标准输出可以独立读取为 JSON。

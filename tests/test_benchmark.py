@@ -18,14 +18,25 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual([4, 5, 6], benchmark.seeds_from_args(ranged))
 
     def test_progress_does_not_enter_the_csv_output(self):
-        with redirect_stdout(io.StringIO()) as csv_output, redirect_stderr(io.StringIO()) as progress:
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as csv_output, redirect_stderr(io.StringIO()) as progress:
+            path = Path(directory) / "deals.txt"
+            path.write_text("# Fixed order\n56 # first\n\n15\n", encoding="utf-8-sig")
             self.assertEqual(0, benchmark.main([
-                "--seeds", "56", "15", "--max-nodes", "1", "--format", "csv", "--progress",
+                "--seed-file", str(path), "--max-nodes", "1", "--format", "csv", "--progress",
             ]))
 
         self.assertEqual(["benchmarked 1/2 seed 56", "benchmarked 2/2 seed 15"], progress.getvalue().splitlines())
         self.assertNotIn("benchmarked", csv_output.getvalue())
         self.assertTrue(csv_output.getvalue().startswith("seed,solved,"))
+
+    def test_rejects_duplicate_file_seeds_before_search(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stderr(io.StringIO()) as errors, patch("benchmark.run_benchmark") as run:
+            path = Path(directory) / "deals.txt"
+            path.write_text("56\n56\n", encoding="utf-8")
+            self.assertEqual(1, benchmark.main(["--seed-file", str(path)]))
+
+        run.assert_not_called()
+        self.assertIn("deals.txt:2: duplicate seed 56", errors.getvalue())
 
     def test_summary_metrics(self):
         records = [
