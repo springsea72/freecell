@@ -1322,3 +1322,7 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 训练完成后替换 checkpoint
 
 固定验证训练的目标 checkpoint 在 Windows 上被占用时，实测命令返回失败，旧文件仍逐字节完整。解除占用后重试，元数据和每个权重张量均与基准一致，无临时文件残留。原文件名参与 PyTorch 归档的方式随序列化入口不同，归档字节摘要因此不同；整轮复现比较的是权重张量。明细见 `reports/atomic_checkpoint_save/verification.json`。
+
+### 实验报告替换与输入检查
+
+真实 Windows 文件占用时，已有 JSON 报告保持原字节。解除占用后生成的文本和 JSON 报告与旧序列化结果逐字节一致。缺少附加比较，或将同一比较文件同时设为输入及生成目标，都会在求解前报错。取消生成比较后，同目录中的原文件可以正常用于训练，实测新清单八个文件全部通过核验。见 `reports/atomic_experiment_reports/verification.json` 和 `reports/experiment_input_preflight/verification.json`。

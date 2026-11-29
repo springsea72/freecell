@@ -241,6 +241,8 @@ python reproduce_failure_dataset.py --manifest reports/failure_windows_manifest.
 
 新的实验清单记录监督、辅助输入、checkpoint、报告和轨迹的大小及 SHA-256。核验命令按清单目录解析这些文件，并列出内容变化或缺失的项目。
 
+启动实验前会检查附加比较、价值输入和验证列表。附加输入可位于输出目录，只要本次生成的文件路径与它们不同。报告和 checkpoint 各自在写完后替换目标。
+
 ~~~powershell
 python experiment_manifest.py --manifest reports/my_experiment/manifest.json
 ~~~

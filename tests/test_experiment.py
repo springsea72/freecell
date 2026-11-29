@@ -83,6 +83,30 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual(b"existing report\n", json_path.read_bytes())
             self.assertEqual([json_path], list(root.iterdir()))
 
+    def test_missing_extra_comparison_is_reported_before_search(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            output = root / "experiment"
+            with patch("experiment.benchmark.run_benchmark") as search:
+                with self.assertRaisesRegex(ValueError, "extra comparison dataset does not exist"):
+                    experiment.run_experiment(args(output, extra_comparison_dataset=[root / "missing.jsonl"]))
+
+            search.assert_not_called()
+            self.assertFalse(output.exists())
+
+    def test_experiment_does_not_overwrite_an_extra_comparison_input(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            prior = root / "comparison_dataset.jsonl"
+            prior.write_bytes(b"existing comparison data\n")
+            with patch("experiment.benchmark.run_benchmark") as search:
+                with self.assertRaisesRegex(ValueError, "would overwrite an input"):
+                    experiment.run_experiment(args(root, extra_comparison_dataset=[prior], comparison_negatives_per_sample=1))
+
+            search.assert_not_called()
+            self.assertEqual(b"existing comparison data\n", prior.read_bytes())
+            self.assertEqual([prior], list(root.iterdir()))
+
     def test_parse_rejects_invalid_seed_count(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             experiment.parse_args(["--seed-start", "1", "--seed-count", "0", "--output-dir", "out"])

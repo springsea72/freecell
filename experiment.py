@@ -100,15 +100,15 @@ def run_experiment(args) -> dict:
     extension_values = getattr(args, "model_extend_backtracks", None)
     extension = learned_policy_eval.BacktrackExtension(*extension_values) if extension_values is not None else None
     learned_policy_eval._backtrack_settings(model_max_backtracks, extension)
+    extra_comparison_datasets = [Path(path) for path in (args.extra_comparison_dataset or [])]
     value_datasets = [Path(path) for path in train_policy.comparison_dataset_paths(getattr(args, "value_dataset", None))]
     value_loss_weight = getattr(args, "value_loss_weight", 0.0)
-    for path in value_datasets:
-        if not path.is_file():
-            raise ValueError(f"value dataset does not exist: {path}")
+    for paths, label in ((extra_comparison_datasets, "extra comparison dataset"), (value_datasets, "value dataset")):
+        for path in paths:
+            if not path.is_file():
+                raise ValueError(f"{label} does not exist: {path}")
 
     output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
     trace_dir = output_dir / "traces"
     model_dir = output_dir / "models"
     dataset_path = output_dir / "dataset.jsonl"
@@ -118,21 +118,26 @@ def run_experiment(args) -> dict:
     report_json_path = output_dir / "report.json"
     manifest_path = output_dir / "manifest.json"
 
+    seeds = list(range(args.seed_start, args.seed_start + args.seed_count))
+    outputs = [dataset_path, model_path, manifest_path]
+    outputs.extend(trace_dir / benchmark.trace_filename(seed) for seed in seeds)
+    if args.comparison_negatives_per_sample > 0:
+        outputs.append(comparison_dataset_path)
+    if args.report_format in ("text", "both"):
+        outputs.append(report_text_path)
+    if args.report_format in ("json", "both"):
+        outputs.append(report_json_path)
+    resolved_outputs = _assert_under_output(output_dir, trace_dir, *outputs)
+    inputs = [*extra_comparison_datasets, *value_datasets]
+    if validation_seed_file is not None:
+        inputs.append(Path(validation_seed_file))
+    for path in inputs:
+        if path.resolve() in resolved_outputs:
+            raise ValueError(f"experiment output would overwrite an input: {path}")
+
     for path in (trace_dir, model_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    _assert_under_output(
-        output_dir,
-        trace_dir,
-        dataset_path,
-        comparison_dataset_path,
-        model_path,
-        report_text_path,
-        report_json_path,
-        manifest_path,
-    )
-
-    seeds = list(range(args.seed_start, args.seed_start + args.seed_count))
     collapse_symmetries = getattr(args, "collapse_symmetries", False)
     solver_records = benchmark.run_benchmark(
         seeds,
@@ -169,7 +174,7 @@ def run_experiment(args) -> dict:
             seed=args.training_seed,
         )
         train_comparison_datasets.append(comparison_dataset_path)
-    train_comparison_datasets.extend(Path(path) for path in (args.extra_comparison_dataset or []))
+    train_comparison_datasets.extend(extra_comparison_datasets)
     train_comparison_dataset = _comparison_dataset_arg(train_comparison_datasets)
 
     train_summary = train_policy.train(
@@ -406,12 +411,15 @@ def _comparison_dataset_arg(paths: list[Path]):
     return list(paths)
 
 
-def _assert_under_output(output_dir: Path, *paths: Path) -> None:
+def _assert_under_output(output_dir: Path, *paths: Path) -> set[Path]:
     root = output_dir.resolve()
+    resolved_paths = set()
     for path in paths:
         resolved = path.resolve()
         if resolved != root and root not in resolved.parents:
             raise ValueError(f"output path escapes output directory: {path}")
+        resolved_paths.add(resolved)
+    return resolved_paths
 
 
 def print_summary(summary) -> None:
