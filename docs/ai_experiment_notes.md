@@ -699,6 +699,27 @@ python -B -m benchmarks.compare_initial_fallback_holdout --training-verification
 python -B -m benchmarks.analyze_initial_fallback_holdout --verification reports/initial_fallback_holdout_3751_3800/verification.json --output-dir reports/initial_fallback_holdout_successors_3751_3800_reproduction
 ~~~
 
+### 第三名后继的新发牌验证
+
+提交 `3aadedc` 预先固定 seed 3801–3850 与六种方案。两份原比较模型的摘要与上次一致。新发牌与训练、验证、前一批诊断及既有评估发牌无交集。两阶段均用 3,750＋1,250 节点、深度 200 和 199，按照指定名次选取对称不等价的后继。
+
+| 方案 | 解出局数 | 展开节点 | 首轮 37 胜之外解出的发牌 |
+| --- | ---: | ---: | --- |
+| 5,000 节点直接搜索 | 38 | 70,358 | 3835 |
+| 启发式第二名 | 38 | 67,246 | 3843 |
+| 原比较，价值权重 0，第二名 | 39 | 65,998 | 3835、3843 |
+| 原比较，价值权重 0，第三名 | 37 | 67,720 | — |
+| 原比较，价值权重 0.1，第二名 | 39 | 66,257 | 3835、3843 |
+| 原比较，价值权重 0.1，第三名 | 37 | 67,245 | — |
+
+上一批回溯中两个模型各有 3 局由第三名补回。新批两组第三名均停留在首轮的 37 局，第二名各补回 2 局。固定第二名时，价值权重改变了 4 局的分支选择；固定第三名时改变了 5 局。两种名次各自的胜局发牌在两个价值权重下完全相同。
+
+独立复算 13 局首轮失败后的 65 次选择，逐局核对 41 条实际坐标分支与配对差异。复跑报告和 77 份胜局轨迹逐字节一致。共享搜索代码调整后，上一批的完整报告与 73 份胜局轨迹也逐字节匹配。新批结果和核验见 `reports/initial_fallback_rank_comparison_3801_3850/` 下的 `comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_initial_fallback_ranks --diagnostic-verification reports/initial_fallback_holdout_successors_3751_3800/verification.json --output-dir reports/initial_fallback_rank_comparison_3801_3850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

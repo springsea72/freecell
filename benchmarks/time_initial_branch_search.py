@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from itertools import islice
 import os
 import platform
 import sys
@@ -19,7 +20,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, distinct_successors, heuristic_successors, second_successor,
+    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, distinct_successors, heuristic_successors,
 )
 from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
 from learned_policy_eval import _ranked_moves
@@ -72,7 +73,7 @@ def _load_expected(confirmation_path):
     return cases, training_seed, specs, _fingerprint(payload)
 
 
-def _second_branch(board, scorer):
+def _ranked_branch(board, scorer, rank):
     if scorer is None:
         choices = heuristic_successors(board)
     else:
@@ -81,10 +82,14 @@ def _second_branch(board, scorer):
             score_moves=scorer, game_key=board.state_key(),
         )
         choices = distinct_successors(board, ranked)
-    choice = second_successor(choices)
+    choice = next(islice(choices, rank - 1, rank), None)
     if choice is None:
-        raise ValueError("timing deal has fewer than two distinct legal successors")
+        raise ValueError(f"deal has fewer than {rank} distinct legal successors")
     return choice
+
+
+def _second_branch(board, scorer):
+    return _ranked_branch(board, scorer, 2)
 
 
 def _trial(seed, method, scorer):

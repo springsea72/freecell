@@ -404,6 +404,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 选步训练可从隔离的发牌采集首步证据，构造每局等量的比较样本，再分别训练原比较数据与等量替换数据上的 v4 模型。模型清单记录 checkpoint 摘要、训练参数和为后续评估预留的发牌。 [四组配平训练与复现命令](docs/ai_experiment_notes.md#首步比较与价值损失的四组配平训练)
 
+`python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
+
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)
 
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。

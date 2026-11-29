@@ -9,7 +9,7 @@ from artifact_integrity import manifest_file_reference
 from benchmarks.compare_initial_branches import _search
 from benchmarks.rank_divergent_successors import _check_split
 from benchmarks.search_all_divergent_successors import _read_reference
-from benchmarks.time_initial_branch_search import _second_branch
+from benchmarks.time_initial_branch_search import _ranked_branch
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
@@ -23,6 +23,7 @@ from trace_io import move_to_dict
 MODELS = {"original_no_value": ("original", 0.0), "original_value": ("original", 0.1),
           "replacement_no_value": ("replacement", 0.0), "replacement_value": ("replacement", 0.1)}
 METHODS = ("direct", "heuristic", *MODELS)
+SELECTORS = {"heuristic": (None, 2), **{method: (method, 2) for method in MODELS}}
 PAIRS = {"replacement_at_zero_value": ("original_no_value", "replacement_no_value"),
          "replacement_at_point_one_value": ("original_value", "replacement_value"),
          "value_on_original": ("original_no_value", "original_value"),
@@ -69,7 +70,7 @@ def _load_frozen(verification, target):
     return seeds, scorers, checkpoints, _reference(manifest, payload, target), _reference(verification, proof_data, target)
 
 
-def _search_deal(seed, scorers, output_dir):
+def _search_deal(seed, scorers, output_dir, *, selectors=SELECTORS):
     board = FreeCellGame(seed=seed)
     storage = output_dir / "traces" / f"seed_{seed:06d}"
     direct = _search(seed, board, FIRST_STAGE_NODES + FALLBACK_NODES, INITIAL_DEPTH, storage / "direct.json", output_dir)
@@ -77,8 +78,9 @@ def _search_deal(seed, scorers, output_dir):
     selected, branches = {}, {}
     if not first["solved"]:
         indices = {move: index for index, move in enumerate(board.generate_legal_moves(), 1)}
-        for method in METHODS[1:]:
-            move, child = _second_branch(board, scorers.get(method))
+        for method, (checkpoint, rank) in selectors.items():
+            scorer = None if checkpoint is None else scorers[checkpoint]
+            move, child = _ranked_branch(board, scorer, rank)
             index = indices[move]
             selected[method] = index
             if index not in branches:
@@ -87,7 +89,7 @@ def _search_deal(seed, scorers, output_dir):
                 branches[index] = {"index": index, "move": move_to_dict(move), "outcome": outcome}
 
     methods = {"direct": {key: direct[key] for key in ("solved", "expanded_nodes")}}
-    for method in METHODS[1:]:
+    for method in selectors:
         index = selected.get(method)
         outcome = first if index is None else branches[index]["outcome"]
         methods[method] = {"solved": outcome["solved"], "fallback_index": index,
@@ -106,16 +108,16 @@ def _paired(rows, before, after, wins, methods):
                                          != row["methods"][after]["fallback_index"]]}
 
 
-def _summarize(rows):
-    wins = {method: {row["seed"] for row in rows if row["methods"][method]["solved"]} for method in METHODS}
-    methods = {method: {"solved": len(seeds), "solved_seeds": sorted(seeds),
+def _summarize(rows, *, methods=METHODS, pairs=PAIRS):
+    wins = {method: {row["seed"] for row in rows if row["methods"][method]["solved"]} for method in methods}
+    metrics = {method: {"solved": len(seeds), "solved_seeds": sorted(seeds),
                         "expanded_nodes": sum(row["methods"][method]["expanded_nodes"] for row in rows)}
                for method, seeds in wins.items()}
     first_wins = sum(row["first_stage"]["solved"] for row in rows)
     return {"deals": len(rows), "first_stage_solved": first_wins, "unique_fallback_searches": sum(len(row["branches"]) for row in rows),
-            "methods": methods,
-            "against_direct": {method: _paired(rows, "direct", method, wins, methods) for method in METHODS[1:]},
-            "model_pairs": {name: _paired(rows, before, after, wins, methods) for name, (before, after) in PAIRS.items()}}
+            "methods": metrics,
+            "against_direct": {method: _paired(rows, "direct", method, wins, metrics) for method in methods if method != "direct"},
+            "model_pairs": {name: _paired(rows, before, after, wins, metrics) for name, (before, after) in pairs.items()}}
 
 
 def run(verification, output_dir):
