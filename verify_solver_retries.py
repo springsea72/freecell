@@ -80,7 +80,7 @@ def _verify_reproduced_search(report, game, stage, budget, priority, *, allow_le
         raise ValueError(f"reproduced search differs in {', '.join(differences)}")
 
 
-def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=False):
+def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=False, on_game_finished=None):
     path = Path(path).resolve()
     report = json.loads(path.read_text(encoding="utf-8"))
     budgets = _validate_settings(report, allow_trace_free=reproduce_all_searches)
@@ -96,7 +96,7 @@ def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=
     issues = []
     traces = verified = 0
     reproduced_records = reproduced_failures = 0
-    for game in games:
+    for index, game in enumerate(games, start=1):
         if game["single"] is None or game["first"] is None:
             raise ValueError(f"missing primary search for seed {game['seed']}")
         for name, (budget, priority) in stages.items():
@@ -124,6 +124,8 @@ def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=
                 else:
                     reproduced_records += 1
                     reproduced_failures += not stage["solved"]
+        if on_game_finished is not None:
+            on_game_finished(index, len(games), game["seed"])
     summary = _summarize(games, report.get("model") is not None, budgets)
     reported_summary = report.get("summary")
     if not archived and isinstance(reported_summary, dict):
@@ -147,6 +149,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify a solver retry report and its archived winning traces.")
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--output", type=Path, help="Save the verification and source report fingerprint as JSON.")
+    parser.add_argument("--progress", action="store_true", help="Show checked game counts on standard error.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reproduce-search", action="store_true", help="Repeat each winning search and compare its results.")
     mode.add_argument(
@@ -154,6 +157,10 @@ def main(argv=None):
         help="Repeat every solver search, including reports without archived traces.",
     )
     args = parser.parse_args(argv)
+
+    def show_progress(index, total, seed):
+        print(f"checked {index}/{total} seed {seed}", file=sys.stderr, flush=True)
+
     try:
         if args.output is not None:
             if args.report.resolve() == args.output.resolve():
@@ -161,6 +168,7 @@ def main(argv=None):
             fingerprint = file_fingerprint(args.report)
         result = verify_retry_report(
             args.report, reproduce_search=args.reproduce_search, reproduce_all_searches=args.reproduce_all_searches,
+            on_game_finished=show_progress if args.progress else None,
         )
         if args.output is not None:
             if file_fingerprint(args.report) != fingerprint:

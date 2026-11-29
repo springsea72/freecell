@@ -157,6 +157,8 @@ python compare_solver_retries.py --seed-start 901 --seed-count 50 --output-dir r
 
 要连同未获胜的阶段一起重跑，使用 `--reproduce-all-searches`。它会复核失败阶段的结束原因和节点计数，并列出未复现的发牌 seed 与阶段。未导出轨迹的旧报告也可使用该选项，从逐局记录里的搜索设置和动作复核已保存的字段。加 `--output` 可把核验模式、结果与来源报告摘要存成独立 JSON。
 
+核验时可加 `--progress`，让标准错误流逐局显示完成数量，便于同时读取标准输出的 JSON。
+
 ~~~powershell
 python compare_solver_retries.py --seed-start 3001 --seed-count 5 --priority-retry-budgets 6000 7500 10000 --save-traces --output-dir reports/solver_retry_archive
 python verify_solver_retries.py --report reports/solver_retry_archive/comparison.json --reproduce-search

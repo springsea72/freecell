@@ -223,11 +223,13 @@ class CompareSolverRetriesTests(unittest.TestCase):
             original = report.read_bytes()
             receipt_path = root / "verification.json"
 
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as error:
+            with redirect_stdout(io.StringIO()) as summary, redirect_stderr(io.StringIO()) as error:
                 self.assertEqual(1, verify_retry_main(["--report", str(report), "--output", str(report)]))
                 self.assertIn("must differ from the source report", error.getvalue())
                 self.assertEqual(original, report.read_bytes())
-                self.assertEqual(0, verify_retry_main(["--report", str(report), "--output", str(receipt_path)]))
+                self.assertEqual(0, verify_retry_main(["--report", str(report), "--output", str(receipt_path), "--progress"]))
+                self.assertIn("checked 1/1 seed 56", error.getvalue())
+                self.assertTrue(json.loads(summary.getvalue())["verified"])
 
             evidence = receipt_path.read_bytes()
             receipt = json.loads(evidence)
