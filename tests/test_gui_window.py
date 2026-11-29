@@ -185,6 +185,33 @@ class GuiWindowTests(unittest.TestCase):
         app.undo()
         self.assertEqual(before, app.game.state_key())
 
+    def test_double_click_moves_one_eligible_card_from_column_and_free_cell(self):
+        app = self.app
+        self.set_board_height(600)
+        original = app.game.state_key()
+        source = app.game.columns[2][-1]
+
+        def click(card, when):
+            rect, _ = app.card_widgets[card]
+            x, y, _, _ = app.canvas.coords(rect)
+            app.canvas.event_generate("<ButtonPress-1>", x=int(x) + 16, y=int(y) + 16, time=when)
+            app.canvas.event_generate("<ButtonRelease-1>", x=int(x) + 16, y=int(y) + 16, time=when + 5)
+
+        click(source, 1000)
+        self.assertEqual(original, app.game.state_key())
+        click(source, 1050)
+        self.assertEqual([(Move(MoveType.COL_TO_HOME, 2),)], [turn.moves for turn in app.history])
+        self.assertIsNone(app.click_selection)
+        app.undo()
+        self.assertEqual(original, app.game.state_key())
+
+        self.assertTrue(app.apply_gui_move(Move(MoveType.COL_TO_FREE, 2, 0)))
+        app.render()
+        click(source, 2000)
+        click(source, 2050)
+        self.assertEqual((Move(MoveType.FREE_TO_HOME, 0),), app.history[-1].moves)
+        self.assertEqual(2, len(app.history))
+
     def test_click_targets_respect_multi_card_capacity_for_an_empty_column(self):
         app = self.app
         app.game = FreeCellGame(deal=[

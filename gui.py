@@ -215,6 +215,7 @@ class GameGUI:
 
         # 绑定鼠标和键盘事件
         self.canvas.bind("<Button-1>", self.on_click)
+        self.canvas.bind("<Double-Button-1>", self.on_double_click)
         self.canvas.bind("<Button-3>", self.on_right_click)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
@@ -1147,6 +1148,19 @@ class GameGUI:
                 rect, label = self.card_widgets[card]
                 self.canvas.tag_raise(rect)
                 self.canvas.tag_raise(label)
+
+    def on_double_click(self, event):
+        if self.block_manual_input_if_autoplay_active():
+            return "break"
+
+        selection = self._selection_at(self.canvas.canvasx(event.x), self.canvas.canvasy(event.y))
+        if selection is not None and selection == self.click_selection and len(selection.cards) == 1:
+            move_type = MoveType.FREE_TO_HOME if selection.from_free_cell else MoveType.COL_TO_HOME
+            if self._apply_manual_move(Move(move_type, selection.from_index)):
+                self.cancel_selection()
+                self.render()
+                return "break"
+        self.on_click(event)
 
     def _selection_at(self, x, y):
         column_index = self.get_column_index_at(x, y)
