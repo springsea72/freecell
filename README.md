@@ -423,6 +423,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 对两个模型均未补回的 30 局逐一搜索合法首步。在相同分支预算下，12 局共有 77 个首步能解出，固定启发式第二名补回了其中 3 局。 [合法首步与排序名次](docs/ai_experiment_notes.md#两份冻结模型共同漏过的合法首步)
 
+对新发牌 seed 3951–4000 比较两份模型固定第二名和第七名。四个模型方案和启发式两阶段解出同样的 41 局，直接搜索另解出 3957。 [新发牌的第二名与第七名对照](docs/ai_experiment_notes.md#第二名与第七名的独立-50-局对照)
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)

@@ -76,15 +76,15 @@ def _measure(seed, scorer, output):
             "peak_foundation_cards": routed.peak_foundation_cards, "methods": stages}
 
 
-def _summarize(rows):
+def _summarize(rows, *, method_names=METHODS, routed_method="foundation_routed"):
     methods = {}
-    for method in METHODS:
+    for method in method_names:
         methods[method] = {
             "solved_seeds": [row["seed"] for row in rows if row["methods"][method]["outcome"]["solved"]],
             "expanded_nodes": sum(row["methods"][method]["total_expanded_nodes"] for row in rows),
         }
     paired = []
-    for baseline, candidate in combinations(METHODS, 2):
+    for baseline, candidate in combinations(method_names, 2):
         before, after = methods[baseline], methods[candidate]
         before_seeds, after_seeds = set(before["solved_seeds"]), set(after["solved_seeds"])
         paired.append({
@@ -93,7 +93,7 @@ def _summarize(rows):
             "expanded_nodes_delta": after["expanded_nodes"] - before["expanded_nodes"],
         })
     first_failed = [row for row in rows if not row["first_stage_solved"]]
-    routes = {route: [row["seed"] for row in rows if row["methods"]["foundation_routed"]["route"] == route]
+    routes = {route: [row["seed"] for row in rows if row["methods"][routed_method]["route"] == route]
               for route in ("first_stage", "continuation", "model_branch")}
     return {"deals": len(rows), "first_stage_solved": len(rows) - len(first_failed),
             "maximum_failed_first_stage_peak": max((row["peak_foundation_cards"] for row in first_failed), default=None),

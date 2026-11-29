@@ -921,6 +921,29 @@ python -B -m benchmarks.compare_foundation_routing_value --pooled-verification r
 python -B -S -m benchmarks.analyze_foundation_routing_successors --value-verification reports/foundation_routing_value_3851_3950/verification.json --output-dir reports/foundation_routing_successors_3851_3950_reproduction
 ~~~
 
+### 第二名与第七名的独立 50 局对照
+
+在首次搜索前固定 seed 3951–4000、两份冻结模型及第二和第七个对称不等价后继。核对新发牌与训练、验证、校准和既往评估来源的隔离，本地归档的发牌字段补充扫描无重叠。所有新发牌至少有 8 个不同的合法后继对称类。
+
+六种方案使用默认排序和对称去重，总节点上限为 5,000。模型方案共用 3,750 节点首轮和 30 张归堆阈值，进入模型分支后按固定名次选择首步，给子局面 1,250 节点及深度 199。相同首步得到的结果可复用，每个方案独立累计其阶段展开数。
+
+| 方案 | 解出局数 | 实际展开节点 |
+| --- | ---: | ---: |
+| 直接搜索 | 42/50 | 54,297 |
+| 启发式两阶段 | 41/50 | 53,890 |
+| 无价值监督，第二名 | 41/50 | 53,574 |
+| 无价值监督，第七名 | 41/50 | 53,788 |
+| 有价值监督，第二名 | 41/50 | 53,951 |
+| 有价值监督，第七名 | 41/50 | 53,626 |
+
+41 局在首轮解出，其余 9 局的首轮归堆峰值最高为 14 张，均进入模型分支。换用第七名后，两组胜局发牌相同。无价值监督组多展开 214 个节点，有价值监督组少展开 325 个节点。直接搜索独有胜局 3957 的首轮峰值为 8 张。直接搜索展开 2,746 个节点解出，首轮预算耗尽时累计展开 2,654 个。
+
+独立复跑逐字节复现报告与 124 份不同的胜局轨迹。用实际评分重算 36 个模型分支的后继名次，逐项核对六种方案的 300 个结果，并用现有求解入口复核无价值监督第二名的 50 局表现。逐局结果见 `reports/foundation_routing_ranks_3951_4000/`。
+
+~~~powershell
+python -B -m benchmarks.compare_foundation_routing_ranks --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --diagnostic-verification reports/foundation_routing_successors_3851_3950/verification.json --output-dir reports/foundation_routing_ranks_3951_4000_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
