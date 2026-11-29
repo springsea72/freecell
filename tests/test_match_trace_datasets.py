@@ -74,6 +74,27 @@ class MatchTraceDatasetsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "requires new deal seeds"):
                 prepare(first, first, root / "overlap", match_total_rows=True)
 
+    def test_progress_matching_uses_each_control_at_most_once_and_records_exclusions(self):
+        primary = sample(1, "primary", 0)
+        matched = sample(7, "matched", 0)
+        no_spare_control = sample(8, "no-spare-control", 0)
+        different_action = sample(9, "different-action", 1)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            first, second, output = root / "first.jsonl", root / "second.jsonl", root / "prepared"
+            write_jsonl(first, [primary])
+            write_jsonl(second, [matched, no_spare_control, different_action])
+
+            summary = prepare(first, second, output, match_progress_actions=True, selection_seed=76)
+
+            self.assertEqual([primary, primary], load_samples(output / "matched_repeats.jsonl"))
+            self.assertEqual([primary, matched], load_samples(output / "combined.jsonl"))
+        details = summary["progress_action_matches"]
+        self.assertEqual("progress_actions", summary["matching"])
+        self.assertEqual(76, details["selection_seed"])
+        self.assertEqual((0, "COL_TO_HOME", 1), details["pairs"][0]["group"])
+        self.assertEqual([8, 9], [row["seed"] for row in details["excluded"]])
+
 
 if __name__ == "__main__":
     unittest.main()

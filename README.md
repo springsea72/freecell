@@ -116,6 +116,8 @@ python audit_dataset.py --dataset datasets/policy.jsonl --trace-dir traces
 
 当替代数据完全来自新增发牌 seed 时，可加 `--match-total-rows` 做覆盖对照。重复组用已有训练行补足相同样本量，新增组使用新牌局的训练行，两组共用来自已有牌局的对比样本。
 
+`--match-progress-actions` 会按归堆张数、动作类型和搬牌张数逐条匹配新增发牌，每条既有记录最多抽取一次。清单保留按 `--selection-seed` 抽取的匹配关系和未能配平的记录。
+
 等量构建后的训练参数和两组独立牌局结果见 [多轨迹训练对照](docs/ai_experiment_notes.md#差异更大的多轨迹训练)。
 
 同一牌面有多个经回放验证的获胜动作时，可构建等量训练对照。
