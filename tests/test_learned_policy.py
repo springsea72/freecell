@@ -17,6 +17,22 @@ except ModuleNotFoundError:
 
 @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
 class LearnedPolicyTests(unittest.TestCase):
+    def test_keyed_scorer_reuses_existing_column_features_after_a_move(self):
+        game = FreeCellGame(seed=56)
+        device = torch.device("cpu")
+        bundle = learned_policy.ModelBundle(learned_policy.create_model(hidden_size=16, torch=torch), {}, device)
+        score = learned_policy.prepare_legal_move_scorer(bundle)
+        first_key = game.state_key()
+        move = game.generate_legal_moves()[0]
+
+        with patch.object(learned_policy, "column_structure_features", wraps=learned_policy.column_structure_features) as encode:
+            self.assertEqual(learned_policy.score_legal_moves(game, bundle), score(game, state_key=first_key))
+            self.assertEqual(len(set(first_key[0])), encode.call_count)
+            self.assertTrue(game.apply_move(move))
+            second_key = game.state_key()
+            self.assertEqual(learned_policy.score_legal_moves(game, bundle), score(game, state_key=second_key))
+            self.assertEqual(len(set(first_key[0]) | set(second_key[0])), encode.call_count)
+
     def test_candidate_inputs_repeat_state_alongside_each_move(self):
         state = [0.25, 0.5, 0.75]
         device = torch.device("cpu")

@@ -67,17 +67,18 @@ def features_from_state_and_moves(
     state: dict,
     legal_moves: list[dict],
     remaining_moves: int = 0,
+    *, column_structure=None,
 ) -> tuple[list[float], list[list[float]]]:
     _validate_state_shape(state)
     if not legal_moves:
         raise ValueError("legal_moves must not be empty")
     return (
-        state_to_features(state, remaining_moves=remaining_moves),
+        state_to_features(state, remaining_moves=remaining_moves, column_structure=column_structure),
         [_move_to_features(state, move) for move in legal_moves],
     )
 
 
-def state_to_features(state: dict, remaining_moves: int = 0) -> list[float]:
+def state_to_features(state: dict, remaining_moves: int = 0, *, column_structure=None) -> list[float]:
     _validate_state_shape(state)
     features = [value for location in _card_locations(state) for value in location]
 
@@ -106,12 +107,20 @@ def state_to_features(state: dict, remaining_moves: int = 0) -> list[float]:
         ]
     )
     features.extend(_next_home_value(home_cells, suit) / 13.0 for suit in SUITS)
-    features.extend(min(_movable_suffix_length(column), 13) / 13.0 for column in columns)
-    features.extend(1.0 if _has_buried_low_card(column) else 0.0 for column in columns)
+    if column_structure is None:
+        column_structure = [column_structure_features(column) for column in columns]
+    suffixes, buried_low_cards = zip(*column_structure)
+    features.extend(suffixes)
+    features.extend(buried_low_cards)
 
     if len(features) != STATE_FEATURE_SIZE:
         raise AssertionError(f"state feature size changed: {len(features)}")
     return features
+
+
+def column_structure_features(column) -> tuple[float, float]:
+    suffix = min(_movable_suffix_length(column), 13) / 13.0
+    return suffix, float(_has_buried_low_card(column))
 
 
 def move_to_features(state: dict, move: dict) -> list[float]:
