@@ -1,0 +1,84 @@
+import time
+import tkinter as tk
+import unittest
+from types import SimpleNamespace
+
+import gui
+from game_model import Move, MoveType
+
+
+class GuiWindowTests(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk window unavailable: {exc}")
+
+        self.addCleanup(self.root.destroy)
+        self.root.overrideredirect(True)
+        self.root.geometry("+20000+20000")
+        self.app = gui.GameGUI(self.root)
+        self.addCleanup(self.app.stop_playback)
+        self.app._reset_game(56)
+        self.root.update()
+
+    def set_board_height(self, height):
+        min_width, _ = self.root.minsize()
+        controls_height = self.root.winfo_reqheight() - gui.CANVAS_HEIGHT
+        self.root.geometry(f"{max(min_width, 840)}x{controls_height + height}+20000+20000")
+        self.root.update()
+        self.assertEqual(height, self.app.canvas.winfo_height())
+
+    def wait_until(self, complete):
+        deadline = time.monotonic() + 5
+        while not complete() and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(0.005)
+        self.assertTrue(complete(), "Tk callback did not finish")
+
+    def test_small_window_preserves_controls_and_scrolls_only_when_needed(self):
+        app = self.app
+        self.set_board_height(240)
+        for widget in (app.hint_button, app.load_session_button, app.status_label, app.speed_scale):
+            self.assertTrue(widget.winfo_ismapped())
+            self.assertEqual(widget.winfo_reqheight(), widget.winfo_height())
+
+        self.assertLess(app.canvas.yview()[1], 1)
+        app.canvas.yview_moveto(1)
+        self.assertGreater(app.canvas.canvasy(0), 0)
+
+        self.set_board_height(600)
+        self.assertEqual((0.0, 1.0), app.canvas.yview())
+        self.assertEqual(0.0, app.canvas.canvasy(0))
+
+    def test_hint_and_drag_scroll_finish_a_move_across_the_small_window(self):
+        app = self.app
+        canvas = app.canvas
+        self.set_board_height(240)
+        before = app.game.state_key()
+        app.hint_button.invoke()
+        self.wait_until(lambda: not app.solve_running)
+
+        move = Move(MoveType.COL_TO_HOME, 2)
+        self.assertEqual(move, app.hint_move)
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([], app.history)
+        viewport_top = canvas.canvasy(0)
+        self.assertGreater(viewport_top, 0)
+        source_left, source_top, _, source_bottom = canvas.bbox("hint_source")
+        self.assertLessEqual(viewport_top, source_top)
+        self.assertGreaterEqual(viewport_top + canvas.winfo_height(), source_bottom)
+
+        app.on_click(SimpleNamespace(x=source_left + 20, y=source_top - viewport_top + 20))
+        target_x = gui.HOME_LEFT + 20
+        app.on_drag(SimpleNamespace(x=target_x, y=20))
+        self.assertIsNotNone(app.drag_scroll_after_id)
+        self.wait_until(lambda: app.drag_scroll_after_id is None)
+        self.assertEqual(0, canvas.canvasy(0))
+
+        app.on_drag(SimpleNamespace(x=target_x, y=55))
+        app.on_release(SimpleNamespace(x=target_x, y=55))
+        self.assertEqual((move,), app.history[-1].moves)
+        self.assertEqual((), canvas.find_withtag("move_hint"))
+        app.undo()
+        self.assertEqual(before, app.game.state_key())
