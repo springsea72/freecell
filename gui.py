@@ -1126,19 +1126,31 @@ class GameGUI:
         to_col_idx = self.get_column_index_at(drop_x, drop_y)
         if to_col_idx is not None:
             move_type = MoveType.FREE_TO_COL if selection.from_free_cell else MoveType.COL_TO_COL
-            if self.apply_gui_move(Move(move_type, from_idx, to_col_idx, count=count)):
+            if self._apply_manual_move(Move(move_type, from_idx, to_col_idx, count=count)):
                 return True
+            if count > 1 and from_idx != to_col_idx and self.game.can_move_to_column(
+                selection.cards[0], self.game.columns[to_col_idx],
+            ):
+                capacity = self.game.max_movable_sequence_length(to_col_idx)
+                if count > capacity:
+                    self.set_status(f"第 {to_col_idx + 1} 列当前最多可接收 {capacity} 张连续牌。")
 
         if count != 1:
             return False
         if not selection.from_free_cell:
             free_idx = self.get_free_cell_index_at(drop_x, drop_y)
-            if free_idx is not None and self.apply_gui_move(Move(MoveType.COL_TO_FREE, from_idx, free_idx)):
+            if free_idx is not None and self._apply_manual_move(Move(MoveType.COL_TO_FREE, from_idx, free_idx)):
                 return True
         if self.is_home_cell_area(drop_x, drop_y):
             move_type = MoveType.FREE_TO_HOME if selection.from_free_cell else MoveType.COL_TO_HOME
-            return self.apply_gui_move(Move(move_type, from_idx))
+            return self._apply_manual_move(Move(move_type, from_idx))
         return False
+
+    def _apply_manual_move(self, move):
+        if not self.apply_gui_move(move):
+            return False
+        self.set_status("空闲")
+        return True
 
     def find_card_column(self, card: Card) -> int:
         for col_idx, col in enumerate(self.game.columns):
@@ -1178,6 +1190,8 @@ class GameGUI:
             self._clear_search_guidance()
         if safe_only:
             self.set_status(f"已安全归堆 {len(moves)} 张牌" if moves else "当前没有可安全归堆的牌")
+        elif moves:
+            self.set_status("空闲")
         self.render()
 
     def on_right_click(self, event):

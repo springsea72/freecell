@@ -187,18 +187,35 @@ class GuiWindowTests(unittest.TestCase):
         ])
         app.game.free_cells = [Card(suit, 1) for suit in Suit]
         app.render()
+        before = app.game.state_key()
         source = SimpleNamespace(x=gui.BOARD_LEFT + 16, y=gui.START_Y + 16)
         target = SimpleNamespace(x=gui.BOARD_LEFT + gui.SPACING_X + 16, y=gui.START_Y + 16)
+        empty = SimpleNamespace(x=gui.BOARD_LEFT + 2 * gui.SPACING_X + 16, y=gui.START_Y + 16)
         app.on_click(source)
         app.on_release(source)
         marked = app.canvas.find_withtag("selection_target")
         self.assertEqual(1, len(marked))
         self.assertEqual([target.x - 20, target.y - 20], app.canvas.coords(marked[0])[:2])
 
+        app.on_click(empty)
+        app.on_release(empty)
+        self.assertEqual("第 3 列当前最多可接收 1 张连续牌。", app.status_var.get())
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([], app.history)
+        app.on_click(source)
+        app.on_drag(empty)
+        app.on_release(empty)
+        self.assertEqual("第 3 列当前最多可接收 1 张连续牌。", app.status_var.get())
+        self.assertEqual(before, app.game.state_key())
+        self.assertEqual([], app.history)
+
+        app.on_click(source)
+        app.on_release(source)
         app.on_click(target)
         app.on_release(target)
         self.assertEqual((Move(MoveType.COL_TO_COL, 0, 1, count=2),), app.history[-1].moves)
         self.assertEqual((), app.canvas.find_withtag("selection_target"))
+        self.assertEqual("空闲", app.status_var.get())
 
     def test_replay_current_deal_restores_the_same_initial_position(self):
         app = self.app
