@@ -5,7 +5,7 @@ import tkinter as tk
 from dataclasses import dataclass, replace
 from queue import Empty, SimpleQueue
 from game_model import FreeCellGame, Card, Move, MoveType
-from session_io import Turn, load_session, save_session
+from session_io import Turn, load_session, save_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve, solve_with_continuation
 from tkinter import filedialog, messagebox, simpledialog
 from trace_io import load_trace, moves_from_trace, save_trace, verify_trace
@@ -514,7 +514,7 @@ class GameGUI:
         self.solve_running = False
         status = self.format_solve_result_status(result)
         if result.solved:
-            prefix = [move for turn in self.history for move in turn.moves]
+            prefix = session_moves(self.history)
             self.last_solve_result = replace(result, moves=prefix + result.moves) if prefix else result
             self.last_solve_seed = self.pending_solve_seed
             self.last_solve_max_nodes = max_nodes

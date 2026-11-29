@@ -1,7 +1,10 @@
 import argparse
 import sys
+from dataclasses import replace
+from pathlib import Path
 
 from game_model import FreeCellGame
+from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
 
@@ -23,7 +26,9 @@ def verify_solution(game, moves):
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description="Run an offline FreeCell search.")
-    parser.add_argument("--seed", type=int, default=None)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--seed", type=int, default=None)
+    source.add_argument("--resume", type=Path, help="Search from a saved FreeCell session.")
     parser.add_argument("--max-nodes", type=int, default=10000)
     parser.add_argument("--max-depth", type=int, default=200)
     parser.add_argument("--save-trace", default=None)
@@ -35,11 +40,26 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
 
-    if args.save_trace is not None and args.seed is None:
-        print("--save-trace requires --seed", file=sys.stderr)
+    if args.save_trace is not None and args.seed is None and args.resume is None:
+        print("--save-trace requires --seed or --resume", file=sys.stderr)
         return 1
 
-    game = FreeCellGame(seed=args.seed)
+    if args.resume is None:
+        seed = args.seed
+        game = FreeCellGame(seed=seed)
+        prefix = []
+    else:
+        try:
+            if args.save_trace is not None and Path(args.save_trace).resolve() == args.resume.resolve():
+                raise ValueError("--save-trace must use a different path from --resume")
+            seed, game, history = load_session(args.resume)
+        except (OSError, ValueError) as exc:
+            print(f"failed to load session: {exc}", file=sys.stderr)
+            return 1
+        prefix = session_moves(history)
+        print(f"seed: {seed}")
+        print(f"search_start_step: {len(prefix)}")
+
     result = solve(
         game,
         max_nodes=args.max_nodes,
@@ -64,10 +84,12 @@ def main(argv=None):
             return 1
         if args.save_trace is not None:
             try:
+                trace_result = replace(result, moves=prefix + result.moves) if prefix else result
                 save_trace(
-                    args.save_trace, args.seed, args.max_nodes, args.max_depth, result,
+                    args.save_trace, seed, args.max_nodes, args.max_depth, trace_result,
                     collapse_symmetries=args.collapse_symmetries,
                     search_priority=args.search_priority,
+                    search_start_step=len(prefix) or None,
                 )
             except (OSError, ValueError) as exc:
                 print(f"failed to save trace: {exc}", file=sys.stderr)

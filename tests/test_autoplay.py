@@ -1,12 +1,15 @@
 import io
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 import autoplay
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
+from session_io import Turn, save_session
 from solver import SolveResult
+from trace_io import load_trace, moves_from_trace, verify_trace
 
 
 def card(suit, value):
@@ -76,7 +79,7 @@ class AutoplayTests(unittest.TestCase):
 
         self.assertEqual(0, exit_code)
         save_trace.assert_called_once_with(
-            path, 1, 10000, 200, result, collapse_symmetries=True, search_priority="buried-first",
+            path, 1, 10000, 200, result, collapse_symmetries=True, search_priority="buried-first", search_start_step=None,
         )
 
     def test_autoplay_save_trace_skips_unverified_solution(self):
@@ -94,6 +97,31 @@ class AutoplayTests(unittest.TestCase):
 
         self.assertEqual(1, exit_code)
         save_trace.assert_not_called()
+
+    def test_autoplay_from_session_saves_a_trace_with_all_grouped_moves(self):
+        seed = 56
+        game = FreeCellGame(seed=seed)
+        prefix = game.clone().move_available_home_cards()
+        self.assertEqual(2, len(prefix))
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source = root / "game.json"
+            target = root / "trace.json"
+            save_session(source, seed, [Turn(game, prefix)])
+            original = source.read_bytes()
+            with redirect_stdout(io.StringIO()) as output:
+                code = autoplay.main(["--resume", str(source), "--save-trace", str(target), "--collapse-symmetries"])
+            trace = load_trace(target)
+            with patch("autoplay.solve") as solve, redirect_stderr(io.StringIO()):
+                self.assertEqual(1, autoplay.main(["--resume", str(source), "--save-trace", str(source)]))
+            solve.assert_not_called()
+            self.assertEqual(original, source.read_bytes())
+
+        self.assertEqual(0, code)
+        self.assertIn("search_start_step: 2", output.getvalue())
+        self.assertEqual(2, trace["search_start_step"])
+        self.assertEqual(list(prefix), moves_from_trace(trace)[:2])
+        self.assertTrue(verify_trace(trace))
 
 
 if __name__ == "__main__":

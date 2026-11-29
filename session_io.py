@@ -17,6 +17,10 @@ class Turn:
     moves: tuple[Move, ...]
 
 
+def session_moves(history: list[Turn]) -> list[Move]:
+    return [move for turn in history for move in turn.moves]
+
+
 def save_session(path, seed: int, history: list[Turn]) -> None:
     target = Path(path)
     data = {
