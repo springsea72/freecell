@@ -11,6 +11,7 @@ from dataset_builder import winning_action_indices
 from dataset_jsonl import iter_jsonl
 from game_model import FreeCellGame, MoveType, symmetric_state_key
 from policy_features import features_from_sample
+from seed_io import seeds_from_args
 from trace_io import save_trace
 
 
@@ -507,6 +508,7 @@ def parse_args(argv=None):
     mode_group.add_argument("--seed", type=int)
     mode_group.add_argument("--seeds", type=int, nargs="+")
     mode_group.add_argument("--seed-start", type=int)
+    mode_group.add_argument("--seed-file", type=Path, help="Read fixed seeds in file order, one per line in play mode.")
     parser.add_argument("--seed-count", type=int)
     parser.add_argument("--max-steps", type=int, default=500)
     parser.add_argument(
@@ -551,14 +553,6 @@ def parse_args(argv=None):
     if args.max_steps < 0:
         parser.error("--max-steps must be non-negative")
     return args
-
-
-def seeds_from_args(args):
-    if args.seed is not None:
-        return [args.seed]
-    if args.seeds is not None:
-        return list(args.seeds)
-    return list(range(args.seed_start, args.seed_start + args.seed_count))
 
 
 def main(argv=None):

@@ -345,6 +345,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `report.py --seed-file` 复用同一清单。真实四局在求解、基线策略、CPU 模型三个阶段均保留顺序，除计时外与显式 seed 报告一致。求解胜局数和实际展开量与 benchmark 匹配。
 - `experiment.py --seed-file` 使用固定顺序，清单嵌入实际发牌。移除试跑使用的清单副本后，四局实验仍可按原顺序完整复现。数据、轨迹、权重和报告匹配，旧范围清单也通过整轮复现。
 - `policy_player.py --seed-file` 可与报告和实验共用发牌文件。真实四局的标准输出和进度与显式发牌逐字节相同。
+- `learned_policy_eval.py --seed-file` 接入同一格式。用实际 CPU checkpoint 和 16 步回退预算游玩四局，JSON 与进度分别和显式发牌逐字节一致。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -353,4 +354,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮固定发牌清单已接入 benchmark、综合报告与完整实验，同步文档并清理复现用的一份输入副本。本轮基线策略已支持固定清单，进度为 1/3。接着完成独立模型游玩与配对模型对照的逐局进度。
+上一轮固定发牌清单已接入 benchmark、综合报告与完整实验，同步文档并清理复现用的一份输入副本。本轮两种独立游玩入口已支持固定清单，进度为 2/3。接着完成配对模型对照的逐局进度。

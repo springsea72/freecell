@@ -383,11 +383,13 @@ class LearnedPolicyEvalTests(unittest.TestCase):
 
     def test_heuristic_scoring_cli_uses_no_model_and_emits_json(self):
         output = io.StringIO()
-        with patch("learned_policy.load_model") as load, patch(
+        with tempfile.TemporaryDirectory() as directory, patch("learned_policy.load_model") as load, patch(
             "learned_policy.prepare_legal_move_scorer"
         ) as prepare, redirect_stdout(output), redirect_stderr(io.StringIO()) as progress:
+            seed_file = Path(directory) / "deals.txt"
+            seed_file.write_text("5 # first\n1\n", encoding="utf-8-sig")
             exit_code = learned_policy_eval.main([
-                "--scoring", "heuristic", "--seeds", "5", "1", "--max-steps", "2", "--format", "json", "--progress",
+                "--scoring", "heuristic", "--seed-file", str(seed_file), "--max-steps", "2", "--format", "json", "--progress",
             ])
 
         load.assert_not_called()
