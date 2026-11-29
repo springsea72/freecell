@@ -1362,3 +1362,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### seed 27 增量的第二批独立实战
 
 保持训练 seed 71、211、509 的原三对 checkpoint，使用新发牌 seed 2951–3000，沿用组合评分、实际坐标、500 步上限和归堆至少 8 张时从 32 步延长至 64 步的选择性回退。每份 checkpoint 均通过完整的留出划分检查。等量重复对照和新增覆盖分别为 17/150、15/150 胜。按发牌，新组获胜次数更多、对照更多和两方相同的局数分别为 5、6、39。32 份胜局回放通过，每个 checkpoint 抽一份，共六份精确重跑。详见 `reports/policy_seed_27_incremental/holdout_2951_3000/primary_verification.json`。
+
+同批发牌的固定 32 步为 14 对 12 胜，固定 64 步为 18 对 15 胜。六份 checkpoint 各自在 32 步获得的胜局都保留在 64 步档。两档共 59 份轨迹通过回放，按 checkpoint 和档位各抽一份，共 12 份精确复现动作和回退数。明细见 `reports/policy_seed_27_incremental/holdout_2951_3000/fixed_verification.json`。

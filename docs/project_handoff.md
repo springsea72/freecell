@@ -266,7 +266,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `benchmark.py --include-expanded-nodes` 可在文本与 CSV 中显示逐局展开及平均值。实测 seed 2940、2941 分别展开 3,205 和 1,495 次，默认两种格式与原实现逐字节一致。
 - `report.py --include-expanded-nodes` 可输出综合报告的实际展开均值。真实两局的文本、JSON 与批量汇总均为 2,070，默认原格式一致。
 - 实验编排及复现可沿用展开统计选项。实际三局平均展开 2,465.67 次，启用该字段的实验和旧清单均完整复现。下一轮在 seed 2951–3000 上独立复核 seed 27 增量训练的三对固定模型。
-- seed 2951–3000 上的选择性回退复核得到 17 对 15 胜，32 份胜局通过回放，每份 checkpoint 各重跑一份。详见 `reports/policy_seed_27_incremental/holdout_2951_3000/primary_verification.json`。下一步比较同批独立发牌的两个固定回退档。
+- seed 2951–3000 上的选择性回退复核得到 17 对 15 胜，32 份胜局通过回放，每份 checkpoint 各重跑一份。详见 `reports/policy_seed_27_incremental/holdout_2951_3000/primary_verification.json`。
+- 同批发牌固定 32 步 14 对 12 胜，固定 64 步 18 对 15 胜。59 份轨迹通过回放，12 份分别精确重跑。下一步合并两个独立留出区间，按发牌复核差异。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -275,4 +276,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上轮完成展开统计的三个报告入口，文档已更新，未发现待清理的临时文件。本轮完成选择性回退的第二批独立复核，进度为 1/3 步。
+上轮完成展开统计的三个报告入口，文档已更新，未发现待清理的临时文件。本轮完成选择性回退与两档固定回退的第二批独立复核，进度为 2/3 步。
