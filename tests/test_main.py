@@ -77,8 +77,8 @@ class CommandLineGameTests(unittest.TestCase):
 
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "game.json"
-            with patch("main.solve", side_effect=[KeyboardInterrupt, solved]), patch(
-                "builtins.input", side_effect=["h", "h", "q"],
+            with patch("main.solve", side_effect=[KeyboardInterrupt, solved, solved]) as solve, patch(
+                "builtins.input", side_effect=["h", "h", "h2", "q"],
             ), redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(0, main.main(seed=seed, save_path=path))
             saved_seed, game, history = load_session(path)
@@ -87,8 +87,12 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(initial.state_key(), game.state_key())
         self.assertEqual([], history)
         self.assertIn("已取消走牌提示", output.getvalue())
-        self.assertIn(f"走牌提示：输入 {index}，{hint}", output.getvalue())
+        self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 {index}，{hint}"))
         self.assertEqual(1, output.getvalue().count("当前牌局状态"))
+        self.assertEqual(
+            [(5000, "default"), (5000, "default"), (10000, "buried-first")],
+            [(call.kwargs["max_nodes"], call.kwargs["search_priority"]) for call in solve.call_args_list],
+        )
 
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56
