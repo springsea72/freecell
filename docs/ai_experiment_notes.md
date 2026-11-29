@@ -126,6 +126,12 @@ python summarize_policy_comparisons.py @sourceArgs --verify-archives --output "$
 
 六份报告的核验记录摘要及两区间的匹配计数保存在 `reports/5_58_value_standard_archive/audit_s51_150.json`。
 
+带来源摘要的 `reports/5_58_value_standard_archive/summary_s51_150_with_fingerprints.json` 与历史汇总的全部原有字段一致。可用下面的命令重验六份源报告及其模型和胜局轨迹，并重算 100 个发牌的 300 次配对。历史汇总仍可用于核对早期结果。
+
+~~~powershell
+python summarize_policy_comparisons.py --verify-summary reports/5_58_value_standard_archive/summary_s51_150_with_fingerprints.json --verify-archives
+~~~
+
 使用 `verify_policy_comparison.py --reproduce-all-games --device cpu` 逐份独立重跑六份标准报告。600 条游玩的原始记录均与重跑结果匹配，包含 598 条未获胜记录。seed 90 与 96 的 138 步和 187 步胜局也通过完整动作比较。六份 `full_reproduction.json` 均绑定各自来源报告的字节数和 SHA-256，其摘要与两条胜局的归档路径保存在 `reports/5_58_value_standard_archive/full_reproduction_s51_150.json`。
 
 ~~~powershell

@@ -136,7 +136,7 @@ def make_app(game):
     app.playback_progress_var = FakeVar(0)
     app.pause_loaded_trace_var = FakeVar(False)
     app.hint_move = None
-    app.cached_hint = None
+    app.cached_solution = None
     app.playback_speed_var = FakeVar(gui.PLAYBACK_INTERVAL_MS)
     app.safe_home_button = FakeButton()
     app.solve_button = FakeButton()
@@ -562,6 +562,34 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertNotEqual(original_state, app.game.state_key())
             app.solve_and_play()
             self.assertEqual(2, thread.call_count)
+
+    def test_regular_solve_is_reusable_for_hint_and_playback_after_undo(self):
+        app = make_app(two_move_game())
+        first_move = Move(MoveType.COL_TO_HOME, 0)
+        result = SolveResult(True, [first_move, first_move], 3, 2, 1, "won")
+        before = app.game.state_key()
+
+        with patch("gui.threading.Thread") as thread, patch.object(app, "verify_result_from_seed", return_value=True):
+            app.solve_and_play()
+            thread.call_args.kwargs["args"][2].put((result, None, None))
+            app.root.run(app.solve_poll_id)
+            app.root.run(app.playback_after_id)
+            app.stop_playback()
+            self.assertNotEqual(before, app.game.state_key())
+            app.undo()
+
+            app.request_hint()
+            self.assertEqual(first_move, app.hint_move)
+            self.assertEqual(before, app.game.state_key())
+            self.assertEqual([], app.history)
+            app.solve_and_play()
+            thread.assert_called_once()
+
+        self.assertTrue(app.playback_running)
+        self.assertEqual(0, app.playback_index)
+        self.assertEqual(result.moves, app.playback_moves)
+        self.assertIs(result, app.last_solve_result)
+        self.assertTrue(app.can_save_current_trace())
 
     def test_hint_outlines_a_movable_run_and_the_last_card_of_the_target_column(self):
         game = FreeCellGame(deal=empty_deal())

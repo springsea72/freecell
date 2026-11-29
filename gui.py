@@ -61,7 +61,7 @@ class SelectedCards:
 
 
 @dataclass(frozen=True)
-class CachedHint:
+class CachedSolution:
     state_key: tuple
     result: SolveResult
     max_nodes: int
@@ -126,7 +126,7 @@ class GameGUI:
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="牌局已恢复" if session is not None else "空闲")
         self.hint_move = None
-        self.cached_hint = None
+        self.cached_solution = None
         self.playback_speed_var = tk.IntVar(value=PLAYBACK_INTERVAL_MS)
         self.seed_var = tk.StringVar(value=str(self.current_seed))
         self.home_progress_var = tk.StringVar()
@@ -532,28 +532,34 @@ class GameGUI:
     def solve_and_play(self):
         if self.is_autoplay_active():
             return
-        hint = self._hint_for_current_position()
-        if hint is None:
+        solution = self._solution_for_current_position()
+        if solution is None:
             self._start_solve()
             return
         self.pending_solve_seed = self.current_seed
-        self.pending_solve_start_key = hint.state_key
+        self.pending_solve_start_key = solution.state_key
         self.on_solve_finished(
-            hint.result, self.playback_generation, hint.max_nodes, search_priority=hint.search_priority,
+            solution.result, self.playback_generation, solution.max_nodes, search_priority=solution.search_priority,
         )
 
-    def _hint_for_current_position(self):
-        hint = self.cached_hint
-        if hint is not None and hint.state_key == self.game.state_key():
-            return hint
+    def _solution_for_current_position(self):
+        solution = self.cached_solution
+        if solution is not None and solution.state_key == self.game.state_key():
+            return solution
         return None
+
+    def _cache_solution(self, result, max_nodes, search_priority):
+        if result.solved and result.moves and self.game.can_apply_move(result.moves[0]):
+            self.cached_solution = CachedSolution(self.game.state_key(), result, max_nodes, search_priority)
+            return True
+        return False
 
     def request_hint(self, _event=None):
         if self.is_autoplay_active():
             return
-        hint = self._hint_for_current_position()
-        if hint is not None:
-            self._show_hint(hint.result.moves[0])
+        solution = self._solution_for_current_position()
+        if solution is not None:
+            self._show_hint(solution.result.moves[0])
             return
         if self.retry_hint is True:
             self._show_no_hint()
@@ -677,6 +683,7 @@ class GameGUI:
         self.solve_running = False
         status = self.format_solve_result_status(result)
         if result.solved:
+            self._cache_solution(result, max_nodes, search_priority)
             prefix = session_moves(self.history)
             self.last_solve_result = replace(result, moves=prefix + result.moves) if prefix else result
             self.last_solve_seed = self.pending_solve_seed
@@ -701,10 +708,8 @@ class GameGUI:
         if token != self.playback_generation:
             return
         self.solve_running = False
-        if result.solved and result.moves and self.game.can_apply_move(result.moves[0]):
-            move = result.moves[0]
-            self.cached_hint = CachedHint(self.game.state_key(), result, max_nodes, search_priority)
-            self._show_hint(move)
+        if self._cache_solution(result, max_nodes, search_priority):
+            self._show_hint(result.moves[0])
         else:
             self._show_no_hint()
         self.update_playback_controls()
