@@ -107,6 +107,15 @@ def reproduce_policy(trace, model_path=None, *, device="cpu"):
     )
 
 
+def _same_file_path(first: Path, second: Path) -> bool:
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return first.samefile(second)
+    except FileNotFoundError:
+        return False
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description="Replay and verify a saved FreeCell trace.")
@@ -167,8 +176,10 @@ def main(argv=None):
         return 1
     if args.save_session is not None:
         try:
-            if args.save_session.resolve() == trace_path.resolve():
+            if _same_file_path(args.save_session, trace_path):
                 raise ValueError("--save-session must use a different path from the trace")
+            if args.model is not None and _same_file_path(args.save_session, args.model):
+                raise ValueError("--save-session must use a different path from the model checkpoint")
             moves = moves_from_trace(trace)
             step = len(moves)
             if args.at_step is not None:
@@ -178,7 +189,7 @@ def main(argv=None):
                     intervention_step=intervention[0] if intervention is not None else None,
                 )
             save_session_moves(args.save_session, trace["seed"], ((move,) for move in moves[:step]))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             print(f"failed to save session: {exc}", file=sys.stderr)
             return 1
         print(f"session_saved_at_step: {step}")

@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，570 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，572 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -386,6 +386,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
+- `replay.py --save-session` 同时保护输入 trace 和策略 checkpoint。真实副本的同一路径、相对路径、硬链接及符号链接冲突在写入前被拒绝。模型与输出同名且文件尚不存在时，命令也会拒绝创建。用独立输出路径可在同一命令中保存 seed 117 第 3 步并精确重跑 255 步。见 `reports/replay_session_input_protection/verification.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -398,4 +399,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 前一轮完成固定总预算及两阶段续搜对照。本轮完成桌面续搜起点、干预前跳转和命令行命名步号。已集中同步 README、实验文档与交接记录，检查临时文件和 Python 缓存，未发现可清理文件。维护计数重新从 0/3 开始。
 
-下一独立交付保护策略重跑使用的 checkpoint。检查 `replay.py` 同时执行 `--reproduce-policy` 和 `--save-session` 时的输出路径，阻止存档覆盖模型输入。用独立副本验收路径重合时原内容保留，并复核正常导出和重跑可在同一条命令中完成。
+本轮已验收策略重跑的模型输入保护，维护进度为 1/3。下一独立交付把同一文件检查复用于 `autoplay.py --resume --save-trace` 和桌面切换时的保存流程。用真实存档、解法及其硬链接验证重合路径被拒绝，核对独立输出路径仍能正常续搜或打开文件。

@@ -96,6 +96,45 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual([(move,) for move in result.moves[:5]], [turn.moves for turn in history])
         self.assertIn("session_saved_at_step: 5", output.getvalue())
 
+    def test_session_export_cannot_replace_the_model_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            trace = Path(tmpdir) / "trace.json"
+            trace.write_text(json.dumps({"seed": 1, "moves": []}), encoding="utf-8")
+            model = Path(tmpdir) / "model.pt"
+            model.write_bytes(b"original checkpoint")
+            arguments = [str(trace), "--reproduce-policy", "--model", str(model), "--save-session", str(model)]
+            with patch("replay.verify_trace", return_value=True), patch("replay.save_session_moves") as save, patch(
+                "replay.reproduce_policy",
+            ) as run, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error:
+                self.assertEqual(1, replay.main(arguments))
+            self.assertEqual(b"original checkpoint", model.read_bytes())
+            self.assertIn("different path from the model checkpoint", error.getvalue())
+            save.assert_not_called()
+            run.assert_not_called()
+
+    def test_session_export_rejects_hard_links_to_inputs(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            trace = root / "trace.json"
+            trace.write_text(json.dumps({"seed": 1, "moves": []}), encoding="utf-8")
+            model = root / "model.pt"
+            model.write_bytes(b"original checkpoint")
+            before = {path: path.read_bytes() for path in (trace, model)}
+            for source, label in ((trace, "trace"), (model, "model checkpoint")):
+                with self.subTest(source=label):
+                    alias = source.with_suffix(".alias")
+                    try:
+                        alias.hardlink_to(source)
+                    except OSError as exc:
+                        self.skipTest(f"hard links unavailable: {exc}")
+                    arguments = [str(trace), "--reproduce-policy", "--model", str(model), "--save-session", str(alias)]
+                    with patch("replay.verify_trace", return_value=True), redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error:
+                        self.assertEqual(1, replay.main(arguments))
+                    self.assertIn(f"different path from the {label}", error.getvalue())
+                    self.assertTrue(alias.samefile(source))
+                    self.assertEqual(before[source], alias.read_bytes())
+            self.assertEqual(before, {path: path.read_bytes() for path in (trace, model)})
+
     def test_named_session_export_matches_numeric_steps_and_preserves_output_on_invalid_marker(self):
         result = solve(FreeCellGame(seed=1), max_nodes=5000, collapse_symmetries=True)
         self.assertTrue(result.solved)

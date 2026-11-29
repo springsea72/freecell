@@ -315,6 +315,8 @@ python replay.py traces/seed_001504.json --reproduce-policy --model models/polic
 
 新保存的模型胜局会记录 `policy_play.checkpoint_sha256`，重跑会在加载模型前核对它。旧轨迹仍按记录的动作和计数核对结果。
 
+同一条 `replay.py` 命令可同时使用 `--reproduce-policy` 和 `--save-session`。存档须使用独立于输入 trace 和模型 checkpoint 的路径。同一路径的不同写法，以及指向同一输入文件的链接，都会在写入前被拒绝。
+
 首次分歧诊断可用 `--save-swapped-wins <新目录>` 把交换一步获得的胜局按 `control`、`candidate` 分目录保存。这类零回退 trace 还记录干预步号和走法，步号从 1 开始。用同一条 `replay.py --reproduce-policy` 命令和匹配的 checkpoint 可精确重跑。 [seed 117 示例](docs/ai_experiment_notes.md#导出并重现单步交换胜局)
 
 对照两个 checkpoint 时，可以用相同的发牌、评分方式和回退预算运行配对评估。
