@@ -139,6 +139,8 @@ class GameGUI:
         self.alternate_retry_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
         self.pause_button.pack(side=tk.LEFT, padx=4)
+        self.step_button = tk.Button(self.playback_controls_frame, text="单步", command=self.step_playback_once)
+        self.step_button.pack(side=tk.LEFT, padx=4)
         self.stop_button = tk.Button(self.playback_controls_frame, text="停止", command=self.stop_playback)
         self.stop_button.pack(side=tk.LEFT, padx=4)
         self.save_trace_button = tk.Button(self.playback_controls_frame, text="保存 trace", command=self.save_current_trace)
@@ -392,6 +394,7 @@ class GameGUI:
             button.config(state=tk.NORMAL if enabled else tk.DISABLED)
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
+        self.step_button.config(state=tk.NORMAL if self.playback_running and self.playback_paused else tk.DISABLED)
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
         if hasattr(self, "save_trace_button"):
@@ -632,12 +635,15 @@ class GameGUI:
             pass
         self.playback_after_id = None
 
-    def playback_step(self, token=None):
+    def step_playback_once(self):
+        self.playback_step(paused_step=True)
+
+    def playback_step(self, token=None, *, paused_step=False):
         if token is None:
             token = self.playback_generation
-        self.playback_after_id = None
-        if token != self.playback_generation or not self.playback_running or self.playback_paused:
+        if token != self.playback_generation or not self.playback_running or self.playback_paused != paused_step:
             return
+        self.playback_after_id = None
 
         total = len(self.playback_moves)
         if self.playback_index >= total:
@@ -657,6 +663,8 @@ class GameGUI:
 
         if self.playback_index >= total:
             self.finish_playback()
+        elif self.playback_paused:
+            self.set_status(f"已暂停：{self.playback_index}/{total}")
         else:
             self.set_status(f"播放中：{self.playback_index}/{total}")
             self.schedule_next_playback_step(token)
@@ -678,7 +686,7 @@ class GameGUI:
         else:
             self.playback_paused = True
             self.cancel_playback_after()
-            self.set_status("已暂停")
+            self.set_status(f"已暂停：{self.playback_index}/{len(self.playback_moves)}")
         self.update_playback_controls()
 
     def stop_playback(self):

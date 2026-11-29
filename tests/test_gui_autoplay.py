@@ -134,6 +134,7 @@ def make_app(game):
     app.retry_button = FakeButton()
     app.alternate_retry_button = FakeButton()
     app.pause_button = FakeButton()
+    app.step_button = FakeButton()
     app.stop_button = FakeButton()
     app.save_trace_button = FakeButton()
     app.load_trace_button = FakeButton()
@@ -177,6 +178,31 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual([card(Suit.SPADES, 1)], app.game.home_cells[Suit.SPADES])
         self.assertEqual(1, len(app.history))
         self.assertEqual(1, app.render_calls)
+
+    def test_single_step_preserves_pause_and_resuming_uses_the_remaining_path(self):
+        app = make_app(two_move_game())
+        move = Move(MoveType.COL_TO_HOME, 0)
+        app.start_playback([move, move])
+        cancelled_callback = app.playback_after_id
+        self.assertEqual(gui.tk.DISABLED, app.step_button.kwargs["state"])
+
+        app.toggle_playback_pause()
+        self.assertEqual(gui.tk.NORMAL, app.step_button.kwargs["state"])
+        app.step_playback_once()
+        app.root.run(cancelled_callback)
+
+        self.assertEqual(1, app.playback_index)
+        self.assertEqual(1, len(app.history))
+        self.assertTrue(app.playback_paused)
+        self.assertIsNone(app.playback_after_id)
+        self.assertEqual("已暂停：1/2", app.status_var.get())
+
+        app.toggle_playback_pause()
+        app.root.run(app.playback_after_id)
+        self.assertEqual(2, len(app.history))
+        self.assertFalse(app.playback_running)
+        self.assertEqual(gui.tk.DISABLED, app.step_button.kwargs["state"])
+        self.assertEqual("播放完成", app.status_var.get())
 
     def test_stop_playback_prevents_scheduled_callback_from_consuming_move(self):
         app = make_app(two_move_game())
