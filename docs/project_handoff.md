@@ -217,7 +217,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `matched_training_inputs.py` 可核验清单下的两组输入。已从报告目录核对每组 5,252 条监督和 4,281 条公共比较。
 - `train_policy.py --matched-manifest --matched-arm` 在逐行加载时核对输入 SHA-256 与行数，并将清单与文件摘要写入 checkpoint。用真实的两组各 5,252 行训练一轮，两种入口的参数、指标与已有元数据逐项一致。
 - `train_policy.py` 和 `experiment.py` 支持显式验证发牌文件，验证发牌中的辅助样本一并隔离。真实配平两组用同一份文件留出 8 个发牌，验证样本各 713 行且逐行一致，各排除 650 条共同比较。端到端编排已核对两条轨迹、92 条验证监督和 87 条排除的比较记录。
-- 实验清单现在记录监督、辅助输入、验证列表、checkpoint、报告和轨迹的大小与 SHA-256。`experiment_manifest.py` 已从报告目录核验真实的八个文件，能区分缺失与同等大小的内容变化。下一步复核搬移后的实验副本。
+- 实验清单现在记录监督、辅助输入、验证列表、checkpoint、报告和轨迹的大小与 SHA-256。真实实验搬移后八个文件通过核验，两条求解轨迹重跑一致。核验命令能区分缺失与同等大小的内容变化。下一步补充桌面版用当前 seed 重玩同一发牌的入口。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -226,4 +226,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上轮完成显式验证入口、真实配平复核和端到端编排，维护时更新文档、检查了临时文件。本轮已实现实验清单摘要和核验命令，进度为 2/3 步。
+本轮完成了实验清单内容摘要、核验命令和搬移副本验证三步。维护时复核了 README、更新交接和实验记录，未发现待清理的临时文件。结果见 `reports/policy_fixed_validation/orchestrated_portability.json`。
