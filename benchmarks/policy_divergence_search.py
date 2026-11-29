@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from collections import Counter
+from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 from statistics import mean, median
@@ -16,11 +17,12 @@ from dataset_builder import state_to_dict
 from dataset_jsonl import write_json
 from game_model import FreeCellGame, symmetric_state_key
 from replay import reproduce_search
-from solver import DEFAULT_SEARCH_PRIORITY, SolveResult
-from trace_io import load_trace, move_from_dict, save_trace, verify_trace
+from solver import DEFAULT_SEARCH_PRIORITY, SolveResult, solve
+from trace_io import load_trace, move_from_dict, move_to_dict, save_trace, verify_trace
 
 
 BUDGETS = (500, 2000, 5000)
+TOTAL_BUDGETS = (2000, 5000)
 MAX_DEPTH = 200
 
 
@@ -54,15 +56,15 @@ def _decision_pair(case):
     home_cards = {arm: sum(map(len, child.home_cells.values())) for arm, child in zip(ARMS, successors, strict=True)}
     common_home_cards = home_cards["control"] if home_cards["control"] == home_cards["candidate"] else None
     symmetric = symmetric_state_key(successors[0].state_key()) == symmetric_state_key(successors[1].state_key())
-    return DecisionPair(seed, prefix, *choices, common_home_cards), symmetric, home_cards
+    return DecisionPair(seed, prefix, *choices, common_home_cards), parent, symmetric, home_cards
 
 
-def _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir):
+def _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir, *, max_depth=MAX_DEPTH):
     stats = {key: value for key, value in outcome.items() if key != "observed"}
     stats["moves"] = [*prefix, *map(move_from_dict, stats["moves"])]
     result = SolveResult(**stats)
     save_trace(
-        target, seed, budget, MAX_DEPTH, result, collapse_symmetries=True,
+        target, seed, budget, max_depth, result, collapse_symmetries=True,
         search_priority=DEFAULT_SEARCH_PRIORITY, search_start_step=len(prefix),
     )
     trace = load_trace(target)
@@ -72,26 +74,61 @@ def _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir):
     return {"path": target.relative_to(output_dir).as_posix(), "size_bytes": size, "sha256": digest}
 
 
-def _probe_case(case, training_seed, output_dir):
-    pair, symmetric, home_cards = _decision_pair(case)
-    measured = _probe_pair(pair, BUDGETS, MAX_DEPTH)
+def _measure_successors(pair, training_seed, output_dir, budgets, max_depth):
+    measured = _probe_pair(pair, budgets, max_depth)
     outcomes = {}
-    for budget in BUDGETS:
+    for budget in budgets:
         outcomes[str(budget)] = {}
         for arm, key, move in zip(ARMS, ("trace_move", "alternative"), (pair.trace_move, pair.alternative), strict=True):
             outcome = measured["outcomes"][str(budget)][key]
             if outcome["solved"]:
                 target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"{arm}_{budget}.json"
-                outcome["trace"] = _save_and_reproduce(outcome, (*pair.prefix, move), pair.seed, budget, target, output_dir)
+                outcome["trace"] = _save_and_reproduce(
+                    outcome, (*pair.prefix, move), pair.seed, budget, target, output_dir, max_depth=max_depth,
+                )
             outcomes[str(budget)][arm] = outcome
+    return outcomes
+
+
+def _probe_case(case, training_seed, output_dir):
+    pair, _, symmetric, home_cards = _decision_pair(case)
     report = {
         "training_seed": training_seed, "seed": pair.seed, "search_start_step": len(pair.prefix) + 1,
-        "common_prefix": measured["prefix"], "home_cards_after_move": measured["home_cards_after_move"],
-        "symmetric_successors": symmetric, "choices": case["choices"], "outcomes": outcomes,
+        "common_prefix": list(map(move_to_dict, pair.prefix)), "home_cards_after_move": pair.home_cards_after_move,
+        "symmetric_successors": symmetric, "choices": case["choices"],
+        "outcomes": _measure_successors(pair, training_seed, output_dir, BUDGETS, MAX_DEPTH),
     }
     if pair.home_cards_after_move is None:
         report["home_cards_by_arm"] = home_cards
     return report
+
+
+def _probe_total_case(case, training_seed, output_dir):
+    pair, parent, symmetric, home_cards = _decision_pair(case)
+    successors = _measure_successors(
+        pair, training_seed, output_dir, tuple(budget // 2 for budget in TOTAL_BUDGETS), MAX_DEPTH - 1,
+    )
+    outcomes = {}
+    for budget in TOTAL_BUDGETS:
+        result = solve(parent, max_nodes=budget, max_depth=MAX_DEPTH, collapse_symmetries=True)
+        direct = {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
+        if result.solved:
+            target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"direct_{budget}.json"
+            direct["trace"] = _save_and_reproduce(direct, pair.prefix, pair.seed, budget, target, output_dir)
+        branches = successors[str(budget // 2)]
+        outcomes[str(budget)] = {
+            "direct": direct,
+            "split": {
+                "budget_per_branch": budget // 2, "branches": branches,
+                "solved": any(branch["solved"] for branch in branches.values()),
+                "expanded_nodes": sum(branch["expanded_nodes"] for branch in branches.values()),
+            },
+        }
+    return {
+        "training_seed": training_seed, "seed": pair.seed, "common_prefix": list(map(move_to_dict, pair.prefix)),
+        "direct_search_start_step": len(pair.prefix), "split_search_start_step": len(pair.prefix) + 1,
+        "symmetric_successors": symmetric, "home_cards_by_arm": home_cards, "choices": case["choices"], "outcomes": outcomes,
+    }
 
 
 def _read_group(summary_path, group):
@@ -181,6 +218,26 @@ def _summarize_searches(cases):
     return {"pairs": len(cases), "symmetric_successors": sum(case["symmetric_successors"] for case in cases), "budgets": budgets}
 
 
+def _summarize_total_budgets(cases):
+    budgets = {}
+    for budget in map(str, TOTAL_BUDGETS):
+        rows = [case["outcomes"][budget] for case in cases]
+        coverage = Counter((row["direct"]["solved"], row["split"]["solved"]) for row in rows)
+        totals = {
+            method: {"solved": sum(row[method]["solved"] for row in rows),
+                     "expanded_nodes": sum(row[method]["expanded_nodes"] for row in rows)}
+            for method in ("direct", "split")
+        }
+        budgets[budget] = {
+            **totals,
+            "coverage": {
+                "both": coverage[True, True], "direct_only": coverage[True, False],
+                "split_only": coverage[False, True], "neither": coverage[False, False],
+            },
+        }
+    return {"pairs": len(cases), "budgets": budgets}
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -188,6 +245,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for the comparison and traces")
     parser.add_argument("--group", type=int, nargs=2, metavar=("TRAINING_SEED", "FIRST_DEAL"),
                         help="Probe all first differences in one archived group instead of just win changes")
+    parser.add_argument("--compare-total-budgets", action="store_true", help="Compare direct search with two equal shares")
     args = parser.parse_args(argv)
     try:
         summary_bytes = args.summary.read_bytes()
@@ -198,18 +256,24 @@ def main(argv=None):
             cases, sources, selection = _load_group_cases(args.summary, summary, args.group)
         args.output_dir.mkdir(parents=True, exist_ok=False)
         target = args.output_dir / "comparison.json"
+        budgets = TOTAL_BUDGETS if args.compare_total_budgets else BUDGETS
+        probe = _probe_total_case if args.compare_total_budgets else _probe_case
         report = {
             "source_summary": {"path": manifest_file_reference(args.summary, target), "size_bytes": len(summary_bytes),
                                "sha256": sha256(summary_bytes).hexdigest()},
             "sources": [manifest_file_reference(source, target) for source in sources],
-            "settings": {"budgets": BUDGETS, "max_depth": MAX_DEPTH, "collapse_symmetries": True,
+            "settings": {"budgets": budgets, "max_depth": MAX_DEPTH, "collapse_symmetries": True,
                          "search_priority": DEFAULT_SEARCH_PRIORITY},
-            "cases": [_probe_case(cases[key], key[0], args.output_dir) for key in sorted(cases)],
+            "cases": [probe(cases[key], key[0], args.output_dir) for key in sorted(cases)],
         }
         if args.group is not None:
+            report["selection"] = selection
+        if args.compare_total_budgets:
+            report["settings"].update(mode="fixed_total", split_depth=MAX_DEPTH - 1)
+            report["summary"] = _summarize_total_budgets(report["cases"])
+        elif args.group is not None:
             same = [case for case in report["cases"] if case["home_cards_after_move"] is not None]
             different = [case for case in report["cases"] if case["home_cards_after_move"] is None]
-            report["selection"] = selection
             report["summary"] = {
                 "all": _summarize_searches(report["cases"]),
                 "same_home_cards": _summarize_searches(same),

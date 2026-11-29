@@ -252,6 +252,23 @@ python -B -m benchmarks.policy_divergence_search --summary reports/5_58_value_st
 
 246 次搜索及分组汇总均独立重算，91 份胜局 trace 从记录的分歧后继精确重跑。上一轮的三组报告及其 12 份轨迹也通过回归。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/successor_search_s51_100_seed_123/verification.json`。
 
+### 固定总预算的直接续搜与平分续搜
+
+沿用训练 seed 123 首批留出组的 41 个分歧牌面。直接方案从共同牌面开始，使用 2,000 或 5,000 节点。平分方案在两个已记录的分歧后继分别用 1,000 或 2,500 节点，两支均执行，至少一支解出即计为该局成功。两种方案均采用默认排序和对称去重。共同牌面之后的总深度上限均为 200 步，平分方案的分歧动作占一步，因此后继搜索深度上限为 199。
+
+| 总节点预算 | 直接解出 | 平分解出 | 都解出 | 仅直接 / 仅平分 | 直接 / 平分实际展开总数 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2,000 | 24/41 | 11/41 | 10 | 14 / 1 | 30,968 / 32,551 |
+| 5,000 | 30/41 | 26/41 | 23 | 7 / 3 | 62,681 / 69,651 |
+
+在这批牌面上，直接搜索在两个预算档都解出了更多牌局，实际展开总数也更少。平分方案在 2,000 节点档独有 seed 94，在 5,000 节点档独有 seed 51、94、98。展开量统计覆盖全部 41 局，平分方案计入两个分支的展开总数。使用的是归档中已经获得的两种走法。
+
+~~~powershell
+python -B -m benchmarks.policy_divergence_search --summary reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json --group 123 51 --compare-total-budgets --output-dir reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_total_reproduction
+~~~
+
+246 次搜索的节点及深度约束、结束原因、计数和路径均独立重算。112 份胜局 trace 按各自记录的起点和预算精确重跑。此前两种逐分支预算报告逐字段复现，103 份原 trace 逐字节一致。详见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_total_s51_100_seed_123/verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
