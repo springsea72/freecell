@@ -363,6 +363,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `compare_policy.py` 原子发布单预算报告、各回退档报告与最终索引。真实四局的四份 JSON 与既有归档逐字节一致。分别模拟第二档和索引发布失败，已发布报告中的四条胜局均精确重跑，临时文件已清理。见 `reports/atomic_comparison_writes/policy/verification.json`。
 - `verify_policy_comparison.py --output` 原子保存来源和分档报告摘要、核验模式与结果。搬移后的单报告和两档扫描分别精确重跑 1 条和 3 条胜局。故障归档保留失败细节，四类重合输出路径均被拒绝。见 `reports/policy_verification_records/verification.json`。
 - 原 5.58 两份 checkpoint 的独立 seed 51–100 对照已复算为标准归档。100 条游玩记录与历史逐字段一致，各输入 seed 划分均通过评估发牌的隔离检查。两条胜局所用动作与历史一致，并通过核验器精确重跑。见 `reports/5_58_value_standard_archive/s51_100/historical_match.json`。
+- 同批发牌复算训练 seed 17 和 321 的两组 5.58 checkpoint，200 条记录逐字段匹配，所有模型输入划分均通过隔离检查。三个 checkpoint 对照合计 50 个独立发牌、150 次配对，两侧分别胜 0 和 2 局。见 `reports/5_58_value_standard_archive/summary_s51_100.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -373,4 +374,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮已完成批量报告原子发布和模型核验记录，并集中复核文档和临时文件。本轮用训练 seed 123 的原 5.58 checkpoint 复算了独立发牌 seed 51–100，进度为 1/3。下一独立交付复算训练 seed 17 和 321 在同一批发牌上的历史对照，并生成各自的标准归档和核验记录。
+上一轮已完成批量报告原子发布和模型核验记录，并集中复核文档和临时文件。本轮已完成原始训练 seed 123 及重复训练 seed 17、321 的发牌 seed 51–100 标准归档，进度为 2/3。下一独立交付用三对 checkpoint 复算发牌 seed 101–150 的历史逐局结果，合并两个区间的标准归档，并完成本轮集中维护。

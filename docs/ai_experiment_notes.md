@@ -84,6 +84,20 @@ seed 17、321 复用原始的监督和 comparison 输入，用各自的训练随
 
 两场胜利集中在同一个模型和同一个牌局区间，平均归堆的差异也随运行变化。保持 value loss 默认关闭，优先改善求解轨迹覆盖。本机重复实验保存于 `reports/5_58_value_ablation_s50/replicates/`。
 
+训练 seed 17 和 321 的四份 checkpoint 在 CPU 按原设定复算发牌 seed 51–100，共 200 条游玩记录与历史逐字段一致。两对模型均为 0 对 0 胜。每对模型的训练、验证和比较训练划分与历史记录一致，全部四类输入 seed 均通过评估发牌隔离检查。
+
+将两份标准报告与训练 seed 123 的报告一起核验汇总。50 个不同发牌各有三次配对，共 150 次配对。关闭和启用价值损失两侧分别获得 0 胜和 2 胜，胜局仍集中在训练 seed 123 的发牌 90 和 96。每个发牌等权时，平均配对胜率差为 1.33 个百分点。文件位于 `reports/5_58_value_standard_archive/s51_100_seed_17/`、`reports/5_58_value_standard_archive/s51_100_seed_321/` 和 `reports/5_58_value_standard_archive/summary_s51_100.json`。
+
+~~~powershell
+foreach ($trainingSeed in 17, 321) {
+    $models = "reports/5_58_value_ablation_s50/replicates/$trainingSeed"
+    $archive = "reports/5_58_value_standard_archive/s51_100_seed_$trainingSeed"
+    python compare_policy.py --control-model "$models/control.pt" --candidate-model "$models/value.pt" --seed-start 51 --seed-count 50 --max-steps 500 --max-backtracks 0 --scoring combined --device cpu --require-holdout --output-dir $archive
+    python verify_policy_comparison.py --report "$archive/comparison.json" --reproduce-wins --device cpu --output "$archive/verification.json"
+}
+python summarize_policy_comparisons.py --comparison reports/5_58_value_standard_archive/s51_100/comparison.json --comparison reports/5_58_value_standard_archive/s51_100_seed_17/comparison.json --comparison reports/5_58_value_standard_archive/s51_100_seed_321/comparison.json --verify-archives --output reports/5_58_value_standard_archive/summary_s51_100.json
+~~~
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
