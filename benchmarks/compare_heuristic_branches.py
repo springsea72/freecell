@@ -27,11 +27,15 @@ BRANCH_DEPTH = MAX_DEPTH - 1
 
 
 def _distinct_heuristic_successors(board):
+    return _distinct_successors(board, _ranked_moves(board, None, None, "heuristic"))
+
+
+def _distinct_successors(board, ranked):
     seen = set()
-    for move in _ranked_moves(board, None, None, "heuristic"):
+    for move in ranked:
         child = board.clone()
         if not child.apply_move(move):
-            raise ValueError("heuristic ordering returned an illegal move")
+            raise ValueError("ranking returned an illegal move")
         key = symmetric_state_key(child.state_key())
         if key not in seen:
             seen.add(key)

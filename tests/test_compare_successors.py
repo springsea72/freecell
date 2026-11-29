@@ -16,6 +16,7 @@ from benchmarks.policy_divergence_search import main as search_main
 from benchmarks.rank_divergent_successors import _check_split, _select
 from benchmarks.search_all_divergent_successors import _measure_successors as measure_all_successors
 from benchmarks.summarize_divergence_search import summarize_search_reports
+from benchmarks.time_initial_branch_search import _trial as time_initial_search
 from compare_successors import compare_successors
 from dataset_builder import state_to_dict
 from dataset_jsonl import write_json
@@ -26,6 +27,23 @@ from trace_io import move_from_dict, move_to_dict
 
 
 class CompareSuccessorsTests(unittest.TestCase):
+    def test_timed_single_branch_search_solves_only_the_second_distinct_successor(self):
+        unfinished = SolveResult(False, [], 3750, 3750, 500, "max_nodes_exceeded", expanded_nodes=1800)
+        won = SolveResult(True, [], 100, 120, 40, "won", expanded_nodes=90)
+        second = Move(MoveType.COL_TO_FREE, 2, 0)
+        child = FreeCellGame(seed=1)
+        self.assertTrue(child.apply_move(second))
+
+        with patch("benchmarks.time_initial_branch_search.solve", side_effect=[unfinished, won]) as search:
+            result, timing = time_initial_search(1, "heuristic", None)
+
+        self.assertEqual((unfinished, second, won), result)
+        first_call, second_call = search.call_args_list
+        self.assertEqual({"max_nodes": 3750, "max_depth": 200, "collapse_symmetries": True}, first_call.kwargs)
+        self.assertEqual({"max_nodes": 1250, "max_depth": 199, "collapse_symmetries": True}, second_call.kwargs)
+        self.assertEqual(child.state_key(), second_call.args[0].state_key())
+        self.assertEqual(timing["total_ns"], timing["first_ns"] + timing["selection_ns"] + timing["fallback_ns"])
+
     def test_single_branch_summaries_charge_only_the_selected_rank(self):
         first = {"solved": False, "expanded_nodes": 1800}
         baseline = {"solved": False, "expanded_nodes": 2400}

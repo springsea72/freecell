@@ -387,6 +387,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 同样的单分支设置已在两批固定的新发牌上复核。第三批使用预先选定的启发式和模型后继，报告提供逐局配对、150 局合计及节点开销。 [第三批复核与三批汇总](docs/ai_experiment_notes.md#预先选定方案的第三批发牌复核)
 
+`python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)
+
 用 `--backtrack-budgets 0 16 32 64` 可同时比较多档严格递增的固定回退上限。`sweep.json` 列出各档摘要和报告路径，每档的 `backtracks_<上限>/comparison.json` 和胜局 trace 沿用单档格式。选择性回退用 `--max-backtracks` 配合 `--extend-backtracks` 单独运行。
 
 核验整个回退扫描时，使用 `verify_policy_comparison.py --sweep <sweep.json>`。命令会核对各档报告的设置、发牌、模型和摘要，并逐档给出文件与回放结果。可选择 `--reproduce-wins` 或 `--reproduce-all-games`。

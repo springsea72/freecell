@@ -566,6 +566,27 @@ python -B -m benchmarks.compare_staged_initial_branches --comparison "$initial/c
 
 独立重跑第三批的 50 次直接搜索、50 次首轮搜索和 37 条实际坐标分支，核验 41 份胜局轨迹。初始牌面输入对照的 177 条分支也通过重跑。逐局结果和三批汇总见 `reports/single_branch_comparison_3601_3650/` 下的 `comparison.json`、`confirmation.json` 和 `verification.json`。
 
+### 三批发牌的 CPU 计时
+
+沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
+
+本机为 Windows 11，Python 3.13.14，PyTorch 2.12.1 CPU 版。整轮中位数来自四次完整 150 局的累计时间，逐局统计使用每个方案的 600 个计时样本。
+
+| 方案 | 每轮解出 | 整轮中位数 | 逐局中位数 | 逐局第 95 百分位 |
+| --- | ---: | ---: | ---: | ---: |
+| 5,000 节点直接搜索 | 112 | 25.31 秒 | 90.38 毫秒 | 472.09 毫秒 |
+| 启发式第二名 | 113 | 24.25 秒 | 88.57 毫秒 | 450.92 毫秒 |
+| 训练 seed 123 对照组第二名 | 113 | 24.33 秒 | 91.78 毫秒 | 447.57 毫秒 |
+| 训练 seed 123 价值组第二名 | 113 | 24.11 秒 | 89.18 毫秒 | 448.37 毫秒 |
+
+本机四轮中，三种单分支方案每轮累计时间都比直接搜索短，整轮中位数缩短 3.9%–4.7%。第四轮四种方案均变慢，原始整轮时间从 29.43 到 30.89 秒。单独测得 PyTorch 初始化约 1.47 秒，两个 checkpoint 加载和评分器准备分别约 4.38 和 1.54 毫秒。触发分支时，启发式、对照组和价值组选步阶段耗时平均为 0.83、1.50 和 1.53 毫秒。
+
+~~~powershell
+python -B -m benchmarks.time_initial_branch_search --confirmation reports/single_branch_comparison_3601_3650/confirmation.json --output-dir reports/initial_branch_timing_3501_3650_reproduction
+~~~
+
+全部 2,400 次计时逐次核对归档中的走法及搜索计数，另行复算每轮总时间、逐局分位数和方法位置。报告见 `reports/initial_branch_timing_3501_3650/timings.json`，验收见同目录的 `verification.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
