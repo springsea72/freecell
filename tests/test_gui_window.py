@@ -9,6 +9,7 @@ except ImportError as exc:
 
 import gui
 from game_model import Move, MoveType
+from solver import SolveResult
 
 
 class GuiWindowTests(unittest.TestCase):
@@ -54,6 +55,23 @@ class GuiWindowTests(unittest.TestCase):
         self.set_board_height(600)
         self.assertEqual((0.0, 1.0), app.canvas.yview())
         self.assertEqual(0.0, app.canvas.canvasy(0))
+
+    def test_long_status_wraps_within_the_window(self):
+        app = self.app
+        width, height = self.root.minsize()
+        self.root.geometry(f"{width}x{height + 100}+20000+20000")
+        self.root.update()
+        single_line_height = app.status_label.winfo_height()
+        result = SolveResult(False, [], 5000, 4999, 1600, "max_nodes_exceeded")
+        status = app.format_solve_result_status(result) + "。可用 10,000 节点重试"
+
+        app.set_status(status)
+        self.root.update()
+
+        self.assertEqual(status, app.status_var.get())
+        self.assertGreater(app.status_label.winfo_height(), single_line_height)
+        self.assertLessEqual(app.status_label.winfo_reqwidth(), app.status_label.winfo_width())
+        self.assertTrue(app.speed_scale.winfo_ismapped())
 
     def test_hint_and_drag_scroll_finish_a_move_across_the_small_window(self):
         app = self.app

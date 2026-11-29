@@ -122,8 +122,10 @@ class GameGUI:
         self.save_session_button.pack(side=tk.LEFT, padx=4)
         self.load_session_button = tk.Button(self.playback_controls_frame, text="恢复牌局", command=self.open_session)
         self.load_session_button.pack(side=tk.LEFT, padx=4)
-        self.status_label = tk.Label(self.root, textvariable=self.status_var)
-        self.status_label.grid(row=3, column=0)
+        self.status_label = tk.Label(
+            self.root, textvariable=self.status_var, justify=tk.LEFT, padx=0, borderwidth=0,
+        )
+        self.status_label.grid(row=3, column=0, sticky="ew", padx=BOARD_PADDING)
         self.params_label = tk.Label(
             self.root,
             text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
@@ -150,6 +152,7 @@ class GameGUI:
         self.canvas.bind("<Button-4>", lambda event: self.canvas.yview_scroll(-1, "units"))
         self.canvas.bind("<Button-5>", lambda event: self.canvas.yview_scroll(1, "units"))
         self.canvas.bind("<Configure>", self._update_scroll_region)
+        self.root.bind("<Configure>", self._wrap_status, add="+")
         self.root.bind_all("<Control-z>", self.undo)
         self.root.protocol("WM_DELETE_WINDOW", self.close_window)
 
@@ -310,6 +313,10 @@ class GameGUI:
             self.canvas.delete("move_hint")
         if hasattr(self, "status_var"):
             self.status_var.set(text)
+
+    def _wrap_status(self, event):
+        if event.widget is self.root:
+            self.status_label.configure(wraplength=max(1, event.width - 2 * BOARD_PADDING))
 
     def is_autoplay_active(self):
         return self.solve_running or self.playback_running
