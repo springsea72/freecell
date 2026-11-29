@@ -522,7 +522,7 @@ class GuiWindowTests(unittest.TestCase):
         original = app.game.state_key()
         moves = app.game.clone().move_available_home_cards()
         app.start_playback(moves)
-        self.assertEqual(tk.DISABLED, app.seek_step_button.cget("state"))
+        self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
         app.pause_button.invoke()
         self.assertEqual(tk.NORMAL, app.seek_step_button.cget("state"))
 

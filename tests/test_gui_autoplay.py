@@ -256,6 +256,34 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertTrue(app.playback_paused)
         self.assertIn("第 2 步无法执行", app.status_var.get())
 
+    def test_seek_dialog_freezes_automatic_playback_and_resumes_only_on_cancel(self):
+        app = make_app(two_move_game())
+        move = Move(MoveType.COL_TO_HOME, 0)
+        app.start_playback([move, move])
+        pending = app.playback_after_id
+
+        def cancel_dialog(*_args, **_kwargs):
+            self.assertTrue(app.playback_paused)
+            self.assertIsNone(app.playback_after_id)
+            app.root.run(pending)
+            self.assertEqual(0, app.playback_index)
+            return None
+
+        with patch("gui.simpledialog.askinteger", side_effect=cancel_dialog):
+            app.choose_playback_step()
+        resumed = app.playback_after_id
+        self.assertIsNotNone(resumed)
+        self.assertNotEqual(pending, resumed)
+        self.assertFalse(app.playback_paused)
+        app.root.run(resumed)
+        self.assertEqual(1, app.playback_index)
+
+        with patch("gui.simpledialog.askinteger", return_value=2):
+            app.choose_playback_step()
+        self.assertTrue(app.playback_paused)
+        self.assertEqual(2, app.playback_index)
+        self.assertIsNone(app.playback_after_id)
+
     def test_stop_playback_prevents_scheduled_callback_from_consuming_move(self):
         app = make_app(two_move_game())
         first_move = Move(MoveType.COL_TO_HOME, 0)

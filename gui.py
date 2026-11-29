@@ -437,7 +437,7 @@ class GameGUI:
         can_step_forward = can_step and self.playback_index < len(self.playback_moves)
         self.step_button.config(state=tk.NORMAL if can_step_forward else tk.DISABLED)
         self.back_step_button.config(state=tk.NORMAL if can_step and self.playback_index > 0 else tk.DISABLED)
-        self.seek_step_button.config(state=tk.NORMAL if can_step else tk.DISABLED)
+        self.seek_step_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         if hasattr(self, "stop_button"):
             self.stop_button.config(state=tk.NORMAL if self.is_autoplay_active() else tk.DISABLED)
         if hasattr(self, "save_trace_button"):
@@ -684,15 +684,23 @@ class GameGUI:
         self.seek_playback(self.playback_index - 1)
 
     def choose_playback_step(self):
-        if not self.playback_running or not self.playback_paused:
+        if not self.playback_running:
             return
+        was_playing = not self.playback_paused
+        if was_playing:
+            self.toggle_playback_pause()
+        generation = self.playback_generation
         total = len(self.playback_moves)
         step = simpledialog.askinteger(
             "跳到步号", f"输入当前播放段的步号（0–{total}）", parent=self.root,
             initialvalue=self.playback_index, minvalue=0, maxvalue=total,
         )
+        if generation != self.playback_generation:
+            return
         if step is not None:
             self.seek_playback(step)
+        elif was_playing and self.playback_paused:
+            self.toggle_playback_pause()
 
     def seek_playback(self, step):
         total = len(self.playback_moves)
