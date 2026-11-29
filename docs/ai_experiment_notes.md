@@ -399,6 +399,29 @@ python -B -m benchmarks.compare_heuristic_branches --summary "$archive/summary.j
 
 从原发牌独立重建全部起点，按启发式分数重新选步并重跑 492 次搜索，核对 326 份胜局轨迹的完整走法、搜索起点和计数。逐组结果、逐条配对与来源摘要见 `reports/5_58_value_standard_archive/first_divergence_s51_150/heuristic_branches_all_groups/comparison.json`，验收明细见同目录的 `verification.json`。
 
+### 直接搜索失败牌面的全后继复核
+
+取直接搜索未解出的 55 条分歧记录，从共同牌面的每个合法走法按实际坐标重建后继。每条后继用 2,500 节点及 199 步深度，沿用默认搜索排序和对称去重。771 条合法走法归入 443 个对称类，103 条走法可解出，覆盖 50 个对称类。5 个类同时有解出和未解出的坐标版本，分布在训练及发牌 seed `(123, 95)`、`(123, 137)`、`(123, 143)`、`(321, 54)`。
+
+22 条记录至少有一个可解后继。模型选步覆盖其中 11 条，启发式覆盖其中 7 条，两种选步都漏过 11 条。22 条是逐一试过所有后继得到的覆盖数，每个牌面的实际搜索开销随合法走法数变化。
+
+四条仅模型选步补回的记录均有价值组选中的可解后继，seed 137 的对照组选步也可解。下表的列和空当编号从 0 开始，启发式名次按全部实际坐标走法排序。
+
+| 训练 seed | 发牌 seed | 选步来源 | 获胜分支 | 启发式名次 | 实际展开 |
+| ---: | ---: | --- | --- | ---: | ---: |
+| 17 | 66 | 价值组 | 第 0 列 4♣ → 空当 2 | 6 | 107 |
+| 17 | 135 | 价值组 | 第 6 列 5♥ → 第 5 列 | 5 | 120 |
+| 123 | 94 | 价值组 | 第 1 列 8♠ → 空当 0 | 6 | 226 |
+| 123 | 137 | 价值组 | 第 0 列 8♥ → 空当 1 | 4 | 269 |
+| 123 | 137 | 对照组 | 第 2 列 Q♠ → 空当 1 | 10 | 137 |
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150'
+python -B -m benchmarks.search_all_divergent_successors --comparison "$archive/heuristic_branches_all_groups/comparison.json" --output-dir "$archive/all_successors_reproduction"
+~~~
+
+从原发牌独立重建起点并重跑 771 条后继搜索，核对 103 份胜局轨迹、原选步的逐字段结果和对称类。报告和验收明细见 `reports/5_58_value_standard_archive/first_divergence_s51_150/all_successors_after_direct_failure/`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。

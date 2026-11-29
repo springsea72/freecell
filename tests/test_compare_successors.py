@@ -10,6 +10,7 @@ from autoplay import verify_solution
 from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from benchmarks.policy_divergence_search import main as search_main
+from benchmarks.search_all_divergent_successors import _measure_successors as measure_all_successors
 from benchmarks.summarize_divergence_search import summarize_search_reports
 from compare_successors import compare_successors
 from dataset_builder import state_to_dict
@@ -37,6 +38,42 @@ class CompareSuccessorsTests(unittest.TestCase):
         self.assertEqual(symmetric_state_key(alternate_free_cell.state_key()), symmetric_state_key(first_child.state_key()))
         self.assertNotEqual(symmetric_state_key(first_child.state_key()), symmetric_state_key(second_child.state_key()))
         self.assertEqual(start, board.state_key())
+
+    def test_all_successor_search_keeps_different_outcomes_in_the_same_symmetry_class(self):
+        board = FreeCellGame(seed=1)
+        control = Move(MoveType.COL_TO_FREE, 0, 0)
+        candidate = Move(MoveType.COL_TO_FREE, 0, 1)
+        other = Move(MoveType.COL_TO_FREE, 2, 0)
+        choices = {"control": move_to_dict(control), "candidate": move_to_dict(candidate)}
+        case = {
+            "seed": 1, "first_different_step": 1, "common_prefix_steps": 0, "board": state_to_dict(board),
+            "original": {arm: {"moves": [move]} for arm, move in choices.items()}, "choices": choices,
+        }
+        winning_child = board.clone()
+        self.assertTrue(winning_child.apply_move(candidate))
+        lost = SolveResult(False, [], 2500, 2500, 500, "max_nodes_exceeded", expanded_nodes=1200)
+        won = SolveResult(True, [], 10, 20, 10, "won", expanded_nodes=9)
+        previous = {
+            "common_prefix": [], "model_choices": choices, "split": {"solved": True},
+            "heuristic_choices": {"rank_1": move_to_dict(control), "rank_2": move_to_dict(other)},
+            "heuristic": {"solved": False, "branches": {"rank_1": asdict(lost), "rank_2": asdict(lost)}},
+        }
+        split = {"branches": {"control": asdict(lost), "candidate": asdict(won)}}
+
+        def outcome(child, *, max_nodes, max_depth, collapse_symmetries):
+            self.assertEqual((2500, 199, True), (max_nodes, max_depth, collapse_symmetries))
+            return won if child.state_key() == winning_child.state_key() else lost
+
+        with patch("benchmarks.search_all_divergent_successors.solve", side_effect=outcome) as search, patch(
+            "benchmarks.search_all_divergent_successors._save_and_reproduce", return_value={"path": "winning.json"},
+        ):
+            result = measure_all_successors(case, 123, previous, split, Path("unused"))
+
+        self.assertEqual(len(board.generate_legal_moves()), search.call_count)
+        self.assertEqual(1, result["solving_successors"])
+        self.assertEqual(1, result["mixed_symmetry_classes"])
+        self.assertEqual(["candidate"], result["model_solved"])
+        self.assertEqual([], result["heuristic_solved"])
 
     def test_both_budgets_use_the_same_distinct_legal_successors(self):
         with tempfile.TemporaryDirectory() as directory:

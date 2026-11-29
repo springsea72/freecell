@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，580 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，581 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -386,6 +386,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 两批 79 个首次分歧牌面已增加 2,500＋2,500 节点的换排序重试。换排序解出 52 局，直接搜索解出 59 局并覆盖这 52 局，两方案分别展开 112,407 和 108,615 个节点。110 次搜索和 52 份胜局 trace 独立重跑，见 `reports/5_58_value_standard_archive/first_divergence_s51_150/alternate_budget_replication_seed_123.json`。
 - 六个归档组的 246 条首次分歧记录已完成四方案对照，来自 100 个发牌和 225 个保留列与空当位置的共同牌面。直接、平分、两阶段与换排序分别解出 191、180、179、178 条。新增四组 1,474 次搜索及 793 份胜局 trace 已独立重跑。跨组配对、来源摘要、复用统计及验收见 `reports/5_58_value_standard_archive/first_divergence_s51_150/fixed_budget_all_groups/`。
 - 六组已加入启发式双分支。启发式和模型选步各解出 181 和 180 条，展开 390,971 和 401,810 个节点。直接搜索失败的 55 条里两者都补回 7 条，模型选步另补回 4 条。独立重跑 492 次搜索及 326 份胜局轨迹。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/heuristic_branches_all_groups/`。
+- 55 条直接搜索失败记录的 771 条合法后继已全部核验。103 条走法能解出，覆盖 22 条记录，模型和启发式选步都漏过其中 11 条。5 个对称类含解出与未解出的坐标版本。仅模型补回的 4 条都有价值组选中的可解后继，seed 137 的对照组后继也解出。见 `reports/5_58_value_standard_archive/first_divergence_s51_150/all_successors_after_direct_failure/`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -409,4 +410,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮完成等预算换排序、三对模型的六组复核和启发式双分支对照三项验收。已同步 README、实验记录及交接文档，检查临时文件和 Python 缓存，未发现过时文件。维护计数从 0/3 重新开始。
 
-下一独立交付检查直接搜索失败的 55 条记录还有多少可补救空间。在这些共同牌面上逐一评估合法走法的实际坐标后继，每条用 2,500 节点及 199 步深度，并另外统计对称等价的后继。核对模型与启发式的选步各覆盖哪些可解后继，定位四条仅模型选步补回的获胜分支，报告该单支预算下可补回的记录数。
+全后继复核已验收，维护进度为 1/3。下一独立交付在这 55 个共同牌面上对六份固定 checkpoint 重新给全部合法走法评分。分别按仅模型评分和组合评分各选前两个对称不等价的后继，以已核验的实际坐标结果计算 5,000 节点双分支覆盖。按模型对报告价值组、对照组和纯启发式的配对差异，并核对 checkpoint 摘要及训练、验证和评估发牌的隔离。
