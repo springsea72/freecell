@@ -1,22 +1,15 @@
 import argparse
-import json
 import sys
-from pathlib import Path
 
 from dataset_builder import winning_action_indices
+from dataset_jsonl import iter_jsonl
 
 
 POLICIES = {"first_legal", "heuristic"}
 
 
 def load_jsonl(path) -> list[dict]:
-    samples = []
-    with Path(path).open("r", encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
-            if line:
-                samples.append(json.loads(line))
-    return samples
+    return list(iter_jsonl(path))
 
 
 def choose_action(sample, policy="heuristic") -> dict:
@@ -36,7 +29,9 @@ def evaluate_samples(samples, policy="heuristic") -> dict:
         raise ValueError(f"unknown policy: {policy}")
 
     correct = 0
+    total = 0
     for sample in samples:
+        total += 1
         choice = choose_action(sample, policy)
         if "winning_alternatives" in sample:
             winning = [sample["legal_moves"][index] for index in winning_action_indices(sample)]
@@ -44,7 +39,6 @@ def evaluate_samples(samples, policy="heuristic") -> dict:
         elif choice == sample.get("action"):
             correct += 1
 
-    total = len(samples)
     return {
         "samples": total,
         "correct": correct,
@@ -54,7 +48,7 @@ def evaluate_samples(samples, policy="heuristic") -> dict:
 
 
 def evaluate_file(path, policy="heuristic") -> dict:
-    return evaluate_samples(load_jsonl(path), policy=policy)
+    return evaluate_samples(iter_jsonl(path), policy=policy)
 
 
 def _heuristic_score(move) -> tuple:
@@ -88,7 +82,7 @@ def main(argv=None):
     args = parse_args(argv)
     try:
         summary = evaluate_file(args.dataset, policy=args.policy)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"failed to evaluate policy baseline: {exc}", file=sys.stderr)
         return 1
 

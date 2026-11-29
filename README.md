@@ -102,6 +102,8 @@ python dataset_builder.py --trace-dir traces --output datasets/policy.jsonl
 python policy_baseline.py --dataset datasets/policy.jsonl --policy heuristic
 ~~~
 
+监督数据按胜局导出，负采样对比和离线基线逐行读取。监督与对比文件在整批完成后替换目标文件，方便使用同一路径重试。
+
 `dataset_builder.py` 可重复传入 `--trace`，把不同目录下的轨迹合并到一个数据集。每条样本会保留轨迹摘要和已记录的搜索设置，同一发牌 seed 的不同路径也能区分。
 
 核验监督或对比样本中的轨迹引用：

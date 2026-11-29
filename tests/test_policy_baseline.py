@@ -69,7 +69,7 @@ class PolicyBaselineTests(unittest.TestCase):
             sample([first, home], home),
         ]
 
-        summary = policy_baseline.evaluate_samples(records, policy="first_legal")
+        summary = policy_baseline.evaluate_samples(iter(records), policy="first_legal")
 
         self.assertEqual(
             {"samples": 2, "correct": 1, "accuracy": 0.5, "policy": "first_legal"},
