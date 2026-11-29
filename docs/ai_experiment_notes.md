@@ -513,6 +513,36 @@ python -B -m benchmarks.compare_staged_initial_branches --comparison reports/ini
 
 独立重跑 50 次原直接搜索、50 次首轮搜索和 48 条实际坐标分支，核验 39 份胜局轨迹。与上一轮双分支方案的逐局配对记录在验收文件中。见 `reports/single_branch_comparison_3501_3550/comparison.json` 和同目录的 `verification.json`。
 
+### 单分支方案的独立发牌复核
+
+使用预先固定的 seed 3551–3600，沿用 3,750＋1,250 节点、第一和第二名分别评估、默认搜索排序及对称去重。六份 checkpoint 的摘要与上一批一致。新发牌与第一批发牌、归档评估、训练、对比训练、价值训练和验证的发牌均无交集。
+
+新批 5,000 节点直接搜索解出 36 局、实际展开 78,161 个节点。3,750 节点首轮解出 35 局，展开 61,424 个节点。表中每格为解出局数和合计实际展开节点。
+
+| 失败后选步 | 第一名 | 第二名 |
+| --- | ---: | ---: |
+| 纯启发式 | 35 / 74,049 | 36 / 73,355 |
+| 训练 seed 17 对照组 | 35 / 73,313 | 36 / 74,064 |
+| 训练 seed 17 价值组 | 35 / 73,313 | 37 / 73,422 |
+| 训练 seed 123 对照组 | 35 / 73,313 | 37 / 73,208 |
+| 训练 seed 123 价值组 | 35 / 73,313 | 37 / 73,193 |
+| 训练 seed 321 对照组 | 35 / 73,839 | 35 / 74,311 |
+| 训练 seed 321 价值组 | 35 / 73,709 | 35 / 73,881 |
+
+所有第一名方案都停留在首轮的 35 局，漏掉直接搜索解出的 seed 3586。第一个批次展开最少的 37 局方案是训练 seed 17 的对照组第一名，它在新批也漏掉 3586。第二名方案中，纯启发式和训练 seed 17 对照组补回 3586；训练 seed 17 价值组和 seed 123 两组同时补回 3586 及直接搜索也未解出的 3571，达到 37 局。
+
+两批合计 100 个不同发牌。直接搜索解出 72 局、展开 155,767 个节点。第一批选出的训练 seed 17 对照组第一名合计也是 72 局、147,005 个节点。固定使用第二名时，训练 seed 17 价值组与 seed 123 两组各解出 74 局，其中 seed 123 价值组展开最少，为 147,129 个节点，比直接搜索少 8,638 个。后两组的新增覆盖来自两个批次各一局，seed 3513、3571。两批汇总保留全部配置的逐局配对。
+
+~~~powershell
+$archive = 'reports/5_58_value_standard_archive/first_divergence_s51_150/summary.json'
+$initial = 'reports/initial_branch_comparison_3551_3600_reproduction'
+python -B -m benchmarks.compare_initial_branches --archive $archive --seed-start 3551 --seed-count 50 --output-dir $initial
+if ($LASTEXITCODE -ne 0) { throw '初始牌面对照失败' }
+python -B -m benchmarks.compare_staged_initial_branches --comparison "$initial/comparison.json" --single-branch --output-dir reports/single_branch_comparison_3551_3600_reproduction
+~~~
+
+独立重跑新批 50 次直接搜索、50 次首轮搜索和 59 条单支比较涉及的实际坐标分支，核验 38 份胜局轨迹。初始牌面输入对照另有 178 条分支通过重跑。逐局结果、独立验收和两批汇总见 `reports/single_branch_comparison_3551_3600/` 下的 `comparison.json`、`verification.json` 和 `replication.json`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
