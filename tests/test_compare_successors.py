@@ -9,6 +9,7 @@ from artifact_integrity import file_fingerprint
 from autoplay import verify_solution
 from benchmarks.compare_heuristic_branches import _distinct_heuristic_successors
 from benchmarks.compare_initial_branches import _measure_deal
+from benchmarks.compare_staged_initial_branches import _measure_deal as measure_staged_deal
 from benchmarks.policy_divergence_search import _probe_alternate_case, _probe_case, _summarize_searches
 from benchmarks.policy_divergence_search import main as search_main
 from benchmarks.rank_divergent_successors import _check_split, _select
@@ -24,6 +25,20 @@ from trace_io import move_from_dict, move_to_dict
 
 
 class CompareSuccessorsTests(unittest.TestCase):
+    def test_staged_initial_comparison_skips_branches_after_the_first_search_solves(self):
+        first = {"solved": True, "expanded_nodes": 150}
+        baseline = {"seed": 56, "direct": {"solved": True, "expanded_nodes": 155}}
+        with patch("benchmarks.compare_staged_initial_branches._search", return_value=first) as search, patch(
+            "benchmarks.compare_staged_initial_branches._measure_branches",
+        ) as branches:
+            result = measure_staged_deal(baseline, [123], {}, Path("unused"))
+
+        branches.assert_not_called()
+        self.assertEqual((2500, 200), search.call_args.args[2:4])
+        self.assertEqual(first, result["first_stage"])
+        self.assertIsNone(result["fallback"])
+        self.assertEqual(baseline["direct"], result["baseline_direct"])
+
     def test_initial_comparison_reuses_exact_branches_and_charges_each_selected_strategy(self):
         first = Move(MoveType.COL_TO_FREE, 0, 0)
         equivalent = Move(MoveType.COL_TO_FREE, 0, 1)

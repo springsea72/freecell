@@ -33,6 +33,12 @@ def _search(seed, board, budget, depth, target, output_dir, prefix=()):
 
 def _measure_deal(seed, training_seeds, scorers, output_dir):
     board = FreeCellGame(seed=seed)
+    storage = output_dir / "traces" / f"seed_{seed:06d}"
+    direct = _search(seed, board, STAGED_TOTAL_BUDGET, MAX_DEPTH, storage / "direct.json", output_dir)
+    return {"seed": seed, "direct": direct, **_measure_branches(seed, board, training_seeds, scorers, output_dir)}
+
+
+def _measure_branches(seed, board, training_seeds, scorers, output_dir, *, budget=BRANCH_BUDGET, scoring=SCORING):
     legal = board.generate_legal_moves()
     children = {}
     classes = {}
@@ -44,7 +50,6 @@ def _measure_deal(seed, training_seeds, scorers, output_dir):
         children[move] = {"index": index, "symmetry_class": class_id, "board": child}
 
     storage = output_dir / "traces" / f"seed_{seed:06d}"
-    direct = _search(seed, board, STAGED_TOTAL_BUDGET, MAX_DEPTH, storage / "direct.json", output_dir)
     measured = {}
 
     def select(scores):
@@ -53,7 +58,7 @@ def _measure_deal(seed, training_seeds, scorers, output_dir):
             if move in measured:
                 continue
             info = children[move]
-            outcome = _search(seed, info["board"], BRANCH_BUDGET, BRANCH_DEPTH,
+            outcome = _search(seed, info["board"], budget, BRANCH_DEPTH,
                               storage / f"move_{info['index']:03d}.json", output_dir, prefix=(move,))
             measured[move] = {"index": info["index"], "move": move_to_dict(move),
                               "symmetry_class": info["symmetry_class"], "outcome": outcome}
@@ -63,8 +68,8 @@ def _measure_deal(seed, training_seeds, scorers, output_dir):
     comparisons = {}
     for training in training_seeds:
         scores = {arm: _model_scores(board, legal, scorers[training, arm]) for arm in ARMS}
-        comparisons[training] = {mode: {arm: select(scores[arm][mode]) for arm in ARMS} for mode in SCORING}
-    return {"seed": seed, "direct": direct, "heuristic": heuristic, "choices_by_training_seed": comparisons,
+        comparisons[training] = {mode: {arm: select(scores[arm][mode]) for arm in ARMS} for mode in scoring}
+    return {"heuristic": heuristic, "choices_by_training_seed": comparisons,
             "legal_moves": len(legal), "successors": sorted(measured.values(), key=lambda row: row["index"])}
 
 

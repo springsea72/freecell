@@ -466,6 +466,29 @@ python -B -m benchmarks.compare_initial_branches --archive "$archive/summary.jso
 
 独立复算六份模型的选步，重跑 50 次直接搜索和 166 条实际坐标分支，共核验 131 份胜局轨迹。完整报告见 `reports/initial_branch_comparison_3501_3550/comparison.json`，验收见同目录的 `verification.json`。
 
+### 初始牌面先直接搜索再开分支
+
+沿用 seed 3501–3550、六份固定 checkpoint 和 5,000 节点总上限。首轮从初始牌面以默认排序搜索 2,500 节点及 200 步。未解出时，用纯启发式或组合评分从原初始牌面选两个对称不等价的走法，各从实际坐标后继搜索 1,250 节点及 199 步。两个分支都计入开销。首轮解出 30 局，实际展开 46,826 个节点，这 30 局的走法与 5,000 节点直接搜索一致。
+
+| 方案 | 解出局数 | 实际展开节点 | 分支补回的发牌 |
+| --- | ---: | ---: | --- |
+| 5,000 节点直接搜索 | 36 | 77,606 | — |
+| 首轮后启发式双分支 | 30 | 79,314 | 0 局 |
+| 训练 seed 17 对照组 | 33 | 78,356 | 3509、3513、3530 |
+| 训练 seed 17 价值组 | 33 | 78,516 | 3509、3513、3530 |
+| 训练 seed 123 对照组 | 32 | 78,869 | 3513、3530 |
+| 训练 seed 123 价值组 | 32 | 78,870 | 3513、3530 |
+| 训练 seed 321 对照组 | 32 | 78,676 | 3509、3513 |
+| 训练 seed 321 价值组 | 31 | 79,270 | 3513 |
+
+训练 seed 17 的两种最优覆盖方案与直接搜索共同解出 31 局。两阶段独有 3509、3513，直接搜索独有 3503、3511、3542、3545、3550。训练 seed 17 的第一个后继解出 3513，第二个后继解出 3509 和 3530。全体两阶段方案实际展开 78,356–79,314 个节点。
+
+~~~powershell
+python -B -m benchmarks.compare_staged_initial_branches --comparison reports/initial_branch_comparison_3501_3550/comparison.json --output-dir reports/staged_initial_branch_comparison_3501_3550_reproduction
+~~~
+
+独立重跑原直接搜索、首轮及后续实际坐标分支共 168 次，核验 34 份新胜局轨迹。纯启发式及六份 checkpoint 在失败子集选择的实际坐标分支与原对照一致。报告和验收见 `reports/staged_initial_branch_comparison_3501_3550/`。
+
 ## 求解器等价局面去重
 
 在 seed 51–100、5,000 节点、深度 200 的固定预算下，启用 `--collapse-symmetries` 后保留了全部 34 局原有解法覆盖，另解出 seed 56、59、63、65、69、86、95。两个版本保存的 75 份胜局 trace 均已重新回放。
