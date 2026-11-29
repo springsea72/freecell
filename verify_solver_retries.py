@@ -3,8 +3,9 @@ import json
 import sys
 from pathlib import Path
 
-from artifact_integrity import file_fingerprint
+from artifact_integrity import file_fingerprint, manifest_file_reference
 from compare_solver_retries import _search, _search_prefix, _summarize, _trace_moves, _trace_stage_settings
+from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from solver import BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
@@ -145,6 +146,7 @@ def verify_retry_report(path, *, reproduce_search=False, reproduce_all_searches=
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify a solver retry report and its archived winning traces.")
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--output", type=Path, help="Save the verification and source report fingerprint as JSON.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reproduce-search", action="store_true", help="Repeat each winning search and compare its results.")
     mode.add_argument(
@@ -153,9 +155,27 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     try:
+        if args.output is not None:
+            if args.report.resolve() == args.output.resolve():
+                raise ValueError("verification output must differ from the source report")
+            fingerprint = file_fingerprint(args.report)
         result = verify_retry_report(
             args.report, reproduce_search=args.reproduce_search, reproduce_all_searches=args.reproduce_all_searches,
         )
+        if args.output is not None:
+            if file_fingerprint(args.report) != fingerprint:
+                raise ValueError("source report changed while it was being verified")
+            size, digest = fingerprint
+            mode = "replay"
+            if args.reproduce_all_searches:
+                mode = "all_searches"
+            elif args.reproduce_search:
+                mode = "winning_searches"
+            write_json(args.output, {
+                "report": {"path": manifest_file_reference(args.report, args.output), "size_bytes": size, "sha256": digest},
+                "mode": mode,
+                **result,
+            })
     except (OSError, KeyError, TypeError, ValueError) as exc:
         print(f"retry archive verification failed: {exc}", file=sys.stderr)
         return 1

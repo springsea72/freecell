@@ -12,7 +12,7 @@ from game_model import FreeCellGame
 from learned_policy_eval import PlayResult
 from replay import reproduce_search
 from trace_io import load_trace, moves_from_trace, verify_trace
-from verify_solver_retries import verify_retry_report
+from verify_solver_retries import main as verify_retry_main, verify_retry_report
 
 
 class CompareSolverRetriesTests(unittest.TestCase):
@@ -196,6 +196,35 @@ class CompareSolverRetriesTests(unittest.TestCase):
 
         self.assertFalse(invalid["verified"])
         self.assertEqual([{"seed": 56, "stage": "first", "reason": "reproduced search differs in moves"}], invalid["issues"])
+
+    def test_verification_output_records_source_digest_and_keeps_source_file(self):
+        with TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            output = root / "archive"
+            compare_solver_retries.compare_retries([56], output, save_traces=True)
+            report = output / "comparison.json"
+            original = report.read_bytes()
+            receipt_path = root / "verification.json"
+
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, verify_retry_main(["--report", str(report), "--output", str(report)]))
+                self.assertIn("must differ from the source report", error.getvalue())
+                self.assertEqual(original, report.read_bytes())
+                self.assertEqual(0, verify_retry_main(["--report", str(report), "--output", str(receipt_path)]))
+
+            evidence = receipt_path.read_bytes()
+            receipt = json.loads(evidence)
+            fingerprint = receipt["report"]
+            self.assertEqual(report, root / fingerprint["path"])
+            self.assertEqual(file_fingerprint(report), (fingerprint["size_bytes"], fingerprint["sha256"]))
+            self.assertEqual("replay", receipt["mode"])
+            self.assertTrue(receipt["verified"])
+
+            invalid = root / "invalid.json"
+            invalid.write_text("{}", encoding="utf-8")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(1, verify_retry_main(["--report", str(invalid), "--output", str(receipt_path)]))
+            self.assertEqual(evidence, receipt_path.read_bytes())
 
     def test_reusing_priority_search_preserves_stage_results_and_trace_bytes(self):
         seeds = [56]

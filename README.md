@@ -131,11 +131,12 @@ python compare_solver_retries.py --seed-start 901 --seed-count 50 --output-dir r
 
 整个输出目录可一起搬移，`verify_solver_retries.py` 会核对报告汇总、轨迹摘要、牌面回放和搜索设置。加 `--reproduce-search` 会精确比较各阶段的动作与节点计数。回退续搜使用归档中的前缀，重跑只需标准库。
 
-要连同未获胜的阶段一起重跑，使用 `--reproduce-all-searches`。它会复核失败阶段的结束原因和节点计数，并列出未复现的发牌 seed 与阶段。未导出轨迹的旧报告也可使用该选项，从逐局记录里的搜索设置和动作复核已保存的字段。
+要连同未获胜的阶段一起重跑，使用 `--reproduce-all-searches`。它会复核失败阶段的结束原因和节点计数，并列出未复现的发牌 seed 与阶段。未导出轨迹的旧报告也可使用该选项，从逐局记录里的搜索设置和动作复核已保存的字段。加 `--output` 可把核验模式、结果与来源报告摘要存成独立 JSON。
 
 ~~~powershell
 python compare_solver_retries.py --seed-start 3001 --seed-count 5 --priority-retry-budgets 6000 7500 10000 --save-traces --output-dir reports/solver_retry_archive
 python verify_solver_retries.py --report reports/solver_retry_archive/comparison.json --reproduce-search
+python verify_solver_retries.py --report reports/solver_retry_archive/comparison.json --reproduce-all-searches --output reports/solver_retry_archive/verification.json
 ~~~
 
 要在同一批决策牌面比较两个等归堆的合法后继，可运行：
