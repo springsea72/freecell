@@ -3,10 +3,11 @@ import json
 import sys
 from collections import Counter
 from dataclasses import asdict
+from os import linesep
 from pathlib import Path
 from statistics import mean
 
-from artifact_integrity import file_fingerprint, manifest_file_reference
+from artifact_integrity import file_fingerprint, manifest_file_reference, write_text_atomically
 from learned_policy import load_checkpoint
 from learned_policy_eval import (
     BacktrackExtension,
@@ -123,7 +124,7 @@ def compare_policy_backtrack_sweep(
             for budget, report in reports.items()
         ],
     }
-    (Path(output_dir) / "sweep.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+    write_text_atomically(Path(output_dir) / "sweep.json", json.dumps(index, indent=2) + "\n", newline=linesep)
     return index
 
 
@@ -202,7 +203,7 @@ def _compare_at_budgets(
             "summary": {arm: _summarize([row[arm] for row in rows]) for arm in ARMS},
             "paired_wins": pairs, "paired_win_statistics": paired_win_statistics(pairs), "rows": rows,
         }
-        path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        write_text_atomically(path, json.dumps(report, indent=2) + "\n", newline=linesep)
         reports[budget] = report
     return reports
 

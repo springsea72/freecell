@@ -312,6 +312,8 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 
 `compare_policy.py --progress` 在同一个发牌的两侧模型和全部指定回退档都跑完后，从标准错误流报告一条进度。
 
+单预算报告和各回退预算报告在完整写入后原子发布。所有分档报告发布后才会写出多预算索引 `sweep.json`。已发布的分档报告可独立核验。
+
 可用 `verify_policy_comparison.py` 核验新档案中的模型摘要、胜局文件和逐局回放。搬移时保留报告相对模型和轨迹的位置。这个命令使用标准库。
 
 ~~~powershell

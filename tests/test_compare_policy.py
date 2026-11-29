@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from hashlib import sha256
+from os import linesep
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -43,7 +44,8 @@ class ComparePolicyTests(unittest.TestCase):
             return path
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            root = Path(tmpdir)
+            root = Path(tmpdir) / "牌局"
+            root.mkdir()
             control, candidate = root / "control.pt", root / "candidate.pt"
             control.write_bytes(b"control")
             candidate.write_bytes(b"candidate")
@@ -55,7 +57,10 @@ class ComparePolicyTests(unittest.TestCase):
                     [21, 22], control, candidate, output, max_steps=10, max_backtracks=4,
                     collapse_symmetries=True, scoring="model", backtrack_extension=extension,
                 )
-            self.assertEqual(result, json.loads((output / "comparison.json").read_text(encoding="utf-8")))
+            report = output / "comparison.json"
+            self.assertEqual(result, json.loads(report.read_text(encoding="utf-8")))
+            legacy_bytes = (json.dumps(result, indent=2) + "\n").replace("\n", linesep).encode("utf-8")
+            self.assertEqual(legacy_bytes, report.read_bytes())
 
         options = dict(max_steps=10, max_backtracks=4, collapse_symmetries=True, scoring="model", backtrack_extension=extension)
         order = [(21, "control"), (21, "candidate"), (22, "candidate"), (22, "control")]
@@ -156,6 +161,37 @@ class ComparePolicyTests(unittest.TestCase):
                     self.assertEqual(standalone, report)
                     self.assertEqual(standalone["summary"], entry["summary"])
                     self.assertEqual(standalone["paired_win_statistics"], entry["paired_win_statistics"])
+
+    def test_index_publication_failure_leaves_complete_budget_reports(self):
+        model = SimpleNamespace(metadata={}, device="cpu")
+        loss = PlayResult(21, "learned", False, 4, "loop_detected", 5, 5)
+        budgets = (0, 4)
+        original_replace = Path.replace
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            output = root / "sweep"
+            index = output / "sweep.json"
+
+            def replace(source, target):
+                if target == index.resolve():
+                    self.assertFalse(index.exists())
+                    self.assertEqual(2, len(json.loads(source.read_bytes())["budgets"]))
+                    raise PermissionError("index could not be published")
+                return original_replace(source, target)
+
+            with patch("compare_policy.load_checkpoint", return_value=(model, "checksum")), patch(
+                "compare_policy.play_game_backtrack_sweep", return_value={budget: (loss, []) for budget in budgets},
+            ), patch.object(Path, "replace", replace):
+                with self.assertRaisesRegex(PermissionError, "index could not be published"):
+                    compare_policy.compare_policy_backtrack_sweep([21], root / "model.pt", root / "model.pt", output, budgets)
+
+            self.assertFalse(index.exists())
+            self.assertEqual([], list(output.rglob("*.partial")))
+            for budget in budgets:
+                report = json.loads((output / f"backtracks_{budget}" / "comparison.json").read_bytes())
+                self.assertEqual(budget, report["settings"]["max_backtracks"])
+                self.assertEqual([21], report["deals"])
 
 
 if __name__ == "__main__":

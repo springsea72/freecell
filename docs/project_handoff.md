@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，552 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -m unittest discover -s tests`，553 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -360,6 +360,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - `Shift+F1` 加大预算，`Ctrl+F1` 换排序。真实回调在 seed 2007 给出 A♣ 归堆，在 seed 2940 给出移动 7♦，保留原牌面及记录。尚无可重试任务时不启动搜索。
 - `Esc` 可停止求解或回放，手动状态继续用于取消选牌。真实 Tk 回调取消 seed 2940 的后台任务及 seed 56 的回放计时器。停止后的第 16 步存档与终端导出逐字节一致。
 - `compare_solver.py` 原子发布 `comparison.json` 并保留既有 JSON 字节格式。用带中文文件名的固定四局清单核对五份轨迹的回放及精确重跑。模拟报告发布失败后，五份已生成轨迹仍逐字节匹配。见 `reports/atomic_comparison_writes/solver_verification.json`。
+- `compare_policy.py` 原子发布单预算报告、各回退档报告与最终索引。真实四局的四份 JSON 与既有归档逐字节一致。分别模拟第二档和索引发布失败，已发布报告中的四条胜局均精确重跑，临时文件已清理。见 `reports/atomic_comparison_writes/policy/verification.json`。
 - 扩展监督数据时，记录生成预算、搜索模式和 seed 范围。几百或上千 seed 的采集先准备可复现脚本和摘要，再由用户手动启动。
 
 ## 协作与交付
@@ -370,4 +371,4 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮结束时已同步文档，未发现待清理的临时文件。本轮批量求解对照报告原子写入已验收，进度为 1/3。下一独立交付是让 `compare_policy.py` 原子发布单档报告、各回退档报告及多预算索引，核对历史 JSON 格式与发布失败时的行为。第三项是模型对照核验记录。
+上一轮结束时已同步文档，未发现待清理的临时文件。本轮批量求解和模型对照报告原子发布已验收，进度为 2/3。下一独立交付为 `verify_policy_comparison.py` 增加可选的核验记录文件，覆盖单报告和多预算索引，记录来源摘要与核验模式，核对成功、失败和输入保护。该交付完成后做本轮集中维护。
