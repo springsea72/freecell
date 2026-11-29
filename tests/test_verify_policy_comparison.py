@@ -2,11 +2,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from artifact_integrity import file_fingerprint
 from game_model import FreeCellGame
 from solver import solve
-from trace_io import save_trace
+from trace_io import load_trace, moves_from_trace, save_trace
 from verify_policy_comparison import verify_comparison
 
 
@@ -64,3 +66,17 @@ class PolicyComparisonVerificationTests(unittest.TestCase):
         self.assertFalse(report["verified"])
         self.assertEqual(2, report["verified_files"])
         self.assertEqual("trace_metadata_mismatch", report["issues"][0]["reason"])
+
+    def test_reproduction_checks_moves_and_counts_with_the_archived_checkpoint(self):
+        moves = moves_from_trace(load_trace(self.trace))
+        wrong_steps = self.data["rows"][0]["control"]["steps"] + 1
+        result = SimpleNamespace(won=True, steps=wrong_steps)
+        with patch("replay.reproduce_policy", return_value=(result, moves)) as replay:
+            report = verify_comparison(self.report, reproduce_wins=True)
+
+        self.assertTrue(report["verified"])
+        self.assertEqual(0, report["reproduction"]["matched"])
+        check, = report["reproduction"]["results"]
+        self.assertTrue(check["same_path"])
+        self.assertFalse(check["same_counts"])
+        self.assertEqual(self.control.resolve(), replay.call_args.args[1].resolve())

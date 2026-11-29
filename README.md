@@ -234,6 +234,8 @@ python compare_policy.py --control-model models/control.pt --candidate-model mod
 python verify_policy_comparison.py --report reports/policy_compare/comparison.json
 ~~~
 
+加 `--reproduce-wins` 会在核验后使用归档中的 checkpoint 重跑每份胜局，核对动作序列、落子数和回退数。重跑需要 PyTorch，默认使用 CPU。
+
 `paired_win_statistics` 记录发牌数、只有一方获胜的发牌数、候选减基线的胜率差和双侧精确 McNemar p 值。p 值以当前两份 checkpoint 在独立发牌上的配对为单位。跨训练种子或回退预算重复使用同一发牌时，应按原发牌追踪这些结果。 [McNemar 精确条件检验](https://link.springer.com/article/10.1186/1471-2288-13-91)
 
 `summarize_policy_comparisons.py` 可重复传入 `--comparison` 来汇总基线和候选定义相同的多份报告。每组给出两方总胜局和以 `paired_observations` 为分母的胜率。`mean_deal_win_rate_difference` 先对每个发牌计算差异，再给各发牌等权计算平均值。

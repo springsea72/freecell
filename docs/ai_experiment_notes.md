@@ -1380,3 +1380,5 @@ CPU 使用价值损失时，每个聚合状态保留其代表记录已验证的�
 ### 搬移后核验配对报告与胜局
 
 把两档真实配对及其两份 checkpoint 整体复制到新目录，再从另一工作目录核验。报告分别通过 3 个和 4 个文件条目，三份胜局的牌面与配置均一致。副本中改写一份同等大小的 checkpoint 并移除一份胜局后，分别报告摘要差异和文件缺失。禁用 Python 第三方包时仍可核验。详见 `reports/policy_archive_verification/portable_archive_verification.json`。
+
+对搬移后的两档加 `--reproduce-wins`，三份胜局全部以归档中的 checkpoint 重现相同动作、步数和回退数。改坏的副本在文件核验阶段报告错误。详见 `reports/policy_archive_verification/reproduction_verification.json`。

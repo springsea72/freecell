@@ -7,10 +7,10 @@ from pathlib import Path
 
 from artifact_integrity import file_fingerprint
 from compare_policy import ARMS
-from trace_io import verify_trace
+from trace_io import moves_from_trace, verify_trace
 
 
-def verify_comparison(report_path) -> dict:
+def verify_comparison(report_path, *, reproduce_wins=False, device="cpu") -> dict:
     report_path = Path(report_path).resolve()
     directory = report_path.parent
     report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -42,6 +42,7 @@ def verify_comparison(report_path) -> dict:
                 issues.append({**issue, "reason": "content_mismatch"})
 
     traces = 0
+    wins_to_reproduce = []
     for seed, row in zip(deals, rows, strict=True):
         if not isinstance(row, dict) or type(row.get("deal_seed")) is not int or row["deal_seed"] != seed:
             raise ValueError(f"comparison row does not match deal seed {seed}")
@@ -63,9 +64,17 @@ def verify_comparison(report_path) -> dict:
             reason = _inspect_trace(path, seed, result, checkpoints[arm]["sha256"], settings)
             if reason is not None:
                 issues.append({"role": "trace", "arm": arm, "deal_seed": seed, "path": reference, "reason": reason})
+            elif reproduce_wins:
+                wins_to_reproduce.append((arm, seed, path, result))
 
     files = len(ARMS) + traces
-    return {"verified": not issues, "files": files, "win_traces": traces, "verified_files": files - len(issues), "issues": issues}
+    verification = {
+        "verified": not issues, "files": files, "win_traces": traces,
+        "verified_files": files - len(issues), "issues": issues,
+    }
+    if reproduce_wins and not issues:
+        verification["reproduction"] = _reproduce_wins(wins_to_reproduce, checkpoints, directory, device)
+    return verification
 
 
 def _read_digest(record):
@@ -75,7 +84,7 @@ def _read_digest(record):
     return digest
 
 
-def _inspect_trace(path, seed, result, model_digest, settings):
+def _load_verified_trace(path, result):
     fingerprint = result.get("won_trace_fingerprint")
     digest = _read_digest(fingerprint)
     size = fingerprint.get("bytes")
@@ -84,18 +93,25 @@ def _inspect_trace(path, seed, result, model_digest, settings):
     try:
         data = path.read_bytes()
     except FileNotFoundError:
-        return "missing"
+        return None, "missing"
     except OSError:
-        return "unreadable"
+        return None, "unreadable"
     if len(data) != size or sha256(data).hexdigest() != digest:
-        return "content_mismatch"
+        return None, "content_mismatch"
 
     try:
         trace = json.loads(data.decode("utf-8"))
     except ValueError:
-        return "invalid_trace"
+        return None, "invalid_trace"
     if not verify_trace(trace):
-        return "invalid_trace"
+        return None, "invalid_trace"
+    return trace, None
+
+
+def _inspect_trace(path, seed, result, model_digest, settings):
+    trace, reason = _load_verified_trace(path, result)
+    if reason is not None:
+        return reason
     policy = trace.get("policy_play")
     expected = {
         "checkpoint_sha256": model_digest, "played_steps": result.get("steps"), "backtracks": result.get("backtracks"),
@@ -108,17 +124,46 @@ def _inspect_trace(path, seed, result, model_digest, settings):
     return None
 
 
+def _reproduce_wins(wins, checkpoints, directory, device):
+    from replay import reproduce_policy
+
+    checks = []
+    for arm, seed, path, result in wins:
+        check = {"arm": arm, "deal_seed": seed, "path": result["won_trace"], "same_path": False, "same_counts": False}
+        checks.append(check)
+        trace, reason = _load_verified_trace(path, result)
+        if reason is not None:
+            check["reason"] = reason
+            continue
+        try:
+            replayed, moves = reproduce_policy(trace, directory / checkpoints[arm]["reference"], device=device)
+        except (OSError, ValueError, RuntimeError, ModuleNotFoundError) as exc:
+            check["reason"] = "reproduction_failed"
+            check["detail"] = str(exc)
+            continue
+        check["same_path"] = replayed.won and moves == moves_from_trace(trace)
+        check["same_counts"] = replayed.steps == result["steps"] and replayed.steps - len(moves) == result["backtracks"]
+    return {"traces": len(checks), "matched": sum(item["same_path"] and item["same_counts"] for item in checks), "results": checks}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify a FreeCell policy comparison and its winning traces.")
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--reproduce-wins", action="store_true", help="Also rerun the model for each verified win.")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for --reproduce-wins, default CPU.")
     args = parser.parse_args(argv)
+    if args.device is not None and not args.reproduce_wins:
+        parser.error("--device requires --reproduce-wins")
     try:
-        result = verify_comparison(args.report)
+        result = verify_comparison(args.report, reproduce_wins=args.reproduce_wins, device=args.device or "cpu")
     except (OSError, ValueError) as exc:
         print(f"failed to verify policy comparison: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
-    return 0 if result["verified"] else 1
+    if not result["verified"]:
+        return 1
+    reproduction = result.get("reproduction")
+    return 1 if reproduction is not None and reproduction["matched"] != reproduction["traces"] else 0
 
 
 if __name__ == "__main__":
