@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -22,12 +23,16 @@ def session_moves(history: list[Turn]) -> list[Move]:
 
 
 def save_session(path, seed: int, history: list[Turn]) -> None:
+    save_session_moves(path, seed, (turn.moves for turn in history))
+
+
+def save_session_moves(path, seed: int, turns: Iterable[Iterable[Move]]) -> None:
     target = Path(path)
     data = {
         "format": SESSION_FORMAT,
         "version": SESSION_VERSION,
         "seed": seed,
-        "turns": [[move_to_dict(move) for move in turn.moves] for turn in history],
+        "turns": [[move_to_dict(move) for move in moves] for moves in turns],
     }
     temporary = None
     try:

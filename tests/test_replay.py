@@ -8,10 +8,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import replay
-from game_model import Move, MoveType
+from game_model import FreeCellGame, Move, MoveType
 from learned_policy_eval import BacktrackExtension, PlayResult
-from solver import SolveResult
-from trace_io import move_to_dict
+from session_io import load_session
+from solver import SolveResult, solve
+from trace_io import move_to_dict, save_trace
 
 
 class ReplayTests(unittest.TestCase):
@@ -53,6 +54,32 @@ class ReplayTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(1, replay.main([str(path)]))
             self.assertIn("verified: False", output.getvalue())
+
+    def test_trace_exports_a_playable_session_at_the_requested_step(self):
+        seed = 1
+        game = FreeCellGame(seed=seed)
+        result = solve(game, max_nodes=5000, collapse_symmetries=True)
+        self.assertTrue(result.solved)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            trace = root / "path.json"
+            session = root / "session.json"
+            save_trace(trace, seed, 5000, 200, result, collapse_symmetries=True)
+            arguments = [str(trace), "--save-session", str(session)]
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(0, replay.main([*arguments, "--at-step", "5"]))
+            original = session.read_bytes()
+            seed_from_file, saved, history = load_session(session)
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(1, replay.main([*arguments, "--at-step", str(len(result.moves) + 1)]))
+            self.assertEqual(original, session.read_bytes())
+
+        for move in result.moves[:5]:
+            self.assertTrue(game.apply_move(move))
+        self.assertEqual(seed, seed_from_file)
+        self.assertEqual(game.state_key(), saved.state_key())
+        self.assertEqual([(move,) for move in result.moves[:5]], [turn.moves for turn in history])
+        self.assertIn("session_saved_at_step: 5", output.getvalue())
 
     def test_reproduce_search_uses_recorded_limits_and_compares_moves(self):
         moves = [Move(MoveType.COL_TO_HOME, 1)]

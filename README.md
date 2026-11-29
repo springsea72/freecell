@@ -88,6 +88,13 @@ python autoplay.py --resume game.json --max-nodes 5000 --collapse-symmetries --s
 python replay.py traces/resumed.json --reproduce-search
 ~~~
 
+也可以把已验证解法中的任意一步导出为牌局。`--at-step 0` 保存原发牌，省略步号会保存完整路径。导出的每次移动可单独撤销。
+
+~~~powershell
+python replay.py traces/resumed.json --at-step 16 --save-session game-at-step-16.json
+python main.py --resume game-at-step-16.json
+~~~
+
 在固定的独立牌局上做配对评估，记录两种搜索的逐局结果和已验证胜局 trace：
 
 ~~~powershell

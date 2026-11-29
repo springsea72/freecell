@@ -9,6 +9,7 @@ from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from learned_policy import load_checkpoint, load_model
 from learned_policy_eval import BacktrackExtension, SCORING_MODES, _backtrack_settings, _play_game_with_moves
+from session_io import save_session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import load_trace, moves_from_trace, trace_search_start_step, verify_trace
 
@@ -109,9 +110,13 @@ def main(argv=None):
     )
     parser.add_argument("--model", type=Path, help="Checkpoint for --reproduce-policy with learned scoring.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for policy reproduction, default CPU.")
+    parser.add_argument("--save-session", type=Path, help="Save a playable session at a step of the verified trace.")
+    parser.add_argument("--at-step", type=int, help="Number of trace moves to include, default the full path.")
     args = parser.parse_args(argv)
     if not args.reproduce_policy and (args.model is not None or args.device is not None):
         parser.error("--model and --device are only valid with --reproduce-policy")
+    if args.at_step is not None and args.save_session is None:
+        parser.error("--at-step requires --save-session")
 
     trace_path = Path(args.trace_path)
     if not trace_path.exists():
@@ -145,6 +150,19 @@ def main(argv=None):
     print(f"verified: {verified}")
     if not verified:
         return 1
+    if args.save_session is not None:
+        try:
+            if args.save_session.resolve() == trace_path.resolve():
+                raise ValueError("--save-session must use a different path from the trace")
+            moves = moves_from_trace(trace)
+            step = len(moves) if args.at_step is None else args.at_step
+            if not 0 <= step <= len(moves):
+                raise ValueError(f"--at-step must be between 0 and {len(moves)}")
+            save_session_moves(args.save_session, trace["seed"], ((move,) for move in moves[:step]))
+        except (OSError, ValueError) as exc:
+            print(f"failed to save session: {exc}", file=sys.stderr)
+            return 1
+        print(f"session_saved_at_step: {step}")
     if args.reproduce_policy:
         try:
             result, moves = reproduce_policy(trace, args.model, device=args.device or "cpu")
