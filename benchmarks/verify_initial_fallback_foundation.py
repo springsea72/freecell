@@ -25,7 +25,7 @@ METHODS = (CONTINUATION, MODEL, ROUTING)
 TOTAL_NODES = FIRST_STAGE_NODES + FALLBACK_NODES
 
 
-def _load_rule(verification, target):
+def _load_rule(verification, target, *, extra_evaluation_deals=()):
     proof_data = verification.read_bytes()
     proof = json.loads(proof_data)
     calibration_path, calibration_data = _read_reference(verification, proof["report"])
@@ -70,6 +70,8 @@ def _load_rule(verification, target):
     if (set(deals) & historical or checkpoint["sha256"] != digest
             or manifest["sha256"] != holdout["training_manifest"]["sha256"]):
         raise ValueError("evaluation deals overlap or the frozen checkpoint changed")
+    if set(extra_evaluation_deals) & (historical | set(deals)):
+        raise ValueError("additional evaluation deals overlap the frozen search history")
     return deals, rule, scorers[MODEL], checkpoint, {
         "calibration": _reference(calibration_path, calibration_data, target),
         "calibration_verification": _reference(verification, proof_data, target), "training_manifest": manifest,

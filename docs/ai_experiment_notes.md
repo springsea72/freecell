@@ -852,6 +852,24 @@ python -B replay.py traces/seed_003889_routed.json --reproduce-search
 
 复跑结果和原始计时样本见 `reports/autoplay_foundation_lazy/verification.json` 与 `reports/autoplay_foundation_lazy/startup_timing.json`。
 
+### 三种固定预算方案的独立 50 局配对对照
+
+在首次搜索前固定 seed 3901–3950。用冻结训练清单、checkpoint 的发牌划分、两批校准与前一批评估归档检查隔离。对本地既有报告和数据中的发牌字段做补充扫描，未发现重叠。三种方案逐局使用同一发牌、默认搜索排序、对称去重、深度 200 和 5,000 节点总上限。两个两阶段方案均设首轮 3,750 节点、追加 1,250 节点。选定首步后从子局面搜索的深度上限为 199。模型、组合评分与 30 张阈值沿用校准值。
+
+| 方案 | 解出局数 | 实际展开节点 |
+| --- | ---: | ---: |
+| 直接搜索 | 38/50 | 64,726 |
+| 启发式两阶段 | 39/50 | 62,017 |
+| 冻结归堆规则 | 38/50 | 62,902 |
+
+38 局首轮解出。冻结规则的 11 个模型分支和 1 个原队列续搜都用完预算，其胜局发牌与直接搜索相同。启发式两阶段独有的胜局是 3916，其启发式后继为列 0 → 空当 0，模型后继为列 2 → 空当 0。3919 是唯一达到阈值的首轮未解出发牌，峰值 31 张，续搜结果和节点计数与 5,000 节点直接搜索一致。
+
+完整报告与 115 份胜局轨迹独立复跑后逐字节一致。借助展开观察器重算了 50 个峰值，并用实际终端命令复核胜负分歧、续搜和代表发牌的 12 个方案结果。逐局数据、测试输入和核验记录见 `reports/foundation_routing_holdout_3901_3950/`。
+
+~~~powershell
+python -B -m benchmarks.compare_foundation_routing_holdout --calibration-verification reports/initial_fallback_foundation_calibration_3751_3850/verification.json --prior-routing-verification reports/foundation_routing_execution/verification.json --output-dir reports/foundation_routing_holdout_3901_3950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
