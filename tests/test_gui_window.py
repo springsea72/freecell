@@ -40,10 +40,10 @@ class GuiWindowTests(unittest.TestCase):
         # Dispose of Tk objects before another test starts a solver thread.
         gc.collect()
 
-    def set_board_height(self, height):
+    def set_board_height(self, height, width=840):
         min_width, _ = self.root.minsize()
         controls_height = self.root.winfo_reqheight() - gui.CANVAS_HEIGHT
-        self.root.geometry(f"{max(min_width, 840)}x{controls_height + height}+20000+20000")
+        self.root.geometry(f"{max(min_width, width)}x{controls_height + height}+20000+20000")
         self.root.update()
         self.assertEqual(height, self.app.canvas.winfo_height())
 
@@ -56,10 +56,17 @@ class GuiWindowTests(unittest.TestCase):
 
     def test_small_window_preserves_controls_and_scrolls_only_when_needed(self):
         app = self.app
-        self.set_board_height(240)
-        for widget in (app.hint_button, app.load_session_button, app.status_label, app.speed_scale):
+        min_width, _ = self.root.minsize()
+        self.set_board_height(240, width=min_width)
+        for widget in (
+            app.hint_button, app.seek_step_button, app.stop_button, app.save_trace_button,
+            app.load_trace_button, app.save_session_button, app.load_session_button,
+            app.status_label, app.speed_scale,
+        ):
             self.assertTrue(widget.winfo_ismapped())
             self.assertEqual(widget.winfo_reqheight(), widget.winfo_height())
+            self.assertGreaterEqual(widget.winfo_width(), widget.winfo_reqwidth())
+        self.assertGreater(app.load_session_button.winfo_rooty(), app.hint_button.winfo_rooty())
 
         self.assertLess(app.canvas.yview()[1], 1)
         app.canvas.yview_moveto(1)

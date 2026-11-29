@@ -164,20 +164,23 @@ class GameGUI:
         self.seek_step_button.pack(side=tk.LEFT, padx=4)
         self.stop_button = tk.Button(self.playback_controls_frame, text="停止", command=self.stop_playback)
         self.stop_button.pack(side=tk.LEFT, padx=4)
-        self.save_trace_button = tk.Button(self.playback_controls_frame, text="保存 trace", command=self.save_current_trace)
+
+        file_controls = tk.Frame(self.root)
+        file_controls.grid(row=3, column=0, pady=4)
+        self.save_trace_button = tk.Button(file_controls, text="保存 trace", command=self.save_current_trace)
         self.save_trace_button.pack(side=tk.LEFT, padx=4)
-        self.load_trace_button = tk.Button(self.playback_controls_frame, text="加载 trace", command=self.load_trace_and_play)
+        self.load_trace_button = tk.Button(file_controls, text="加载 trace", command=self.load_trace_and_play)
         self.load_trace_button.pack(side=tk.LEFT, padx=4)
-        self.save_session_button = tk.Button(self.playback_controls_frame, text="保存牌局", command=self.save_current_session)
+        self.save_session_button = tk.Button(file_controls, text="保存牌局", command=self.save_current_session)
         self.save_session_button.pack(side=tk.LEFT, padx=4)
-        self.load_session_button = tk.Button(self.playback_controls_frame, text="恢复牌局", command=self.open_session)
+        self.load_session_button = tk.Button(file_controls, text="恢复牌局", command=self.open_session)
         self.load_session_button.pack(side=tk.LEFT, padx=4)
         self.status_label = tk.Label(
             self.root, textvariable=self.status_var, justify=tk.LEFT, padx=0, borderwidth=0,
         )
-        self.status_label.grid(row=3, column=0, sticky="ew", padx=BOARD_PADDING)
+        self.status_label.grid(row=4, column=0, sticky="ew", padx=BOARD_PADDING)
         self.playback_info_frame = tk.Frame(self.root)
-        self.playback_info_frame.grid(row=4, column=0)
+        self.playback_info_frame.grid(row=5, column=0)
         self.params_label = tk.Label(
             self.playback_info_frame,
             text=f"默认 {GUI_SOLVE_MAX_NODES:,} 节点 · 深度 {GUI_SOLVE_MAX_DEPTH}",
@@ -190,7 +193,7 @@ class GameGUI:
         self.playback_position_label = tk.Label(self.playback_info_frame, textvariable=self.playback_position_var)
         self.playback_position_label.pack(side=tk.LEFT, padx=4)
         self.speed_scale = tk.Scale(
-            self.root,
+            self.playback_info_frame,
             from_=50,
             to=1000,
             resolution=50,
@@ -198,7 +201,7 @@ class GameGUI:
             label="播放间隔(ms)",
             variable=self.playback_speed_var,
         )
-        self.speed_scale.grid(row=5, column=0)
+        self.speed_scale.pack(side=tk.LEFT, padx=4)
         self.update_playback_controls()
 
         # 绑定鼠标和键盘事件
@@ -224,7 +227,8 @@ class GameGUI:
         self.render()
         self.root.update_idletasks()
         board_width = BOARD_LEFT + 7 * SPACING_X + CARD_WIDTH + BOARD_PADDING + scrollbar.winfo_reqwidth()
-        min_width = max(board_width, deal_controls.winfo_reqwidth(), self.playback_controls_frame.winfo_reqwidth())
+        control_rows = (deal_controls, self.playback_controls_frame, file_controls, self.playback_info_frame)
+        min_width = max(board_width, *(row.winfo_reqwidth() for row in control_rows))
         controls_height = self.root.winfo_reqheight() - CANVAS_HEIGHT
         self.root.minsize(min_width, controls_height + START_Y + CARD_HEIGHT + BOARD_PADDING)
 
