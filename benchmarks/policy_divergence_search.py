@@ -23,6 +23,9 @@ from trace_io import load_trace, move_from_dict, move_to_dict, save_trace, verif
 
 BUDGETS = (500, 2000, 5000)
 TOTAL_BUDGETS = (2000, 5000)
+STAGED_TOTAL_BUDGET = 5000
+STAGED_DIRECT_BUDGET = STAGED_TOTAL_BUDGET // 2
+STAGED_BRANCH_BUDGET = STAGED_TOTAL_BUDGET // 4
 MAX_DEPTH = 200
 
 
@@ -103,6 +106,23 @@ def _probe_case(case, training_seed, output_dir):
     return report
 
 
+def _measure_direct(pair, parent, training_seed, output_dir, budget):
+    result = solve(parent, max_nodes=budget, max_depth=MAX_DEPTH, collapse_symmetries=True)
+    outcome = {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
+    if result.solved:
+        target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"direct_{budget}.json"
+        outcome["trace"] = _save_and_reproduce(outcome, pair.prefix, pair.seed, budget, target, output_dir)
+    return outcome
+
+
+def _split_outcome(branches, budget_per_branch):
+    return {
+        "budget_per_branch": budget_per_branch, "branches": branches,
+        "solved": any(branch["solved"] for branch in branches.values()),
+        "expanded_nodes": sum(branch["expanded_nodes"] for branch in branches.values()),
+    }
+
+
 def _probe_total_case(case, training_seed, output_dir):
     pair, parent, symmetric, home_cards = _decision_pair(case)
     successors = _measure_successors(
@@ -110,24 +130,29 @@ def _probe_total_case(case, training_seed, output_dir):
     )
     outcomes = {}
     for budget in TOTAL_BUDGETS:
-        result = solve(parent, max_nodes=budget, max_depth=MAX_DEPTH, collapse_symmetries=True)
-        direct = {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
-        if result.solved:
-            target = output_dir / "traces" / f"train_{training_seed}" / f"seed_{pair.seed:06d}" / f"direct_{budget}.json"
-            direct["trace"] = _save_and_reproduce(direct, pair.prefix, pair.seed, budget, target, output_dir)
-        branches = successors[str(budget // 2)]
         outcomes[str(budget)] = {
-            "direct": direct,
-            "split": {
-                "budget_per_branch": budget // 2, "branches": branches,
-                "solved": any(branch["solved"] for branch in branches.values()),
-                "expanded_nodes": sum(branch["expanded_nodes"] for branch in branches.values()),
-            },
+            "direct": _measure_direct(pair, parent, training_seed, output_dir, budget),
+            "split": _split_outcome(successors[str(budget // 2)], budget // 2),
         }
     return {
         "training_seed": training_seed, "seed": pair.seed, "common_prefix": list(map(move_to_dict, pair.prefix)),
         "direct_search_start_step": len(pair.prefix), "split_search_start_step": len(pair.prefix) + 1,
         "symmetric_successors": symmetric, "home_cards_by_arm": home_cards, "choices": case["choices"], "outcomes": outcomes,
+    }
+
+
+def _probe_staged_case(case, training_seed, output_dir, baseline):
+    pair, parent, _, _ = _decision_pair(case)
+    direct = _measure_direct(pair, parent, training_seed, output_dir, STAGED_DIRECT_BUDGET)
+    fallback = None
+    if not direct["solved"]:
+        successors = _measure_successors(pair, training_seed, output_dir, (STAGED_BRANCH_BUDGET,), MAX_DEPTH - 1)
+        fallback = _split_outcome(successors[str(STAGED_BRANCH_BUDGET)], STAGED_BRANCH_BUDGET)
+    return {
+        "training_seed": training_seed, "seed": pair.seed, "common_prefix": list(map(move_to_dict, pair.prefix)),
+        "choices": case["choices"], "direct": direct, "fallback": fallback, "baseline": baseline,
+        "solved": direct["solved"] or fallback["solved"],
+        "expanded_nodes": direct["expanded_nodes"] + (fallback["expanded_nodes"] if fallback is not None else 0),
     }
 
 
@@ -238,6 +263,64 @@ def _summarize_total_budgets(cases):
     return {"pairs": len(cases), "budgets": budgets}
 
 
+def _load_staged_baseline(path, source_payload, cases):
+    payload = path.read_bytes()
+    report = json.loads(payload)
+    settings = report["settings"]
+    if (settings["mode"] != "fixed_total" or STAGED_TOTAL_BUDGET not in settings["budgets"]
+            or settings["max_depth"] != MAX_DEPTH or settings["split_depth"] != MAX_DEPTH - 1
+            or settings["search_priority"] != DEFAULT_SEARCH_PRIORITY or settings["collapse_symmetries"] is not True):
+        raise ValueError("staged comparison requires the matching fixed-total search settings")
+    if (report["source_summary"]["size_bytes"] != len(source_payload)
+            or report["source_summary"]["sha256"] != sha256(source_payload).hexdigest()):
+        raise ValueError("the fixed-total baseline uses a different source summary")
+    rows = {(row["training_seed"], row["seed"]): row for row in report["cases"]}
+    if len(rows) != len(report["cases"]) or set(rows) != set(cases):
+        raise ValueError("the fixed-total baseline must cover the same cases")
+
+    baseline = {}
+    for key, case in cases.items():
+        row = rows[key]
+        prefix = case["original"]["control"]["moves"][:case["common_prefix_steps"]]
+        if row["common_prefix"] != prefix or row["choices"] != case["choices"]:
+            raise ValueError(f"the fixed-total baseline does not match the archived first difference for {key}")
+        search = row["outcomes"][str(STAGED_TOTAL_BUDGET)]
+        if search["split"]["budget_per_branch"] * 2 != STAGED_TOTAL_BUDGET:
+            raise ValueError(f"the fixed-total baseline has a different split budget for {key}")
+        baseline[key] = {
+            method: {field: search[method][field] for field in ("solved", "expanded_nodes")}
+            for method in ("direct", "split")
+        }
+    return baseline, {"size_bytes": len(payload), "sha256": sha256(payload).hexdigest()}
+
+
+def _summarize_staged(cases):
+    comparisons = {}
+    for method in ("direct", "split"):
+        paired = Counter((row["baseline"][method]["solved"], row["solved"]) for row in cases)
+        comparisons[method] = {
+            "solved": paired[True, True] + paired[True, False],
+            "expanded_nodes": sum(row["baseline"][method]["expanded_nodes"] for row in cases),
+            "coverage": {"both": paired[True, True], "baseline_only": paired[True, False],
+                         "staged_only": paired[False, True], "neither": paired[False, False]},
+        }
+    split_only = [row for row in cases if row["baseline"]["split"]["solved"] and not row["baseline"]["direct"]["solved"]]
+    fallbacks = [row["fallback"] for row in cases if row["fallback"] is not None]
+    return {
+        "pairs": len(cases), "solved": sum(row["solved"] for row in cases),
+        "expanded_nodes": sum(row["expanded_nodes"] for row in cases),
+        "first_stage": {"solved": sum(row["direct"]["solved"] for row in cases),
+                        "expanded_nodes": sum(row["direct"]["expanded_nodes"] for row in cases)},
+        "fallback": {"attempted": len(fallbacks), "solved": sum(fallback["solved"] for fallback in fallbacks),
+                     "expanded_nodes": sum(fallback["expanded_nodes"] for fallback in fallbacks)},
+        "comparisons": comparisons,
+        "split_only_deals": {
+            "retained": [row["seed"] for row in split_only if row["solved"]],
+            "missed": [row["seed"] for row in split_only if not row["solved"]],
+        },
+    }
+
+
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -245,7 +328,9 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for the comparison and traces")
     parser.add_argument("--group", type=int, nargs=2, metavar=("TRAINING_SEED", "FIRST_DEAL"),
                         help="Probe all first differences in one archived group instead of just win changes")
-    parser.add_argument("--compare-total-budgets", action="store_true", help="Compare direct search with two equal shares")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compare-total-budgets", action="store_true", help="Compare direct search with two equal shares")
+    mode.add_argument("--staged-against", type=Path, help="Compare a two-stage search against a matching fixed-total report")
     args = parser.parse_args(argv)
     try:
         summary_bytes = args.summary.read_bytes()
@@ -254,21 +339,33 @@ def main(argv=None):
             cases, sources = _load_cases(args.summary, summary)
         else:
             cases, sources, selection = _load_group_cases(args.summary, summary, args.group)
+        if args.staged_against is not None:
+            baseline, baseline_fingerprint = _load_staged_baseline(args.staged_against, summary_bytes, cases)
         args.output_dir.mkdir(parents=True, exist_ok=False)
         target = args.output_dir / "comparison.json"
         budgets = TOTAL_BUDGETS if args.compare_total_budgets else BUDGETS
-        probe = _probe_total_case if args.compare_total_budgets else _probe_case
+        if args.staged_against is not None:
+            budgets = (STAGED_TOTAL_BUDGET,)
+            results = [_probe_staged_case(cases[key], key[0], args.output_dir, baseline[key]) for key in sorted(cases)]
+        else:
+            probe = _probe_total_case if args.compare_total_budgets else _probe_case
+            results = [probe(cases[key], key[0], args.output_dir) for key in sorted(cases)]
         report = {
             "source_summary": {"path": manifest_file_reference(args.summary, target), "size_bytes": len(summary_bytes),
                                "sha256": sha256(summary_bytes).hexdigest()},
             "sources": [manifest_file_reference(source, target) for source in sources],
             "settings": {"budgets": budgets, "max_depth": MAX_DEPTH, "collapse_symmetries": True,
                          "search_priority": DEFAULT_SEARCH_PRIORITY},
-            "cases": [probe(cases[key], key[0], args.output_dir) for key in sorted(cases)],
+            "cases": results,
         }
         if args.group is not None:
             report["selection"] = selection
-        if args.compare_total_budgets:
+        if args.staged_against is not None:
+            report["settings"].update(mode="staged", direct_budget=STAGED_DIRECT_BUDGET,
+                                      fallback_budget_per_branch=STAGED_BRANCH_BUDGET, fallback_depth=MAX_DEPTH - 1)
+            report["baseline_report"] = {"path": manifest_file_reference(args.staged_against, target), **baseline_fingerprint}
+            report["summary"] = _summarize_staged(results)
+        elif args.compare_total_budgets:
             report["settings"].update(mode="fixed_total", split_depth=MAX_DEPTH - 1)
             report["summary"] = _summarize_total_budgets(report["cases"])
         elif args.group is not None:
