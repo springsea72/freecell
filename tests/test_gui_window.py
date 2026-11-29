@@ -491,6 +491,11 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(2, len(moves))
         app.start_playback(moves)
         self.assertEqual(tk.DISABLED, app.save_session_button.cget("state"))
+        self.assertTrue(self.root.bind("<Control-s>"))
+        event = SimpleNamespace(widget=app.canvas)
+        with patch.object(gui.filedialog, "asksaveasfilename") as dialog:
+            self.assertFalse(app.save_current_session(event))
+        dialog.assert_not_called()
 
         app.pause_button.invoke()
         app.step_button.invoke()
@@ -500,7 +505,7 @@ class GuiWindowTests(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "paused.json"
             with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
-                app.save_session_button.invoke()
+                self.assertTrue(app.save_current_session(event))
             seed, game, history = gui.load_session(path)
 
         self.assertEqual("牌局已保存", app.status_var.get())

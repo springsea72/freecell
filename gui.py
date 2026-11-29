@@ -209,6 +209,7 @@ class GameGUI:
         self.root.bind("<Configure>", self._wrap_status, add="+")
         self.root.bind("<Control-z>", self.undo, add="+")
         self.root.bind("<Control-y>", self.redo, add="+")
+        self.root.bind("<Control-s>", self.save_current_session, add="+")
         self.root.bind("<Control-g>", self.choose_playback_step, add="+")
         self.root.bind("<Control-p>", self.toggle_playback_pause, add="+")
         self.root.bind("<Control-Left>", self.step_playback_back, add="+")
@@ -315,7 +316,7 @@ class GameGUI:
     def _has_unsaved_session_changes(self):
         return self._current_turn_moves() != self.saved_session_moves
 
-    def save_current_session(self, *, protected_source=None):
+    def save_current_session(self, _event=None, *, protected_source=None):
         if not self.can_save_session():
             return False
         path = filedialog.asksaveasfilename(
