@@ -7,6 +7,27 @@ FAILURE_DATASET_VERSION = 1
 FAILURE_MANIFEST_VERSION = 1
 
 
+def add_failure_source_arguments(parser):
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--failure-dataset", type=Path)
+    source.add_argument("--failure-manifest", type=Path, help="Verify the failure JSONL recorded in a run manifest.")
+
+
+def resolve_failure_source(dataset_path, manifest_path, *, output_path=None) -> tuple[Path, str | None]:
+    if manifest_path is None:
+        return Path(dataset_path), None
+
+    manifest_path = Path(manifest_path).resolve()
+    manifest = load_failure_manifest(manifest_path)
+    dataset = manifest["dataset"]
+    dataset_path = (manifest_path.parent / dataset["path"]).resolve()
+    if output_path is not None:
+        checkpoint_path = (manifest_path.parent / manifest["checkpoint"]["path"]).resolve()
+        if Path(output_path).resolve() in (manifest_path, dataset_path, checkpoint_path):
+            raise ValueError("output must be distinct from the manifest, failure dataset, and checkpoint")
+    return dataset_path, dataset["sha256"]
+
+
 def load_failure_manifest(path: Path) -> dict:
     with path.open(encoding="utf-8") as handle:
         manifest = json.load(handle)

@@ -1,10 +1,9 @@
 import argparse
 import sys
 from contextlib import closing
-from pathlib import Path
 
 from dataset_jsonl import iter_jsonl, write_jsonl
-from failure_manifest import load_failure_manifest
+from failure_manifest import add_failure_source_arguments, resolve_failure_source
 
 
 LOOP_COMPARISON_VERSION = 1
@@ -121,9 +120,7 @@ def _valid_index(index, items) -> bool:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Build loop-avoidance comparison pairs from failure-window JSONL.")
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--failure-dataset", type=Path)
-    source.add_argument("--failure-manifest", type=Path, help="Verify the failure JSONL recorded in a run manifest.")
+    add_failure_source_arguments(parser)
     parser.add_argument("--output", required=True)
     parser.add_argument("--max-pairs-per-sample", type=int, default=DEFAULT_MAX_PAIRS_PER_SAMPLE)
     args = parser.parse_args(argv)
@@ -136,17 +133,9 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     try:
-        failure_dataset = args.failure_dataset
-        expected_sha256 = None
-        if args.failure_manifest is not None:
-            manifest_path = args.failure_manifest.resolve()
-            manifest = load_failure_manifest(manifest_path)
-            failure_dataset = (manifest_path.parent / manifest["dataset"]["path"]).resolve()
-            checkpoint = (manifest_path.parent / manifest["checkpoint"]["path"]).resolve()
-            if Path(args.output).resolve() in (manifest_path, failure_dataset, checkpoint):
-                raise ValueError("output must be distinct from the manifest, failure dataset, and checkpoint")
-            expected_sha256 = manifest["dataset"]["sha256"]
-
+        failure_dataset, expected_sha256 = resolve_failure_source(
+            args.failure_dataset, args.failure_manifest, output_path=args.output,
+        )
         if not failure_dataset.exists():
             print(f"failure dataset does not exist: {failure_dataset}", file=sys.stderr)
             return 1

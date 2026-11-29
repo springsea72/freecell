@@ -3,9 +3,9 @@ import json
 import sys
 from collections import defaultdict
 from contextlib import closing
-from pathlib import Path
 
 from dataset_jsonl import iter_jsonl, write_jsonl
+from failure_manifest import add_failure_source_arguments, resolve_failure_source
 
 
 DEGRADATION_COMPARISON_VERSION = 1
@@ -112,8 +112,10 @@ def build_degradation_comparison_dataset(
     failure_dataset_path,
     output_path,
     max_pairs_per_sample=DEFAULT_MAX_PAIRS_PER_SAMPLE,
+    *,
+    expected_sha256=None,
 ) -> dict:
-    with closing(iter_jsonl(failure_dataset_path)) as rows:
+    with closing(iter_jsonl(failure_dataset_path, expected_sha256=expected_sha256)) as rows:
         pairs, summary = _prepare_pairs(rows, max_pairs_per_sample)
         write_jsonl(output_path, pairs)
     return summary
@@ -152,7 +154,7 @@ def _valid_index(index, items) -> bool:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Build structural-degradation comparison pairs from failure windows.")
-    parser.add_argument("--failure-dataset", required=True)
+    add_failure_source_arguments(parser)
     parser.add_argument("--output", required=True)
     parser.add_argument("--max-pairs-per-sample", type=int, default=DEFAULT_MAX_PAIRS_PER_SAMPLE)
     args = parser.parse_args(argv)
@@ -164,16 +166,18 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
-    failure_dataset = Path(args.failure_dataset)
-    if not failure_dataset.exists():
-        print(f"failure dataset does not exist: {failure_dataset}", file=sys.stderr)
-        return 1
-
     try:
+        failure_dataset, expected_sha256 = resolve_failure_source(
+            args.failure_dataset, args.failure_manifest, output_path=args.output,
+        )
+        if not failure_dataset.exists():
+            print(f"failure dataset does not exist: {failure_dataset}", file=sys.stderr)
+            return 1
         summary = build_degradation_comparison_dataset(
             failure_dataset,
             args.output,
             max_pairs_per_sample=args.max_pairs_per_sample,
+            expected_sha256=expected_sha256,
         )
     except (OSError, ValueError) as exc:
         print(f"failed to build degradation comparison dataset: {exc}", file=sys.stderr)
