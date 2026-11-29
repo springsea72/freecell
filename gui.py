@@ -513,6 +513,7 @@ class GameGUI:
             self.set_status(self._describe_hint(move))
             self.hint_move = move
             self._draw_hint()
+            self._reveal_hint()
         else:
             status = "当前求解预算内未找到走牌提示"
             if self.retry_hint is not None:
@@ -726,12 +727,34 @@ class GameGUI:
 
         self.canvas.create_rectangle(
             source_x - 2, source_y - 2, source_x + CARD_WIDTH + 2, source_y + source_height + 2,
-            outline="#ffdb69", width=3, tags="move_hint",
+            outline="#ffdb69", width=3, tags=("move_hint", "hint_source"),
         )
         self.canvas.create_rectangle(
             target_x - 2, target_y - 2, target_x + CARD_WIDTH + 2, target_y + CARD_HEIGHT + 2,
             outline="#a7efff", width=3, dash=(6, 3), tags="move_hint",
         )
+
+    def _reveal_hint(self):
+        bounds = self.canvas.bbox("move_hint")
+        if bounds is None:
+            return
+
+        viewport_height = self.canvas.winfo_height()
+        _, top, _, bottom = bounds
+        if bottom - top > viewport_height:
+            # In a short window, show the cards the player needs to grab first.
+            _, top, _, bottom = self.canvas.bbox("hint_source")
+
+        margin = min(BOARD_PADDING, max(0, viewport_height - (bottom - top)))
+        current_top = self.canvas.canvasy(0)
+        if top < current_top or bottom - top > viewport_height:
+            new_top = max(0, top - margin)
+        elif bottom > current_top + viewport_height:
+            new_top = bottom - viewport_height + margin
+        else:
+            return
+        region_bottom = float(self.canvas.cget("scrollregion").split()[-1])
+        self.canvas.yview_moveto(new_top / region_bottom)
 
 
     def draw_slot(self, x, y, label, card: Card):

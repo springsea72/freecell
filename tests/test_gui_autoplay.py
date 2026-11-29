@@ -86,6 +86,7 @@ def make_app(game):
     app = gui.GameGUI.__new__(gui.GameGUI)
     app.root = FakeRoot()
     app.canvas = Mock()
+    app.canvas.bbox.return_value = None
     app.game = game
     app.current_seed = 1
     app.seed_var = FakeVar("1")
@@ -368,7 +369,7 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual((18, 125, 82, 236), source.args)
         self.assertEqual((178, 125, 242, 209), target.args)
         self.assertIn("dash", target.kwargs)
-        self.assertEqual("move_hint", source.kwargs["tags"])
+        self.assertEqual(("move_hint", "hint_source"), source.kwargs["tags"])
         self.assertEqual("move_hint", target.kwargs["tags"])
 
     def test_hint_marks_the_first_empty_free_cell_or_the_matching_foundation(self):
@@ -401,6 +402,18 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertEqual([], app.game.columns[0])
         self.assertEqual([moved_card], app.game.columns[1])
         self.assertEqual((Move(MoveType.COL_TO_COL, 0, 1),), app.history[-1].moves)
+
+    def test_hint_scrolls_to_source_if_both_outlines_do_not_fit(self):
+        app = make_app(one_move_game())
+        bounds = {"move_hint": (18, 18, 462, 340), "hint_source": (18, 256, 82, 340)}
+        app.canvas.bbox.side_effect = bounds.get
+        app.canvas.winfo_height.return_value = 240
+        app.canvas.canvasy.return_value = 0
+        app.canvas.cget.return_value = "0 0 700 500"
+
+        app._reveal_hint()
+
+        app.canvas.yview_moveto.assert_called_once_with((340 - 240 + gui.BOARD_PADDING) / 500)
 
     def test_retry_uses_larger_budget_and_preserves_requested_action(self):
         for hint in (False, True):
