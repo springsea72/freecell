@@ -22,3 +22,4 @@
 /reports/initial_opening_value_successors_4401_4500/traces/**/*.json whitespace=cr-at-eol
 /reports/initial_opening_value_limits_4401_4500/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_continuation_holdout_4501_4550/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_continuation_successors_4501_4550/traces/**/*.json whitespace=cr-at-eol

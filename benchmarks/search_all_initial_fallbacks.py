@@ -45,7 +45,7 @@ def _load_cases(confirmation_path, proof_path):
     return failures, len(all_cases), training, confirmation_data, proof_data
 
 
-def _measure_successors(seed, board, legal, output_dir):
+def _measure_successors(seed, board, legal, output_dir, *, budget=FALLBACK_NODES, trace_suffix=""):
     ranks = {move: rank for rank, move in enumerate(_ranked_moves(board, None, None, "heuristic"), 1)}
     classes, outcomes_by_class = {}, defaultdict(set)
     successors = []
@@ -57,7 +57,7 @@ def _measure_successors(seed, board, legal, output_dir):
         # Search all coordinates because equivalent positions can have different tie-breaking.
         class_id = classes.setdefault(symmetric_state_key(child.state_key()), len(classes) + 1)
         move_data = move_to_dict(move)
-        outcome = _search(seed, child, FALLBACK_NODES, INITIAL_DEPTH - 1, storage / f"move_{index:03d}.json",
+        outcome = _search(seed, child, budget, INITIAL_DEPTH - 1, storage / f"move_{index:03d}{trace_suffix}.json",
                           output_dir, prefix=(move,))
         outcomes_by_class[class_id].add(outcome["solved"])
         successors.append({"index": index, "move": move_data, "heuristic_rank": ranks[move],

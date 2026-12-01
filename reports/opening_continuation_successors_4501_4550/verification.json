@@ -1,0 +1,22 @@
+{
+  "archived_branches_matched": 64,
+  "archived_continuations_matched": 16,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 102,
+  "continuation_boundary_searches": 3,
+  "deals": 16,
+  "independent_branch_searches": 1118,
+  "independent_parent_searches": 48,
+  "legacy_default_seed_matched": 4438,
+  "legal_openings": 559,
+  "mixed_symmetry_classes_verified_across_budgets": 8,
+  "rank_entries_verified": 3354,
+  "report": {
+    "path": "successors.json",
+    "sha256": "7b31bf0931dc792a2a93e2505ea0141c9bd14e52929233f1d31959bdb65f3b02",
+    "size_bytes": 3426601
+  },
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_traces_verified": 102
+}
