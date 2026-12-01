@@ -23,11 +23,11 @@ from solver import DEFAULT_SEARCH_PRIORITY, solve
 from trace_io import move_to_dict
 
 
-def _search(seed, board, budget, depth, target, output_dir, prefix=()):
-    result = solve(board, max_nodes=budget, max_depth=depth, collapse_symmetries=True)
+def _search(seed, board, budget, depth, target, output_dir, prefix=(), *, priority=DEFAULT_SEARCH_PRIORITY):
+    result = solve(board, max_nodes=budget, max_depth=depth, collapse_symmetries=True, search_priority=priority)
     outcome = {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
     if result.solved:
-        outcome["trace"] = _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir, max_depth=depth)
+        outcome["trace"] = _save_and_reproduce(outcome, prefix, seed, budget, target, output_dir, max_depth=depth, search_priority=priority)
     return outcome
 
 

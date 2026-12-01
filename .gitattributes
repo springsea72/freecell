@@ -88,3 +88,4 @@
 /reports/opening_promotion_priorities_5601_6050/traces/**/*.json whitespace=cr-at-eol
 /reports/selected_opening_priorities_5601_6050/traces/**/*.json whitespace=cr-at-eol
 /reports/selected_opening_retry_holdout_6051_6100/traces/**/*.json whitespace=cr-at-eol
+/reports/selected_opening_retry_successors_6051_6100/traces/**/*.json whitespace=cr-at-eol

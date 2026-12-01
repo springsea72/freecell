@@ -3322,6 +3322,23 @@ python -B -m benchmarks.compare_selected_opening_search_priorities --verificatio
 python -B -m benchmarks.validate_selected_opening_retry_priorities --verification reports/selected_opening_priorities_5601_6050/verification.json --output-dir reports/selected_opening_retry_holdout_6051_6100_reproduction
 ~~~
 
+### 首步重试失败局的全首步回查
+
+取预留批次 6051–6100 中两级筛选失败且重试也未解出的 5 局。每局枚举合法首步并划分对称类，对全部 173 个实际坐标分别执行默认和低牌压埋优先搜索。每次搜索上限均为 1,250 节点，深度 199，启用搜索内对称去重。用存档核对原两级筛选的选择和两次融合首步重试。
+
+| 排序 | 有胜步的发牌 | 可解坐标 | 可解对称类 | 原八候选有胜步的发牌 |
+| --- | --- | ---: | ---: | --- |
+| 默认 | 6058、6072、6074、6098 | 28 | 8 | 6058、6072、6074 |
+| 低牌压埋优先 | 6058 | 4 | 1 | 6058 |
+
+两种排序找到的胜步均不属于固定融合首步所在的对称类。6062 在两种排序的全部合法首步中都未解出。6098 的默认胜步在八候选之外。6074 的原两级筛选已经选中首步 31，该首步在 1,250 节点内可解。逐节点回查后，用全新队列在 1,144 和 1,145 节点确认了胜负边界，原 1,080 节点上限差 65 个节点。
+
+独立复算 346 次固定预算搜索、5 个原选步和 10 个归档重试，精确重放 32 份胜局轨迹。报告与全部轨迹逐字节复现。扫描器增加排序选项后，旧默认扫描报告和 44 份轨迹也逐字节复现。6101–6150 留作独立验证。 [全首步报告](../reports/selected_opening_retry_successors_6051_6100/successors.json) · [独立核验](../reports/selected_opening_retry_successors_6051_6100/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_selected_opening_retry_successors --verification reports/selected_opening_retry_holdout_6051_6100/verification.json --output-dir reports/selected_opening_retry_successors_6051_6100_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

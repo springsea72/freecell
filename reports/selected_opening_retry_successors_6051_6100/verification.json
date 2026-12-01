@@ -1,0 +1,42 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 32,
+  "counts": {
+    "archived_primary_choices_verified": 5,
+    "archived_retry_searches_verified": 10,
+    "fixed_cap_searches_independently_replayed": 346,
+    "legal_coordinates": 173
+  },
+  "invalid_trigger_archive_rejected_before_output": true,
+  "previous_default_scan_regression": {
+    "byte_identical_report": true,
+    "byte_identical_winning_traces": 44,
+    "verification": {
+      "path": "../opening_shorter_probe_successors_5951_6050/verification.json",
+      "sha256": "bc9c35ab85225deb3a4828585bdd52f3b41c836b65faafc09d198f520bebc09f",
+      "size_bytes": 1425
+    }
+  },
+  "report": {
+    "path": "successors.json",
+    "sha256": "587f0955a76d449d74db9dea99c41c09295171db7049d61623ef73ce351531a5",
+    "size_bytes": 817966
+  },
+  "reserved_validation_deals_used": false,
+  "selected_opening_boundary": {
+    "fresh_adjacent_limits_rechecked": true,
+    "index": 31,
+    "minimum_winning_limit": 1145,
+    "primary_limit": 1080,
+    "seed": 6074
+  },
+  "summary_independently_recounted": true,
+  "trigger_seeds": [
+    6058,
+    6062,
+    6072,
+    6074,
+    6098
+  ],
+  "winning_traces_independently_replayed": 32
+}
