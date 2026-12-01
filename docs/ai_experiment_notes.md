@@ -2480,6 +2480,27 @@ python -B -m benchmarks.verify_fusion_retry_gui --retry-verification reports/fus
 python -B -m benchmarks.compare_fusion_queue_retry_holdout --gui-verification reports/fusion_retry_gui/verification.json --output-dir reports/fusion_queue_retry_holdout_5151_5200_reproduction
 ~~~
 
+### 短续搜与换排序的顺序校准
+
+取 seed 5101–5150 与 5151–5200 中默认 10,000 节点后仍未解的各 8 局。六种顺序在换排序前分别停在 10,000、10,250、10,500、11,000、11,500 或 12,500。若仍未解，用低牌压埋优先从头搜 10,000 个节点；两种排序都未解且默认队列仍可续搜，回到同一默认队列继续至 12,500。停在 10,000 表示立刻换排序。
+
+| 换排序前默认队列累计上限 | 校准批额外展开 | 回顾批额外展开 |
+| ---: | ---: | ---: |
+| 10,000 | 68,145 | 66,065 |
+| 10,250 | 68,425 | 57,750 |
+| 10,500 | 68,686 | 58,165 |
+| 11,000 | 69,178 | 59,073 |
+| 11,500 | 69,680 | 60,051 |
+| 12,500 | 70,691 | 61,716 |
+
+校准批六种顺序均只补回 5116，固定候选为直接换排序。回顾批各补回 5156、5165、5169。先短续至 10,250 在回顾批少展开 8,315 个节点，主要因为 5156 在默认队列累计 **10,224** 节点即可解出，省去了该局的换排序尝试。低牌压埋优先的三条胜路分别在 5116 的 **8,487**、5165 的 **6,432**、5169 的 **3,558** 节点首次解出。回顾批已经用于观察短续搜效果，下一批将预先固定三种顺序并作独立对照。
+
+独立核对 96 个默认预算结果、16 次换排序、四条临界路径及 32 次实际交替执行。禁用第三方包复跑报告与八份轨迹逐字节一致，较早的四条临界预算诊断和其 49 份轨迹也复跑一致。见 `reports/fusion_queue_retry_order_5101_5200/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.calibrate_fusion_queue_retry_order --verification reports/fusion_queue_retry_holdout_5151_5200/verification.json --output-dir reports/fusion_queue_retry_order_5101_5200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

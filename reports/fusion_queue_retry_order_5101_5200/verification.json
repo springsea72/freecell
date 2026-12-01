@@ -1,0 +1,37 @@
+{
+  "archived_later_retries_matched": 16,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 8,
+  "calibration_deals": 8,
+  "critical_paths_verified": 4,
+  "independent_alternate_searches": 16,
+  "independent_default_cut_searches": 96,
+  "live_schedule_executions_matched": 32,
+  "minimum_winning_limits": {
+    "5116": {
+      "buried-first": 8487
+    },
+    "5156": {
+      "default": 10224
+    },
+    "5165": {
+      "buried-first": 6432
+    },
+    "5169": {
+      "buried-first": 3558
+    }
+  },
+  "prior_critical_budget_report_matched": true,
+  "prior_critical_budget_winning_traces_matched": 49,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "8a867c50b6081d5d6ea7cc8b5f377ec8972ec172ff0c873e882846f0efd6e3d2",
+    "size_bytes": 325101
+  },
+  "reproduced_with_site_packages_disabled": true,
+  "review_deals": 8,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "selected_cut": 10000,
+  "summary_independently_recounted": true,
+  "winning_traces_verified": 8
+}

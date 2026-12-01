@@ -15,7 +15,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH
-from solver import solve, solve_with_continuation
+from solver import DEFAULT_SEARCH_PRIORITY, solve, solve_with_continuation
 from trace_io import move_from_dict, move_to_dict
 
 
@@ -37,8 +37,8 @@ def _load_cases(verification, target):
     return source, cases, references
 
 
-def _first_winning_limit(board, depth, start, upper, first_stage_expansions):
-    result, queue = solve_with_continuation(board, start, depth, collapse_symmetries=True)
+def _first_winning_limit(board, depth, start, upper, first_stage_expansions, *, search_priority=DEFAULT_SEARCH_PRIORITY):
+    result, queue = solve_with_continuation(board, start, depth, collapse_symmetries=True, search_priority=search_priority)
     if (result.solved or queue is None
             or (first_stage_expansions is not None and result.expanded_nodes != first_stage_expansions)):
         raise ValueError("the initial scan position does not match the archived failed stage")
