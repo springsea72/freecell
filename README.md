@@ -448,6 +448,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在两批独立发牌 seed 4051–4150 上，末段刷新峰值才续搜的固定规则解出 68 局，默认排序直接搜索解出 70 局，标准启发式两阶段解出 65 局。 [末段归堆进展的百局验证](docs/ai_experiment_notes.md#末段归堆进展分流的第二批与百局汇总)
 
+同一批 100 局可重跑三种入口的配对计时，查看整批和逐局耗时。 [百局计时结果与复现命令](docs/ai_experiment_notes.md#三种发牌求解的百局计时)
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)

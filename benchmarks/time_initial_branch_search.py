@@ -121,9 +121,9 @@ def _validate_trial(case, training_seed, method, actual):
     return fallback.solved, first.expanded_nodes + fallback.expanded_nodes
 
 
-def _summarize(rounds):
+def _summarize(rounds, methods=METHODS):
     result = {}
-    for method in METHODS:
+    for method in methods:
         rows = [[sample for case in round_ for sample in case["samples"] if sample["method"] == method] for round_ in rounds]
         durations = sorted(sample["total_ns"] for pass_ in rows for sample in pass_)
         totals = [sum(sample["total_ns"] for sample in pass_) for pass_ in rows]

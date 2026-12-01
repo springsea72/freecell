@@ -1,0 +1,34 @@
+{
+  "first_stage_counts": {
+    "solved": 65,
+    "unsolved": 35
+  },
+  "independently_checked": {
+    "all_six_method_orders_per_seed": true,
+    "existing_report_preserved": true,
+    "independent_full_and_first_stage_group_summary_recomputed": true,
+    "legacy_timing_summary_unchanged": true,
+    "seed_order_per_round": true,
+    "trial_outcomes_routes_and_expanded_nodes_match_archive": 1800,
+    "unique_archived_trace_references_counted": 135
+  },
+  "report": {
+    "path": "timings.json",
+    "sha256": "86eec0a86bc7f240adf13621b8c1948dc6d9e2dc2cba0c7dc7503eef01c3c434",
+    "size_bytes": 404755
+  },
+  "route_counts_per_round": {
+    "direct": {
+      "direct": 100
+    },
+    "heuristic_staged": {
+      "first_stage": 65,
+      "heuristic_branch": 35
+    },
+    "tail_progress_routed": {
+      "continuation": 3,
+      "first_stage": 65,
+      "heuristic_branch": 32
+    }
+  }
+}
