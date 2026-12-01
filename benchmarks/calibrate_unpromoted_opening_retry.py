@@ -73,7 +73,11 @@ def _unpromoted_choices(search):
     return eligible, {PAUSED_VALUE: highest, CANDIDATE_ORDER: eligible[0]}
 
 
-def _baseline(source, target, row, method, candidate, result, limit, prior_expanded):
+def _baseline(source, output, row, method, candidate, result, limit, prior_expanded):
+    identity = {"index": candidate.index, "symmetry_class": candidate.symmetry_class}
+    if source is None:
+        recorded = _record_retry(row["seed"], method, candidate.move, result, limit, prior_expanded, row["primary"], output)
+        return {**recorded, **identity}
     recorded = row["retries"][method]
     outcome = recorded["outcome"]
     _check_result(result, outcome)
@@ -85,9 +89,9 @@ def _baseline(source, target, row, method, candidate, result, limit, prior_expan
         raise ValueError("the replayed historical retry differs in opening or counted budget")
     if result.solved:
         _check_trace(source, outcome["trace"], row["seed"], limit, (candidate.move,), result)
-        trace = _reference(*read_file_reference(source, outcome["trace"]), target)
+        trace = _reference(*read_file_reference(source, outcome["trace"]), output / "comparison.json")
         outcome = {**outcome, "trace": trace}
-    return {**recorded, "index": candidate.index, "symmetry_class": candidate.symmetry_class, "outcome": outcome}
+    return {**recorded, **identity, "outcome": outcome}
 
 
 def _check_scan(scan, shortlist, search, finalists):
@@ -125,7 +129,6 @@ def _resume_alternatives(seed, primary, choices, search, rules, output):
 
 
 def _measure(source, row, scan, routing, output):
-    target = output / "comparison.json"
     seed, primary = row["seed"], row["primary"]
     board = FreeCellGame(seed=seed)
     branch = _reproduce_primary(board, routing, row["first_stage"], primary)
@@ -134,10 +137,11 @@ def _measure(source, row, scan, routing, output):
     search = search_opening_probes((choice.board for choice in choices),
                                    lambda _stage, nodes: score_pending_openings(nodes, value, torch),
                                    retain_unpromoted=True)
-    if (search.phase != branch.phase or search.chosen is None or search.result != branch.result
-            or search.limit != branch.selected_limit or search.spent != branch.node_limit
-            or search.expanded != branch.expanded_nodes or choices[search.chosen].move != branch.opening_move
-            or choices[0].move != routing.select_opening(board)[0]):
+    selected = None if search.chosen is None else choices[search.chosen]
+    if (search.phase != branch.phase or search.limit != branch.selected_limit or search.spent != branch.node_limit
+            or search.expanded != branch.expanded_nodes or choices[0].move != routing.select_opening(board)[0]
+            or (selected is None) != (branch.opening_move is None)
+            or (selected is not None and (search.result != branch.result or selected.move != branch.opening_move))):
         raise ValueError("the retained alternatives changed the original primary search or fusion opening")
     shortlist = [{"index": c.index, "move": move_to_dict(c.move), "symmetry_class": c.symmetry_class,
                   "value_rank": c.value_rank} for c in choices]
@@ -146,20 +150,24 @@ def _measure(source, row, scan, routing, output):
         _check_scan(scan, shortlist, search, finalists)
     expected_retained = {attempt.position for attempt in search.first if attempt.pending is not None}
     expected_retained -= {attempt.position for attempt in search.second}
+    if branch.continuation is None:
+        expected_retained.clear()
     if search.unpromoted_continuations.keys() != expected_retained:
         raise ValueError("retained queues do not match the untouched paused first probes")
 
-    selected_limit = branch.selected_limit + FALLBACK_NODES
-    continued = _resume(board, branch, selected_limit)
+    resume = None
+    if branch.continuation is not None:
+        selected_limit = branch.selected_limit + FALLBACK_NODES
+        continued = _resume(board, branch, selected_limit)
+        resume = _baseline(source, output, row, RESUME, selected, continued, selected_limit, branch.result.expanded_nodes)
     restart = solve(choices[0].board, FALLBACK_NODES, PROBE_DEPTH, collapse_symmetries=True)
-    baselines = {RESUME: _baseline(source, target, row, RESUME, choices[search.chosen], continued, selected_limit, branch.result.expanded_nodes),
-                 RESTART: _baseline(source, target, row, RESTART, choices[0], restart, FALLBACK_NODES, 0)}
+    baselines = {RESUME: resume, RESTART: _baseline(source, output, row, RESTART, choices[0], restart, FALLBACK_NODES, 0)}
     eligible, rules = _unpromoted_choices(search)
     alternatives = _resume_alternatives(seed, primary, choices, search, rules, output)
     first = [{**identity, "score": attempt.value, "source": attempt.source, "outcome": _result_fields(attempt.result)}
              for attempt, identity in zip(search.first, shortlist, strict=True)]
     return {"seed": seed, "primary_expanded_nodes": primary["total_expanded_nodes"], "first_probes": first,
-            "promoted_indices": finalists, "selected_index": choices[search.chosen].index, "fusion_index": choices[0].index,
+            "promoted_indices": finalists, "selected_index": None if selected is None else selected.index, "fusion_index": choices[0].index,
             "eligible_indices": [choices[attempt.position].index for attempt in eligible], "methods": {**baselines, **alternatives}}
 
 

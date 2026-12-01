@@ -3421,6 +3421,25 @@ python -B -m benchmarks.analyze_selected_opening_continuation_failures --verific
 python -B -m benchmarks.calibrate_unpromoted_opening_retry --verification reports/selected_opening_continuation_failures_6101_6200/verification.json --output-dir reports/unpromoted_opening_retry_calibration_6101_6200_reproduction
 ~~~
 
+### 未晋级队列的独立对照
+
+在预留 6201–6250 逐局运行实际 `autoplay.py --fusion-two-stage`。原两级筛选解出 41 局，实际展开 71,467 个节点。只有 6204、6232、6233、6235、6239 的失败模型分支触发补搜。按历史校准固定暂停估值为主方案，候选顺序为第二方案，每种补搜各分配额外 1,250 节点。搜索前核对了截至 6200 的 2,450 个评估发牌，以及模型训练、验证、读出拟合和校准所用的发牌。
+
+| 等额补搜方案 | 新增胜局 | 额外展开 | 含基线总展开 |
+| --- | ---: | ---: | ---: |
+| 继续原已选队列 | 0 | 4,724 | 76,191 |
+| 从融合首步重搜 | 0 | 4,504 | 75,971 |
+| 按暂停估值选未晋级队列 | 0 | 4,172 | 75,639 |
+| 按候选顺序选未晋级队列 | 0 | 4,179 | 75,646 |
+
+暂停估值和候选顺序在 3 局选中同一队列，在 6204 和 6233 选不同队列。四种补搜在 5 个触发局均耗尽预算，各自的独有胜局为空。此次样本没有复现历史 6129 那样的未晋级独有胜局。
+
+逐局复核 50 个终端基线、20 次补搜与 41 份胜局轨迹，报告和轨迹逐字节复现。7 种涉及历史重叠、模型发牌、重复或违反预留清单的输入在搜索和写盘前被拒绝。 [逐局对照](../reports/unpromoted_opening_retry_holdout_6201_6250/comparison.json) · [独立核验](../reports/unpromoted_opening_retry_holdout_6201_6250/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_unpromoted_opening_retry --verification reports/unpromoted_opening_retry_calibration_6101_6200/verification.json --output-dir reports/unpromoted_opening_retry_holdout_6201_6250_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
