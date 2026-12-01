@@ -2892,6 +2892,23 @@ python autoplay.py --seed 5734 --fusion-two-stage reports/opening_tail_window_ho
 python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-search-counts
 ~~~
 
+### 两个融合命令的独立 50 局对照
+
+在预留 seed 5751–5800 上，逐局分别运行 `autoplay.py --fusion-tail-routed` 和 `autoplay.py --fusion-two-stage`，共 100 次独立进程调用。运行前核对与 2,000 个既有归档发牌、冻结 checkpoint 的训练与验证、两组价值输出的训练与回顾分区的隔离。两入口使用同一份窗口核验和相同的 5,000 节点总上限。
+
+| 方案 | 新 50 局胜局 | 新 50 局展开 | 累计 200 局胜局 | 累计 200 局展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行融合首步 | 39 | 72,007 | 152 | 287,517 |
+| 两档冻结 | 39 | 70,457 | 154 | 283,233 |
+
+新批七局进入首步分支，两档冻结独有 5764，现行融合独有 5763。5764 的两档冻结晋级坐标 9、21，选择 9 后在 1,080 节点内解出。5763 的名单里坐标 3、14 都能在 1,080 节点内解出，首档晋级的是 25、31。现行融合选坐标 15，在 1,250 节点内解出。累计 200 局中，两档冻结新增 5679、5734、5764，少解 5763，合计少展开 4,284 个节点。
+
+两个命令共 78 次胜局均按原走法和节点计数重放，内容相同的轨迹共用一份归档。完整复跑的报告和 40 份独立轨迹逐字节一致。独立重算新批与累计胜负，并从全新搜索复核七个触发局的候选晋级、所选首步和节点计数。下一步把两档冻结作为桌面可选策略，与现行融合首步并列提供。 [逐局报告](../reports/fusion_two_stage_cli_holdout_5751_5800/comparison.json) · [独立核验](../reports/fusion_two_stage_cli_holdout_5751_5800/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_fusion_two_stage_cli_holdout --verification reports/opening_pause_value_confirmation_5701_5750/verification.json --window-verification reports/opening_tail_window_holdout_4951_5000/verification.json --output-dir reports/fusion_two_stage_cli_holdout_5751_5800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,59 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 40,
+  "confirmed_cli_runs": 100,
+  "counts": {
+    "fresh_final_branches": 7,
+    "fresh_first_probes": 56,
+    "fresh_second_probes": 14,
+    "pending_values": 86,
+    "primary_deals_recounted": 50,
+    "triggered_deals_verified": 7,
+    "winning_runs_replayed": 78
+  },
+  "deals": 50,
+  "divergent_deal_diagnosis": {
+    "5763": {
+      "advanced_indices": [
+        25,
+        31
+      ],
+      "baseline_index": 15,
+      "baseline_solved": true,
+      "winning_indices_at_1080": [
+        3,
+        14
+      ]
+    },
+    "5764": {
+      "advanced_indices": [
+        9,
+        21
+      ],
+      "baseline_index": 14,
+      "baseline_solved": false,
+      "winning_indices_at_1080": [
+        5,
+        9
+      ]
+    }
+  },
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the readout training or review split",
+    "4809": "the new deals overlap the readout training or review split",
+    "5717": "new deals overlap historical evaluations or have incomplete coverage",
+    "5801": "expected the reserved 5751–5800 deals in increasing order"
+  },
+  "pooled_deals": 200,
+  "pooled_summary_independently_recounted": true,
+  "prior_archived_deals_verified": 2000,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "5710b63ea88f2ad25cb3caee922332f659090a1dc4711256ed99d683a3ee8079",
+    "size_bytes": 84610
+  },
+  "summary_independently_recounted": true
+}

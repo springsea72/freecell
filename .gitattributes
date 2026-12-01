@@ -69,3 +69,4 @@
 /reports/opening_pause_value_holdout_5601_5650/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_pause_value_replication_5651_5700/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_pause_value_confirmation_5701_5750/traces/**/*.json whitespace=cr-at-eol
+/reports/fusion_two_stage_cli_holdout_5751_5800/traces/**/*.json whitespace=cr-at-eol
