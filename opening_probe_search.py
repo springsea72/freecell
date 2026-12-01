@@ -1,10 +1,10 @@
 """Probe opening successors, then continue one of the paused searches."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import islice
 
 from initial_branch_search import FALLBACK_NODES, INITIAL_DEPTH
-from solver import FoundationStats, PendingSearchNode, SolveResult, solve_with_continuation
+from solver import FoundationStats, PendingSearchNode, SearchContinuation, SolveResult, solve_with_continuation
 
 
 FIRST_PROBE_NODES = 20
@@ -34,6 +34,7 @@ class OpeningProbeSearch:
     result: SolveResult | None
     spent: int
     expanded: int
+    continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
 
 
 def paused_opening_node(result, pauses):
@@ -62,7 +63,8 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
 
 
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
-                          second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None):
+                          second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
+                          retain_continuation=False):
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
     if type(first_probe_nodes) is not int or first_probe_nodes < 1:
@@ -108,9 +110,12 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     if not any(attempt.pending is not None for attempt in second):
         return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded)
     best = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers)[0]
-    queue, _ = searches[best.position]
+    queue, pauses = searches[best.position]
     limit = second_probe_nodes + FALLBACK_NODES - spent
     result = queue.resume(limit, cancel_requested=cancel_requested)
     expanded += result.expanded_nodes - best.result.expanded_nodes
     phase = "cancelled" if result.reason == "cancelled" else "continuation"
-    return OpeningProbeSearch(first, second, phase, best.position, limit, result, FALLBACK_NODES, expanded)
+    continuation = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None
+    pauses.clear()
+    return OpeningProbeSearch(first, second, phase, best.position, limit, result, FALLBACK_NODES, expanded,
+                              continuation=continuation)

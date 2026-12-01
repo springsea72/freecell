@@ -55,7 +55,7 @@ class FusionRouting:
 
         return first_fused_opening(board, *self._opening_models())
 
-    def search_opening(self, board, *, cancel_requested=None):
+    def search_opening(self, board, *, cancel_requested=None, retain_continuation=False):
         from opening_fusion import opening_probe_candidates, score_pending_openings
         from opening_probe_search import search_opening_probes
 
@@ -67,10 +67,11 @@ class FusionRouting:
         def score(_stage, nodes):
             return score_pending_openings(nodes, value, torch)
 
-        search = search_opening_probes((choice.board for choice in choices), score, cancel_requested=cancel_requested)
+        search = search_opening_probes((choice.board for choice in choices), score, cancel_requested=cancel_requested,
+                                       retain_continuation=retain_continuation)
         if search.chosen is not None:
             return OpeningBranchResult(search.result, choices[search.chosen].move, search.phase,
-                                       search.spent, search.limit, search.expanded)
+                                       search.spent, search.limit, search.expanded, continuation=search.continuation)
 
         ends = {attempt.position: attempt.result for attempt in (*search.first, *search.second)}
         reason = "max_depth_exceeded" if any(r.reason == "max_depth_exceeded" for r in ends.values()) else "frontier_exhausted"

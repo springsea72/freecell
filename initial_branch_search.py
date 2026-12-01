@@ -23,6 +23,7 @@ class OpeningBranchResult:
     node_limit: int
     selected_limit: int | None
     expanded_nodes: int
+    continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)

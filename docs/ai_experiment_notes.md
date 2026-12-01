@@ -3339,6 +3339,24 @@ python -B -m benchmarks.validate_selected_opening_retry_priorities --verificatio
 python -B -m benchmarks.analyze_selected_opening_retry_successors --verification reports/selected_opening_retry_holdout_6051_6100/verification.json --output-dir reports/selected_opening_retry_successors_6051_6100_reproduction
 ~~~
 
+### 继续已选队列的等预算独立验证
+
+在预留 6101–6150 原样执行 `autoplay.py --fusion-two-stage`。只在模型分支未解后做两种补搜，两种均用默认排序与额外 1,250 节点。续搜组在重新运行两级筛选时显式保留已选搜索队列，确认原首步、暂停结果、节点计数和预算均与终端基线一致后再追加预算。重搜组从固定融合首步建立新队列。核对与截至 6100 的 2,350 个历史发牌、模型及读出拟合、回顾和校准证据的隔离。
+
+| 方案 | 解出局数 | 新增胜局 | 额外展开 | 总展开 |
+| --- | ---: | --- | ---: | ---: |
+| 原两级筛选 | 39 | — | 0 | 69,271 |
+| 继续已选队列 | 40 | 6131 | 5,999 | 75,270 |
+| 从融合首步重搜 | 39 | — | 5,318 | 74,589 |
+
+这批有 7 局触发模型分支，其中 6 局因节点上限暂停且均可继续。6 条已选分支由累计上限 1,080 续至 2,330。6131 在续搜时额外展开 26 个节点后获胜，等额重搜耗尽预算。历史 6074 单独复核了从原暂停续至 1,145 的已知胜路，额外展开 8 个节点。历史核对独立于本批胜局统计。
+
+独立复算 50 个终端基线、6 条从相同暂停重建的队列及 6 次融合首步重搜。报告与 40 份胜局轨迹逐字节复现，全部轨迹精确重放，10 种不合格发牌在搜索和写盘前被拒绝。集中维护重跑两个前置归档，清理逐字节一致的三份临时报告及 114 份轨迹副本。 [逐局对照](../reports/selected_opening_continuation_holdout_6101_6150/comparison.json) · [独立核验](../reports/selected_opening_continuation_holdout_6101_6150/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_selected_opening_continuation --verification reports/selected_opening_retry_successors_6051_6100/verification.json --output-dir reports/selected_opening_continuation_holdout_6101_6150_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

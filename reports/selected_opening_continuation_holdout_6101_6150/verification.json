@@ -1,0 +1,54 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 40,
+  "counts": {
+    "independent_fusion_restarts": 6,
+    "independent_reconstructed_queues_resumed": 6,
+    "primary_console_runs_independently_checked": 50
+  },
+  "historical_boundary_reproduced": true,
+  "maintenance": {
+    "selected_opening_retry_holdout_6051_6100": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 42,
+      "verification": {
+        "path": "../selected_opening_retry_holdout_6051_6100/verification.json",
+        "sha256": "017ff918b652d79b12f7cd8d9b0c406b907e04843aba25871bb40c83ac7a3d87",
+        "size_bytes": 1351
+      }
+    },
+    "selected_opening_retry_successors_6051_6100": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 32,
+      "verification": {
+        "path": "../selected_opening_retry_successors_6051_6100/verification.json",
+        "sha256": "b539215ce7dc39fb79f840f441a430d3280f736fb19e0edde9c581d3c603579a",
+        "size_bytes": 1212
+      }
+    }
+  },
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the extension readout's training or review",
+    "4809": "the new deals overlap the readout training or review split",
+    "5616": "the new deals overlap the extension readout's training or review",
+    "5812": "the new deals overlap the extension readout's training or review",
+    "5918": "the new deals overlap the finalist readout fit",
+    "6100": "new deals overlap historical evaluations or have incomplete coverage",
+    "6151": "expected the reserved 6101–6150 deals in increasing order"
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "626b2c41597aec7240f194a5f4e3aa879be60baa313abc5bdcc949490b4ab609",
+    "size_bytes": 84574
+  },
+  "routes": {
+    "continuation": 9,
+    "first_stage": 34,
+    "model_branch": 7
+  },
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 40
+}
