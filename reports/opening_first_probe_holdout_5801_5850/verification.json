@@ -1,0 +1,57 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 42,
+  "counts": {
+    "actual_branches": 12,
+    "fresh_coverage_searches": 96,
+    "fresh_first_probes": 192,
+    "fresh_second_probes": 48,
+    "fresh_selected_branches": 24,
+    "independent_primary_deals": 50,
+    "paused_values": 240
+  },
+  "deals": 50,
+  "independent_primary_deals": 50,
+  "maintenance": {
+    "fusion_two_stage_successors_5601_5800": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 196,
+      "verification": {
+        "path": "../fusion_two_stage_successors_5601_5800/verification.json",
+        "sha256": "01a05240ac20721e71dac98e45a05f1602c1bbf4360519022a21c59069e1d0ef",
+        "size_bytes": 705
+      }
+    },
+    "opening_first_probe_rankings_5601_5800": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 0,
+      "verification": {
+        "path": "../opening_first_probe_rankings_5601_5800/verification.json",
+        "sha256": "6684681478238ff35e3d3fefb9f9fdc3de9b2f77b98bd7e77c170d485dd941ae",
+        "size_bytes": 904
+      }
+    }
+  },
+  "methods": [
+    "fusion_first",
+    "frozen_both",
+    "learned_20"
+  ],
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the readout training or review split",
+    "4809": "the new deals overlap the readout training or review split",
+    "5763": "new deals overlap historical evaluations or have incomplete coverage",
+    "5851": "expected the reserved 5801–5850 deals in increasing order"
+  },
+  "prior_archived_deals_verified": 2050,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "179860105cf95e24657d8db6b523147496daf31d2ca1cfbb73c353e5980d21d7",
+    "size_bytes": 1476455
+  },
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 42
+}

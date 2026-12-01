@@ -71,3 +71,4 @@
 /reports/opening_pause_value_confirmation_5701_5750/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_two_stage_cli_holdout_5751_5800/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_two_stage_successors_5601_5800/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_first_probe_holdout_5801_5850/traces/**/*.json whitespace=cr-at-eol

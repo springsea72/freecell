@@ -2959,6 +2959,24 @@ python -B -m benchmarks.analyze_fusion_two_stage_successors --verification repor
 python -B -m benchmarks.compare_opening_first_probe_rankings --verification reports/fusion_two_stage_successors_5601_5800/verification.json --output-dir reports/opening_first_probe_rankings_5601_5800_reproduction
 ~~~
 
+### 学习首档的独立 50 局验证
+
+在预留 seed 5801–5850 上，用回顾时预先锁定的学习首档与现行融合首步、两档冻结配对。运行前核对与 2,050 个历史发牌、冻结权重的训练验证和校准分区、两套暂停估值的训练和回顾分区的隔离。八候选、两个晋级位、50 节点档冻结估值及 1,250 节点首步预算沿用此前配置。
+
+| 方案 | 50 局解出 | 首步分支解出 | 晋级覆盖 | 总展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行融合首步 | 34 | 1 | — | 94,351 |
+| 两档冻结 | 35 | 2 | 3 局 | 92,430 |
+| 仅 20 节点档学习 | 34 | 1 | 1 局 | 92,575 |
+
+12 局触发首步分支，其中 5812、5813、5844 的八候选内有可解首步。两档冻结让这三局的胜步都晋级，学习首档只在 5813 晋级。5812 的胜步 31 由两档冻结选中，整批独有。5844 的胜步 11 在冻结方案中晋级，两种方案最后都选中 9。学习首档与融合首步解出的发牌相同，少展开 1,776 个节点。两级筛选的现有入口继续采用两档冻结。
+
+已独立核对 50 局分流、192 次首档探测、48 次第二档搜索、96 次候选搜索及 24 次最终分支。报告和 42 份胜局轨迹逐字节复现，所有胜局均通过回放。 [逐局报告](../reports/opening_first_probe_holdout_5801_5850/comparison.json) · [独立核验](../reports/opening_first_probe_holdout_5801_5850/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_opening_first_probe_holdout --verification reports/opening_first_probe_rankings_5601_5800/verification.json --output-dir reports/opening_first_probe_holdout_5801_5850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
