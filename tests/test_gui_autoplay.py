@@ -14,6 +14,7 @@ except ImportError as exc:
 
 import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
+from initial_branch_search import FoundationRoutedResult
 from solver import SolveResult
 
 
@@ -931,6 +932,25 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertEqual((gui.DEFAULT_SEARCH_PRIORITY,), app.retry_priorities)
             app.retry_search()
             self.assertIs(continuation, thread.call_args.kwargs["kwargs"]["continuation"])
+
+    def test_tail_retry_requires_a_current_search_that_exhausted_its_node_budget(self):
+        for reason, stale, expected in (
+            ("max_nodes_exceeded", False, gui.tk.NORMAL),
+            ("max_nodes_exceeded", True, gui.tk.DISABLED),
+            ("max_depth_exceeded", False, gui.tk.DISABLED),
+            ("cancelled", False, gui.tk.DISABLED),
+        ):
+            with self.subTest(reason=reason, stale=stale):
+                app = make_app(FreeCellGame(seed=4005))
+                app.update_playback_controls()
+                first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded", expanded_nodes=2300)
+                final = SolveResult(False, [], 5000, 4999, 20, reason, expanded_nodes=2600)
+                routed = FoundationRoutedResult(first, 24, "continuation", final)
+                app.on_tail_progress_solve_finished(routed, app.playback_generation - int(stale))
+
+                self.assertEqual(expected, app.retry_button.kwargs["state"])
+                self.assertEqual(expected, app.alternate_retry_button.kwargs["state"])
+                self.assertIsNone(app.retry_continuation)
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (

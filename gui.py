@@ -42,6 +42,7 @@ SELECTION_OUTLINE = "#c5ef9b"
 GUI_SOLVE_MAX_NODES = INTERACTIVE_SOLVE_MAX_NODES
 GUI_RETRY_MAX_NODES = INTERACTIVE_RETRY_MAX_NODES
 GUI_ALTERNATE_RETRY_PRIORITY = BURIED_FIRST_SEARCH_PRIORITY
+GUI_RETRY_PRIORITIES = (DEFAULT_SEARCH_PRIORITY, GUI_ALTERNATE_RETRY_PRIORITY)
 GUI_SOLVE_MAX_DEPTH = INTERACTIVE_SOLVE_MAX_DEPTH
 GUI_COLLAPSE_SYMMETRIES = True
 SOLVE_POLL_INTERVAL_MS = 25
@@ -810,7 +811,7 @@ class GameGUI:
             return
         if not result.solved:
             if result.reason == "max_nodes_exceeded" and max_nodes < GUI_RETRY_MAX_NODES:
-                remaining_retries = (DEFAULT_SEARCH_PRIORITY, GUI_ALTERNATE_RETRY_PRIORITY)
+                remaining_retries = GUI_RETRY_PRIORITIES
             if remaining_retries:
                 self.retry_hint = hint
                 self.retry_priorities = remaining_retries
@@ -838,7 +839,13 @@ class GameGUI:
                                    total_expanded=first.expanded_nodes + fallback.expanded_nodes)
 
     def on_tail_progress_solve_finished(self, routed, token):
+        if token != self.playback_generation:
+            return
         result = routed.result
+        if not result.solved and result.reason == "max_nodes_exceeded":
+            self.retry_hint = False
+            self.retry_priorities = GUI_RETRY_PRIORITIES
+            self.retry_continuation = None
         budget, depth, prefix, expanded = FIRST_STAGE_NODES, INITIAL_DEPTH, (), result.expanded_nodes
         phase = "首轮"
         if routed.route == "continuation":

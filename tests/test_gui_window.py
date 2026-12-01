@@ -114,6 +114,40 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual(initial, app.game.state_key())
         self.assertEqual(tk.NORMAL, app.tail_progress_button.cget("state"))
 
+    def test_tail_progress_retries_from_the_initial_deal_after_an_alternate_order_miss(self):
+        app = self.app
+        app._reset_game(4138)
+        initial = app.game.state_key()
+        app.tail_progress_button.invoke()
+        self.wait_until(lambda: not app.solve_running)
+        self.assertEqual(initial, app.game.state_key())
+        self.assertFalse(app.playback_running)
+        self.assertIn("可用 10,000 节点重试", app.status_var.get())
+        self.assertEqual(tk.NORMAL, app.retry_button.cget("state"))
+        self.assertEqual(tk.NORMAL, app.alternate_retry_button.cget("state"))
+
+        app.alternate_retry_button.invoke()
+        self.wait_until(lambda: not app.solve_running)
+        self.assertEqual(initial, app.game.state_key())
+        self.assertFalse(app.playback_running)
+        self.assertEqual(tk.DISABLED, app.alternate_retry_button.cget("state"))
+        self.assertEqual(tk.NORMAL, app.retry_button.cget("state"))
+        app.retry_button.invoke()
+        self.wait_until(lambda: app.playback_running)
+        app.pause_button.invoke()
+        self.assertEqual(initial, app.game.state_key())
+        self.assertEqual([], app.history)
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "retry.json"
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
+                self.assertTrue(app.save_current_trace())
+            trace = load_trace(path)
+
+        self.assertEqual((10000, 200, 0), (trace["max_nodes"], trace["max_depth"], trace.get("search_start_step", 0)))
+        self.assertEqual(gui.DEFAULT_SEARCH_PRIORITY, trace.get("search_priority", gui.DEFAULT_SEARCH_PRIORITY))
+        self.assertEqual(app.playback_moves, reproduce_search(trace).moves)
+
     def test_small_window_preserves_controls_and_scrolls_only_when_needed(self):
         app = self.app
         min_width, _ = self.root.minsize()
