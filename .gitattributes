@@ -6,3 +6,6 @@
 /reports/tail_progress_probe_4051_4150/traces/**/*.json text eol=crlf
 /reports/tail_retry_allocations_4051_4150/traces/**/*.json text eol=crlf
 /reports/tail_retry_holdout_4151_4200/traces/**/*.json text eol=crlf
+
+# Keep native Windows line endings in the desktop verification traces.
+/reports/interactive_extended_retry/seed_*.json whitespace=cr-at-eol

@@ -133,7 +133,7 @@ def make_app(game):
     app.drag_scroll_after_id = None
     app.retry_hint = None
     app.retry_priorities = ()
-    app.retry_continuation = None
+    app.retry_continuations = {}
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -834,7 +834,7 @@ class GuiAutoplayTests(unittest.TestCase):
                         app.set_status("牌局已保存")
                         app.request_hint(FakeEvent())
                         self.assertEqual(1, thread.call_count)
-                        self.assertIs(continuation, app.retry_continuation)
+                        self.assertIs(continuation, app.retry_continuations[gui.DEFAULT_SEARCH_PRIORITY])
                         self.assertIn("可用 10,000 节点重试", app.status_var.get())
                     app.retry_search(FakeEvent())
                     worker = thread.call_args.kwargs
@@ -851,7 +851,7 @@ class GuiAutoplayTests(unittest.TestCase):
                 continuation.resume.assert_called_once_with(
                     gui.GUI_RETRY_MAX_NODES, cancel_requested=worker["args"][1].is_set,
                 )
-                self.assertIsNone(app.retry_continuation)
+                self.assertEqual({}, app.retry_continuations)
                 self.assertEqual(hint, app.hint_move is not None)
                 self.assertEqual(not hint, app.playback_running)
                 if not hint:
@@ -865,8 +865,8 @@ class GuiAutoplayTests(unittest.TestCase):
                 if operation == "undo":
                     app.apply_gui_move(move)
                 app.retry_hint = False
-                app.retry_priorities = (gui.DEFAULT_SEARCH_PRIORITY, gui.GUI_ALTERNATE_RETRY_PRIORITY)
-                app.retry_continuation = object()
+                app.retry_priorities = (gui.DEFAULT_SEARCH_PRIORITY,)
+                app.retry_continuations = {gui.GUI_ALTERNATE_RETRY_PRIORITY: object()}
                 app.update_playback_controls()
                 self.assertEqual(gui.tk.NORMAL, app.retry_button.kwargs["state"])
 
@@ -880,7 +880,7 @@ class GuiAutoplayTests(unittest.TestCase):
                     app.stop_playback()
 
                 self.assertIsNone(app.retry_hint)
-                self.assertIsNone(app.retry_continuation)
+                self.assertEqual({}, app.retry_continuations)
                 self.assertEqual(gui.tk.DISABLED, app.retry_button.kwargs["state"])
                 self.assertEqual(gui.tk.DISABLED, app.alternate_retry_button.kwargs["state"])
                 with patch("gui.threading.Thread") as thread:
@@ -905,7 +905,7 @@ class GuiAutoplayTests(unittest.TestCase):
             app.retry_search_with_alternate_priority(FakeEvent())
             worker = thread.call_args.kwargs
 
-        with patch("gui.solve", return_value=win) as solve:
+        with patch("gui.solve_with_continuation", return_value=(win, None)) as solve:
             app._solve_worker(*worker["args"], **worker["kwargs"])
         with patch.object(app, "verify_result_from_seed", return_value=True):
             app.root.run(app.solve_poll_id)
@@ -950,7 +950,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
                 self.assertEqual(expected, app.retry_button.kwargs["state"])
                 self.assertEqual(expected, app.alternate_retry_button.kwargs["state"])
-                self.assertIsNone(app.retry_continuation)
+                self.assertEqual({}, app.retry_continuations)
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (
@@ -982,6 +982,25 @@ class GuiAutoplayTests(unittest.TestCase):
         self.assertIn(poll, app.root.cancelled)
         self.assertEqual("空闲", app.status_var.get())
         self.assertIsNone(app.hint_move)
+
+    def test_cancelled_extended_retry_does_not_publish_a_late_result(self):
+        app = make_app(one_move_game())
+        initial = app.game.state_key()
+        app.retry_hint = True
+        app.retry_continuations = {gui.GUI_ALTERNATE_RETRY_PRIORITY: Mock()}
+        with patch("gui.threading.Thread") as thread:
+            app.retry_search_with_alternate_priority()
+            _, cancel_event, results, max_nodes = thread.call_args.kwargs["args"]
+        self.assertEqual(gui.GUI_EXTENDED_MAX_NODES, max_nodes)
+        poll = app.solve_poll_id
+        app.cancel_current_action(FakeEvent())
+        results.put((SolveResult(True, [Move(MoveType.COL_TO_HOME, 0)], 1, 1, 1, "won"), None, None))
+        app.root.callbacks[poll]()
+        self.assertTrue(cancel_event.is_set())
+        self.assertEqual({}, app.retry_continuations)
+        self.assertEqual(initial, app.game.state_key())
+        self.assertIsNone(app.hint_move)
+        self.assertFalse(app.playback_running)
 
     def test_close_window_cancels_pending_search(self):
         app = make_app(one_move_game())

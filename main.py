@@ -7,9 +7,13 @@ from game_model import FreeCellGame, Move, MoveType
 from initial_branch_search import solve_staged_initial, solve_tail_progress_initial
 from session_io import Turn, load_session, save_session
 from solver import (
-    BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
-    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve, solve_with_continuation,
+    BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_EXTENDED_MAX_NODES, INTERACTIVE_RETRY_MAX_NODES,
+    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, solve_with_continuation,
 )
+
+
+EXTENDED_HINTS = {"h++": ("h+", "继续默认排序"), "h2+": ("h2", "继续低牌优先")}
+NEXT_HINT = {"h": "h+", **{retry: extended for extended, (retry, _) in EXTENDED_HINTS.items()}}
 
 
 def describe_move(game, move):
@@ -22,12 +26,12 @@ def describe_move(game, move):
 
 
 def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str | Move:
-    continuation = None
+    continuations = {}
     hints = {}
     tail_budget_exhausted = False
     while True:
         cmd = input(prompt).strip().lower()
-        if cmd not in ("h", "h+", "h2", "hs", "ht"):
+        if cmd not in ("h", "h+", "h2", "hs", "ht", *EXTENDED_HINTS):
             if cmd in ("a", "s", "u", "d", "r", "w", "q"):
                 return cmd
             try:
@@ -47,6 +51,10 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
         if not legal_moves:
             print("当前没有合法动作。")
             continue
+        if cmd in EXTENDED_HINTS and cmd not in continuations and cmd not in hints:
+            retry, _ = EXTENDED_HINTS[cmd]
+            print(f"先用 {retry}，用完 {INTERACTIVE_RETRY_MAX_NODES:,} 节点后可继续该排序。")
+            continue
         if cmd not in hints:
             try:
                 prefix_move = None
@@ -57,22 +65,28 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
                     routed = solve_tail_progress_initial(game)
                     result, prefix_move = routed.result, routed.opening_move
                     tail_budget_exhausted = not result.solved and result.reason == "max_nodes_exceeded"
-                elif cmd == "h":
-                    result, continuation = solve_with_continuation(
-                        game, INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
-                        collapse_symmetries=True,
-                    )
-                elif cmd == "h+" and continuation is not None:
-                    pending, continuation = continuation, None
-                    result = pending.resume(INTERACTIVE_RETRY_MAX_NODES)
                 else:
-                    priority = BURIED_FIRST_SEARCH_PRIORITY if cmd == "h2" else DEFAULT_SEARCH_PRIORITY
-                    result = solve(
-                        game, max_nodes=INTERACTIVE_RETRY_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
-                        collapse_symmetries=True, search_priority=priority,
-                    )
+                    pending = continuations.pop(cmd, None)
+                    if pending is not None:
+                        limit = INTERACTIVE_EXTENDED_MAX_NODES if cmd in EXTENDED_HINTS else INTERACTIVE_RETRY_MAX_NODES
+                        result = pending.resume(limit)
+                    else:
+                        limit = INTERACTIVE_SOLVE_MAX_NODES if cmd == "h" else INTERACTIVE_RETRY_MAX_NODES
+                        priority = BURIED_FIRST_SEARCH_PRIORITY if cmd == "h2" else DEFAULT_SEARCH_PRIORITY
+                        result, pending = solve_with_continuation(
+                            game, limit, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
+                            collapse_symmetries=True, search_priority=priority,
+                        )
+                    next_hint = NEXT_HINT.get(cmd)
+                    if (pending is not None and result.reason == "max_nodes_exceeded"
+                            and next_hint is not None and next_hint not in hints):
+                        continuations[next_hint] = pending
             except KeyboardInterrupt:
                 print("\n已取消走牌提示。")
+                if cmd in EXTENDED_HINTS:
+                    retry, _ = EXTENDED_HINTS[cmd]
+                    hints.pop(retry, None)
+                    print(f"可先重新输入 {retry}，再继续该排序。")
                 continue
             move = prefix_move if prefix_move is not None else next(iter(result.moves), None)
             hints[cmd] = move if result.solved and move in legal_moves else None
@@ -86,6 +100,9 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
             remaining = [label for key, label in (("h+", "h+ 加预算"), ("h2", "h2 换排序")) if key not in hints]
             if remaining:
                 print(f"可输入 {' 或 '.join(remaining)}，重试上限为 {INTERACTIVE_RETRY_MAX_NODES:,} 节点。")
+        extended = [f"{key} {label}" for key, (_, label) in EXTENDED_HINTS.items() if key in continuations]
+        if extended:
+            print(f"可输入 {' 或 '.join(extended)}，累计上限为 {INTERACTIVE_EXTENDED_MAX_NODES:,} 节点。")
 
 
 def write_current_session(path, seed, history):

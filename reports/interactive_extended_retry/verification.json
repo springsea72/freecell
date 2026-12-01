@@ -1,0 +1,63 @@
+{
+  "both_extended_controls_fit_minimum_width": true,
+  "desktop": [
+    {
+      "continuation_button": "继续默认排序",
+      "entry": "playback",
+      "expanded_nodes": 7468,
+      "generated_nodes": 11413,
+      "moves": 108,
+      "other_priority_was_available": true,
+      "priority": "default",
+      "resumed_original_queue_at": 12500,
+      "saved_trace_exact_archive_replay_and_first_gui_step": true,
+      "seed": 4252,
+      "trace": {
+        "path": "seed_004252.json",
+        "sha256": "393ea5b350bc44fcb2506d5abc8fd45b5f2e447382833cda3f3f2e845b824623",
+        "size_bytes": 12310
+      }
+    },
+    {
+      "continuation_button": "继续低牌优先",
+      "entry": "hint",
+      "expanded_nodes": 8973,
+      "generated_nodes": 10501,
+      "moves": 92,
+      "other_priority_was_available": true,
+      "priority": "buried-first",
+      "resumed_original_queue_at": 12500,
+      "saved_trace_exact_archive_replay_and_first_gui_step": true,
+      "seed": 4291,
+      "trace": {
+        "path": "seed_004291.json",
+        "sha256": "45b832da8d1848e6f5bf8c4f1f54a1db4cdb85603d95aa2dacd30197fdfc88a1",
+        "size_bytes": 10597
+      }
+    }
+  ],
+  "desktop_board_switch_invalidated_old_queue": true,
+  "desktop_cancellation_reason": "cancelled",
+  "desktop_other_queue_survived_an_extended_miss_seed": 4291,
+  "source": {
+    "path": "../retry_node_budget_holdout_4251_4300/timings.json",
+    "sha256": "70a0e5cae823dad53b9ba2dfa04dafde6a135d293ca8fbeb97b40a8183166f24",
+    "size_bytes": 2533297
+  },
+  "terminal": [
+    {
+      "command": "h++",
+      "first_move": 17,
+      "priority": "default",
+      "repeated_hint_and_discard_after_move_verified": true,
+      "seed": 4252
+    },
+    {
+      "command": "h2+",
+      "first_move": 22,
+      "priority": "buried-first",
+      "repeated_hint_and_discard_after_move_verified": true,
+      "seed": 4291
+    }
+  ]
+}

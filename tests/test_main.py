@@ -72,7 +72,7 @@ class CommandLineGameTests(unittest.TestCase):
             target = Path(tmpdir) / "replayed.json"
             with patch("main.FreeCellGame", side_effect=[game, fresh]), patch(
                 "builtins.input", side_effect=commands,
-            ) as read, patch("main.solve") as solve, redirect_stdout(io.StringIO()) as output:
+            ) as read, patch("main.solve_with_continuation") as solve, redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(0, main.main(seed=seed, save_path=target, stay_on_win=True))
             saved_seed, saved_game, saved_history = load_session(target)
 
@@ -116,9 +116,9 @@ class CommandLineGameTests(unittest.TestCase):
 
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "game.json"
-            with patch("main.solve_with_continuation", side_effect=[KeyboardInterrupt, (solved, None)]) as initial_search, patch(
-                "main.solve", return_value=solved,
-            ) as retry, patch(
+            with patch(
+                "main.solve_with_continuation", side_effect=[KeyboardInterrupt, (solved, None), (solved, None)],
+            ) as search, patch(
                 "builtins.input", side_effect=["h", "h", "h", "h2", "h2", "q"],
             ), redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(0, main.main(seed=seed, save_path=path))
@@ -130,11 +130,8 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertIn("已取消走牌提示", output.getvalue())
         self.assertEqual(4, output.getvalue().count(f"走牌提示：输入 {index}，{hint}（A♠）。"))
         self.assertEqual(1, output.getvalue().count("当前牌局状态"))
-        self.assertEqual([5000, 5000], [call.args[1] for call in initial_search.call_args_list])
-        retry.assert_called_once_with(
-            retry.call_args.args[0], max_nodes=10000, max_depth=200, collapse_symmetries=True,
-            search_priority="buried-first",
-        )
+        self.assertEqual([5000, 5000, 10000], [call.args[1] for call in search.call_args_list])
+        self.assertEqual("buried-first", search.call_args.kwargs["search_priority"])
 
     def test_hint_can_resume_after_alternate_search_and_resets_after_a_move(self):
         seed = 56
@@ -143,18 +140,47 @@ class CommandLineGameTests(unittest.TestCase):
         limited = SolveResult(False, [], 5000, 4999, 1, "max_nodes_exceeded")
         continuation = Mock()
         continuation.resume.return_value = SolveResult(True, [move], 6000, 6999, 1, "won")
-        with patch("main.solve_with_continuation", return_value=(limited, continuation)) as initial_search, patch(
-            "main.solve", return_value=limited,
-        ) as retry, patch("builtins.input", side_effect=["h", "h", "h2", "h2", "h+", "h+", "0", "h+", "q"]), redirect_stdout(
+        with patch(
+            "main.solve_with_continuation", side_effect=[(limited, continuation), (limited, None), (limited, None)],
+        ) as search, patch("builtins.input", side_effect=["h", "h", "h2", "h2", "h+", "h+", "0", "h+", "q"]), redirect_stdout(
             io.StringIO(),
         ) as output:
             self.assertEqual(0, main.main(seed=seed))
 
-        initial_search.assert_called_once()
         continuation.resume.assert_called_once_with(10000)
-        self.assertEqual(["buried-first", "default"], [call.kwargs["search_priority"] for call in retry.call_args_list])
+        self.assertEqual([(5000, "default"), (10000, "buried-first"), (10000, "default")],
+                         [(call.args[1], call.kwargs["search_priority"]) for call in search.call_args_list])
         self.assertEqual(2, output.getvalue().count(f"走牌提示：输入 0，{main.describe_move(game, move)}。"))
         self.assertEqual(2, output.getvalue().count("当前牌局状态"))
+
+    def test_extended_hints_resume_the_selected_order_and_recover_from_cancellation(self):
+        game = FreeCellGame(seed=56)
+        legal = game.generate_legal_moves()
+        before = game.state_key()
+        limited = SolveResult(False, [], 10000, 9999, 10, "max_nodes_exceeded")
+        won = SolveResult(True, [legal[0]], 10001, 10002, 10, "won")
+        interrupted = Mock()
+        interrupted.resume.side_effect = KeyboardInterrupt
+        alternate = Mock()
+        alternate.resume.return_value = won
+        restarted = Mock()
+        restarted.resume.return_value = won
+        commands = ["h++", "h+", "h2", "h++", "h2+", "h+", "h++", "h2+", "q"]
+        with patch(
+            "main.solve_with_continuation",
+            side_effect=[(limited, interrupted), (limited, alternate), (limited, restarted)],
+        ) as search, patch("builtins.input", side_effect=commands), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual("q", main.read_play_command(game, legal, ""))
+
+        self.assertEqual(before, game.state_key())
+        self.assertEqual([(10000, "default"), (10000, "buried-first"), (10000, "default")],
+                         [(call.args[1], call.kwargs["search_priority"]) for call in search.call_args_list])
+        for pending in (interrupted, alternate, restarted):
+            pending.resume.assert_called_once_with(12500)
+        self.assertEqual(3, output.getvalue().count("走牌提示：输入 0"))
+        self.assertIn("先用 h+，用完 10,000 节点后可继续该排序。", output.getvalue())
+        self.assertIn("可输入 h++ 继续默认排序 或 h2+ 继续低牌优先，累计上限为 12,500 节点。", output.getvalue())
+        self.assertIn("可先重新输入 h+，再继续该排序。", output.getvalue())
 
     def test_staged_hint_uses_the_branch_move_and_is_available_again_after_undo(self):
         seed = 3618
@@ -234,15 +260,16 @@ class CommandLineGameTests(unittest.TestCase):
         commands = ["h", "ht", "h2", "ht", "h2", "ht", "h+", "ht", "h2", "h+", "q"]
 
         with patch("main.solve_tail_progress_initial", return_value=staged) as routed, patch(
-            "main.solve_with_continuation", return_value=(limited, continuation),
-        ), patch("main.solve", side_effect=[KeyboardInterrupt, limited]) as alternate, patch(
+            "main.solve_with_continuation", side_effect=[(limited, continuation), KeyboardInterrupt, (limited, None)],
+        ) as search, patch(
             "builtins.input", side_effect=commands,
         ), redirect_stdout(io.StringIO()) as output:
             self.assertEqual("q", main.read_play_command(game, legal, "", initial_deal=True))
 
         routed.assert_called_once_with(game)
         continuation.resume.assert_called_once_with(10000)
-        self.assertEqual(["buried-first"] * 2, [call.kwargs["search_priority"] for call in alternate.call_args_list])
+        self.assertEqual(["default", "buried-first", "buried-first"],
+                         [call.kwargs["search_priority"] for call in search.call_args_list])
         self.assertEqual(1, output.getvalue().count("已取消走牌提示"))
         self.assertEqual([
             "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",

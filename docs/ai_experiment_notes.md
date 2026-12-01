@@ -1415,6 +1415,25 @@ python -B -S -m benchmarks.measure_retry_scoring --seed-start 4201 --seed-count 
 python -B -S -m benchmarks.compare_retry_node_budgets --seed-start 4251 --seed-count 50 --baseline d109d0a --output reports/retry_node_budget_holdout_4251_4300_reproduction/timings.json
 ~~~
 
+### 桌面和终端的 12,500 节点续搜
+
+某个排序的 10,000 节点档用尽时，桌面相应按钮切换到该排序的续搜操作，终端则提示 `h++`（默认排序）或 `h2+`（低牌压埋优先）。操作复用对应的队列，累计上限为 12,500 节点。另一排序的重试或续搜仍可用，同一轮输入中重复成功的终端提示会显示缓存的走法。
+
+在真实 Tk 窗口中，seed 4252 用默认排序从原队列解出 108 步并播放，seed 4291 用低牌压埋优先排序得到 92 步解法的首步提示。后者可以直接播放缓存的完整解法。两条 trace 的预算均为 12,500 节点，深度均为 200，排序、完整路径和搜索计数与实验归档一致。两条轨迹均在真实窗口重新加载并单步核对，与终端的精确重跑一致。
+
+实际终端上，`h++` 与 `h2+` 分别为两局给出可输入的动作 17 和 22，重复提示一致。落子后再调用原续搜命令会提示先取得该牌面的 10,000 节点队列。另在真实窗口用停止按钮取消追加搜索，求解器返回 `cancelled`，牌面保持原样。同一窗口换到 seed 56 时，上一局的队列随界面状态清除。见 `reports/interactive_extended_retry/verification.json` 及其中引用的两份 trace。
+
+seed 4291 同时保有两个追加队列时，所有播放控件在最小窗口宽度下均完整显示。默认排序用完 12,500 节点后，低牌压埋优先排序仍保有原队列，继续后解出该局。两份桌面导出保留 Windows 保存时的原始字节，便于按核验记录核对 SHA-256。
+
+~~~powershell
+python main.py --seed 4252
+python main.py --seed 4291
+python replay.py reports/interactive_extended_retry/seed_004252.json --reproduce-search
+python replay.py reports/interactive_extended_retry/seed_004291.json --reproduce-search
+~~~
+
+第一局依次输入 `h`、`h+`、`h++`。第二局依次输入 `h2`、`h2+`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

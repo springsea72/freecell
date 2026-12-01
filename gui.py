@@ -16,7 +16,7 @@ from initial_branch_search import (
 )
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
 from solver import (
-    BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
+    BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_EXTENDED_MAX_NODES, INTERACTIVE_RETRY_MAX_NODES,
     INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, SolveResult, solve, solve_with_continuation,
 )
 from tkinter import filedialog, messagebox, simpledialog
@@ -41,6 +41,7 @@ BG_COLOR = "#357960"
 SELECTION_OUTLINE = "#c5ef9b"
 GUI_SOLVE_MAX_NODES = INTERACTIVE_SOLVE_MAX_NODES
 GUI_RETRY_MAX_NODES = INTERACTIVE_RETRY_MAX_NODES
+GUI_EXTENDED_MAX_NODES = INTERACTIVE_EXTENDED_MAX_NODES
 GUI_ALTERNATE_RETRY_PRIORITY = BURIED_FIRST_SEARCH_PRIORITY
 GUI_RETRY_PRIORITIES = (DEFAULT_SEARCH_PRIORITY, GUI_ALTERNATE_RETRY_PRIORITY)
 GUI_SOLVE_MAX_DEPTH = INTERACTIVE_SOLVE_MAX_DEPTH
@@ -209,7 +210,7 @@ class GameGUI:
         self.solve_poll_id = None
         self.retry_hint = None
         self.retry_priorities = ()
-        self.retry_continuation = None
+        self.retry_continuations = {}
         self.playback_after_id = None
         self.playback_generation = 0
         self.status_var = tk.StringVar(value="牌局已恢复" if session is not None else "空闲")
@@ -619,11 +620,15 @@ class GameGUI:
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "hint_button"):
             self.hint_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
-        for button, priority in (
-            (self.retry_button, DEFAULT_SEARCH_PRIORITY), (self.alternate_retry_button, GUI_ALTERNATE_RETRY_PRIORITY),
+        for button, priority, retry_label, continue_label in (
+            (self.retry_button, DEFAULT_SEARCH_PRIORITY, "加大预算重试", "继续默认排序"),
+            (self.alternate_retry_button, GUI_ALTERNATE_RETRY_PRIORITY, "换排序重试", "继续低牌优先"),
         ):
-            enabled = not self.is_autoplay_active() and priority in self.retry_priorities
-            button.config(state=tk.NORMAL if enabled else tk.DISABLED)
+            can_retry = priority in self.retry_priorities
+            can_extend = not can_retry and priority in self.retry_continuations
+            enabled = not self.is_autoplay_active() and (can_retry or can_extend)
+            button.config(state=tk.NORMAL if enabled else tk.DISABLED,
+                          text=continue_label if can_extend else retry_label)
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         can_step = self.playback_running and self.playback_paused
@@ -699,20 +704,27 @@ class GameGUI:
         self._start_solve(hint=True)
 
     def retry_search(self, _event=None, *, search_priority=DEFAULT_SEARCH_PRIORITY):
-        if self.retry_hint is not None and search_priority in self.retry_priorities:
-            remaining_retries = tuple(priority for priority in self.retry_priorities if priority != search_priority)
-            self._start_solve(
-                hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES,
-                search_priority=search_priority, remaining_retries=remaining_retries,
-                retry_continuation=self.retry_continuation,
-            )
+        if self.retry_hint is None:
+            return
+        remaining_continuations = self.retry_continuations.copy()
+        continuation = remaining_continuations.pop(search_priority, None)
+        can_retry = search_priority in self.retry_priorities
+        if not can_retry and continuation is None:
+            return
+        remaining_retries = tuple(priority for priority in self.retry_priorities if priority != search_priority)
+        self._start_solve(
+            hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES if can_retry else GUI_EXTENDED_MAX_NODES,
+            search_priority=search_priority, remaining_retries=remaining_retries, continuation=continuation,
+            remaining_continuations=remaining_continuations,
+        )
 
     def retry_search_with_alternate_priority(self, _event=None):
         self.retry_search(search_priority=GUI_ALTERNATE_RETRY_PRIORITY)
 
     def _start_solve(
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
-        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), retry_continuation=None, initial_mode=None,
+        search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), continuation=None,
+        remaining_continuations=None, initial_mode=None,
     ):
         if self.is_autoplay_active():
             return
@@ -742,8 +754,6 @@ class GameGUI:
 
         results = SimpleQueue()
         self.solve_cancel_event = threading.Event()
-        continuation = retry_continuation if search_priority == DEFAULT_SEARCH_PRIORITY else None
-        remaining_continuation = retry_continuation if DEFAULT_SEARCH_PRIORITY in remaining_retries else None
         thread = threading.Thread(
             target=self._solve_worker,
             args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
@@ -752,7 +762,7 @@ class GameGUI:
         )
         thread.start()
         self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
-            results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation,
+            results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations,
             initial_mode=initial_mode,
         ))
 
@@ -775,7 +785,9 @@ class GameGUI:
                 result = solve_tail_progress_initial(game_snapshot, cancel_requested=cancel_event.is_set)
             elif continuation is not None:
                 result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
-            elif max_nodes < GUI_RETRY_MAX_NODES and search_priority == DEFAULT_SEARCH_PRIORITY:
+                if max_nodes < GUI_EXTENDED_MAX_NODES and result.reason == "max_nodes_exceeded":
+                    next_continuation = continuation
+            elif max_nodes < GUI_EXTENDED_MAX_NODES:
                 result, next_continuation = solve_with_continuation(game_snapshot, max_nodes, **options)
             else:
                 result = solve(game_snapshot, max_nodes=max_nodes, **options)
@@ -785,7 +797,7 @@ class GameGUI:
             results.put((result, next_continuation, None))
 
     def _poll_solve_result(
-        self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation, *,
+        self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations, *,
         initial_mode=None,
     ):
         if token != self.playback_generation:
@@ -795,7 +807,7 @@ class GameGUI:
             result, continuation, error = results.get_nowait()
         except Empty:
             self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
-                results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuation,
+                results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations,
                 initial_mode=initial_mode,
             ))
             return
@@ -810,12 +822,16 @@ class GameGUI:
             self.on_tail_progress_solve_finished(result, token)
             return
         if not result.solved:
-            if result.reason == "max_nodes_exceeded" and max_nodes < GUI_RETRY_MAX_NODES:
-                remaining_retries = GUI_RETRY_PRIORITIES
-            if remaining_retries:
+            pending = remaining_continuations if remaining_continuations is not None else {}
+            if result.reason == "max_nodes_exceeded":
+                if max_nodes < GUI_RETRY_MAX_NODES:
+                    remaining_retries = GUI_RETRY_PRIORITIES
+                if continuation is not None and max_nodes < GUI_EXTENDED_MAX_NODES:
+                    pending[search_priority] = continuation
+            if remaining_retries or pending:
                 self.retry_hint = hint
                 self.retry_priorities = remaining_retries
-                self.retry_continuation = continuation if continuation is not None else remaining_continuation
+                self.retry_continuations = pending
         if hint:
             self.on_hint_finished(result, token, max_nodes, search_priority=search_priority)
         else:
@@ -845,7 +861,6 @@ class GameGUI:
         if not result.solved and result.reason == "max_nodes_exceeded":
             self.retry_hint = False
             self.retry_priorities = GUI_RETRY_PRIORITIES
-            self.retry_continuation = None
         budget, depth, prefix, expanded = FIRST_STAGE_NODES, INITIAL_DEPTH, (), result.expanded_nodes
         phase = "首轮"
         if routed.route == "continuation":
@@ -897,9 +912,7 @@ class GameGUI:
                 self.start_playback(result.moves)
             self.set_status(status)
         else:
-            if self.retry_hint is not None:
-                status = f"{status}。可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
-            self.set_status(status)
+            self.set_status(self._retry_status(status))
             self.update_playback_controls()
 
     def on_hint_finished(self, result, token, max_nodes=GUI_SOLVE_MAX_NODES, *, search_priority=DEFAULT_SEARCH_PRIORITY):
@@ -913,10 +926,14 @@ class GameGUI:
         self.update_playback_controls()
 
     def _show_no_hint(self):
-        status = "当前求解预算内未找到走牌提示"
-        if self.retry_hint is True:
-            status = f"{status}，可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
-        self.set_status(status)
+        self.set_status(self._retry_status("当前求解预算内未找到走牌提示"))
+
+    def _retry_status(self, status):
+        if self.retry_priorities:
+            status = f"{status}。可用 {GUI_RETRY_MAX_NODES:,} 节点重试"
+        if self.retry_continuations.keys() - self.retry_priorities:
+            status = f"{status}。可继续至 {GUI_EXTENDED_MAX_NODES:,} 节点"
+        return status
 
     def _show_hint(self, move):
         self.set_status(self._describe_hint(move))
@@ -946,7 +963,7 @@ class GameGUI:
     def _clear_retry_options(self):
         self.retry_hint = None
         self.retry_priorities = ()
-        self.retry_continuation = None
+        self.retry_continuations = {}
 
     def _clear_search_guidance(self):
         had_retry = self.retry_hint is not None

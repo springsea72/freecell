@@ -130,7 +130,8 @@ class GuiWindowTests(unittest.TestCase):
         self.wait_until(lambda: not app.solve_running)
         self.assertEqual(initial, app.game.state_key())
         self.assertFalse(app.playback_running)
-        self.assertEqual(tk.DISABLED, app.alternate_retry_button.cget("state"))
+        self.assertEqual(tk.NORMAL, app.alternate_retry_button.cget("state"))
+        self.assertEqual("继续低牌优先", app.alternate_retry_button.cget("text"))
         self.assertEqual(tk.NORMAL, app.retry_button.cget("state"))
         app.retry_button.invoke()
         self.wait_until(lambda: app.playback_running)
@@ -147,6 +148,45 @@ class GuiWindowTests(unittest.TestCase):
         self.assertEqual((10000, 200, 0), (trace["max_nodes"], trace["max_depth"], trace.get("search_start_step", 0)))
         self.assertEqual(gui.DEFAULT_SEARCH_PRIORITY, trace.get("search_priority", gui.DEFAULT_SEARCH_PRIORITY))
         self.assertEqual(app.playback_moves, reproduce_search(trace).moves)
+
+    def test_extended_retry_reuses_the_selected_priority_for_playback_and_hint(self):
+        app = self.app
+        for seed, priority, hint in ((4252, gui.DEFAULT_SEARCH_PRIORITY, False),
+                                     (4291, gui.GUI_ALTERNATE_RETRY_PRIORITY, True)):
+            with self.subTest(seed=seed):
+                app._reset_game(seed)
+                initial = app.game.state_key()
+                request = app.hint_button if hint else app.solve_button
+                request.invoke()
+                self.wait_until(lambda: not app.solve_running)
+                retry = app.alternate_retry_button if hint else app.retry_button
+                other = app.retry_button if hint else app.alternate_retry_button
+                retry.invoke()
+                self.wait_until(lambda: not app.solve_running)
+                self.assertEqual(tk.NORMAL, retry.cget("state"))
+                self.assertEqual(tk.NORMAL, other.cget("state"))
+                self.assertIn("12,500", app.status_var.get())
+                self.assertIn(priority, app.retry_continuations)
+                retry.invoke()
+                self.wait_until(lambda: not app.solve_running)
+                if hint:
+                    self.assertFalse(app.playback_running)
+                    self.assertIsNotNone(app.hint_move)
+                    self.assertEqual(initial, app.game.state_key())
+                    app.solve_button.invoke()
+                self.assertTrue(app.playback_running)
+                app.pause_button.invoke()
+                self.assertEqual(initial, app.game.state_key())
+                self.assertEqual({}, app.retry_continuations)
+
+                with TemporaryDirectory() as tmpdir:
+                    path = Path(tmpdir) / "extended.json"
+                    with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
+                        self.assertTrue(app.save_current_trace())
+                    trace = load_trace(path)
+                self.assertEqual((12500, 200, 0), (trace["max_nodes"], trace["max_depth"], trace.get("search_start_step", 0)))
+                self.assertEqual(priority, trace.get("search_priority", gui.DEFAULT_SEARCH_PRIORITY))
+                self.assertEqual(app.last_solve_result, reproduce_search(trace))
 
     def test_small_window_preserves_controls_and_scrolls_only_when_needed(self):
         app = self.app
