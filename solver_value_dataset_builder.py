@@ -6,6 +6,7 @@ from pathlib import Path
 
 VALUE_DATASET_VERSION = 1
 VALUE_DATASET_SOURCE = "solver_outcome_value"
+BOUNDED_OPENING_VALUE_SOURCE = "bounded_opening_state_value"
 GENERATOR_VERSION = "solver_value_dataset_v1"
 
 

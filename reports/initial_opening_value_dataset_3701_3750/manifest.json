@@ -1,0 +1,445 @@
+{
+  "folds": [
+    {
+      "fold": 1,
+      "training_positive_rows": 20,
+      "training_rows": 310,
+      "training_seeds": [
+        3705,
+        3706,
+        3708,
+        3718,
+        3721,
+        3722,
+        3724,
+        3740,
+        3742
+      ],
+      "validation_positive_rows": 17,
+      "validation_rows": 104,
+      "validation_seeds": [
+        3701,
+        3710,
+        3714
+      ]
+    },
+    {
+      "fold": 2,
+      "training_positive_rows": 29,
+      "training_rows": 312,
+      "training_seeds": [
+        3701,
+        3706,
+        3708,
+        3710,
+        3714,
+        3722,
+        3724,
+        3740,
+        3742
+      ],
+      "validation_positive_rows": 8,
+      "validation_rows": 102,
+      "validation_seeds": [
+        3705,
+        3718,
+        3721
+      ]
+    },
+    {
+      "fold": 3,
+      "training_positive_rows": 33,
+      "training_rows": 311,
+      "training_seeds": [
+        3701,
+        3705,
+        3708,
+        3710,
+        3714,
+        3718,
+        3721,
+        3740,
+        3742
+      ],
+      "validation_positive_rows": 4,
+      "validation_rows": 103,
+      "validation_seeds": [
+        3706,
+        3722,
+        3724
+      ]
+    },
+    {
+      "fold": 4,
+      "training_positive_rows": 29,
+      "training_rows": 309,
+      "training_seeds": [
+        3701,
+        3705,
+        3706,
+        3710,
+        3714,
+        3718,
+        3721,
+        3722,
+        3724
+      ],
+      "validation_positive_rows": 8,
+      "validation_rows": 105,
+      "validation_seeds": [
+        3708,
+        3740,
+        3742
+      ]
+    }
+  ],
+  "inputs": {
+    "prior_evaluations": {
+      "foundation_routing_pooled_3851_3950": {
+        "report": {
+          "path": "../foundation_routing_pooled_3851_3950/comparison.json",
+          "sha256": "f26717613c3602c0c6fddd952956ddeb477c766c36549a997664c4ee5d6a0314",
+          "size_bytes": 3803931
+        },
+        "verification": {
+          "path": "../foundation_routing_pooled_3851_3950/verification.json",
+          "sha256": "22c1e8f39724b19e09c6c92d03fe68629c39c987540848880876fccf546147ce",
+          "size_bytes": 1758
+        }
+      },
+      "foundation_routing_ranks_3951_4000": {
+        "report": {
+          "path": "../foundation_routing_ranks_3951_4000/comparison.json",
+          "sha256": "b85b2148f278827c539035c71b606b73b120d75f03c658a867dc0869dde080c7",
+          "size_bytes": 4445791
+        },
+        "verification": {
+          "path": "../foundation_routing_ranks_3951_4000/verification.json",
+          "sha256": "493534ef7edb184df69fdd3d1183be56bd37ae90772d6824bf56c26dc9c192fa",
+          "size_bytes": 2158
+        }
+      },
+      "heuristic_stage_budgets_4001_4050": {
+        "report": {
+          "path": "../heuristic_stage_budgets_4001_4050/comparison.json",
+          "sha256": "e545e903910e59a597f09ea6f6c167946c93f5d07e0b1c908ca2594d16455ae0",
+          "size_bytes": 3111144
+        },
+        "verification": {
+          "path": "../heuristic_stage_budgets_4001_4050/verification.json",
+          "sha256": "788d2a5d9f0449ac1ea14d206b4ad2cfe1dc770349067f580607f99f1e1d6a55",
+          "size_bytes": 1725
+        }
+      },
+      "initial_fallback_holdout_3751_3800": {
+        "report": {
+          "path": "../initial_fallback_holdout_3751_3800/comparison.json",
+          "sha256": "20e5e69306959c3b5d181633577a89ef0d1e199d480b1cbeeebb562515eb4f6b",
+          "size_bytes": 1205587
+        },
+        "verification": {
+          "path": "../initial_fallback_holdout_3751_3800/verification.json",
+          "sha256": "46c6eee05733103681db627b3065b79a3ae164b1f79db6059989a0d8ef21087d",
+          "size_bytes": 364
+        }
+      },
+      "initial_fallback_rank_comparison_3801_3850": {
+        "report": {
+          "path": "../initial_fallback_rank_comparison_3801_3850/comparison.json",
+          "sha256": "1f15053a7dd25d0000f3e5c7c031ca23c19da9376c4982d1aca909b445a2870c",
+          "size_bytes": 1206264
+        },
+        "verification": {
+          "path": "../initial_fallback_rank_comparison_3801_3850/verification.json",
+          "sha256": "319cb0f403ae45c22676c8c10f8ec7d84c7661b29b804303054428e43260ba3e",
+          "size_bytes": 378
+        }
+      },
+      "initial_fallback_state_value_holdout_4351_4400": {
+        "report": {
+          "path": "../initial_fallback_state_value_holdout_4351_4400/comparison.json",
+          "sha256": "ed790bbdac2ff384a00732ca89924dccd77b4b4058c94170f492b8b62bdf83c7",
+          "size_bytes": 1271590
+        },
+        "verification": {
+          "path": "../initial_fallback_state_value_holdout_4351_4400/verification.json",
+          "sha256": "cccdbf4dfcf15bf97052f4c6eadf7d3846dc6abdf2b8a31c492e8b20ad65e668",
+          "size_bytes": 741
+        }
+      },
+      "initial_fallback_value_holdout_4301_4350": {
+        "report": {
+          "path": "../initial_fallback_value_holdout_4301_4350/comparison.json",
+          "sha256": "637650dcd95fd18f850befd7abefa4089c7fe3e6dbd67e7432dddf703d9e5907",
+          "size_bytes": 1163524
+        },
+        "verification": {
+          "path": "../initial_fallback_value_holdout_4301_4350/verification.json",
+          "sha256": "8810b2196294e51deb200e48da60ae21afe449ce18b9c323c5fbaa22a36713cf",
+          "size_bytes": 6027
+        }
+      },
+      "retry_node_budget_holdout_4251_4300": {
+        "report": {
+          "path": "../retry_node_budget_holdout_4251_4300/timings.json",
+          "sha256": "70a0e5cae823dad53b9ba2dfa04dafde6a135d293ca8fbeb97b40a8183166f24",
+          "size_bytes": 2533297
+        },
+        "verification": {
+          "path": "../retry_node_budget_holdout_4251_4300/verification.json",
+          "sha256": "abcc0df8198585c16cbc3522aff23d63fb885f8066bd4985918c1a7565ede68e",
+          "size_bytes": 5632
+        }
+      },
+      "search_optimization_holdout_4201_4250": {
+        "report": {
+          "path": "../search_optimization_holdout_4201_4250/timings.json",
+          "sha256": "43e588794b80f5ab66148cb655fe8bdbbeb24f26ae9eca41f9b31b001dde1b9c",
+          "size_bytes": 1025327
+        },
+        "verification": {
+          "path": "../search_optimization_holdout_4201_4250/verification.json",
+          "sha256": "faea34047e8a16a1e687d43e730a3b0d0f5804475271c94fe7ca2f2131d3f216",
+          "size_bytes": 3011
+        }
+      },
+      "tail_progress_routing_4051_4150": {
+        "report": {
+          "path": "../tail_progress_routing_4051_4150/comparison.json",
+          "sha256": "b073ae7208cffc4746100193d73f187b0ac1db2fe11a1bbd513a8932c397a27e",
+          "size_bytes": 3723044
+        },
+        "verification": {
+          "path": "../tail_progress_routing_4051_4150/verification.json",
+          "sha256": "e5bb860dec53ecf85ce11fb284d4d5ed79568d9d27cb11399704ccf89d17d9e3",
+          "size_bytes": 8115
+        }
+      },
+      "tail_retry_holdout_4151_4200": {
+        "report": {
+          "path": "../tail_retry_holdout_4151_4200/comparison.json",
+          "sha256": "c8e4ded043e42c20bedb036e7aec393e2547d9df60abdb347306568c9e7451d8",
+          "size_bytes": 967031
+        },
+        "verification": {
+          "path": "../tail_retry_holdout_4151_4200/verification.json",
+          "sha256": "c5dead537088e990f066e640b0612e2f83908474c1a31309f5ae8a54b094be63",
+          "size_bytes": 583
+        }
+      }
+    },
+    "search_evidence": {
+      "path": "../initial_fallback_training_3701_3750/evidence.json",
+      "sha256": "c4716c29455ee3cd20bd56f9d64ac08bf47ffd270070fb50e154f7084be13f32",
+      "size_bytes": 1432530
+    },
+    "search_verification": {
+      "path": "../initial_fallback_training_3701_3750/verification.json",
+      "sha256": "70b1e4bc09a95398c969362f6c4b1fe82400078a4bed942cba472e9905d6fcd4",
+      "size_bytes": 767
+    }
+  },
+  "mixed_symmetry_classes": [
+    {
+      "seed": 3718,
+      "symmetry_class": 2,
+      "unsolved_indices": [
+        6,
+        7,
+        8
+      ],
+      "winning_indices": [
+        5
+      ]
+    },
+    {
+      "seed": 3718,
+      "symmetry_class": 8,
+      "unsolved_indices": [
+        23
+      ],
+      "winning_indices": [
+        24,
+        25,
+        26
+      ]
+    }
+  ],
+  "negative_rows": 377,
+  "positive_rows": 37,
+  "reserved_holdout_seeds": [
+    4401,
+    4402,
+    4403,
+    4404,
+    4405,
+    4406,
+    4407,
+    4408,
+    4409,
+    4410,
+    4411,
+    4412,
+    4413,
+    4414,
+    4415,
+    4416,
+    4417,
+    4418,
+    4419,
+    4420,
+    4421,
+    4422,
+    4423,
+    4424,
+    4425,
+    4426,
+    4427,
+    4428,
+    4429,
+    4430,
+    4431,
+    4432,
+    4433,
+    4434,
+    4435,
+    4436,
+    4437,
+    4438,
+    4439,
+    4440,
+    4441,
+    4442,
+    4443,
+    4444,
+    4445,
+    4446,
+    4447,
+    4448,
+    4449,
+    4450
+  ],
+  "rows": 414,
+  "rows_per_seed": {
+    "3701": {
+      "positive_rows": 0,
+      "rows": 35
+    },
+    "3705": {
+      "positive_rows": 0,
+      "rows": 34
+    },
+    "3706": {
+      "positive_rows": 0,
+      "rows": 34
+    },
+    "3708": {
+      "positive_rows": 0,
+      "rows": 34
+    },
+    "3710": {
+      "positive_rows": 17,
+      "rows": 34
+    },
+    "3714": {
+      "positive_rows": 0,
+      "rows": 35
+    },
+    "3718": {
+      "positive_rows": 8,
+      "rows": 35
+    },
+    "3721": {
+      "positive_rows": 0,
+      "rows": 33
+    },
+    "3722": {
+      "positive_rows": 4,
+      "rows": 35
+    },
+    "3724": {
+      "positive_rows": 0,
+      "rows": 34
+    },
+    "3740": {
+      "positive_rows": 8,
+      "rows": 38
+    },
+    "3742": {
+      "positive_rows": 0,
+      "rows": 33
+    }
+  },
+  "sampled_training_seeds": [
+    3701,
+    3702,
+    3703,
+    3704,
+    3705,
+    3706,
+    3707,
+    3708,
+    3709,
+    3710,
+    3711,
+    3712,
+    3713,
+    3714,
+    3715,
+    3716,
+    3717,
+    3718,
+    3719,
+    3720,
+    3721,
+    3722,
+    3723,
+    3724,
+    3725,
+    3726,
+    3727,
+    3728,
+    3729,
+    3730,
+    3731,
+    3732,
+    3733,
+    3734,
+    3735,
+    3736,
+    3737,
+    3738,
+    3739,
+    3740,
+    3741,
+    3742,
+    3743,
+    3744,
+    3745,
+    3746,
+    3747,
+    3748,
+    3749,
+    3750
+  ],
+  "target": {
+    "collapse_symmetries": true,
+    "max_depth": 199,
+    "max_nodes": 1250,
+    "search_priority": "default",
+    "source": "bounded_opening_state_value",
+    "unsolved_value": 0.0,
+    "winning_value": 1.0
+  },
+  "value_dataset": {
+    "path": "value_dataset.jsonl",
+    "sha256": "7245da35e11f590962b945fb6790d0f1c227228cb823270941d3f40ef001aa83",
+    "size_bytes": 1216617
+  },
+  "verified_searches": {
+    "first_stage": 50,
+    "first_stage_traces": 38,
+    "opening": 414,
+    "opening_traces": 37
+  }
+}

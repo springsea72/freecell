@@ -452,6 +452,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 两批诊断的 64 个获胜首步至少需要 683 个保留节点。930 个合法首步各给 625 节点完整复查，均未解出。1,000 和 1,250 节点的单分支分别最多补回 4 局和 10 局。 [两批首步的最低获胜节点上限](docs/ai_experiment_notes.md#两批首步的最低获胜节点上限)
 
+训练专用发牌的 414 个首步后继已转换为状态价值样本，直接监督实际落子后能否在 1,250 节点内解出。四个验证折按发牌隔离。 [固定预算的后继价值样本与构建命令](docs/ai_experiment_notes.md#固定预算的后继状态价值数据)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)

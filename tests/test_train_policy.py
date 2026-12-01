@@ -11,6 +11,7 @@ from dataset_builder import sample_from_state, write_jsonl
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 import learned_policy
 import train_policy
+from solver_value_dataset_builder import BOUNDED_OPENING_VALUE_SOURCE
 
 
 try:
@@ -673,6 +674,24 @@ class TrainPolicyTests(unittest.TestCase):
         move.assert_called_once()
         self.assertEqual([dict(first, state_value=0.5)], samples)
         self.assertEqual((3, 0), (rows_read, validation_rows))
+
+    @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
+    def test_bounded_opening_value_uses_state_only_inputs_in_both_loader_paths(self):
+        sample = {"seed": 1, "source": BOUNDED_OPENING_VALUE_SOURCE, "state": value_sample()["state"], "state_value": 1.0}
+        other = {**sample, "seed": 2, "state_value": 0.0}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "values.jsonl"
+            write_jsonl_file(path, [sample, other])
+            cached = {}
+            train, validation, total, held_out = train_policy._load_value_partitions(path, {2}, prepared_inputs=cached, torch=torch)
+            self.assertEqual(([sample], [other], 2, 1), (train, validation, total, held_out))
+            for row in train + validation:
+                state, move = train_policy.value_features_from_sample(row)
+                self.assertEqual([0.0] * learned_policy.MOVE_FEATURE_SIZE, move)
+                torch.testing.assert_close(cached[id(row)], torch.tensor(state + move, dtype=torch.float32))
+            write_jsonl_file(path, [{**sample, "action": value_sample()["action"]}])
+            with self.assertRaisesRegex(ValueError, "must omit action"):
+                train_policy.load_value_samples(path)
 
     @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
     def test_prepared_value_inputs_are_discarded_when_the_cache_budget_is_exceeded(self):

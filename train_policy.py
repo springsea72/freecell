@@ -12,7 +12,8 @@ from compare_solver import load_seeds
 from dataset_builder import winning_action_indices
 from dataset_jsonl import open_jsonl
 from matched_training_inputs import SUPERVISION_FILES, load_matched_training_inputs
-from policy_features import SUITS, features_from_sample, features_from_state_and_moves, move_to_features
+from policy_features import MOVE_FEATURE_SIZE, SUITS, features_from_sample, features_from_state_and_moves, move_to_features, state_to_features
+from solver_value_dataset_builder import BOUNDED_OPENING_VALUE_SOURCE
 
 
 COMPARISON_TARGETS = ("trace_action_preferred_over_sampled_legal_move",)
@@ -152,14 +153,15 @@ def _load_value_partitions(path_or_paths, validation_seeds, *, prepared_inputs=N
                     partition = validation_states if is_validation else train_states
                     representative, total, count, model_input = partition.get(key, (sample, 0.0, 0, None))
                     if count and state == representative["state"]:
-                        move_to_features(state, action)
+                        if action is not None:
+                            move_to_features(state, action)
                     else:
-                        state_features, move_features = features_from_state_and_moves(state, [action])
+                        state_features, move_features = _value_features(state, action)
                         if not count and prepare:
                             prepare = len(train_states) + len(validation_states) < capacity
                             if prepare:
                                 model_input = torch.tensor(
-                                    state_features + move_features[0], dtype=torch.float32, device="cpu",
+                                    state_features + move_features, dtype=torch.float32, device="cpu",
                                 )
                 except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
                     raise ValueError(f"invalid value sample in {path} at line {line_number}: {exc}") from exc
@@ -179,16 +181,25 @@ def _load_value_partitions(path_or_paths, validation_seeds, *, prepared_inputs=N
 def _value_sample_parts(sample):
     if not isinstance(sample, dict) or not isinstance(sample.get("state"), dict):
         raise ValueError("state must be a dict")
-    if not isinstance(sample.get("action"), dict):
+    action = sample.get("action")
+    if sample.get("source") == BOUNDED_OPENING_VALUE_SOURCE:
+        if "action" in sample:
+            raise ValueError("bounded opening state value rows must omit action")
+    elif not isinstance(action, dict):
         raise ValueError("action must be a dict")
     value = sample.get("state_value")
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
         raise ValueError("state_value must be a number in [0, 1]")
-    return sample["state"], sample["action"]
+    return sample["state"], action
 
 
 def value_features_from_sample(sample):
-    state, action = _value_sample_parts(sample)
+    return _value_features(*_value_sample_parts(sample))
+
+
+def _value_features(state, action):
+    if action is None:
+        return state_to_features(state), [0.0] * MOVE_FEATURE_SIZE
     state_features, move_features = features_from_state_and_moves(state, [action])
     return state_features, move_features[0]
 

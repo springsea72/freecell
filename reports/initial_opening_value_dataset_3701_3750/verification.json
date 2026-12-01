@@ -1,0 +1,53 @@
+{
+  "byte_identical_reproduction": true,
+  "distinct_state_feature_vectors_within_deal": 414,
+  "first_stage_searches_replayed": 50,
+  "manifest": {
+    "path": "manifest.json",
+    "sha256": "d16015ab05b2adf03823d4585c19c537b0aa1c02af5c930c907aa1310d6ab198",
+    "size_bytes": 10604
+  },
+  "mixed_symmetry_classes_verified": 2,
+  "negative_rows": 377,
+  "opening_searches_replayed": 414,
+  "positive_rows": 37,
+  "prior_evaluated_deals_verified": 650,
+  "reserved_holdout_deals": 50,
+  "temporary_duplicate_removed": true,
+  "training_cli_smoke": {
+    "device": "cpu",
+    "epochs": 1,
+    "rows_consumed": 414,
+    "supervision_validation_seeds": [
+      13,
+      22,
+      24,
+      25,
+      30,
+      31,
+      50
+    ],
+    "training_entry": "train_policy.main",
+    "unique_states_seen": 414,
+    "value_training_seeds": [
+      3701,
+      3705,
+      3706,
+      3708,
+      3710,
+      3714,
+      3718,
+      3721,
+      3722,
+      3724,
+      3740,
+      3742
+    ]
+  },
+  "training_rows_read_across_folds": 1242,
+  "unique_exact_states": 414,
+  "validation_folds_verified": 4,
+  "validation_rows_read_across_folds": 414,
+  "value_loss_gradient_checks": 8,
+  "winning_traces_replayed": 75
+}
