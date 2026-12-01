@@ -1,6 +1,8 @@
-"""Load the verified fusion route for the terminal solver."""
+"""Load the verified fusion route for the terminal and desktop solvers."""
 
+from dataclasses import dataclass
 import json
+from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TAIL_EXPANSIONS
@@ -14,6 +16,29 @@ CHECKPOINT_DIGESTS = {
 }
 
 
+@dataclass(frozen=True)
+class FusionRouting:
+    action_checkpoint: Path
+    value_checkpoint: Path
+    input_paths: tuple[Path, ...]
+
+    def check_output(self, path):
+        for source in self.input_paths:
+            if same_file_path(path, source):
+                raise ValueError(f"output must use a different path from the fusion routing input {source}")
+
+    def select_opening(self, board):
+        from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
+        from opening_fusion import first_fused_opening
+
+        torch = _import_torch()
+        torch.set_num_threads(1)
+        torch.use_deterministic_algorithms(True)
+        action, _ = load_checkpoint(self.action_checkpoint, "cpu", expected_sha256=CHECKPOINT_DIGESTS["frozen"])
+        value, _ = load_checkpoint(self.value_checkpoint, "cpu", expected_sha256=CHECKPOINT_DIGESTS["shared_encoder"])
+        return first_fused_opening(board, value, prepare_legal_move_scorer(action), torch)
+
+
 def _read_comparison(verification):
     proof = json.loads(verification.read_bytes())
     path, data = read_file_reference(verification, proof["report"])
@@ -22,7 +47,8 @@ def _read_comparison(verification):
     return proof, path, json.loads(data)
 
 
-def fusion_opening_selector(verification, trace_path):
+def load_fusion_routing(verification):
+    verification = Path(verification).absolute()
     proof, comparison, report = _read_comparison(verification)
     first = report["inputs"]["first_comparison"]
     first_verification, _ = read_file_reference(comparison, first["verification"])
@@ -69,20 +95,12 @@ def fusion_opening_selector(verification, trace_path):
         if ref["sha256"] != digest:
             raise ValueError(f"unexpected digest for the {name} checkpoint")
         paths[name] = manifest.parent / ref["path"]
+    return FusionRouting(paths["frozen"], paths["shared_encoder"],
+                         (verification, comparison, first_verification, first_path, manifest, *paths.values()))
+
+
+def fusion_opening_selector(verification, trace_path):
+    routing = load_fusion_routing(verification)
     if trace_path is not None:
-        for source in (verification, comparison, first_verification, first_path, manifest, *paths.values()):
-            if same_file_path(trace_path, source):
-                raise ValueError(f"--save-trace must use a different path from the fusion routing input {source}")
-
-    def select(board):
-        from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
-        from opening_fusion import first_fused_opening
-
-        torch = _import_torch()
-        torch.set_num_threads(1)
-        torch.use_deterministic_algorithms(True)
-        action, _ = load_checkpoint(paths["frozen"], "cpu", expected_sha256=CHECKPOINT_DIGESTS["frozen"])
-        value, _ = load_checkpoint(paths["shared_encoder"], "cpu", expected_sha256=CHECKPOINT_DIGESTS["shared_encoder"])
-        return first_fused_opening(board, value, prepare_legal_move_scorer(action), torch)
-
-    return select
+        routing.check_output(trace_path)
+    return routing.select_opening

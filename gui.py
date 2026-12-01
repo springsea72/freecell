@@ -10,6 +10,7 @@ from queue import Empty, SimpleQueue
 
 from artifact_integrity import atomic_output, same_file_path
 from console_io import configure_console_encoding
+from fusion_routing import FUSION_TAIL_EXPANSIONS, load_fusion_routing
 from game_model import FreeCellGame, Card, Move, MoveType
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, solve_staged_initial, solve_tail_progress_initial,
@@ -154,8 +155,9 @@ class CachedSolution:
 
 
 class GameGUI:
-    def __init__(self, root, *, seed=None, session=None, session_path=None):
+    def __init__(self, root, *, seed=None, session=None, session_path=None, fusion_routing=None):
         self.root = root
+        self.fusion_routing = fusion_routing
         self.root.title("空当接龙 FreeCell")
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
@@ -246,6 +248,10 @@ class GameGUI:
         self.staged_solve_button.pack(side=tk.LEFT, padx=4)
         self.tail_progress_button = tk.Button(deal_controls, text="末段分流求解", command=self.solve_tail_progress_and_play)
         self.tail_progress_button.pack(side=tk.LEFT, padx=4)
+        self.fusion_tail_button = None
+        if self.fusion_routing is not None:
+            self.fusion_tail_button = tk.Button(deal_controls, text="融合分流求解", command=self.solve_fusion_tail_and_play)
+            self.fusion_tail_button.pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -420,6 +426,8 @@ class GameGUI:
             return False
 
         try:
+            if self.fusion_routing is not None:
+                self.fusion_routing.check_output(path)
             if loaded_trace is not None:
                 if same_file_path(path, loaded_trace.source):
                     raise ValueError("所选路径指向原 trace，请选择其他文件。")
@@ -493,6 +501,8 @@ class GameGUI:
         if not path:
             return False
         try:
+            if self.fusion_routing is not None:
+                self.fusion_routing.check_output(path)
             if protected_source is not None and same_file_path(path, protected_source):
                 raise ValueError("当前选中的文件正在打开，请另选存档路径。")
             save_session(path, self.current_seed, self.history)
@@ -670,6 +680,8 @@ class GameGUI:
         state = tk.NORMAL if self.can_start_initial_solve() else tk.DISABLED
         self.staged_solve_button.config(state=state)
         self.tail_progress_button.config(state=state)
+        if self.fusion_tail_button is not None:
+            self.fusion_tail_button.config(state=state)
 
     def solve_staged_and_play(self):
         if self.can_start_initial_solve():
@@ -678,6 +690,10 @@ class GameGUI:
     def solve_tail_progress_and_play(self):
         if self.can_start_initial_solve():
             self._start_solve(max_nodes=FIRST_STAGE_NODES, initial_mode="tail_progress")
+
+    def solve_fusion_tail_and_play(self):
+        if self.fusion_routing is not None and self.can_start_initial_solve():
+            self._start_solve(max_nodes=FIRST_STAGE_NODES, initial_mode="fusion_tail")
 
     def _solution_for_current_position(self):
         solution = self.cached_solution
@@ -747,6 +763,8 @@ class GameGUI:
             action = "两阶段求解 · 首轮"
         elif initial_mode == "tail_progress":
             action = "末段分流求解 · 首轮"
+        elif initial_mode == "fusion_tail":
+            action = "融合分流求解 · 首轮"
         if search_priority == GUI_ALTERNATE_RETRY_PRIORITY:
             action = f"{action} · 低牌压埋优先"
         self.set_status(f"{action}（{max_nodes:,} 节点）…")
@@ -754,10 +772,13 @@ class GameGUI:
 
         results = SimpleQueue()
         self.solve_cancel_event = threading.Event()
+        worker_options = {"search_priority": search_priority, "continuation": continuation, "initial_mode": initial_mode}
+        if initial_mode == "fusion_tail":
+            worker_options["fusion_routing"] = self.fusion_routing
         thread = threading.Thread(
             target=self._solve_worker,
             args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
-            kwargs={"search_priority": search_priority, "continuation": continuation, "initial_mode": initial_mode},
+            kwargs=worker_options,
             daemon=True,
         )
         thread.start()
@@ -769,7 +790,7 @@ class GameGUI:
     @staticmethod
     def _solve_worker(
         game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY, continuation=None,
-        initial_mode=None,
+        initial_mode=None, fusion_routing=None,
     ):
         try:
             next_continuation = None
@@ -783,6 +804,11 @@ class GameGUI:
                 result = solve_staged_initial(game_snapshot, cancel_requested=cancel_event.is_set)
             elif initial_mode == "tail_progress":
                 result = solve_tail_progress_initial(game_snapshot, cancel_requested=cancel_event.is_set)
+            elif initial_mode == "fusion_tail":
+                result = solve_tail_progress_initial(
+                    game_snapshot, opening_selector=fusion_routing.select_opening,
+                    tail_expansions=FUSION_TAIL_EXPANSIONS, cancel_requested=cancel_event.is_set,
+                )
             elif continuation is not None:
                 result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
                 if max_nodes < GUI_EXTENDED_MAX_NODES and result.reason == "max_nodes_exceeded":
@@ -821,6 +847,9 @@ class GameGUI:
         if initial_mode == "tail_progress":
             self.on_tail_progress_solve_finished(result, token)
             return
+        if initial_mode == "fusion_tail":
+            self.on_tail_progress_solve_finished(result, token, label="融合分流求解")
+            return
         if not result.solved:
             pending = remaining_continuations if remaining_continuations is not None else {}
             if result.reason == "max_nodes_exceeded":
@@ -854,7 +883,7 @@ class GameGUI:
                                    search_prefix=(move,), initial_phase="两阶段求解 · 分支",
                                    total_expanded=first.expanded_nodes + fallback.expanded_nodes)
 
-    def on_tail_progress_solve_finished(self, routed, token):
+    def on_tail_progress_solve_finished(self, routed, token, *, label="末段分流求解"):
         if token != self.playback_generation:
             return
         result = routed.result
@@ -873,7 +902,7 @@ class GameGUI:
             phase = "分支"
         self.on_solve_finished(
             result, token, budget, max_depth=depth, search_prefix=prefix,
-            initial_phase=f"末段分流求解 · {phase}", total_expanded=expanded,
+            initial_phase=f"{label} · {phase}", total_expanded=expanded,
         )
 
     def on_solve_finished(
@@ -1802,6 +1831,8 @@ def main(argv=None):
     source.add_argument("--trace", help="核验解法并从原发牌开始播放。")
     parser.add_argument("--at-step", type=parse_trace_step, metavar=TRACE_STEP_METAVAR,
                         help="在数字步号、续搜起点（search-start）或干预前（before-intervention）打开并暂停。")
+    parser.add_argument("--fusion-tail-routed", type=Path, metavar="WINDOW_VERIFICATION",
+                        help="使用指定的百局核验记录启用「融合分流求解」。")
     args = parser.parse_args(argv)
     if args.at_step is not None and args.trace is None:
         parser.error("--at-step requires --trace")
@@ -1828,8 +1859,16 @@ def main(argv=None):
             print(f"加载 trace 失败：{exc}", file=sys.stderr)
             return 1
 
+    options = {}
+    if args.fusion_tail_routed is not None:
+        try:
+            options["fusion_routing"] = load_fusion_routing(args.fusion_tail_routed)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            print(f"加载融合分流失败：{exc}", file=sys.stderr)
+            return 1
+
     root = tk.Tk()
-    app = GameGUI(root, seed=seed, session=session, session_path=args.resume)
+    app = GameGUI(root, seed=seed, session=session, session_path=args.resume, **options)
     if trace is not None:
         app.play_loaded_trace(trace, at_step=at_step)
     root.mainloop()

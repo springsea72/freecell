@@ -2213,6 +2213,19 @@ python autoplay.py --seed 4809 --fusion-tail-routed reports/opening_tail_window_
 python replay.py traces/seed_004809_fusion.json --reproduce-search --check-search-counts
 ~~~
 
+### 融合分流的桌面入口
+
+可用 `gui.py --fusion-tail-routed` 传入终端使用的百局核验记录。记录通过校验后，窗口在初始牌面提供「融合分流求解」，使用同一 2,500 次展开窗口及延迟载入的模型。求解走既有后台线程和取消机制，胜局继续使用现有播放、跳步与保存入口。
+
+在 Tk 8.6.15 窗口中，4965 沿原队列解出并从第 0 步播放，4809 从融合首步续搜并可跳到第 1 步。两条播放都正常走到获胜。桌面保存文件与终端归档逐字节一致。取消 4809 的后台求解后，原牌面保留，迟到的求解结果未进入播放。4992 达到 5,000 节点上限后，可用原有默认排序从初始牌面重试。10,000 节点重试的结果及计数与独立直接搜索一致，该局仍未解出，换排序入口仍可用。
+
+保存 trace 和牌局时，验收确认同路径和硬链接均受核验输入保护。真实窗口验收及两份胜局文件复跑逐字节一致。见 `reports/fusion_tail_routed_gui/verification.json`。
+
+~~~powershell
+python gui.py --seed 4809 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python -B -m benchmarks.verify_fusion_tail_gui --terminal-verification reports/fusion_tail_routed_cli/verification.json --output-dir reports/fusion_tail_routed_gui_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

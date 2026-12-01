@@ -91,6 +91,8 @@ class FakeEvent:
 def make_app(game):
     app = gui.GameGUI.__new__(gui.GameGUI)
     app.root = FakeRoot()
+    app.fusion_routing = None
+    app.fusion_tail_button = None
     app.canvas = Mock()
     app.canvas.bbox.return_value = None
     app.canvas.winfo_width.return_value = gui.CANVAS_WIDTH
@@ -199,6 +201,13 @@ class GuiAutoplayTests(unittest.TestCase):
         make_window.assert_called_once_with(tk_root.return_value, seed=0, session=None, session_path=None)
         tk_root.return_value.mainloop.assert_called_once()
 
+    def test_startup_passes_verified_fusion_routing_to_the_window(self):
+        with patch("gui.load_fusion_routing") as load, patch("gui.tk.Tk") as root, patch("gui.GameGUI") as window:
+            self.assertEqual(0, gui.main(["--seed", "4809", "--fusion-tail-routed", "verification.json"]))
+        load.assert_called_once_with(Path("verification.json"))
+        window.assert_called_once_with(root.return_value, seed=4809, session=None, session_path=None,
+                                       fusion_routing=load.return_value)
+
     def test_startup_passes_the_loaded_session_path_to_the_window(self):
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "played.json"
@@ -235,7 +244,8 @@ class GuiAutoplayTests(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "invalid.json"
             path.write_text("{}", encoding="utf-8")
-            for option, expected in (("--resume", "恢复牌局失败"), ("--trace", "加载 trace 失败")):
+            for option, expected in (("--resume", "恢复牌局失败"), ("--trace", "加载 trace 失败"),
+                                     ("--fusion-tail-routed", "加载融合分流失败")):
                 with self.subTest(option=option):
                     with patch("gui.tk.Tk") as tk_root, redirect_stderr(io.StringIO()) as output:
                         self.assertEqual(1, gui.main([option, str(path)]))

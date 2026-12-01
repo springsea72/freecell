@@ -1,0 +1,43 @@
+{
+  "cancel": {
+    "seed": 4809,
+    "stale_result_ignored": true,
+    "worker_cancelled": true
+  },
+  "protected_output_rejections": 4,
+  "retry": {
+    "retry_max_nodes": 10000,
+    "retry_solved": false,
+    "seed": 4992
+  },
+  "terminal": {
+    "path": "../fusion_tail_routed_cli/verification.json",
+    "sha256": "265e7326f8ac862de5112cb73f8e43e103fd64832bafce790bc760ca70890b77",
+    "size_bytes": 2117
+  },
+  "tk_version": "8.6.15",
+  "wins": [
+    {
+      "playback_completed": true,
+      "route": "continuation",
+      "search_start_step": 0,
+      "seed": 4965,
+      "trace": {
+        "path": "traces/seed_004965.json",
+        "sha256": "942957a68a8c500188cdf7c463aa20d0e380615a4ed354db6b0a51211079bd55",
+        "size_bytes": 13106
+      }
+    },
+    {
+      "playback_completed": true,
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 4809,
+      "trace": {
+        "path": "traces/seed_004809.json",
+        "sha256": "1b3e9677c2688403056c3fb752d95a2583f7d7a26da595d05df8d1c6a07fb5d9",
+        "size_bytes": 11348
+      }
+    }
+  ]
+}
