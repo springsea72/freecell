@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
-from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TAIL_EXPANSIONS
-from solver import DEFAULT_SEARCH_PRIORITY
+from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, OpeningBranchResult, TAIL_EXPANSIONS
+from solver import DEFAULT_SEARCH_PRIORITY, SolveResult
 
 
 FUSION_TAIL_EXPANSIONS = 2500
@@ -27,16 +27,44 @@ class FusionRouting:
             if same_file_path(path, source):
                 raise ValueError(f"output must use a different path from the fusion routing input {source}")
 
-    def select_opening(self, board):
+    def _opening_models(self):
         from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
-        from opening_fusion import first_fused_opening
 
         torch = _import_torch()
         torch.set_num_threads(1)
         torch.use_deterministic_algorithms(True)
         action, _ = load_checkpoint(self.action_checkpoint, "cpu", expected_sha256=CHECKPOINT_DIGESTS["frozen"])
         value, _ = load_checkpoint(self.value_checkpoint, "cpu", expected_sha256=CHECKPOINT_DIGESTS["shared_encoder"])
-        return first_fused_opening(board, value, prepare_legal_move_scorer(action), torch)
+        return value, prepare_legal_move_scorer(action), torch
+
+    def select_opening(self, board):
+        from opening_fusion import first_fused_opening
+
+        return first_fused_opening(board, *self._opening_models())
+
+    def search_opening(self, board, *, cancel_requested=None):
+        from opening_fusion import opening_probe_candidates, score_pending_openings
+        from opening_probe_search import search_opening_probes
+
+        value, scorer, torch = self._opening_models()
+        choices = opening_probe_candidates(board, value, scorer, torch)
+        if not choices:
+            return None
+
+        def score(_stage, nodes):
+            return score_pending_openings(nodes, value, torch)
+
+        search = search_opening_probes((choice.board for choice in choices), score, cancel_requested=cancel_requested)
+        if search.chosen is not None:
+            return OpeningBranchResult(search.result, choices[search.chosen].move, search.phase,
+                                       search.spent, search.limit, search.expanded)
+
+        ends = {attempt.position: attempt.result for attempt in (*search.first, *search.second)}
+        reason = "max_depth_exceeded" if any(r.reason == "max_depth_exceeded" for r in ends.values()) else "frontier_exhausted"
+        result = SolveResult(False, [], sum(r.explored_nodes for r in ends.values()),
+                             sum(r.generated_nodes for r in ends.values()), max(r.max_frontier for r in ends.values()),
+                             reason, search.expanded)
+        return OpeningBranchResult(result, None, search.phase, search.spent, None, search.expanded)
 
 
 def _read_comparison(verification):
@@ -99,8 +127,16 @@ def load_fusion_routing(verification):
                          (verification, comparison, first_verification, first_path, manifest, *paths.values()))
 
 
-def fusion_opening_selector(verification, trace_path):
+def _checked_routing(verification, trace_path):
     routing = load_fusion_routing(verification)
     if trace_path is not None:
         routing.check_output(trace_path)
-    return routing.select_opening
+    return routing
+
+
+def fusion_opening_selector(verification, trace_path):
+    return _checked_routing(verification, trace_path).select_opening
+
+
+def fusion_opening_search(verification, trace_path):
+    return _checked_routing(verification, trace_path).search_opening

@@ -1,12 +1,23 @@
 """Rank initial successors using frozen action and state-value scores."""
 
+from dataclasses import dataclass
 from math import isfinite
 
 from dataset_builder import state_to_dict
-from game_model import symmetric_state_key
+from game_model import FreeCellGame, Move, Suit, symmetric_state_key
 from learned_policy import state_value_scores_from_output
 from learned_policy_eval import _rerank_adjustment
+from opening_probe_search import OPENING_CANDIDATE_LIMIT
 from policy_features import MOVE_FEATURE_SIZE, state_to_features
+
+
+@dataclass(frozen=True)
+class OpeningCandidate:
+    index: int
+    move: Move
+    board: FreeCellGame
+    symmetry_class: int
+    value_rank: int
 
 
 def opening_children(board, legal):
@@ -69,3 +80,42 @@ def first_fused_opening(board, value_bundle, scorer, torch):
     children, _, _, action, value = opening_class_ranks(board, legal, value_bundle, scorer, torch)
     index = fuse_classes(action, value)[0]["action_representative_index"] - 1
     return legal[index], children[index]
+
+
+def opening_probe_candidates(board, value_bundle, scorer, torch):
+    legal = board.generate_legal_moves()
+    if not legal:
+        return []
+    children, groups, _, action, values = opening_class_ranks(board, legal, value_bundle, scorer, torch)
+    first = fuse_classes(action, values)[0]["action_representative_index"]
+    indices = [first]
+    indices.extend(rep for group, (_, rep) in values.items() if group != groups[first - 1])
+    return [OpeningCandidate(i, legal[i - 1], children[i - 1], groups[i - 1], values[groups[i - 1]][0])
+            for i in indices[:OPENING_CANDIDATE_LIMIT]]
+
+
+def state_dict_from_key(key):
+    columns, free_cells, home = key
+
+    def card(pair):
+        suit, value = pair
+        return {"suit": suit, "value": value}
+
+    return {"columns": [list(map(card, col)) for col in columns],
+            "free_cells": [None if cell is None else card(cell) for cell in free_cells],
+            "home_cells": {suit.name: list(map(card, pile)) for suit, pile in zip(Suit, home, strict=True)}}
+
+
+def score_pending_openings(nodes, value, torch):
+    if not nodes:
+        return []
+    features = [state_to_features(state_dict_from_key(node.state_key)) + [0.0] * MOVE_FEATURE_SIZE for node in nodes]
+    batch = torch.tensor(features, dtype=torch.float32, device=value.device)
+    with torch.inference_mode():
+        scores = state_value_scores_from_output(value.model(batch))
+        if scores is None:
+            raise ValueError("the frozen checkpoint did not return state values")
+        values = scores.cpu().tolist()
+    if len(values) != len(nodes) or not all(map(isfinite, values)):
+        raise ValueError("the frozen checkpoint did not score every pending state")
+    return values

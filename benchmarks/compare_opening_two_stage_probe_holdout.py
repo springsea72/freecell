@@ -14,7 +14,7 @@ from benchmarks.compare_opening_probe_budgets_holdout import (
     DEALS as FIRST_DEALS, METHODS as BASE_METHODS, SETTINGS as BASE_SETTINGS, _measure as _measure_baselines,
     _summary as _baseline_summary,
 )
-from benchmarks.compare_opening_probe_queue_selectors import _add_pending_scores, _pause_details, _start_probe
+from benchmarks.compare_opening_probe_queue_selectors import _pending_record
 from benchmarks.compare_opening_shortlist_probe_holdout import DEPTH, _shortlist
 from benchmarks.replicate_opening_fusion_probe_holdout import _check_value_exclusions
 from benchmarks.replicate_opening_probe_budgets import BATCHES, _load_inputs as _load_previous_inputs
@@ -25,12 +25,15 @@ from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES
 from learned_policy import _import_torch
+from opening_fusion import score_pending_openings
+from opening_probe_search import (
+    ADVANCE, FIRST_PROBE_NODES as FIRST, SECOND_PROBE_NODES as SECOND, search_opening_probes,
+)
 from solver import solve
 
 
 DEALS = list(range(5551, 5601))
 DIAGNOSTIC_DEALS = (5309, 5340, 5458, 5528)
-FIRST, SECOND, ADVANCE = 20, 50, 2
 METHODS = (*BASE_METHODS, "two_stage")
 SETTINGS = {**BASE_SETTINGS, "methods": list(METHODS), "diagnostic_seeds_excluded": list(DIAGNOSTIC_DEALS),
             "two_stage": {"first_limit": FIRST, "second_limit": SECOND, "advance": ADVANCE,
@@ -82,64 +85,27 @@ def _load_inputs(verification, target, torch):
 
 
 def _search_two_stage(choices, value, torch, *, score_nodes=None):
-    first, second, searches, initial_pending, renewed_pending = [], [], [], [], []
-    chosen = limit = result = None
-    spent = expanded = 0
-    phase = "exhausted"
+    def frozen_score(_stage, nodes):
+        return score_pending_openings(nodes, value, torch)
 
-    def score(records, pending, budget):
-        if score_nodes is None:
-            _add_pending_scores(records, pending, value, torch)
-        else:
-            scores = score_nodes(budget, [node for _, node in pending])
-            for (index, _), estimate in zip(pending, scores, strict=True):
-                records[index]["pending"]["value"] = estimate
-    for position, (identity, _, board) in enumerate(choices):
-        pauses = []
-        record, probed, queue, node = _start_probe(identity, board, probe_nodes=FIRST, pauses=pauses)
-        first.append(record)
-        searches.append((probed, queue, pauses))
-        spent += FIRST
-        expanded += probed.expanded_nodes
-        if probed.solved:
-            chosen, limit, result, phase = position, FIRST, probed, "first_probe_win"
-            break
-        if node is not None:
-            initial_pending.append((position, node))
+    search = search_opening_probes((board for _, _, board in choices), score_nodes or frozen_score)
 
-    if chosen is None:
-        score(first, initial_pending, FIRST)
-        advance = sorted((i for i, _ in initial_pending), key=lambda i: (-first[i]["pending"]["value"], i))[:ADVANCE]
-        second_results = {}
-        for position in advance:
-            before, queue, pauses = searches[position]
-            pauses.clear()
-            current = queue.resume(SECOND)
-            node, info = _pause_details(current, pauses)
-            second.append({"index": first[position]["index"], "probe": _result_fields(current), "pending": info})
-            second_results[len(second) - 1] = (position, current, queue)
-            spent += SECOND - FIRST
-            expanded += current.expanded_nodes - before.expanded_nodes
-            if current.solved:
-                chosen, limit, result, phase = position, SECOND, current, "second_probe_win"
-                break
-            if node is not None:
-                renewed_pending.append((len(second) - 1, node))
-        if chosen is None and renewed_pending:
-            score(second, renewed_pending, SECOND)
-            pick = min((i for i, _ in renewed_pending), key=lambda i: (-second[i]["pending"]["value"], second_results[i][0]))
-            chosen, before, queue = second_results[pick]
-            limit = SECOND + FALLBACK_NODES - spent
-            result, phase = queue.resume(limit), "continuation"
-            spent += limit - SECOND
-            expanded += result.expanded_nodes - before.expanded_nodes
+    def record(attempt):
+        identity = choices[attempt.position][0]
+        item = {"index": identity["index"]}
+        if attempt.foundation_peak is not None:
+            peak, first_peak = attempt.foundation_peak
+            item.update(identity, peak=peak, first_peak_expansion=first_peak)
+        pending = _pending_record(attempt.pending, attempt.source)
+        if attempt.value is not None:
+            pending["value"] = attempt.value
+        return {**item, "probe": _result_fields(attempt.result), "pending": pending}
 
-    if spent > FALLBACK_NODES:
-        raise ValueError("the staged queue searches exceeded the fixed branch budget")
-    return ({"first_attempts": first, "second_attempts": second, "phase": phase,
-             "selected_index": None if chosen is None else choices[chosen][0]["index"], "selected_limit": limit,
-             "total_node_limit": spent, "branch_expanded_nodes": expanded, "solved": result is not None and result.solved},
-            result, chosen)
+    chosen = search.chosen
+    return ({"first_attempts": list(map(record, search.first)), "second_attempts": list(map(record, search.second)),
+             "phase": search.phase, "selected_index": None if chosen is None else choices[chosen][0]["index"],
+             "selected_limit": search.limit, "total_node_limit": search.spent, "branch_expanded_nodes": search.expanded,
+             "solved": search.result is not None and search.result.solved}, search.result, chosen)
 
 
 def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, trace_name="two_stage"):

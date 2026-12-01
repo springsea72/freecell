@@ -146,6 +146,15 @@ python replay.py traces/seed_004809_fusion.json --reproduce-search --check-searc
 
 首轮解出和原队列续搜可以只用 Python 标准依赖。进入融合首步分支时才加载 PyTorch 和两份本地冻结权重 `reports/initial_fallback_ablation_123/original_value/policy.pt`、`reports/initial_opening_value_frozen_4401_4450/shared_encoder/policy.pt`。权重遵循仓库的本地文件约定，重新克隆后需要从既有实验目录恢复。命令用 SHA-256 核对权重，胜局 trace 用 `search_start_step` 记录实际搜索起点。 [融合分流终端验收](docs/ai_experiment_notes.md#融合分流的终端入口) · [PyTorch 依赖](requirements-ml.txt)
 
+用 `--fusion-two-stage` 可在同一分流下试用两档冻结估值。触发首步分支时，最多八个候选各探测 20 节点，估值前两名各续到累计 50 节点，然后把剩余预算给其中估值最高的队列。输出的 `opening_nodes_allocated` 是首步分支分配的总预算，`selected_opening_nodes` 是所选队列的累计上限。胜局 trace 用后者复现。
+
+~~~powershell
+python autoplay.py --seed 5734 --fusion-two-stage reports/opening_tail_window_holdout_4951_5000/verification.json --save-trace traces/seed_005734_two_stage.json
+python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-search-counts
+~~~
+
+[两级筛选终端验收](docs/ai_experiment_notes.md#两档冻结估值的命令行入口)
+
 桌面启动时传入同一份核验记录，即可在初始牌面点击「融合分流求解」。搜索在后台运行，可用「停止」取消。胜局可以照常播放或保存，融合首步胜局可用「跳到续搜起点」来到第 1 步。 [融合分流桌面验收](docs/ai_experiment_notes.md#融合分流的桌面入口)
 
 融合分流走原队列且用完 5,000 节点时，「默认续搜 10,000 节点」从暂停处继续到累计 10,000 节点。「低牌重搜 10,000 节点」从发牌起点搜索。若耗尽的是融合首步分支，两种重试均从发牌起点开始。 [桌面原队列重试验收](docs/ai_experiment_notes.md#桌面融合分流复用原队列重试)

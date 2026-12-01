@@ -3,7 +3,6 @@
 import argparse
 from hashlib import sha256
 import json
-from math import isfinite
 from pathlib import Path
 import sys
 
@@ -19,10 +18,11 @@ from benchmarks.train_opening_budget_values import _load_inputs as _load_labels,
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
-from game_model import FreeCellGame, Suit
+from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES
-from learned_policy import _import_torch, state_value_scores_from_output
-from policy_features import MOVE_FEATURE_SIZE, state_to_features
+from learned_policy import _import_torch
+from opening_fusion import score_pending_openings as _score_pending
+from opening_probe_search import paused_opening_node
 from solver import FoundationStats, solve_with_continuation
 
 
@@ -54,46 +54,16 @@ def _inputs(labels_verification, shortlist_verification, target, torch):
     }
 
 
-def _state_dict(key):
-    columns, free_cells, home = key
-
-    def card(pair):
-        suit, value = pair
-        return {"suit": suit, "value": value}
-
-    return {"columns": [list(map(card, col)) for col in columns],
-            "free_cells": [None if cell is None else card(cell) for cell in free_cells],
-            "home_cells": {suit.name: list(map(card, pile)) for suit, pile in zip(Suit, home, strict=True)}}
-
-
-def _score_pending(nodes, value, torch):
-    if not nodes:
-        return []
-    features = [state_to_features(_state_dict(node.state_key)) + [0.0] * MOVE_FEATURE_SIZE for node in nodes]
-    batch = torch.tensor(features, dtype=torch.float32, device=value.device)
-    with torch.inference_mode():
-        scores = state_value_scores_from_output(value.model(batch))
-        if scores is None:
-            raise ValueError("the frozen checkpoint did not return state values")
-        values = scores.cpu().tolist()
-    if len(values) != len(nodes) or not all(map(isfinite, values)):
-        raise ValueError("the frozen checkpoint did not score every pending state")
-    return values
+def _pending_record(node, source):
+    if node is None:
+        return None
+    return {"node_id": node.node_id, "depth": node.depth, "source": source,
+                  "state_sha256": sha256(json.dumps(node.state_key, separators=(",", ":")).encode()).hexdigest()}
 
 
 def _pause_details(result, pauses):
-    if (result.reason == "max_nodes_exceeded") != bool(pauses) or len(pauses) > 1:
-        raise ValueError("probe result disagrees with its pause snapshot")
-    if not pauses:
-        return None, None
-    pause = pauses[0]
-    if pause.expanded_nodes != result.expanded_nodes:
-        raise ValueError("pause does not match the measured probe")
-    node, role = pause.active, "active"
-    if pause.during_expansion:
-        node, role = (pause.frontier[0], "heap_head") if pause.frontier else (pause.active, "active_remainder")
-    return node, {"node_id": node.node_id, "depth": node.depth, "source": role,
-                  "state_sha256": sha256(json.dumps(node.state_key, separators=(",", ":")).encode()).hexdigest()}
+    node, source = paused_opening_node(result, pauses)
+    return node, _pending_record(node, source)
 
 
 def _start_probe(identity, board, *, probe_nodes=PROBE_NODES, pauses=None):

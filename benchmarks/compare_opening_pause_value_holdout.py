@@ -14,7 +14,6 @@ from benchmarks.calibrate_opening_tail_peak_floor import SUMMARY_KEY
 from benchmarks.compare_fusion_opening_retry_holdout import _record_primary
 from benchmarks.compare_initial_fallback_budget import _result
 from benchmarks.compare_opening_fusion_tie_rules_holdout import _check_model_splits
-from benchmarks.compare_opening_probe_queue_selectors import _score_pending, _state_dict
 from benchmarks.compare_opening_shortlist_probe_holdout import DEPTH, _shortlist
 from benchmarks.compare_opening_tail_window_holdout import CANDIDATE_WINDOW, _routed
 from benchmarks.compare_opening_two_stage_probe_holdout import (
@@ -30,7 +29,7 @@ from fusion_routing import CHECKPOINT_DIGESTS
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES
 from learned_policy import _import_torch
-from opening_fusion import first_fused_opening
+from opening_fusion import first_fused_opening, score_pending_openings, state_dict_from_key
 from policy_features import state_to_features
 from solver import solve
 
@@ -121,8 +120,8 @@ def _load_inputs(verification, target, torch):
 
 def _score_nodes(mode, stage, nodes, value, heads, torch):
     if mode == "frozen" or not nodes:
-        return _score_pending(nodes, value, torch)
-    features = torch.tensor([state_to_features(_state_dict(node.state_key)) for node in nodes], dtype=torch.float32)
+        return score_pending_openings(nodes, value, torch)
+    features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
     with torch.inference_mode():
         encoded = value.model.state_encoder(features)
         weights, bias = heads[stage]

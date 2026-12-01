@@ -8,7 +8,7 @@ from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
 from console_io import configure_console_encoding
-from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_selector
+from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_search, fusion_opening_selector
 from game_model import FreeCellGame
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
@@ -104,6 +104,10 @@ def main(argv=None):
         "--fusion-tail-routed", type=Path, metavar="WINDOW_VERIFICATION",
         help="Use the verified 2,500-expansion window and the first fused opening on a fresh deal.",
     )
+    strategy.add_argument(
+        "--fusion-two-stage", type=Path, metavar="WINDOW_VERIFICATION",
+        help="Use the fusion window and frozen 20- and 50-node opening probes on a fresh deal.",
+    )
     parser.add_argument("--model", type=Path, help="Frozen checkpoint for --foundation-routed.")
     parser.add_argument(
         "--collapse-symmetries",
@@ -117,7 +121,8 @@ def main(argv=None):
         return 1
 
     foundation_routed = args.foundation_routed is not None
-    fusion_routed = args.fusion_tail_routed is not None
+    fusion_two_stage = args.fusion_two_stage is not None
+    fusion_routed = args.fusion_tail_routed is not None or fusion_two_stage
     if foundation_routed != (args.model is not None):
         print("--foundation-routed and --model must be used together", file=sys.stderr)
         return 1
@@ -134,7 +139,7 @@ def main(argv=None):
         elif args.tail_progress_routed:
             option = "--tail-progress-routed"
         elif fusion_routed:
-            option = "--fusion-tail-routed"
+            option = "--fusion-two-stage" if fusion_two_stage else "--fusion-tail-routed"
         print(f"{option} requires an initial deal, a 5,000-node total, depth 200 and default priority", file=sys.stderr)
         return 1
 
@@ -145,10 +150,15 @@ def main(argv=None):
             print(f"failed to load foundation routing: {exc}", file=sys.stderr)
             return 1
     elif fusion_routed:
+        opening_search = opening_selector = None
+        label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
         try:
-            opening_selector = fusion_opening_selector(args.fusion_tail_routed, args.save_trace)
+            if fusion_two_stage:
+                opening_search = fusion_opening_search(args.fusion_two_stage, args.save_trace)
+            else:
+                opening_selector = fusion_opening_selector(args.fusion_tail_routed, args.save_trace)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
-            print(f"failed to load fusion tail routing: {exc}", file=sys.stderr)
+            print(f"failed to load {label}: {exc}", file=sys.stderr)
             return 1
 
     if args.resume is None:
@@ -177,8 +187,10 @@ def main(argv=None):
                 strategy_name, label = "foundation_routed", "foundation routing"
                 routed = solve_foundation_routed_initial(game, scorer)
             elif fusion_routed:
-                strategy_name, label = "fusion_tail_routed", "fusion tail routing"
-                routed = solve_tail_progress_initial(game, opening_selector=opening_selector, tail_expansions=FUSION_TAIL_EXPANSIONS)
+                strategy_name = "fusion_two_stage" if fusion_two_stage else "fusion_tail_routed"
+                label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
+                routed = solve_tail_progress_initial(game, opening_selector=opening_selector, opening_search=opening_search,
+                                                     tail_expansions=FUSION_TAIL_EXPANSIONS)
             else:
                 routed = solve_tail_progress_initial(game)
         except (ImportError, OSError, ValueError, RuntimeError) as exc:
@@ -201,10 +213,19 @@ def main(argv=None):
             max_nodes += FALLBACK_NODES
         elif routed.opening_move is not None:
             prefix = [routed.opening_move]
-            max_nodes = FALLBACK_NODES
             max_depth = INITIAL_DEPTH - 1
-            expanded += routed.first.expanded_nodes
+            max_nodes = FALLBACK_NODES
             print(f"fallback_move: {routed.opening_move}")
+        if routed.opening_branch is not None:
+            branch = routed.opening_branch
+            expanded = routed.first.expanded_nodes + branch.expanded_nodes
+            print(f"opening_probe_phase: {branch.phase}")
+            print(f"opening_nodes_allocated: {branch.node_limit}")
+            if branch.selected_limit is not None:
+                max_nodes = branch.selected_limit
+                print(f"selected_opening_nodes: {max_nodes}")
+        elif routed.opening_move is not None:
+            expanded += routed.first.expanded_nodes
         print(f"search_start_step: {len(prefix)}")
         print(f"total_expanded_nodes: {expanded}")
     elif args.staged_initial:

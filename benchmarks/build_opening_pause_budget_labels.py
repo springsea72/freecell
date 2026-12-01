@@ -11,7 +11,7 @@ from benchmarks.calibrate_opening_fusion_route import _archive
 from benchmarks.calibrate_opening_tail_peak_floor import SUMMARY_KEY
 from benchmarks.compare_initial_fallback_budget import _result
 from benchmarks.compare_opening_fusion_tie_rules_holdout import _check_model_splits
-from benchmarks.compare_opening_probe_queue_selectors import _pause_details, _score_pending, _start_probe, _state_dict
+from benchmarks.compare_opening_probe_queue_selectors import _pause_details, _start_probe
 from benchmarks.compare_opening_shortlist_probe_holdout import DEPTH, _shortlist
 from benchmarks.compare_opening_two_stage_probe_holdout import (
     DEALS as PREVIOUS_DEALS, FIRST, SECOND, SETTINGS as PREVIOUS_SETTINGS, _summary as _previous_summary,
@@ -24,6 +24,7 @@ from dataset_builder import state_to_dict
 from dataset_jsonl import write_json, write_jsonl
 from game_model import FreeCellGame
 from learned_policy import _import_torch
+from opening_fusion import score_pending_openings, state_dict_from_key
 
 
 VERSION = 1
@@ -65,7 +66,7 @@ def _inputs(labels_verification, staged_verification, target, torch):
 def _snapshot(record, node, probe):
     if node is None:
         return None
-    return {**record, "state": _state_dict(node.state_key), "expanded_nodes": probe.expanded_nodes,
+    return {**record, "state": state_dict_from_key(node.state_key), "expanded_nodes": probe.expanded_nodes,
             "generated_nodes": probe.generated_nodes}
 
 
@@ -102,7 +103,7 @@ def _measure(seed, archived, value, scorer, torch, output):
         rows.append({"seed": seed, "probe_order": position, **identity, "snapshots": snapshots,
                      "probes": stages, "outcome": outcome})
     for budget, items in nodes.items():
-        scores = _score_pending([node for _, node in items], value, torch)
+        scores = score_pending_openings([node for _, node in items], value, torch)
         for (index, _), score in zip(items, scores, strict=True):
             rows[index]["snapshots"][budget]["frozen_value"] = score
     return rows

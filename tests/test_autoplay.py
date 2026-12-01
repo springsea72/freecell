@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import autoplay
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
-from initial_branch_search import FoundationRoutedResult
+from initial_branch_search import FoundationRoutedResult, OpeningBranchResult
 from replay import reproduce_search
 from session_io import Turn, save_session
 from solver import SolveResult
@@ -157,6 +157,45 @@ class AutoplayTests(unittest.TestCase):
                                  (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
                 self.assertTrue(verify_trace(trace))
                 self.assertEqual(moves_from_trace(trace), reproduce_search(trace).moves)
+
+    def test_two_stage_fusion_saves_the_selected_queue_budget_and_counts_all_probes(self):
+        move = Move(MoveType.COL_TO_HOME, 0)
+        first = SolveResult(False, [], 100, 99, 30, "max_nodes_exceeded", expanded_nodes=70)
+        result = SolveResult(True, [move], 8, 12, 5, "won", expanded_nodes=8)
+        branch = OpeningBranchResult(result, move, "continuation", 1250, 1080, 23)
+        routed = FoundationRoutedResult(first, 29, "model_branch", result, move, 17, opening_branch=branch)
+        game = two_step_home_game()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "routed.json"
+            with (
+                patch("autoplay.fusion_opening_search") as load,
+                patch("autoplay.FreeCellGame", return_value=game),
+                patch("autoplay.solve_tail_progress_initial", return_value=routed) as search,
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                code = autoplay.main(["--seed", "1", "--fusion-two-stage", "verification.json", "--save-trace", str(path)])
+            load.assert_called_once_with(Path("verification.json"), str(path))
+            search.assert_called_once_with(game, opening_selector=None, opening_search=load.return_value, tail_expansions=2500)
+            trace = load_trace(path)
+        self.assertEqual(0, code)
+        self.assertIn("opening_nodes_allocated: 1250\n", output.getvalue())
+        self.assertIn("selected_opening_nodes: 1080\n", output.getvalue())
+        self.assertIn("total_expanded_nodes: 93\n", output.getvalue())
+        self.assertEqual((1080, 199, 1), (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+        self.assertEqual([move, move], moves_from_trace(trace))
+
+    def test_two_stage_fusion_rejects_incompatible_limits_before_loading(self):
+        cases = (["--resume", "session.json"], ["--max-nodes", "5001"], ["--max-depth", "199"],
+                 ["--search-priority", "buried-first"])
+        for options in cases:
+            with (
+                self.subTest(options=options),
+                patch("autoplay.fusion_opening_search") as load,
+                redirect_stderr(io.StringIO()) as error,
+            ):
+                self.assertEqual(1, autoplay.main(["--fusion-two-stage", "verification.json", *options]))
+                self.assertIn("--fusion-two-stage requires an initial deal", error.getvalue())
+                load.assert_not_called()
 
     def test_autoplay_solved_path_verification_success_exits_zero(self):
         game = two_step_home_game()

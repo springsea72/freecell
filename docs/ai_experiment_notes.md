@@ -2879,6 +2879,19 @@ python -B -m benchmarks.time_opening_pause_value --verification reports/opening_
 python -B -m benchmarks.confirm_opening_pause_value_holdout --verification reports/opening_pause_value_replication_5651_5700/verification.json --output-dir reports/opening_pause_value_confirmation_5701_5750_reproduction
 ~~~
 
+### 两档冻结估值的命令行入口
+
+`autoplay.py --fusion-two-stage` 使用融合分流的窗口核验记录。首轮及原队列续搜沿用 3,750 与 5,000 节点上限。首步分支才按归档规则加载两份冻结 checkpoint，筛出最多八个候选并完成 20→50 节点探测。进入第二档的候选和最终选中的候选都继续原探测队列，首步分支合计最多分配 1,250 节点。`--fusion-tail-routed` 继续使用融合第一类代表。
+
+命令行实测逐局匹配 seed 5701–5750 的归档，两档冻结与融合首步分别复现 39、38 份胜局轨迹，均逐字节一致。5734 经两级探测解出，首步分支分配 1,250 节点，所选队列上限 1,080，全程展开 3,559 节点，保存的 102 步按首步后牌面重跑。5701 首轮解出，5704 沿原队列解出，均用 `python -S` 验证无需加载模型。5713 的原队列和 5717 的首步分支达到预算上限时，命令按现有约定返回 0 并保留已有输出。
+
+实测旧入口 4965、4809 的胜局原样复现，4992 耗尽预算时未生成轨迹。新入口核对七个输入的同路径及硬链接保护。首步筛选代码由命令行和基准共用，5551–5600 与 5701–5750 的报告及 95 份胜局轨迹均逐字节复跑。 [验收与归档](../reports/fusion_two_stage_cli/verification.json)
+
+~~~powershell
+python autoplay.py --seed 5734 --fusion-two-stage reports/opening_tail_window_holdout_4951_5000/verification.json --save-trace traces/seed_005734_two_stage.json
+python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-search-counts
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

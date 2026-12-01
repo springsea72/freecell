@@ -24,7 +24,8 @@ from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES, INITIAL_DEPTH
 from learned_policy import _import_torch
-from opening_fusion import first_fused_opening, fuse_classes, opening_class_ranks
+from opening_fusion import first_fused_opening, opening_probe_candidates
+from opening_probe_search import OPENING_CANDIDATE_LIMIT as MAX_CANDIDATES
 from solver import FoundationStats, solve, solve_with_continuation
 from trace_io import move_to_dict
 
@@ -32,7 +33,6 @@ from trace_io import move_to_dict
 DEALS = list(range(5301, 5351))
 DIAGNOSTIC_DEALS = (5265, 5268)
 PROBE_NODES = 50
-MAX_CANDIDATES = 8
 DEPTH = INITIAL_DEPTH - 1
 SETTINGS = {
     "tail_expansions": CANDIDATE_WINDOW, "trigger_route": "model_branch", "branch_nodes": FALLBACK_NODES,
@@ -84,15 +84,10 @@ def _load_inputs(verification, target, torch):
 
 
 def _shortlist(board, value, scorer, torch):
-    legal = board.generate_legal_moves()
-    children, groups, _, action, values = opening_class_ranks(board, legal, value, scorer, torch)
-    first = fuse_classes(action, values)[0]
-    first_index = first["action_representative_index"]
-    indices = [first_index]
-    indices.extend(rep for group, (_, rep) in values.items() if group != groups[first_index - 1])
-    return [({"index": i, "move": move_to_dict(legal[i - 1]), "symmetry_class": groups[i - 1],
-              "value_rank": values[groups[i - 1]][0]}, legal[i - 1], children[i - 1])
-            for i in indices[:MAX_CANDIDATES]]
+    return [({"index": candidate.index, "move": move_to_dict(candidate.move),
+              "symmetry_class": candidate.symmetry_class, "value_rank": candidate.value_rank},
+             candidate.move, candidate.board)
+            for candidate in opening_probe_candidates(board, value, scorer, torch)]
 
 
 def _probe(seed, shortlist, output):

@@ -1,0 +1,103 @@
+"""Probe opening successors, then continue one of the paused searches."""
+
+from dataclasses import dataclass
+from itertools import islice
+
+from initial_branch_search import FALLBACK_NODES, INITIAL_DEPTH
+from solver import FoundationStats, PendingSearchNode, SolveResult, solve_with_continuation
+
+
+FIRST_PROBE_NODES = 20
+SECOND_PROBE_NODES = 50
+ADVANCE = 2
+OPENING_CANDIDATE_LIMIT = 8
+PROBE_DEPTH = INITIAL_DEPTH - 1
+
+
+@dataclass
+class OpeningProbe:
+    position: int
+    result: SolveResult
+    pending: PendingSearchNode | None
+    source: str | None
+    foundation_peak: tuple[int | None, int | None] | None = None
+    value: float | None = None
+
+
+@dataclass(frozen=True)
+class OpeningProbeSearch:
+    first: list[OpeningProbe]
+    second: list[OpeningProbe]
+    phase: str
+    chosen: int | None
+    limit: int | None
+    result: SolveResult | None
+    spent: int
+    expanded: int
+
+
+def paused_opening_node(result, pauses):
+    if (result.reason == "max_nodes_exceeded") != bool(pauses) or len(pauses) > 1:
+        raise ValueError("probe result disagrees with its pause snapshot")
+    if not pauses:
+        return None, None
+    pause = pauses[0]
+    if pause.expanded_nodes != result.expanded_nodes:
+        raise ValueError("pause does not match the measured probe")
+    if pause.during_expansion:
+        return (pause.frontier[0], "heap_head") if pause.frontier else (pause.active, "active_remainder")
+    return pause.active, "active"
+
+
+def _rank_pending(attempts, budget, score_nodes):
+    pending = [attempt for attempt in attempts if attempt.pending is not None]
+    scores = score_nodes(budget, [attempt.pending for attempt in pending])
+    for attempt, value in zip(pending, scores, strict=True):
+        attempt.value = value
+    return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
+
+
+def search_opening_probes(boards, score_nodes, *, cancel_requested=None):
+    first, second, searches = [], [], []
+    spent = expanded = 0
+
+    for position, board in enumerate(islice(boards, OPENING_CANDIDATE_LIMIT)):
+        pauses = []
+        stats = FoundationStats()
+        result, queue = solve_with_continuation(
+            board, FIRST_PROBE_NODES, PROBE_DEPTH, collapse_symmetries=True,
+            foundation_stats=stats, on_pause=pauses.append, cancel_requested=cancel_requested,
+        )
+        if bool(pauses) != (queue is not None):
+            raise ValueError("probe result disagrees with its resumable queue")
+        node, source = paused_opening_node(result, pauses)
+        first.append(OpeningProbe(position, result, node, source, (stats.peak_cards, stats.first_peak_expansion)))
+        searches.append((queue, pauses))
+        spent += FIRST_PROBE_NODES
+        expanded += result.expanded_nodes
+        if result.solved or result.reason == "cancelled":
+            phase = "first_probe_win" if result.solved else "cancelled"
+            return OpeningProbeSearch(first, second, phase, position, FIRST_PROBE_NODES, result, spent, expanded)
+
+    for attempt in _rank_pending(first, FIRST_PROBE_NODES, score_nodes)[:ADVANCE]:
+        position = attempt.position
+        queue, pauses = searches[position]
+        pauses.clear()
+        result = queue.resume(SECOND_PROBE_NODES, cancel_requested=cancel_requested)
+        node, source = paused_opening_node(result, pauses)
+        second.append(OpeningProbe(position, result, node, source))
+        spent += SECOND_PROBE_NODES - FIRST_PROBE_NODES
+        expanded += result.expanded_nodes - attempt.result.expanded_nodes
+        if result.solved or result.reason == "cancelled":
+            phase = "second_probe_win" if result.solved else "cancelled"
+            return OpeningProbeSearch(first, second, phase, position, SECOND_PROBE_NODES, result, spent, expanded)
+
+    if not any(attempt.pending is not None for attempt in second):
+        return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded)
+    best = _rank_pending(second, SECOND_PROBE_NODES, score_nodes)[0]
+    queue, _ = searches[best.position]
+    limit = SECOND_PROBE_NODES + FALLBACK_NODES - spent
+    result = queue.resume(limit, cancel_requested=cancel_requested)
+    expanded += result.expanded_nodes - best.result.expanded_nodes
+    phase = "cancelled" if result.reason == "cancelled" else "continuation"
+    return OpeningProbeSearch(first, second, phase, best.position, limit, result, FALLBACK_NODES, expanded)

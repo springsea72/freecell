@@ -16,6 +16,16 @@ TOP_PENDING = 20
 
 
 @dataclass(frozen=True)
+class OpeningBranchResult:
+    result: SolveResult
+    opening_move: Move | None
+    phase: str
+    node_limit: int
+    selected_limit: int | None
+    expanded_nodes: int
+
+
+@dataclass(frozen=True)
 class FoundationRoutedResult:
     first: SolveResult
     peak_foundation_cards: int | None
@@ -24,6 +34,7 @@ class FoundationRoutedResult:
     opening_move: Move | None = None
     first_peak_expansion: int | None = None
     continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
+    opening_branch: OpeningBranchResult | None = None
 
 
 def distinct_successors(board, ranked):
@@ -107,7 +118,7 @@ def pending_near_peak_home(pause, peak):
     )
 
 
-def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None,
+def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None, opening_search=None,
                           use_pending_home=False, cancel_requested=None, retain_continuation=False):
     stats = FoundationStats()
     pending_home = False
@@ -129,6 +140,12 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, opening_select
         return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak, continuation=saved)
 
     del queue
+    if opening_search is not None:
+        branch = opening_search(board, cancel_requested=cancel_requested)
+        if branch is None:
+            return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
+        return FoundationRoutedResult(first, peak, "model_branch", branch.result, branch.opening_move, first_peak,
+                                      opening_branch=branch)
     choice = (second_successor(ranked_successors(board, scorer)) if opening_selector is None
               else opening_selector(board))
     if choice is None or (cancel_requested is not None and cancel_requested()):
@@ -156,12 +173,13 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
     )
 
 
-def solve_tail_progress_initial(board, *, opening_selector=None, use_pending_home=False,
+def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=None, use_pending_home=False,
                                 tail_expansions=TAIL_EXPANSIONS, cancel_requested=None, retain_continuation=False):
     """Continue after a late foundation peak, or search the selected opening.
 
     An opening selector receives the initial board and returns a (move, child)
     pair or None. The default selector takes the second heuristic successor.
+    An opening search can handle the fallback budget directly instead.
     The optional queue signal also continues when a pending position can move
     a card home and its foundation count is within one card of the peak.
     Tail expansions count back from the first-stage pause. With
@@ -169,6 +187,9 @@ def solve_tail_progress_initial(board, *, opening_selector=None, use_pending_hom
     """
     if type(tail_expansions) is not int or tail_expansions < 1:
         raise ValueError("tail_expansions must be a positive integer")
+    if opening_selector is not None and opening_search is not None:
+        raise ValueError("provide either an opening selector or an opening search")
     should_continue = partial(tail_peak_improved, tail_expansions=tail_expansions)
-    return _solve_routed_initial(board, should_continue, opening_selector=opening_selector, use_pending_home=use_pending_home,
+    return _solve_routed_initial(board, should_continue, opening_selector=opening_selector, opening_search=opening_search,
+                                 use_pending_home=use_pending_home,
                                  cancel_requested=cancel_requested, retain_continuation=retain_continuation)
