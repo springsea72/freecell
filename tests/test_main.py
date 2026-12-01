@@ -221,7 +221,48 @@ class CommandLineGameTests(unittest.TestCase):
 
         search.assert_called_once_with(game)
         self.assertEqual(2, output.getvalue().count("当前求解预算内未找到走牌提示。"))
+        self.assertEqual(2, output.getvalue().count("可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。"))
         self.assertNotIn("走牌提示：输入", output.getvalue())
+
+    def test_tail_progress_retry_guidance_tracks_completed_and_cancelled_attempts(self):
+        game = FreeCellGame(seed=4054)
+        legal = game.generate_legal_moves()
+        limited = SolveResult(False, [], 5000, 4999, 1, "max_nodes_exceeded")
+        staged = FoundationRoutedResult(limited, 20, "heuristic_branch", limited, legal[0])
+        continuation = Mock()
+        continuation.resume.return_value = limited
+        commands = ["h", "ht", "h2", "ht", "h2", "ht", "h+", "ht", "h2", "h+", "q"]
+
+        with patch("main.solve_tail_progress_initial", return_value=staged) as routed, patch(
+            "main.solve_with_continuation", return_value=(limited, continuation),
+        ), patch("main.solve", side_effect=[KeyboardInterrupt, limited]) as alternate, patch(
+            "builtins.input", side_effect=commands,
+        ), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual("q", main.read_play_command(game, legal, "", initial_deal=True))
+
+        routed.assert_called_once_with(game)
+        continuation.resume.assert_called_once_with(10000)
+        self.assertEqual(["buried-first"] * 2, [call.kwargs["search_priority"] for call in alternate.call_args_list])
+        self.assertEqual(1, output.getvalue().count("已取消走牌提示"))
+        self.assertEqual([
+            "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+            "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+            "可输入 h+ 加预算，重试上限为 10,000 节点。",
+            "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        ], [line for line in output.getvalue().splitlines() if "重试上限" in line])
+
+    def test_tail_progress_depth_limit_does_not_offer_more_nodes(self):
+        game = FreeCellGame(seed=4054)
+        legal = game.generate_legal_moves()
+        limited = SolveResult(False, [], 3750, 3749, 1, "max_depth_exceeded")
+        outcome = FoundationRoutedResult(limited, 20, "first_stage", limited)
+        with patch("main.solve_tail_progress_initial", return_value=outcome), patch(
+            "builtins.input", side_effect=["ht", "q"],
+        ), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual("q", main.read_play_command(game, legal, "", initial_deal=True))
+
+        self.assertIn("当前求解预算内未找到走牌提示。", output.getvalue())
+        self.assertNotIn("重试上限", output.getvalue())
 
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56

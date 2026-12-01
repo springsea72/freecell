@@ -1,0 +1,943 @@
+{
+  "cases": [
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4054,
+      "session_sha256": "c0fa1c310c0fcd5a604020ae68f172a87cf5a7f5a06b9b5a0a9690de83da39bf"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4060,
+      "session_sha256": "cfa2c83cc485a47783f3808145b7e1e9172d520bc7969a3673918be92cf02600"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "hint_action_index": 4,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 4,
+      "saved_turns": 1,
+      "seed": 4062,
+      "session_sha256": "e956ccec1c215438f3fcf2f26cccb87d6c6dd490e36ed0abdf2d59e3e631bc4c"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4068,
+      "session_sha256": "8a9fbebc473cafdb68075acc4ea7d2f529da689b9629aff9474f46fd62ecdb3f"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4071,
+      "session_sha256": "996a0083bcf1259b998bbf5194a88b26effd72d27e9442b4c2f3718cd5d7e7b4"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "hint_action_index": 12,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 12,
+      "saved_turns": 1,
+      "seed": 4072,
+      "session_sha256": "23c98acae98a02481a5abcb544e2f4edde061e5ba410f35cd2cdd7f571e52478"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4074,
+      "session_sha256": "d0bc8691516d6ab30b3cd4cde1d07a1f293ce66d59fee96021a1c95ce68d020d"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4076,
+      "session_sha256": "084e96628d32807aa9f89f460af85472c18467cea2feac07e845ad6bc8650e71"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "hint_action_index": 24,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        },
+        {
+          "command": "h+",
+          "hint_action_index": 24,
+          "matches_desktop_trace_sha256": true,
+          "priority": "default",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 24,
+      "saved_turns": 1,
+      "seed": 4082,
+      "session_sha256": "ef3da28f75d672b97911ab57f47e13fc5608cd6701cb7610750c35bbcb7b3261"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4083,
+      "session_sha256": "9bec26d63982e98fd11e0ce3e87ab8fcc7a8336460a96a155607a5e5e88420d6"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4089,
+      "session_sha256": "8803788ea58dd7c20968b7dbb2c220d9702578f77eae31318863887a90ff0218"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "hint_action_index": 9,
+          "matches_desktop_trace_sha256": true,
+          "priority": "default",
+          "solved": true
+        },
+        {
+          "command": "h2",
+          "hint_action_index": 0,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 9,
+      "saved_turns": 1,
+      "seed": 4093,
+      "session_sha256": "707f3d9486acb37c8a3a731ccfd6d2ead219565d466425878bc672b442ccf716"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4095,
+      "session_sha256": "008fc05a461320fa6035852301e14548a0c7c44fbc578574b870a60a5954858c"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "hint_action_index": 5,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 5,
+      "saved_turns": 1,
+      "seed": 4098,
+      "session_sha256": "a43fa5f39fb6de51a2ab5e4008ba9e6abb1c379e455d1896f2ef43b01297226a"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4100,
+      "session_sha256": "4e7c58152fd905c9afffb9e2127c42d4f5d776db70fcdae8ec6663d67f0d580a"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4102,
+      "session_sha256": "97c8d81d433eb77996b180f2369b3475927077dfdc7dc6bf84da3079678f339c"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "hint_action_index": 0,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 0,
+      "saved_turns": 1,
+      "seed": 4103,
+      "session_sha256": "5db43abdc97c395aa834cc0e343604ceed0dfce15020e578a26c8f7f6ff8cd3e"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4106,
+      "session_sha256": "6e719f7303653bc90eec03c2b8df2df1af3c3c2ae64f474b5239432159fcf790"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "hint_action_index": 0,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 0,
+      "saved_turns": 1,
+      "seed": 4107,
+      "session_sha256": "768b0e497d506a4c974b502addd49ab623cbef3396581e6daf31c15e020f7dab"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4109,
+      "session_sha256": "ddadca33ce0ba1279c80fdb99426ff979390fcddb68a21e5d06ff6d3253c774a"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4110,
+      "session_sha256": "e67ad80a21981a6d329361e5c88ffa06da0a47498782db3a5b9aff32d52f2190"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4112,
+      "session_sha256": "0f51b58d360475f3c019c2f2e688bc1b82639e4b4de133eeff4d97747bb96910"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "hint_action_index": 33,
+          "matches_desktop_trace_sha256": true,
+          "priority": "default",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 33,
+      "saved_turns": 1,
+      "seed": 4118,
+      "session_sha256": "a252a19d82039774e42935dd034a226715d39cd1ed1446e814ad844bd5c9dca2"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4119,
+      "session_sha256": "00d894614147d9a6a39f8f0e72b63766d0190704a55a8fe57574809970c68b2b"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "hint_action_index": 8,
+          "matches_desktop_trace_sha256": true,
+          "priority": "default",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 8,
+      "saved_turns": 1,
+      "seed": 4122,
+      "session_sha256": "1ca233ffbfa3f81688059081b98cc18d4e9e7ddc5dc972173967ed4df80433aa"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "hint_action_index": 25,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 25,
+      "saved_turns": 1,
+      "seed": 4128,
+      "session_sha256": "cd606f091af3f8260b4cb3db9d8bc27fa2b7c7332d87e0c0c816ff3eefbbcd15"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4131,
+      "session_sha256": "67566f179fef4fd88bbe56fa9afc442917a90d01cd3de0d993849c81d21453ad"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4132,
+      "session_sha256": "5c3efcbaae5ef63af982631a69e6ae9c4d938f48fa6314d12bcb607da725181c"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h2 换排序，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        },
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4135,
+      "session_sha256": "f984adce33f35728ba384be2adca6301a51a40f102213f1549050e96364ba7a4"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "hint_action_index": 8,
+          "matches_desktop_trace_sha256": true,
+          "priority": "buried-first",
+          "solved": true
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 8,
+      "saved_turns": 1,
+      "seed": 4136,
+      "session_sha256": "594c08519993ea0838c92aa1eabe3a270ee991d565f9c6ddb154f89cf36a893a"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "hint_action_index": 12,
+          "matches_desktop_trace_sha256": true,
+          "priority": "default",
+          "solved": true
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": 12,
+      "saved_turns": 1,
+      "seed": 4138,
+      "session_sha256": "d0785c52f3a23537c2e686bda5f32cbacbcc3b5c30c17bc470d7d6f24db57223"
+    },
+    {
+      "guidance_messages": [
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。",
+        "可输入 h+ 加预算，重试上限为 10,000 节点。"
+      ],
+      "retry_attempts": [
+        {
+          "command": "h2",
+          "priority": "buried-first",
+          "solved": false
+        },
+        {
+          "command": "h+",
+          "priority": "default",
+          "solved": false
+        }
+      ],
+      "routed_route": "heuristic_branch",
+      "saved_action_index": null,
+      "saved_turns": 0,
+      "seed": 4142,
+      "session_sha256": "1fdf70380e32ff0c5792819c628c661cb1d7c66deeae557b0c65601718217aba"
+    }
+  ],
+  "historical_continuation_miss": {
+    "guidance_messages": [
+      "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+      "可输入 h+ 加预算 或 h2 换排序，重试上限为 10,000 节点。",
+      "可输入 h2 换排序，重试上限为 10,000 节点。"
+    ],
+    "retry_attempts": [
+      {
+        "command": "h+",
+        "hint_action_index": 4,
+        "matches_desktop_trace_sha256": true,
+        "priority": "default",
+        "solved": true
+      },
+      {
+        "command": "h2",
+        "priority": "buried-first",
+        "solved": false
+      }
+    ],
+    "routed_route": "continuation",
+    "saved_action_index": 4,
+    "saved_turns": 1,
+    "seed": 4005,
+    "session_sha256": "8c69dd3327744b248e1bb72b9e9ed583ed2eb3fd0902f285b95ccad9c6cfa7ba"
+  },
+  "interactions": {
+    "existing_ht_win": {
+      "seed": 3916,
+      "session_sha256": "be9ae69391cf376790ff7e38169045051ba53b01eff863cdd31a78f998e6ca03",
+      "two_hints_repeated": true
+    },
+    "position_change": {
+      "move_clears_old_retry_options": true,
+      "one_move_session_sha256": "328c0c4350cae52caa1ca8b794b321d5a540443371247cc221158adbc072e445",
+      "restored_initial_session_sha256": "c0fa1c310c0fcd5a604020ae68f172a87cf5a7f5a06b9b5a0a9690de83da39bf",
+      "restored_session_checks_current_position": true,
+      "seed": 4054,
+      "undo_restarts_hint_cache": true
+    },
+    "retry_before_ht": {
+      "hint_preserved_initial_session": true,
+      "previous_retry_counts_for_ht": true,
+      "seed": 4138,
+      "session_sha256": "e432a56abf548f58af1ce5bb3c996b3fb39fca5dbafe3022c134484f7c67167d"
+    }
+  },
+  "source": {
+    "path": "../desktop_tail_retry_4051_4150/verification.json",
+    "sha256": "6b1c6fb73ad7480423170f03dab4b7e968550f0efe060ed92ebe73d1f99a9484",
+    "size_bytes": 24595
+  },
+  "summary": {
+    "confirmed_playable_hints_matching_desktop_traces": 14,
+    "deals": 32,
+    "retry_attempts_checked": 64,
+    "retry_win_union": [
+      4062,
+      4072,
+      4082,
+      4093,
+      4098,
+      4103,
+      4107,
+      4118,
+      4122,
+      4128,
+      4136,
+      4138
+    ],
+    "retry_wins_by_order": {
+      "buried-first": [
+        4062,
+        4072,
+        4082,
+        4093,
+        4098,
+        4103,
+        4107,
+        4128,
+        4136
+      ],
+      "default": [
+        4082,
+        4093,
+        4118,
+        4122,
+        4138
+      ]
+    },
+    "validated_one_move_sessions": 12,
+    "validated_unmoved_sessions": 20
+  }
+}

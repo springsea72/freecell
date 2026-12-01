@@ -24,6 +24,7 @@ def describe_move(game, move):
 def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str | Move:
     continuation = None
     hints = {}
+    tail_budget_exhausted = False
     while True:
         cmd = input(prompt).strip().lower()
         if cmd not in ("h", "h+", "h2", "hs", "ht"):
@@ -46,40 +47,45 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
         if not legal_moves:
             print("当前没有合法动作。")
             continue
-        if cmd in hints:
-            print(hints[cmd])
+        if cmd not in hints:
+            try:
+                prefix_move = None
+                if cmd == "hs":
+                    first, prefix_move, fallback = solve_staged_initial(game)
+                    result = first if fallback is None else fallback
+                elif cmd == "ht":
+                    routed = solve_tail_progress_initial(game)
+                    result, prefix_move = routed.result, routed.opening_move
+                    tail_budget_exhausted = not result.solved and result.reason == "max_nodes_exceeded"
+                elif cmd == "h":
+                    result, continuation = solve_with_continuation(
+                        game, INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
+                        collapse_symmetries=True,
+                    )
+                elif cmd == "h+" and continuation is not None:
+                    pending, continuation = continuation, None
+                    result = pending.resume(INTERACTIVE_RETRY_MAX_NODES)
+                else:
+                    priority = BURIED_FIRST_SEARCH_PRIORITY if cmd == "h2" else DEFAULT_SEARCH_PRIORITY
+                    result = solve(
+                        game, max_nodes=INTERACTIVE_RETRY_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
+                        collapse_symmetries=True, search_priority=priority,
+                    )
+            except KeyboardInterrupt:
+                print("\n已取消走牌提示。")
+                continue
+            move = prefix_move if prefix_move is not None else next(iter(result.moves), None)
+            hints[cmd] = move if result.solved and move in legal_moves else None
+
+        move = hints[cmd]
+        if move is not None:
+            print(f"走牌提示：输入 {legal_moves.index(move)}，{describe_move(game, move)}。")
             continue
-        try:
-            prefix_move = None
-            if cmd == "hs":
-                first, prefix_move, fallback = solve_staged_initial(game)
-                result = first if fallback is None else fallback
-            elif cmd == "ht":
-                routed = solve_tail_progress_initial(game)
-                result, prefix_move = routed.result, routed.opening_move
-            elif cmd == "h":
-                result, continuation = solve_with_continuation(
-                    game, INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
-                    collapse_symmetries=True,
-                )
-            elif cmd == "h+" and continuation is not None:
-                pending, continuation = continuation, None
-                result = pending.resume(INTERACTIVE_RETRY_MAX_NODES)
-            else:
-                priority = BURIED_FIRST_SEARCH_PRIORITY if cmd == "h2" else DEFAULT_SEARCH_PRIORITY
-                result = solve(
-                    game, max_nodes=INTERACTIVE_RETRY_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
-                    collapse_symmetries=True, search_priority=priority,
-                )
-        except KeyboardInterrupt:
-            print("\n已取消走牌提示。")
-            continue
-        move = prefix_move if prefix_move is not None else next(iter(result.moves), None)
-        if result.solved and move in legal_moves:
-            hints[cmd] = f"走牌提示：输入 {legal_moves.index(move)}，{describe_move(game, move)}。"
-        else:
-            hints[cmd] = "当前求解预算内未找到走牌提示。"
-        print(hints[cmd])
+        print("当前求解预算内未找到走牌提示。")
+        if tail_budget_exhausted and cmd in ("ht", "h+", "h2"):
+            remaining = [label for key, label in (("h+", "h+ 加预算"), ("h2", "h2 换排序")) if key not in hints]
+            if remaining:
+                print(f"可输入 {' 或 '.join(remaining)}，重试上限为 {INTERACTIVE_RETRY_MAX_NODES:,} 节点。")
 
 
 def write_current_session(path, seed, history):
