@@ -1,0 +1,39 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 16,
+  "counts": {
+    "archived_control_searches_checked": 120,
+    "first_stage_routes_verified": 60,
+    "fixed_opening_coordinates_verified": 120,
+    "fixed_opening_searches_independently_replayed": 240
+  },
+  "invalid_opening_archive_rejected_before_output": true,
+  "maintenance": {
+    "desktop": {
+      "byte_identical_gui_report": true,
+      "previous_timing_recounted": true,
+      "verification": {
+        "path": "../fusion_session_model_cache/verification.json",
+        "sha256": "d8af5054bb383c549f6e5fd82e57ea56a3125f23b92c71f0702baab1341c2dcd",
+        "size_bytes": 674
+      }
+    },
+    "promotion": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 13,
+      "verification": {
+        "path": "../opening_promotion_priorities_5601_6050/verification.json",
+        "sha256": "e642fcfead8c9d390c2cc6a4b6c499a19e6006d8c9c8df0e7dbdce0a4bc79343",
+        "size_bytes": 620
+      }
+    }
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "728f7c6ddd5a7316ed6ae6cb3a0080c2585c6c9211e5e529ab41d08bf6744d6f",
+    "size_bytes": 461595
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 16
+}

@@ -3287,6 +3287,23 @@ python -B -m benchmarks.time_fusion_session_model_cache --terminal-verification 
 python -B -m benchmarks.verify_fusion_two_stage_gui --terminal-verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output-dir reports/fusion_session_model_cache_reproduction/desktop
 ~~~
 
+### 固定首步的搜索排序对照
+
+沿用 5601–6050 的 60 个模型分支触发局。分别锁定融合首步及现行两级筛选选出的实际坐标，重跑同一坐标下的默认排序和低牌压埋优先。在各组内保持深度、对称去重和节点上限一致。两级筛选组沿用原晋级与最终选择，表中分支展开只统计所选队列，逐局报告同时保留首轮与原探测开销。
+
+| 固定首步来源 | 上限 | 默认排序解出 | 低牌压埋优先解出 | 默认分支展开 | 低牌压埋优先分支展开 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 融合首步 | 1,250 | 5 | 4 | 51,153 | 46,892 |
+| 两级筛选 | 1,080 | 7 | 0 | 40,922 | 42,938 |
+
+融合首步用低牌压埋优先新增 5660、5764、5918，丢掉 5641、5763、5887、5976，两种排序都解出 5813。两级筛选原有 7 个胜局在切换所选队列的排序后全部丢失。两个首选入口继续使用默认排序。已知历史上两级筛选失败后，按同一个融合首步重试，默认排序和低牌压埋优先各能补回 2 局，发牌互不重叠。该发现将用预留新发牌核验。
+
+独立复算 60 次首轮和 240 次固定首步搜索，核对 120 个归档默认结果，并精确重放 16 份胜局轨迹。报告与轨迹逐字节复现。集中维护重跑首档晋级对照及桌面核验，复算既有桌面计时，清理三份临时报告及 29 份轨迹副本。 [逐局搜索对照](../reports/selected_opening_priorities_5601_6050/comparison.json) · [独立核验](../reports/selected_opening_priorities_5601_6050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_selected_opening_search_priorities --verification reports/opening_promotion_priorities_5601_6050/verification.json --output-dir reports/selected_opening_priorities_5601_6050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
