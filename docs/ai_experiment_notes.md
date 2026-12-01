@@ -1026,6 +1026,27 @@ python -B -S -m benchmarks.compare_heuristic_stage_budgets --verification report
 python -B -S -m benchmarks.compare_buried_first_restart --previous-verification reports/continuation_branch_budgets_3851_4000/verification.json --latest-verification reports/heuristic_stage_budgets_4001_4050/verification.json --output-dir reports/buried_first_restart_3851_4050_reproduction
 ~~~
 
+### 首轮末段归堆进展与追加路径
+
+对已核验的 seed 3851–4050 中 56 个首轮未解发牌，重放默认排序、3,750 节点、深度 200 的首轮。只记录实际展开的牌面。对每局记录归堆峰值、第一次达到该值的展开序号，以及到首轮结束还有多少次展开。最后 250 次展开的峰值增量为全轮峰值减去前段峰值。
+
+从同一首轮队列续搜至总上限 5,000，再从原发牌的启发式第二个对称不等价后继另搜 1,250 节点。逐局对比胜负、走法和计数是否匹配既有直接搜索及标准启发式两阶段，按两个结果分为直接搜索独有、启发式分支独有、两者均解和两者未解。
+
+| 追加结果 | 发牌数 | 首轮峰值范围 | 首次峰值后剩余展开 | 末段刷新峰值 |
+| --- | ---: | ---: | ---: | ---: |
+| 仅续搜解出 | 2 | 8–29 | 0–10 | 2 |
+| 仅启发式分支解出 | 3 | 6–16 | 2,305–3,263 | 0 |
+| 两条路径均解出 | 2 | 22–30 | 0–3 | 2 |
+| 两条路径均未解出 | 49 | 1–31 | 2–3,212 | 2 |
+
+续搜独有胜局 3957、4008 在末段将归堆峰值分别提高 4、12 张。三个启发式分支独有胜局在前 625 次展开内就达到了最终峰值。4005、4011 虽在末段刷新峰值，两条追加路径仍均未解出。首轮峰值达到冻结阈值 30 张的只有 3919 和 4015，前者两条路径均未解出，后者两条路径都解出。这里的差异来自已观察的牌局，末段信号将用新发牌独立验证。
+
+报告独立复跑逐字节一致。用克隆牌面的观察器重新核对了 160,191 次展开、112 个追加结果及 9 份既有胜局轨迹。逐局峰值里程碑见 `reports/first_stage_progress_3851_4050/`。
+
+~~~powershell
+python -B -S -m benchmarks.analyze_first_stage_progress --verification reports/buried_first_restart_3851_4050/verification.json --output-dir reports/first_stage_progress_3851_4050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
