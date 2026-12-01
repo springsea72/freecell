@@ -456,6 +456,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在这四个验证折上，只更新价值头的后继价值误差最低。同时更新共享编码器会改变动作评分，动作组合排序在 12 个留出发牌中有 1 局改选第二个代表。 [四折训练对照与复跑命令](docs/ai_experiment_notes.md#固定预算价值监督的四折训练对照)
 
+在预留 seed 4401–4450 上，更新共享编码器后的后继价值第一名解出 38 局，原冻结模型的同名次解出 37 局，5,000 节点直接搜索解出 36 局。两份模型的动作组合评分第二名选步完全相同。 [冻结模型的 50 局对照与复跑命令](docs/ai_experiment_notes.md#固定预算价值训练后的独立-50-局对照)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)

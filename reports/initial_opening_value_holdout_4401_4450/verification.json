@@ -1,0 +1,35 @@
+{
+  "action_scores": {
+    "scored_legal_openings": 1727,
+    "shared_encoder_changed": 1727,
+    "shared_encoder_max_absolute_change": 1.8426380157470703,
+    "shared_encoder_mean_absolute_change": 1.3096378512926439,
+    "value_head_changed": 0
+  },
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 76,
+  "deals": 50,
+  "fallback_selections": 126,
+  "first_stage_solved": 36,
+  "freeze_verification": {
+    "path": "../initial_opening_value_frozen_4401_4450/verification.json",
+    "sha256": "3345fefa01e5ca2e283b43925da54fc8c5acae9d7a050b01898845e99db983c1",
+    "size_bytes": 706
+  },
+  "independent_searches": 191,
+  "overlap_rejected_before_output": {
+    "historical_evaluation": "reserved deals overlap earlier evaluations or coverage is incomplete",
+    "opening_value_training": "frozen models and holdout design do not match the verified data",
+    "original_validation": "frozen models and holdout design do not match the verified data"
+  },
+  "prior_archived_deals_verified": 650,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "77cc2489e27f5147d9d4bd30e6da5b48b0a898e7e8d644dd5f3059a7b745a112",
+    "size_bytes": 1296648
+  },
+  "summary_recounted": true,
+  "temporary_duplicate_removed": true,
+  "unique_fallback_searches": 91,
+  "winning_traces_verified": 76
+}

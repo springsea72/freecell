@@ -1648,6 +1648,36 @@ python -B -S -m benchmarks.build_initial_opening_value_dataset --verification re
 python -B -m benchmarks.train_initial_opening_value_folds --verification reports/initial_opening_value_dataset_3701_3750/verification.json --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/initial_opening_value_folds_3701_3750_reproduction
 ~~~
 
+### 固定预算价值训练后的独立 50 局对照
+
+沿用四折的固定参数，用全部 414 个训练后继分别重训价值头和价值头加共享编码器，起点为同一份原冻结 v4。两份权重和十个对照方案在首次搜索前写入冻结清单。预留 seed 4401–4450 与训练、验证、校准来源及 3751–4400 的 650 个既有评估发牌隔离。两份 checkpoint 独立复训后张量逐项相同，冻结清单和 checkpoint 完整复跑逐字节一致。
+
+直接搜索使用 5,000 节点和深度 200。其余方案共用 3,750 节点首轮，未解时选定一个首步，另搜 1,250 节点和深度 199。搜索使用默认优先级与对称去重。各个名次按实际坐标评分排序，然后留下每个对称类的第一个坐标，分数并列时保留合法动作原顺序。
+
+| 方案 | 解出局数 | 首轮之外解出的 seed | 展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 36 | — | 73,637 |
+| 启发式第二名 | 37 | 4443 | 70,191 |
+| 原冻结，动作组合第二名 | 37 | 4443 | 69,422 |
+| 更新共享编码器，动作组合第二名 | 37 | 4443 | 69,422 |
+| 原冻结，后继价值第一名 | 37 | 4443 | 69,716 |
+| 原冻结，后继价值第二名 | 36 | — | 69,763 |
+| 只更新价值头，后继价值第一名 | 37 | 4443 | 69,682 |
+| 只更新价值头，后继价值第二名 | 36 | — | 69,667 |
+| 更新共享编码器，后继价值第一名 | 38 | 4438、4443 | 69,604 |
+| 更新共享编码器，后继价值第二名 | 37 | 4421 | 69,121 |
+
+首轮解出 36 局。更新共享编码器的后继价值第一名相对原冻结同名次多解 4438，第二名相对原冻结同名次多解 4421。两个名次各运行单一分支。只更新价值头的两个名次与原冻结各自的胜局集合相同。对 50 局的全部 1,727 个合法首步独立评分时，更新共享编码器改变了全部动作原始分数，平均绝对变化 1.310。14 局首轮未解发牌的动作组合评分第二名逐局相同，两个版本的搜索路径及计数也相同。
+
+独立核对 126 次选步、191 次搜索和逐局配对，报告及 76 份胜局轨迹完整复跑逐字节一致。核验记录分别见 `reports/initial_opening_value_frozen_4401_4450/verification.json` 与 `reports/initial_opening_value_holdout_4401_4450/verification.json`。冻结需原比较的本地训练归档及 checkpoint。用两个新输出目录可重跑。
+
+~~~powershell
+python -B -m benchmarks.compare_initial_opening_value_holdout freeze --fold-verification reports/initial_opening_value_folds_3701_3750/verification.json --output-dir reports/initial_opening_value_frozen_4401_4450_reproduction
+python -B -m benchmarks.compare_initial_opening_value_holdout compare --manifest reports/initial_opening_value_frozen_4401_4450_reproduction/manifest.json --output-dir reports/initial_opening_value_holdout_4401_4450_reproduction
+~~~
+
+如果要逐字节比对第二份报告，应使用原冻结清单路径运行 `compare`，因为报告记录了引用的相对文件路径。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,27 @@
+{
+  "byte_identical_manifest_and_checkpoints": true,
+  "exact_updates": {
+    "shared_encoder": [
+      "state_encoder.0.weight",
+      "state_encoder.0.bias",
+      "state_value.weight",
+      "state_value.bias"
+    ],
+    "value_head": [
+      "state_value.weight",
+      "state_value.bias"
+    ]
+  },
+  "existing_evaluation_deals_verified": 650,
+  "independently_retrained_parameter_matches": 2,
+  "manifest": {
+    "path": "manifest.json",
+    "sha256": "0941fac6a8e8d247499869b0dda3cae9d0d1bdb2f075706cfb9b221f2c2d9d9d",
+    "size_bytes": 10909
+  },
+  "reserved_deals": 50,
+  "reserved_deals_used_in_fitting": 0,
+  "temporary_duplicate_removed": true,
+  "training_deals": 12,
+  "training_rows": 414
+}

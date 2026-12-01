@@ -37,6 +37,14 @@ BATCH_SIZE = 32
 LEARNING_RATE = 0.001
 
 
+def _training_settings(torch):
+    return {"training_seed": TRAINING_SEED, "epochs": EPOCHS, "batch_size": BATCH_SIZE,
+            "learning_rate": LEARNING_RATE, "optimizer": "Adam", "loss": "mean_squared_error",
+            "torch_threads": 1, "device": "cpu", "pytorch_version": str(torch.__version__),
+            "trainable_prefixes": {arm: list(prefixes) for arm, prefixes in TRAINABLE.items()},
+            "deterministic_algorithms": True}
+
+
 def _load_data(verification, target):
     proof_data = verification.read_bytes()
     proof = json.loads(proof_data)
@@ -233,11 +241,7 @@ def run(verification, training_verification, output):
         cases = [_score_deal(seed, rows, prepared, bundles, scorers, torch) for seed, rows in sorted(grouped.items())]
         results.append({"split": fold, "checkpoints": tracked, "summary": _summarize(cases), "cases": cases})
         print(f"trained and scored fold {fold['fold']}/{len(folds)}", file=sys.stderr, flush=True)
-    return {"inputs": inputs, "reserved_holdout_seeds": RESERVED_HOLDOUT,
-            "settings": {"training_seed": TRAINING_SEED, "epochs": EPOCHS, "batch_size": BATCH_SIZE,
-                         "learning_rate": LEARNING_RATE, "optimizer": "Adam", "loss": "mean_squared_error",
-                         "torch_threads": 1, "device": "cpu", "pytorch_version": str(torch.__version__),
-                         "trainable_prefixes": TRAINABLE, "deterministic_algorithms": True},
+    return {"inputs": inputs, "reserved_holdout_seeds": RESERVED_HOLDOUT, "settings": _training_settings(torch),
             "folds": results, "summary": _summarize([row for fold in results for row in fold["cases"]])}
 
 
