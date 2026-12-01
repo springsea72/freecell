@@ -2511,13 +2511,25 @@ python -B -S -m benchmarks.calibrate_fusion_queue_retry_order --verification rep
 | 10,250，短续搜后换排序 | 5205、5220 | 24,599 | 38/50 |
 | 12,500，完整续搜后换排序 | 5205、5220 | 28,610 | 38/50 |
 
-三种顺序的两局胜利均来自换排序。立刻换排序比先续到 10,250 少展开 457 个节点，比先续完 12,500 少展开 4,468 个节点。上一批回顾中，先续到 10,250 曾少展开 8,315 个节点。各批的触发局数有限，桌面保留由玩家选择的重试顺序，下一项交付会让两种搜索方式和上限更容易区分。
+三种顺序的两局胜利均来自换排序。立刻换排序比先续到 10,250 少展开 457 个节点，比先续完 12,500 少展开 4,468 个节点。上一批回顾中，先续到 10,250 曾少展开 8,315 个节点。各批的触发局数有限，桌面保留由玩家选择的重试顺序。
 
 运行前核对 1,450 个既有评估发牌及训练、验证隔离。独立重搜 50 次初次求解和四次默认重试，重复实跑 12 条重试顺序，逐条核对 24 次搜索调用，其中 12 次在同一默认队列上续搜，12 次换排序重新搜索。报告与 42 份胜局轨迹逐字节复跑一致。见 `reports/fusion_retry_order_holdout_5201_5250/verification.json`。
 
 ~~~powershell
 python -B -m benchmarks.compare_fusion_retry_order_holdout --verification reports/fusion_queue_retry_order_5101_5200/verification.json --output-dir reports/fusion_retry_order_holdout_5201_5250_reproduction
 ~~~
+
+### 桌面重试的预算和队列提示
+
+每个可用的重试按钮同时显示排序、续搜或重搜以及节点上限。启动时状态栏显示从当前牌面重搜，或继续暂停队列并注明累计上限。两种排序可以同时处于不同预算档。点击或使用原有的 `Shift+F1`、`Ctrl+F1`，启动的是对应按钮显示的搜索。
+
+在真实 Tk 8.6.15 窗口中，5220 先沿默认队列从 5,000 续至 10,000，再以低牌压埋优先重搜，点击与快捷键的按钮文字、启动状态、预算和结果逐项一致。5156 保持同一默认队列续至 12,500 获胜。两局胜路与归档的动作、节点计数一致。5229 两种排序同时显示 12,500 节点，在最小窗口宽度可操作；分别停止和切换发牌后，旧按钮、队列和快捷键都已清除。5102 的融合首步耗尽后，两种排序都从初始牌面重搜。全量 631 项测试通过，桌面核验报告复跑逐字节一致。
+
+~~~powershell
+python -B -m benchmarks.verify_desktop_retry_budgets --holdout-verification reports/fusion_retry_order_holdout_5201_5250/verification.json --output-dir reports/desktop_retry_budgets_reproduction
+~~~
+
+核验见 `reports/desktop_retry_budgets/verification.json`。
 
 ### 三批发牌的 CPU 计时
 

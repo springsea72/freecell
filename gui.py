@@ -259,10 +259,13 @@ class GameGUI:
         self.solve_button.pack(side=tk.LEFT, padx=4)
         self.hint_button = tk.Button(self.playback_controls_frame, text="走牌提示", command=self.request_hint)
         self.hint_button.pack(side=tk.LEFT, padx=4)
-        self.retry_button = tk.Button(self.playback_controls_frame, text="加大预算重试", command=self.retry_search)
+        # Measure the toolbar with both budget labels before restoring the idle controls.
+        self.retry_button = tk.Button(
+            self.playback_controls_frame, text=f"默认续搜 {GUI_EXTENDED_MAX_NODES:,} 节点", command=self.retry_search,
+        )
         self.retry_button.pack(side=tk.LEFT, padx=4)
         self.alternate_retry_button = tk.Button(
-            self.playback_controls_frame, text="换排序重试",
+            self.playback_controls_frame, text=f"低牌续搜 {GUI_EXTENDED_MAX_NODES:,} 节点",
             command=self.retry_search_with_alternate_priority,
         )
         self.alternate_retry_button.pack(side=tk.LEFT, padx=4)
@@ -328,8 +331,6 @@ class GameGUI:
             command=self.change_playback_speed,
         )
         self.speed_scale.pack(side=tk.LEFT, padx=4)
-        self.update_playback_controls()
-
         # 绑定鼠标和键盘事件
         self.canvas.bind("<Button-1>", self.on_click)
         self.canvas.bind("<Double-Button-1>", self.on_double_click)
@@ -367,6 +368,7 @@ class GameGUI:
         min_width = max(board_width, *(row.winfo_reqwidth() for row in control_rows))
         controls_height = self.root.winfo_reqheight() - CANVAS_HEIGHT
         self.root.minsize(min_width, controls_height + START_Y + CARD_HEIGHT + BOARD_PADDING)
+        self.update_playback_controls()
 
 
 
@@ -630,15 +632,17 @@ class GameGUI:
             self.solve_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
         if hasattr(self, "hint_button"):
             self.hint_button.config(state=tk.DISABLED if self.is_autoplay_active() else tk.NORMAL)
-        for button, priority, retry_label, continue_label in (
-            (self.retry_button, DEFAULT_SEARCH_PRIORITY, "加大预算重试", "继续默认排序"),
-            (self.alternate_retry_button, GUI_ALTERNATE_RETRY_PRIORITY, "换排序重试", "继续低牌优先"),
+        for button, priority, order, idle_label in (
+            (self.retry_button, DEFAULT_SEARCH_PRIORITY, "默认", "加大预算重试"),
+            (self.alternate_retry_button, GUI_ALTERNATE_RETRY_PRIORITY, "低牌", "换排序重试"),
         ):
-            can_retry = priority in self.retry_priorities
-            can_extend = not can_retry and priority in self.retry_continuations
-            enabled = not self.is_autoplay_active() and (can_retry or can_extend)
-            button.config(state=tk.NORMAL if enabled else tk.DISABLED,
-                          text=continue_label if can_extend else retry_label)
+            budget = self._retry_node_limit(priority)
+            label = idle_label
+            enabled = budget is not None and not self.is_autoplay_active()
+            if enabled:
+                action = "续搜" if priority in self.retry_continuations else "重搜"
+                label = f"{order}{action} {budget:,} 节点"
+            button.config(state=tk.NORMAL if enabled else tk.DISABLED, text=label)
         if hasattr(self, "pause_button"):
             self.pause_button.config(state=tk.NORMAL if self.playback_running else tk.DISABLED)
         can_step = self.playback_running and self.playback_paused
@@ -719,17 +723,22 @@ class GameGUI:
             return
         self._start_solve(hint=True)
 
+    def _retry_node_limit(self, search_priority):
+        if search_priority in self.retry_priorities:
+            return GUI_RETRY_MAX_NODES
+        if search_priority in self.retry_continuations:
+            return GUI_EXTENDED_MAX_NODES
+        return None
+
     def retry_search(self, _event=None, *, search_priority=DEFAULT_SEARCH_PRIORITY):
-        if self.retry_hint is None:
+        max_nodes = self._retry_node_limit(search_priority)
+        if max_nodes is None or self.retry_hint is None:
             return
         remaining_continuations = self.retry_continuations.copy()
         continuation = remaining_continuations.pop(search_priority, None)
-        can_retry = search_priority in self.retry_priorities
-        if not can_retry and continuation is None:
-            return
         remaining_retries = tuple(priority for priority in self.retry_priorities if priority != search_priority)
         self._start_solve(
-            hint=self.retry_hint, max_nodes=GUI_RETRY_MAX_NODES if can_retry else GUI_EXTENDED_MAX_NODES,
+            hint=self.retry_hint, max_nodes=max_nodes, retrying=True,
             search_priority=search_priority, remaining_retries=remaining_retries, continuation=continuation,
             remaining_continuations=remaining_continuations,
         )
@@ -740,7 +749,7 @@ class GameGUI:
     def _start_solve(
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
         search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), continuation=None,
-        remaining_continuations=None, initial_mode=None,
+        remaining_continuations=None, initial_mode=None, retrying=False,
     ):
         if self.is_autoplay_active():
             return
@@ -767,7 +776,16 @@ class GameGUI:
             action = "融合分流求解 · 首轮"
         if search_priority == GUI_ALTERNATE_RETRY_PRIORITY:
             action = f"{action} · 低牌压埋优先"
-        self.set_status(f"{action}（{max_nodes:,} 节点）…")
+        elif retrying:
+            action = f"{action} · 默认排序"
+        if retrying:
+            if continuation is None:
+                action = f"{action} · 从当前牌面重搜（上限 {max_nodes:,} 节点）"
+            else:
+                action = f"{action} · 继续暂停队列（累计上限 {max_nodes:,} 节点）"
+        else:
+            action = f"{action}（{max_nodes:,} 节点）"
+        self.set_status(f"{action}…")
         self.update_playback_controls()
 
         results = SimpleQueue()

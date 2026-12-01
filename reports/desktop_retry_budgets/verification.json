@@ -1,0 +1,166 @@
+{
+  "both_budgets_fit_at_minimum_width": true,
+  "button_keyboard_parity": true,
+  "cases": [
+    {
+      "calls": [
+        {
+          "input": "button",
+          "label": "默认续搜 10,000 节点",
+          "limit": 10000,
+          "priority": "default",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": true,
+          "status": "求解中 · 默认排序 · 继续暂停队列（累计上限 10,000 节点）…"
+        },
+        {
+          "input": "button",
+          "label": "低牌重搜 10,000 节点",
+          "limit": 10000,
+          "priority": "buried-first",
+          "result": "won",
+          "resumed_queue": false,
+          "status": "求解中 · 低牌压埋优先 · 从当前牌面重搜（上限 10,000 节点）…"
+        }
+      ],
+      "seed": 5220
+    },
+    {
+      "calls": [
+        {
+          "input": "<Shift-F1>",
+          "label": "默认续搜 10,000 节点",
+          "limit": 10000,
+          "priority": "default",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": true,
+          "status": "求解中 · 默认排序 · 继续暂停队列（累计上限 10,000 节点）…"
+        },
+        {
+          "input": "<Control-F1>",
+          "label": "低牌重搜 10,000 节点",
+          "limit": 10000,
+          "priority": "buried-first",
+          "result": "won",
+          "resumed_queue": false,
+          "status": "求解中 · 低牌压埋优先 · 从当前牌面重搜（上限 10,000 节点）…"
+        }
+      ],
+      "seed": 5220
+    },
+    {
+      "calls": [
+        {
+          "input": "button",
+          "label": "默认续搜 10,000 节点",
+          "limit": 10000,
+          "priority": "default",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": true,
+          "status": "求解中 · 默认排序 · 继续暂停队列（累计上限 10,000 节点）…"
+        },
+        {
+          "input": "<Shift-F1>",
+          "label": "默认续搜 12,500 节点",
+          "limit": 12500,
+          "priority": "default",
+          "result": "won",
+          "resumed_queue": true,
+          "status": "求解中 · 默认排序 · 继续暂停队列（累计上限 12,500 节点）…"
+        }
+      ],
+      "seed": 5156
+    },
+    {
+      "calls": [
+        {
+          "input": "button",
+          "label": "默认续搜 10,000 节点",
+          "limit": 10000,
+          "priority": "default",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": true,
+          "status": "求解中 · 默认排序 · 继续暂停队列（累计上限 10,000 节点）…"
+        },
+        {
+          "input": "<Control-F1>",
+          "label": "低牌重搜 10,000 节点",
+          "limit": 10000,
+          "priority": "buried-first",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": false,
+          "status": "求解中 · 低牌压埋优先 · 从当前牌面重搜（上限 10,000 节点）…"
+        }
+      ],
+      "labels_before_reset": [
+        "默认续搜 12,500 节点",
+        "低牌续搜 12,500 节点"
+      ],
+      "reset": "stop",
+      "seed": 5229
+    },
+    {
+      "calls": [
+        {
+          "input": "button",
+          "label": "默认续搜 10,000 节点",
+          "limit": 10000,
+          "priority": "default",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": true,
+          "status": "求解中 · 默认排序 · 继续暂停队列（累计上限 10,000 节点）…"
+        },
+        {
+          "input": "<Control-F1>",
+          "label": "低牌重搜 10,000 节点",
+          "limit": 10000,
+          "priority": "buried-first",
+          "result": "max_nodes_exceeded",
+          "resumed_queue": false,
+          "status": "求解中 · 低牌压埋优先 · 从当前牌面重搜（上限 10,000 节点）…"
+        }
+      ],
+      "labels_before_reset": [
+        "默认续搜 12,500 节点",
+        "低牌续搜 12,500 节点"
+      ],
+      "reset": "new_deal",
+      "seed": 5229
+    },
+    {
+      "calls": [
+        {
+          "input": "<Shift-F1>",
+          "label": "默认重搜 10,000 节点",
+          "limit": 10000,
+          "priority": "default",
+          "result": "won",
+          "resumed_queue": false,
+          "status": "求解中 · 默认排序 · 从当前牌面重搜（上限 10,000 节点）…"
+        }
+      ],
+      "seed": 5102
+    },
+    {
+      "calls": [
+        {
+          "input": "button",
+          "label": "低牌重搜 10,000 节点",
+          "limit": 10000,
+          "priority": "buried-first",
+          "result": "won",
+          "resumed_queue": false,
+          "status": "求解中 · 低牌压埋优先 · 从当前牌面重搜（上限 10,000 节点）…"
+        }
+      ],
+      "seed": 5102
+    }
+  ],
+  "holdout": {
+    "path": "../fusion_retry_order_holdout_5201_5250/verification.json",
+    "sha256": "9652c45d1a473c40185cc7230b5d4cf9b98323422ac9040417b96c8741a02af8",
+    "size_bytes": 976
+  },
+  "stale_controls_and_shortcuts_cleared": true,
+  "tk_version": "8.6.15"
+}
