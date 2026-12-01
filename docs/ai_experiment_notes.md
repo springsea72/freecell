@@ -2817,6 +2817,26 @@ python -B -m benchmarks.train_opening_pause_budget_values --verification reports
 python -B -m benchmarks.compare_opening_pause_value_holdout --verification reports/opening_pause_value_folds_4651_5050/verification.json --output-dir reports/opening_pause_value_holdout_5601_5650_reproduction
 ~~~
 
+### 两档暂停估值复测与百局汇总
+
+在预留 seed 5651–5700 上原样复测五个方案，权重、分流、八候选及 1,250 节点总预算保持冻结。预先指定仅 20 档用学习价值作为主要候选，再与 5601–5650 合并作逐局配对。
+
+| 方案 | 新 50 局胜局 | 合计 100 局胜局 | 100 局合计展开 |
+| --- | ---: | ---: | ---: |
+| 现行融合首步 | 39 | 75 | 148,745 |
+| 两档冻结 | 40 | 76 | 147,627 |
+| 仅 20 档学习 | 40 | 77 | 147,234 |
+| 仅 50 档学习 | 39 | 75 | 147,718 |
+| 两档学习 | 40 | 77 | 147,040 |
+
+新批触发四局。5679 的胜步 5 同时被两档冻结、仅 20 档学习、两档学习选中。仅 50 档学习将另一候选排在胜步前面，未解。5675 的胜步 17 在名单内，但任一方案的前两名都未覆盖它。新批的学习首档与冻结首档覆盖相同；合计十个触发分支中，学习首档覆盖三局，冻结首档覆盖两局，差异仍来自前一批的 5616。主要候选保留现行融合的全部胜路，新增 5616、5679，合计少展开 1,511 个节点。两档同时学习与主要候选解出的是同一批发牌。
+
+运行前核对 1,900 个历史发牌以及训练、回顾和原冻结模型的数据分区。独立复核新批 50 局分流、16 次两级实跑、32 次名单覆盖搜索、48 次原队列续搜。报告与 44 份轨迹逐字节复跑一致，百局摘要和两轮成对差异均独立复算。见 `reports/opening_pause_value_replication_5651_5700/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.replicate_opening_pause_value_holdout --verification reports/opening_pause_value_holdout_5601_5650/verification.json --output-dir reports/opening_pause_value_replication_5651_5700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

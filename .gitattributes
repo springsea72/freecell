@@ -67,3 +67,4 @@
 /reports/opening_two_stage_probe_holdout_5551_5600/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_pause_budget_labels_4651_5050/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_pause_value_holdout_5601_5650/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_pause_value_replication_5651_5700/traces/**/*.json whitespace=cr-at-eol
