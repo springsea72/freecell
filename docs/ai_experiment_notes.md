@@ -2294,6 +2294,28 @@ python -B -m benchmarks.compare_opening_fusion_probe_holdout --verification repo
 python -B -S -m benchmarks.analyze_opening_fusion_probe_holdout --verification reports/opening_fusion_probe_holdout_5001_5050/verification.json --output-dir reports/opening_fusion_probe_successors_5001_5050_reproduction
 ~~~
 
+### 两档首步预算下的选类和代表坐标
+
+沿用冻结动作与后继价值模型。重建 seed 4651–5050 中 109 局首轮未解牌面的类排名，对照融合前两类的动作代表、价值代表，以及单独按后继价值排序的第一类代表。所有坐标均用深度 199，分别核对 1,000 和 1,250 节点结果。同一发牌的重复坐标只搜索一次，已有同预算报告时核对坐标、类和轨迹后复用。
+
+按胜局数、实际展开量、固定选法顺序选优。在校准段 4651–4800 的 38 局首轮未解发牌上，如果固定走 1,000 节点首步，融合第一类的两种代表各解 2 局，价值代表整体展开较少。组合规则实际转到首步的 28 局中，两种代表仍各解同样的 2 局，动作代表少展开 33 个节点，因此该入口的首步选择保留动作代表。全额 1,250 节点档也选动作代表。
+
+| 首步选法 | 校准段 28 次组合分支胜局 | 回顾段 44 次组合分支胜局 | 回顾段组合规则总胜局 |
+| --- | ---: | ---: | ---: |
+| 融合第一类动作代表 | 2 | 2 | 190/250 |
+| 融合第一类价值代表 | 2 | 2 | 190/250 |
+| 融合第二类动作代表 | 0 | 0 | 188/250 |
+| 融合第二类价值代表 | 0 | 0 | 188/250 |
+| 单独按后继价值选第一类 | 1 | 3 | 191/250 |
+
+回顾段单独按后继价值多解 4933，校准段却少解 4687。冻结的组合选法回顾段比现行窗口多解 4992、少展开 4,646 节点。5010 的 1,000 节点可胜类排融合第六、后继价值第三，五种选法均未命中。5035 的融合第一类中，动作代表坐标 30 未解，价值代表坐标 33 在两档均获胜。该局实际走原队列，所以这个类内差异未改变组合规则的胜局。
+
+独立重建 109 局选步，复查 509 个复用搜索与 301 个新增搜索。报告与 9 份新增胜局轨迹复跑逐字节一致，30 份复用胜局轨迹也逐份核验。见 `reports/opening_budget_selectors_4651_5050/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.calibrate_opening_budget_selectors --verification reports/opening_fusion_probe_successors_5001_5050/verification.json --prior-opening-scan reports/opening_tail_window_successors_4951_5000/verification.json --output-dir reports/opening_budget_selectors_4651_5050_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。

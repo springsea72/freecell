@@ -43,5 +43,6 @@
 /reports/opening_fusion_probes_4651_5000/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_fusion_probe_holdout_5001_5050/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_fusion_probe_successors_5001_5050/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_budget_selectors_4651_5050/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_tail_routed_cli/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_tail_routed_gui/traces/**/*.json whitespace=cr-at-eol

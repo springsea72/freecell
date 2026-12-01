@@ -1,0 +1,26 @@
+{
+  "archived_searches_reused_and_independently_replayed": 509,
+  "archived_winning_traces_verified": 30,
+  "byte_identical_new_winning_traces": 9,
+  "byte_identical_reproduction": true,
+  "calibration_deals": 150,
+  "deals": 400,
+  "new_searches_independently_replayed": 301,
+  "new_winning_traces_verified": 9,
+  "opening_rankings_rebuilt": 109,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a06af67ac037b82818a4273b4f8592334be4a597db0e7f97ccb9665c47fdeafd",
+    "size_bytes": 1557100
+  },
+  "review_deals": 250,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "selected": {
+    "combination": "fusion_first_action",
+    "opening_only": {
+      "1000": "fusion_first_value",
+      "1250": "fusion_first_action"
+    }
+  },
+  "summary_independently_recounted": true
+}
