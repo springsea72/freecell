@@ -17,6 +17,18 @@ except ModuleNotFoundError:
 
 @unittest.skipUnless(TORCH_AVAILABLE, "PyTorch is not installed; optional ML tests skipped")
 class LearnedPolicyTests(unittest.TestCase):
+    def test_prepared_model_scoring_avoids_mutating_shared_model(self):
+        game = FreeCellGame(seed=56)
+        bundle = learned_policy.create_model_bundle(seed=17, device="cpu", hidden_size=16)
+        expected = learned_policy.score_legal_moves(game, bundle)
+        with patch.object(bundle.model, "to") as move_model, patch.object(bundle.model, "eval") as switch_mode:
+            first = learned_policy.prepare_legal_move_scorer(bundle, reuse_prepared_model=True)
+            second = learned_policy.prepare_legal_move_scorer(bundle, reuse_prepared_model=True)
+            self.assertEqual(expected, first(game, state_key=game.state_key()))
+            self.assertEqual(expected, second(game, state_key=game.state_key()))
+            move_model.assert_not_called()
+            switch_mode.assert_not_called()
+
     def test_cached_column_locations_follow_the_actual_column_index(self):
         game = FreeCellGame(deal=[[Card(Suit.SPADES, 5)], *[[] for _ in range(7)]])
         device = torch.device("cpu")

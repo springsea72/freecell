@@ -1,10 +1,11 @@
 """Load the verified fusion route for the terminal and desktop solvers."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from pathlib import Path
+from threading import Lock
 
-from artifact_integrity import read_file_reference, same_file_path
+from artifact_integrity import file_fingerprint, read_file_reference, same_file_path
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, OpeningBranchResult, TAIL_EXPANSIONS
 from solver import DEFAULT_SEARCH_PRIORITY, SolveResult
 
@@ -21,6 +22,8 @@ class FusionRouting:
     action_checkpoint: Path
     value_checkpoint: Path
     input_paths: tuple[Path, ...]
+    _model_lock: Lock = field(default_factory=Lock, init=False, compare=False, repr=False)
+    _models: tuple | None = field(default=None, init=False, compare=False, repr=False)
 
     def check_output(self, path):
         for source in self.input_paths:
@@ -31,11 +34,21 @@ class FusionRouting:
         from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer
 
         torch = _import_torch()
-        torch.set_num_threads(1)
-        torch.use_deterministic_algorithms(True)
-        action, _ = load_checkpoint(self.action_checkpoint, "cpu", expected_sha256=CHECKPOINT_DIGESTS["frozen"])
-        value, _ = load_checkpoint(self.value_checkpoint, "cpu", expected_sha256=CHECKPOINT_DIGESTS["shared_encoder"])
-        return value, prepare_legal_move_scorer(action), torch
+        checkpoints = ((self.action_checkpoint, CHECKPOINT_DIGESTS["frozen"]),
+                       (self.value_checkpoint, CHECKPOINT_DIGESTS["shared_encoder"]))
+        with self._model_lock:
+            torch.set_num_threads(1)
+            torch.use_deterministic_algorithms(True)
+            models = self._models
+            if models is None:
+                models = tuple(load_checkpoint(path, "cpu", expected_sha256=digest)[0] for path, digest in checkpoints)
+                object.__setattr__(self, "_models", models)
+            else:
+                for path, expected in checkpoints:
+                    if file_fingerprint(path)[1] != expected:
+                        raise ValueError(f"checkpoint SHA-256 mismatch for {path}")
+        action, value = models
+        return value, prepare_legal_move_scorer(action, reuse_prepared_model=True), torch
 
     def select_opening(self, board):
         from opening_fusion import first_fused_opening

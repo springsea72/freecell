@@ -1,0 +1,20 @@
+{
+  "desktop": {
+    "path": "desktop/verification.json",
+    "sha256": "aadfed4f67a210cf4babd50583fde3218a91d23a6b4c72c2dfbc07ee2b1528da",
+    "size_bytes": 2732
+  },
+  "desktop_report_byte_identical_reproduction": true,
+  "independent_gui_winning_traces": 4,
+  "nonbranch_worker_runs_without_ml_initialization": 4,
+  "paired_model_setup_median_change_ns": -1141800.0,
+  "paired_repeated_runs": 18,
+  "paired_worker_median_change_ns": -3247000.0,
+  "summary_independently_recounted": true,
+  "timing": {
+    "path": "timing.json",
+    "sha256": "f0fa457f40fe87f374f07011167c7e9c8b024686f4782938f41db75278f0bcf6",
+    "size_bytes": 15208
+  },
+  "worker_runs_verified": 48
+}

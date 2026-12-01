@@ -1,0 +1,558 @@
+{
+  "cases": [
+    [
+      5763,
+      "fusion_first"
+    ],
+    [
+      5763,
+      "frozen_both"
+    ],
+    [
+      5764,
+      "fusion_first"
+    ],
+    [
+      5764,
+      "frozen_both"
+    ]
+  ],
+  "platform": "Windows-11-10.0.26100-SP0",
+  "python_version": "3.13.14",
+  "rounds": [
+    {
+      "mode_order": [
+        "reload",
+        "reuse"
+      ],
+      "round": 1,
+      "sessions": {
+        "reload": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2701300,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 166785600
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2509700,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 176991500
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2774200,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 216019100
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2658300,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 255908800
+          }
+        ],
+        "reuse": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2806800,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 167922800
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1566100,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 177013600
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1377000,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 214643200
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1492700,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 186843300
+          }
+        ]
+      }
+    },
+    {
+      "mode_order": [
+        "reuse",
+        "reload"
+      ],
+      "round": 2,
+      "sessions": {
+        "reload": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2696900,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 236188700
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 3733300,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 216355700
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2525400,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 200229600
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2707700,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 164324500
+          }
+        ],
+        "reuse": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2870800,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 247318200
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1528500,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 212131400
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1373700,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 185777800
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1682900,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 163826400
+          }
+        ]
+      }
+    },
+    {
+      "mode_order": [
+        "reload",
+        "reuse"
+      ],
+      "round": 3,
+      "sessions": {
+        "reload": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2632100,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 214741000
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2521500,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 250998200
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2789700,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 166094600
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2484200,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 176746300
+          }
+        ],
+        "reuse": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 3573500,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 211470100
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1476800,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 246066600
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1547200,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 162324400
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1605300,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 174982100
+          }
+        ]
+      }
+    },
+    {
+      "mode_order": [
+        "reuse",
+        "reload"
+      ],
+      "round": 4,
+      "sessions": {
+        "reload": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2886600,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 192780000
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2845500,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 165029500
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2530700,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 236770700
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2753600,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 216714700
+          }
+        ],
+        "reuse": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2885300,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 187372900
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1874000,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 161663300
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1530600,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 238055400
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1583100,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 213586900
+          }
+        ]
+      }
+    },
+    {
+      "mode_order": [
+        "reload",
+        "reuse"
+      ],
+      "round": 5,
+      "sessions": {
+        "reload": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2654400,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 163377600
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2619400,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 175668500
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2800800,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 221681300
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2602400,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 259434700
+          }
+        ],
+        "reuse": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2903900,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 187292700
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1448300,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 174168000
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1459800,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 211816500
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1525700,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 249114100
+          }
+        ]
+      }
+    },
+    {
+      "mode_order": [
+        "reuse",
+        "reload"
+      ],
+      "round": 6,
+      "sessions": {
+        "reload": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2762800,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 239273100
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2653100,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 212759800
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2566300,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 188963000
+          },
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 2688000,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 169334500
+          }
+        ],
+        "reuse": [
+          {
+            "checkpoint_loads": 2,
+            "expanded_nodes": 3674,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 2739000,
+            "seed": 5763,
+            "solved": false,
+            "worker_wall_ns": 177806900
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 4668,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1531500,
+            "seed": 5764,
+            "solved": false,
+            "worker_wall_ns": 211758400
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3783,
+            "method": "frozen_both",
+            "model_setup_wall_ns": 1434400,
+            "seed": 5764,
+            "solved": true,
+            "worker_wall_ns": 186605900
+          },
+          {
+            "checkpoint_loads": 0,
+            "expanded_nodes": 3335,
+            "method": "fusion_first",
+            "model_setup_wall_ns": 1522100,
+            "seed": 5763,
+            "solved": true,
+            "worker_wall_ns": 165968100
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "reload": {
+      "checkpoint_loads": 48,
+      "repeat_checkpoint_loads": 36,
+      "repeat_model_setup_median_wall_ns": 2655700.0,
+      "repeat_worker_median_wall_ns": 206494700.0,
+      "repeat_worker_runs": 18,
+      "worker_runs": 24
+    },
+    "reuse": {
+      "checkpoint_loads": 12,
+      "repeat_checkpoint_loads": 0,
+      "repeat_model_setup_median_wall_ns": 1527100.0,
+      "repeat_worker_median_wall_ns": 186724600.0,
+      "repeat_worker_runs": 18,
+      "worker_runs": 24
+    }
+  },
+  "terminal_verification": {
+    "path": "../fusion_two_stage_cli_holdout_5751_5800/verification.json",
+    "sha256": "7255e1b0caee8003ab01b597b713dd3266f8717f92a3a50404851e5e23fc7076",
+    "size_bytes": 1658
+  },
+  "torch_version": "2.12.1+cpu"
+}

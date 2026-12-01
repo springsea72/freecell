@@ -3266,6 +3266,27 @@ python -B -m benchmarks.analyze_opening_shorter_probe_successors --verification 
 python -B -m benchmarks.compare_opening_promotion_priorities --verification reports/opening_shorter_probe_successors_5951_6050/verification.json --output-dir reports/opening_promotion_priorities_5601_6050_reproduction
 ~~~
 
+### 桌面会话复用冻结模型
+
+同一份 `FusionRouting` 在首次进入模型分支时加载两份冻结权重，两份都核对并加载成功后才保存模型。之后每次模型分支仍重新计算权重摘要，动作评分器及其特征缓存按求解新建。首轮和原队列续搜无需初始化 PyTorch。测试覆盖同一会话并发首用、不同会话隔离、首次失败后重试、热缓存后权重内容变化，以及取消时不启动新加载。
+
+在真实 Tk 窗口运行两个融合按钮，覆盖首轮、原队列续搜、单首步分支及两阶段分支。保存的 4 份胜路与终端归档逐字节一致，并独立重放核对计数。另验证失败后重试以及停止、换牌取消时的窗口状态。两次桌面核验报告逐字节一致，639 项测试全部通过。 [桌面核验](../reports/fusion_session_model_cache/desktop/verification.json)
+
+六轮计时使用 5763、5764 的实际模型分支和两个桌面入口，每轮每种模式新建一个会话，依次做四次求解。两组交替先行，并轮换四次求解的顺序。用旧版每次加载作为对照，计时范围为后台求解入口，排除启动 Tk、播放和保存轨迹。两组共核对 48 次结果。
+
+| 本机实测 | 每次重新加载 | 同会话复用 |
+| --- | ---: | ---: |
+| 24 次求解的 checkpoint 反序列化 | 48 | 12 |
+| 18 次重复求解的 checkpoint 反序列化 | 36 | 0 |
+| 重复求解的模型准备中位墙钟 | 2.66 毫秒 | 1.53 毫秒 |
+
+对每轮的重复求解先配对作差，再取中位数。模型准备少约 1.14 毫秒，后台求解整体少约 3.25 毫秒。 [计时明细](../reports/fusion_session_model_cache/timing.json) · [独立核对](../reports/fusion_session_model_cache/verification.json)
+
+~~~powershell
+python -B -m benchmarks.time_fusion_session_model_cache --terminal-verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output reports/fusion_session_model_cache_reproduction/timing.json
+python -B -m benchmarks.verify_fusion_two_stage_gui --terminal-verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output-dir reports/fusion_session_model_cache_reproduction/desktop
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

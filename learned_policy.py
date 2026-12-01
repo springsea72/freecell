@@ -177,9 +177,9 @@ def score_legal_moves(
     return prepare_legal_move_scorer(model_bundle, device)(game, legal_moves)
 
 
-def prepare_legal_move_scorer(model_bundle: ModelBundle, device=None):
+def prepare_legal_move_scorer(model_bundle: ModelBundle, device=None, *, reuse_prepared_model=False):
     """Prepare a scorer that can reuse the game's exact positional key."""
-    score_candidates = prepare_candidate_scorer(model_bundle, device)
+    score_candidates = prepare_candidate_scorer(model_bundle, device, reuse_prepared_model=reuse_prepared_model)
     encoded_cards = None
 
     @lru_cache(maxsize=2048)
@@ -222,10 +222,13 @@ def _state_from_key(state_key, encoded_cards, decode_column):
     return state, [structure for _, structure, _ in decoded_columns], [locations for _, _, locations in decoded_columns]
 
 
-def prepare_candidate_scorer(model_bundle: ModelBundle, device=None):
+def prepare_candidate_scorer(model_bundle: ModelBundle, device=None, *, reuse_prepared_model=False):
+    """Create a scorer, optionally leaving a preloaded evaluation model untouched."""
     torch = _import_torch()
     resolved_device = resolve_device(device, torch=torch) if device is not None else model_bundle.device
-    model = None
+    if reuse_prepared_model and (resolved_device != model_bundle.device or model_bundle.model.training):
+        raise ValueError("a shared scoring model must already be on the requested device in evaluation mode")
+    model = model_bundle.model if reuse_prepared_model else None
 
     def score(state_features, move_features) -> list[float]:
         nonlocal model
