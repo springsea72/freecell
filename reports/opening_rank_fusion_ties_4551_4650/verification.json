@@ -1,0 +1,19 @@
+{
+  "archived_branches_matched": 29,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 28,
+  "first_stage_searches_reproduced": 15,
+  "fused_class_ranks_verified": 158,
+  "independent_opening_searches": 141,
+  "measured_classes": 36,
+  "mixed_classes": 0,
+  "report": {
+    "path": "diagnosis.json",
+    "sha256": "1bc911f98cd8ebe85e407995334c31a23a8e6636acf2fb31131fe5ac857d78ae",
+    "size_bytes": 619762
+  },
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_classes": 7,
+  "winning_traces_verified": 28
+}

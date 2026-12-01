@@ -1843,6 +1843,26 @@ python -B -m benchmarks.compare_opening_rank_fusion_holdout --verification repor
 python -B -m benchmarks.replicate_opening_rank_fusion_holdout --verification reports/opening_rank_fusion_holdout_4551_4600/verification.json --output-dir reports/opening_rank_fusion_holdout_4601_4650_reproduction
 ~~~
 
+### 融合第二类并列的坐标回查
+
+在已经观察的 seed 4551–4650 中，取融合第二类的名次和值与其他类并列的 14 局。逐一搜索与第二类同分的 34 个对称类、133 个实际坐标。另搜索 4638 的融合第二类和原后继价值第二类的全部 8 个坐标。每个坐标独立使用 1,250 节点和深度 199，沿用默认优先级与搜索内的对称去重。复算了两份冻结模型的类排名。29 个已归档的同坐标分支全部匹配。
+
+| 并列类的选法 | 14 局中命中 | 命中的 seed |
+| --- | ---: | --- |
+| 并列时优先使用动作类名次 | 4 | 4554、4564、4566、4575 |
+| 并列时优先使用后继价值类名次 | 3 | 4571、4575、4622 |
+| 每局事先选到一个已知获胜的并列类 | 6 | 4554、4564、4566、4571、4575、4622 |
+
+两种并列规则在 12 局选了不同的类，共同命中的是 4575。在已搜索的 36 个类中，同一类内的实际坐标在这档预算下胜负一致，所以两种代表选法得到相同的上表结果。原规则在 4571 选的融合第二类全部失败，而并列第一类的四个坐标都解出。4622 的原融合第二类全部失败，表中的替代规则将有四个获胜坐标的并列第三类排到第二。
+
+4638 的融合第二类为第 9 类，两个评分的类名次为 3 与 5，名次和为 8，四个坐标均未解。原后继价值第二名选第 11 类，其动作类名次为 9，名次和为 11，在原融合排序排第三。该类 32–35 四个坐标均解出。更换融合第二类的代表或并列规则都保留第 9 类，漏解来自类的名次。
+
+独立复算了 15 次首轮、141 次分支搜索和两种并列规则的覆盖。完整报告与 28 份胜局轨迹复跑逐字节一致。结果见 `reports/opening_rank_fusion_ties_4551_4650/diagnosis.json` 和同目录 `verification.json`。复跑沿用原冻结模型及两批归档。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_rank_fusion_ties --verification reports/opening_rank_fusion_holdout_4601_4650/verification.json --output-dir reports/opening_rank_fusion_ties_4551_4650_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
