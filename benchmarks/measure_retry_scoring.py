@@ -76,8 +76,22 @@ def _load_baseline(revision):
     return commit, module.solve
 
 
-def _search(run, board, priority):
-    return run(board, TOTAL_NODES, DEPTH, collapse_symmetries=True, search_priority=priority)
+def _search(run, board, priority, max_nodes=TOTAL_NODES):
+    return run(board, max_nodes, DEPTH, collapse_symmetries=True, search_priority=priority)
+
+
+def _verify_initial_deals(seeds, baseline):
+    baseline_board = baseline.__globals__["FreeCellGame"]
+    for seed in seeds:
+        if baseline_board(seed=seed).state_key() != FreeCellGame(seed=seed).state_key():
+            raise ValueError(f"seed {seed}: initial deal differs from the baseline")
+
+
+def _current_source_digests():
+    current = Path(solve.__code__.co_filename).read_bytes().replace(b"\r\n", b"\n")
+    model = Path(sys.modules[FreeCellGame.__module__].__file__).read_bytes().replace(b"\r\n", b"\n")
+    return {"current_solver_lf_sha256": sha256(current).hexdigest(),
+            "current_game_model_lf_sha256": sha256(model).hexdigest()}
 
 
 def _profile(trials, baseline):
@@ -102,11 +116,11 @@ def _profile(trials, baseline):
     return result
 
 
-def _timed(run, seed, priority):
+def _timed(run, seed, priority, max_nodes=TOTAL_NODES):
     board = run.__globals__["FreeCellGame"](seed=seed)
     cpu = process_time_ns()
     wall = perf_counter_ns()
-    result = _search(run, board, priority)
+    result = _search(run, board, priority, max_nodes)
     wall = perf_counter_ns() - wall
     cpu = process_time_ns() - cpu
     return {"cpu_ns": cpu, "wall_ns": wall}, result
@@ -176,20 +190,15 @@ def run(verification, revision, target, *, profile, rounds=ROUNDS, seed_start=No
     if profile:
         return {**result, "profiles": _profile(trials, baseline)}
     if verification is None:
-        baseline_board = baseline.__globals__["FreeCellGame"]
-        for seed in seeds:
-            if baseline_board(seed=seed).state_key() != FreeCellGame(seed=seed).state_key():
-                raise ValueError(f"seed {seed}: initial deal differs from the baseline")
+        _verify_initial_deals(seeds, baseline)
         result["settings"] = {"max_nodes": TOTAL_NODES, "max_depth": DEPTH, "collapse_symmetries": True,
                               "priorities": list(PRIORITIES)}
-    current = Path(solve.__code__.co_filename).read_bytes().replace(b"\r\n", b"\n")
-    model = Path(sys.modules[FreeCellGame.__module__].__file__).read_bytes().replace(b"\r\n", b"\n")
+    result.update(_current_source_digests())
     measurements, outcomes = _timings(trials, baseline, rounds)
     if verification is None:
         result["outcomes"] = [{"seed": seed, "priority": priority, **outcome}
                               for (seed, priority), outcome in outcomes.items()]
-    return {**result, "current_solver_lf_sha256": sha256(current).hexdigest(),
-            "current_game_model_lf_sha256": sha256(model).hexdigest(), **measurements}
+    return {**result, **measurements}
 
 
 def main(argv=None):

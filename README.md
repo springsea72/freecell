@@ -462,6 +462,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在独立的 50 局发牌上，三项优化共减少 29.11% 的本机整批 CPU 时间，400 次搜索的完整结果均一致。用 `benchmarks.measure_retry_scoring` 的 `--seed-start` 和 `--seed-count` 可复跑这一对照。 [50 局明细与复现命令](docs/ai_experiment_notes.md#三次搜索优化的独立-50-局对照)
 
+在随后 50 局的实验中，当前版从 10,000 节点增至 12,500 节点，任一排序能解出的发牌从 45 局增至 46 局。12,500 节点的整批 CPU 时间仍比旧版 10,000 节点少 15.57%。 [追加预算明细与复现命令](docs/ai_experiment_notes.md#在独立-50-局比较-10000-与-12500-节点)
+
 Git 检出 `reports/` 中已跟踪的 JSON 时保留原始字节。旧归档中按 CRLF 记录的轨迹固定按 CRLF 检出，核验仍使用文件的实际字节数与 SHA-256。
 
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
