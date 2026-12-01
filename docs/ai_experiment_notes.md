@@ -3479,6 +3479,24 @@ python -B -m benchmarks.analyze_unpromoted_opening_coverage --verification repor
 python -B -m benchmarks.calibrate_unpromoted_reprobe --verification reports/unpromoted_opening_coverage_6101_6250/verification.json --output-dir reports/unpromoted_opening_reprobe_calibration_6101_6250_reproduction
 ~~~
 
+### 固定 50 节点二次探测的独立对照
+
+在预留 6251–6300 逐局运行 `autoplay.py --fusion-two-stage`，解出 39 局，实际展开 61,303 个节点。9 个失败模型分支触发补搜。固定方案把可续的未晋级队列探到 50 节点后重新估值，探测与最终续搜合计占用每局 1,250 节点的追加上限。扣除各队列探测成本，最终队列累计上限为 1,120 或 1,150 节点。搜索前核对截至 6250 的 2,500 个评估发牌，以及模型训练、验证、读出拟合和校准用牌。
+
+| 等额补搜方案 | 补回的发牌 | 共解出 | 额外展开 |
+| --- | --- | ---: | ---: |
+| 继续原已选队列 | 6288 | 40/50 | 8,999 |
+| 从融合首步重搜 | 6283 | 40/50 | 6,686 |
+| 按 20 节点暂停估值选未晋级队列 | 0 局 | 39/50 | 7,659 |
+| 按原候选顺序选未晋级队列 | 0 局 | 39/50 | 7,071 |
+| 探到 50 节点再排序 | 0 局 | 39/50 | 6,426 |
+
+50 节点方案没有独有胜局，漏过对照方案各自补回的 6283 和 6288。其额外展开包含 48 次二次探测的 161 个展开节点。逐局复核 50 个终端基线、45 项补搜结果及其追加预算，并精确重跑 41 份胜局轨迹。报告和轨迹逐字节复现，8 种不合格发牌清单或校准输入在搜索与写盘前被拒绝。 [逐局对照](../reports/unpromoted_opening_reprobe_holdout_6251_6300/comparison.json) · [独立核验](../reports/unpromoted_opening_reprobe_holdout_6251_6300/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_unpromoted_reprobe --verification reports/unpromoted_opening_reprobe_calibration_6101_6250/verification.json --output-dir reports/unpromoted_opening_reprobe_holdout_6251_6300_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
