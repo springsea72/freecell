@@ -2,6 +2,7 @@
 /reports/**/*.json -text
 /reports/initial_opening_value_dataset_3701_3750/value_dataset.jsonl -text
 /reports/opening_budget_labels_4651_5050/*.jsonl -text
+/reports/opening_pause_budget_labels_4651_5050/*.jsonl -text
 
 # These older trace archives were fingerprinted as CRLF before Git normalized their blobs.
 /reports/retry_divergence_branches_4051_4200/traces/**/*.json text eol=crlf
@@ -64,3 +65,4 @@
 /reports/opening_probe_budgets_holdout_5401_5450/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_probe_budgets_replication_5451_5550/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_two_stage_probe_holdout_5551_5600/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_pause_budget_labels_4651_5050/traces/**/*.json whitespace=cr-at-eol

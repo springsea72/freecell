@@ -1,0 +1,21 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 42,
+  "counts": {
+    "full_candidate_searches": 872,
+    "independent_state_values": 1744,
+    "same_queue_1080": 872,
+    "same_queue_50": 872
+  },
+  "deals": 109,
+  "manifest": {
+    "path": "manifest.json",
+    "sha256": "a8080e706982df58c9bfee42c48d0368cca4333c7d727863aeef12ef823b461b",
+    "size_bytes": 10935
+  },
+  "partition_seed_disjointness_verified": true,
+  "reserved_deals_excluded": 50,
+  "snapshot_input_fields_checked": true,
+  "summary_independently_recounted": true,
+  "winning_traces_independently_reproduced": 42
+}

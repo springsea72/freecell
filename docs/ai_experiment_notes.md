@@ -2755,6 +2755,23 @@ python -B -m benchmarks.compare_opening_two_stage_probe_holdout --verification r
 
 见 `reports/opening_two_stage_probe_holdout_5551_5600/verification.json`。
 
+### 暂停牌面的 1080 节点监督标签
+
+沿用 seed 4651–4800 的 38 局训练候选与 seed 4801–5050 的 71 局回顾发牌。每局按冻结规则生成八个对称不等价的首步。每个实际坐标保留原队列，先搜到 20，再续到 50，最后续到累计 1,080。两个暂停快照记录当时首个待展开的完整牌面、暂停来源、搜索计数、冻结价值和牌面摘要。最终胜负与完整结果单列，同一实际坐标的两个快照共用该标签。
+
+| 分区 | 发牌 | 候选 | 快照 | 可解候选 | 同时有胜负候选的发牌 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 训练候选 | 38 | 304 | 608 | 9 | 4 |
+| 回顾 | 71 | 568 | 1,136 | 33 | 16 |
+
+在这 4 局训练区可解发牌中，按冻结价值取前两名，20 节点时覆盖 3 局，50 节点时覆盖 2 局。回顾区对应为 5/16 和 7/16。后续拟合和选参数以发牌为单位，两个快照保留在同一折。seed 5601–5650 留作独立验证。
+
+独立复核全部 872 个候选的新搜索和两档续搜、1,744 个快照及其价值。清单、两份分区数据与 42 份胜局轨迹逐字节复跑一致。见 `reports/opening_pause_budget_labels_4651_5050/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.build_opening_pause_budget_labels --labels-verification reports/opening_budget_labels_4651_5050/verification.json --staged-verification reports/opening_two_stage_probe_holdout_5551_5600/verification.json --output-dir reports/opening_pause_budget_labels_4651_5050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
