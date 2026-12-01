@@ -3248,6 +3248,24 @@ python -B -m benchmarks.validate_opening_shorter_probes_holdout --verification r
 python -B -m benchmarks.analyze_opening_shorter_probe_successors --verification reports/opening_shorter_probes_holdout_6001_6050/verification.json --output-dir reports/opening_shorter_probe_successors_5951_6050_reproduction
 ~~~
 
+### 首档冻结评分与队首优先级
+
+取 5601–6050 的 60 个模型分支触发局。固定八候选、20/50 探测、两晋级、第二档冻结评分及 1,250 节点总分支预算。比较按首档冻结分数取前二、按求解器暂停节点的优先级元组取前二，以及冻结分数第一加剩余候选中优先级最高的一条。同分沿用候选池原顺序。三组最终分支上限均为 1,080。
+
+| 首档规则 | 有胜步晋级的局数 | 解出局数 | 分支展开 |
+| --- | ---: | ---: | ---: |
+| 冻结评分前二 | 9 | 7 | 42,127 |
+| 队首优先级前二 | 5 | 2 | 46,994 |
+| 冻结评分第一加队首优先级 | 7 | 4 | 43,466 |
+
+18 局的候选池内有预算足够的胜步。队首优先级在 5951 晋级了胜步 3，第二档最终选了 17。该规则补回 5926，丢掉冻结方案解出的 6 局。混合规则让 5675 的胜步晋级，最终没有新增胜局，丢掉 5679、5764、5812。6025 的胜步在三组中均未晋级。现有入口继续使用冻结评分晋级。
+
+独立复算 480 次首档、360 次第二档、480 次固定预算搜索与 180 个最终选择，核对 60 个冻结基线结果。报告与全部 13 份胜局轨迹逐字节复现并精确重放。6051–6100 留作后续独立验证。 [逐局对照](../reports/opening_promotion_priorities_5601_6050/comparison.json) · [独立核验](../reports/opening_promotion_priorities_5601_6050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_promotion_priorities --verification reports/opening_shorter_probe_successors_5951_6050/verification.json --output-dir reports/opening_promotion_priorities_5601_6050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

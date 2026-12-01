@@ -85,3 +85,4 @@
 /reports/opening_shorter_probes_5601_6000/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_shorter_probes_holdout_6001_6050/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_shorter_probe_successors_5951_6050/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_promotion_priorities_5601_6050/traces/**/*.json whitespace=cr-at-eol

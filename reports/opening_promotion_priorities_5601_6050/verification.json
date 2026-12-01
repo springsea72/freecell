@@ -1,0 +1,20 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 13,
+  "counts": {
+    "fresh_first_probes": 480,
+    "fresh_fixed_cap_searches": 480,
+    "fresh_second_probes": 360,
+    "frozen_baseline_cases_verified": 60,
+    "selected_branches_checked": 180
+  },
+  "invalid_archive_rejected_before_output": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "808583789ad034ac0edad72205cca27330c2bbf143fa47d4f98b46298efa087a",
+    "size_bytes": 1842479
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 13
+}
