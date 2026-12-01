@@ -464,6 +464,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 这 32 个获胜首步至少需要 962 个保留节点，两条直接搜索补回路径分别只需在首轮上限之外再保留 76 和 14 个节点。在已观察发牌上，先续搜 100 节点、未解再给后继价值第二名 1,150 节点，共解出 76/100 局。 [最低获胜预算与分配回查](docs/ai_experiment_notes.md#冻结价值选步的最低获胜预算与分配回查)
 
+在独立 seed 4501–4550 上，100 节点原队列续搜未补回发牌。启发式第二名与后继价值第二名在两种分配下各自解出同一组 37 局和 34 局。 [短续搜分配的独立复核](docs/ai_experiment_notes.md#短续搜加单首步的独立-50-局对照)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)

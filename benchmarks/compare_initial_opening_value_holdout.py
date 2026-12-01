@@ -176,19 +176,28 @@ def _read_frozen(manifest_path, torch):
     return raw, bundles
 
 
+def _opening_children(board, legal):
+    children = [board.clone() for _ in legal]
+    for child, move in zip(children, legal, strict=True):
+        if not child.apply_move(move):
+            raise ValueError("generated opening move is illegal")
+    return children
+
+
+def _ranked_value_successors(board, legal, children, bundle, torch):
+    values = _successor_values(children, bundle, torch)
+    order = sorted(range(len(legal)), key=values.__getitem__, reverse=True)
+    return distinct_successors(board, (legal[index] for index in order))
+
+
 def _choose_branches(board, bundles, scorers, torch):
     yield "heuristic", _ranked_branch(board, None, 2)
     for arm in ("frozen", "shared_encoder"):
         yield f"{arm}_action_second", _ranked_branch(board, scorers[arm], 2)
     legal = board.generate_legal_moves()
-    children = [board.clone() for _ in legal]
-    for child, move in zip(children, legal, strict=True):
-        if not child.apply_move(move):
-            raise ValueError("generated opening move is illegal")
+    children = _opening_children(board, legal)
     for arm, bundle in bundles.items():
-        values = _successor_values(children, bundle, torch)
-        order = sorted(range(len(legal)), key=values.__getitem__, reverse=True)
-        ranked = distinct_successors(board, (legal[index] for index in order))
+        ranked = _ranked_value_successors(board, legal, children, bundle, torch)
         yield f"{arm}_value_first", next(ranked)
         yield f"{arm}_value_second", next(ranked)
 

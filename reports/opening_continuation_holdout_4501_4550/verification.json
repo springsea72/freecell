@@ -1,0 +1,26 @@
+{
+  "applied_opening_choices_verified": 64,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 75,
+  "deals": 50,
+  "earlier_value_holdout_report_matched": true,
+  "earlier_value_holdout_traces_matched": 75,
+  "independent_bounded_searches": 180,
+  "independent_rank_choices": 32,
+  "overlap_rejected_before_output": {
+    "prior_evaluation": "planned deals overlap earlier evaluations or archive coverage is incomplete",
+    "training": "checkpoint value_train_seeds overlaps evaluation deals",
+    "validation": "checkpoint validation_seeds overlaps evaluation deals"
+  },
+  "prior_archived_deals_verified": 750,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "63a174c350e157c4bda83752922ab1f096490850e8953870166c29e8eb77fedc",
+    "size_bytes": 1237661
+  },
+  "resumed_continuations_matched": 16,
+  "summary_recounted": true,
+  "temporary_duplicate_removed": true,
+  "unique_fallback_searches": 64,
+  "winning_traces_verified": 75
+}

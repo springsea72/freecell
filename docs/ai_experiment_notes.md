@@ -1752,6 +1752,26 @@ python -B -m benchmarks.analyze_initial_opening_value_holdouts --verification re
 python -B -S -m benchmarks.measure_frozen_opening_value_limits --verification reports/initial_opening_value_successors_4401_4500/verification.json --output-dir reports/initial_opening_value_limits_4401_4500_reproduction
 ~~~
 
+### 短续搜加单首步的独立 50 局对照
+
+在 seed 4501–4550 首次搜索前固定五个方案，核对与训练、验证、校准及截至 seed 4500 的 750 局历史评估发牌隔离。分阶段方案共用 3,750 节点首轮。原分配在首轮未解时直接给一个首步 1,250 节点；新分配沿原队列提高上限至 3,850，仍未解时对相同坐标首步给 1,150 节点。首步由启发式或冻结共享编码器的后继价值排序，取第二个对称不等价后继。直接搜索上限为 5,000 节点。所有搜索使用默认优先级和对称去重，初始牌面深度为 200，首步后继深度为 199。
+
+| 方案 | 解出局数 | 超出首轮的胜局 seed | 实际展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 35/50 | 4536 | 73,349 |
+| 启发式第二名，单支 1,250 | 37/50 | 4514、4515、4549 | 69,416 |
+| 启发式第二名，续搜 100＋单支 1,150 | 37/50 | 4514、4515、4549 | 69,791 |
+| 后继价值第二名，单支 1,250 | 34/50 | 无 | 71,223 |
+| 后继价值第二名，续搜 100＋单支 1,150 | 34/50 | 无 | 71,298 |
+
+首轮解出 34 局。剩余 16 局的续搜累计增加 1,456 次展开，未补回胜局。两种选步在新旧分配中的胜局集合逐局相同。新分配下，启发式和后继价值两个方案分别多展开 375 和 75 个节点。两种评分在 16 局中逐局选择不同的实际首步；启发式补回 4514、4515、4549，4536 仍仅由直接搜索解出。
+
+独立复核 180 次有界搜索、16 次实际队列续搜和 32 次排名选步，逐局核对路径及计数。报告和 75 份胜局轨迹完整复跑逐字节一致。结果见 `reports/opening_continuation_holdout_4501_4550/comparison.json` 和同目录的 `verification.json`。复跑沿用本地冻结模型及关联归档。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_continuation_holdout --verification reports/initial_opening_value_limits_4401_4500/verification.json --output-dir reports/opening_continuation_holdout_4501_4550_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
