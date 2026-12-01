@@ -1,0 +1,49 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 49,
+  "coordinates_verified_per_budget": 515,
+  "critical_paths_verified": 4,
+  "deals": [
+    5053,
+    5055,
+    5056,
+    5059,
+    5061,
+    5063,
+    5070,
+    5071,
+    5073,
+    5080,
+    5081,
+    5089,
+    5097,
+    5098,
+    5099
+  ],
+  "first_and_resumed_searches_verified": 15,
+  "first_scan_report_reproduced": true,
+  "first_scan_traces_reproduced": 49,
+  "full_openings_matched": 15,
+  "intermediate_limits_checked": 3566,
+  "losses_recounted": 3,
+  "minimum_winning_limits": {
+    "5061": 1157,
+    "5063": 1230,
+    "5073": 3975,
+    "5099": 4706
+  },
+  "pooled_budget_splits_recounted": 7,
+  "pooled_paths_recounted": 6,
+  "probe_pauses_verified": 14,
+  "reduced_openings_matched": 14,
+  "report": {
+    "path": "successors.json",
+    "sha256": "6e5e9006e647b5fc22b30034f783e5ccfc9a5418096b329690491197e251b25d",
+    "size_bytes": 1543642
+  },
+  "reproduced_with_site_packages_disabled": true,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "two_budget_opening_searches": 1030,
+  "winning_traces_verified": 49
+}

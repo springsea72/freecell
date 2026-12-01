@@ -2372,6 +2372,25 @@ python -B -m benchmarks.train_opening_budget_values --verification reports/openi
 python -B -m benchmarks.replicate_opening_fusion_probe_holdout --verification reports/opening_fusion_probe_holdout_5001_5050/verification.json --value-verification reports/opening_budget_value_folds_4651_5050/verification.json --output-dir reports/opening_fusion_probe_holdout_5051_5100_reproduction
 ~~~
 
+### 第二批组合分流的两档全首步与临界预算
+
+穷举 seed 5051–5100 首轮未解 15 局的 515 个合法首步。两档均采用深度 199、默认排序和对称去重，同一对称类的各坐标仍分别搜索。
+
+| 每个首步的节点上限 | 获胜坐标 | 获胜对称类 | 有胜步的发牌 |
+| ---: | ---: | ---: | --- |
+| 1,000 | 10 | 3 | 5056、5059、5061 |
+| 1,250 | 35 | 12 | 5056、5059、5061、5063 |
+
+5061 的固定融合首步至少需要 **1,157 节点**，另有坐标 6 和 7 在 1,000 节点内获胜。5063 的固定融合首步至少需要 **1,230 节点**，1,000 节点档无可胜首步。5099 的所有首步在两档均未解，其原队列累计 **4,706 节点**首次获胜，须在首轮后追加 956 个节点。5073 的原队列在累计 **3,975 节点**获胜，需追加 225 个节点。
+
+把两批已测临界路径一起核算，5010、5061、5063 若保留各自的固定融合首步，允许的探测上限分别为 234、93、20 个节点。固定支出至多 20 个节点才能同时给这三条首步保留足额。已测的三个原队列胜局最快也要追加 225 个节点才能直接解出，5099 又在既定的 250 节点探测内没有刷新峰值。缩短探测可缓解固定首步预算的损失，5099 仍须决定继续原队列。此处是六条固定路径的预算核算，实际分流仍沿用现行窗口。
+
+核对 1,030 次首步搜索、29 个已有分支、14 次短探测及四条临界路径。第二批报告与 49 份轨迹逐字节复跑一致，第一批报告及 49 份轨迹也通过共享扫描函数复跑。见 `reports/opening_fusion_probe_successors_5051_5100/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.analyze_opening_fusion_probe_replication --verification reports/opening_fusion_probe_holdout_5051_5100/verification.json --first-scan reports/opening_fusion_probe_successors_5001_5050/verification.json --output-dir reports/opening_fusion_probe_successors_5051_5100_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。

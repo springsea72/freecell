@@ -25,6 +25,9 @@ from solver import DEFAULT_SEARCH_PRIORITY, FoundationStats, solve_with_continua
 
 
 BUDGETS = (BRANCH_LIMIT, FALLBACK_NODES)
+SCAN_SETTINGS = {"first_stage_nodes": FIRST_STAGE_NODES, "total_nodes": TOTAL_NODES, "probe_limit": PROBE_LIMIT,
+                 "opening_budgets": list(BUDGETS), "opening_depth": INITIAL_DEPTH - 1, "root_depth": INITIAL_DEPTH,
+                 "collapse_symmetries": True, "search_priority": DEFAULT_SEARCH_PRIORITY}
 
 
 def _load_cases(verification, target):
@@ -104,7 +107,7 @@ def _summary(rows):
     by_budget = {}
     changed = [row for row in rows if row["rerouted_to_opening"]]
     for name, limit in (("reduced", BRANCH_LIMIT), ("full", FALLBACK_NODES)):
-        by_budget[limit] = {"winning_openings": sum(len(row[name]["solving_indices"]) for row in rows),
+        by_budget[str(limit)] = {"winning_openings": sum(len(row[name]["solving_indices"]) for row in rows),
                             "winning_classes": sum(row[name]["solving_symmetry_classes"] for row in rows),
                             "recoverable_seeds": [row["seed"] for row in rows if row[name]["solving_indices"]],
                             "rerouted_recoverable_seeds": [row["seed"] for row in changed if row[name]["solving_indices"]],
@@ -114,14 +117,13 @@ def _summary(rows):
             "by_budget": by_budget, "rerouted_seeds": [row["seed"] for row in changed],
             "archived_full_openings_matched": sum(row["archived_full_opening_matched"] for row in rows),
             "archived_reduced_openings_matched": sum(row["archived_reduced_opening_matched"] for row in rows),
-            "original_queue_winning_limits": {row["seed"]: row["continuation_limit"]["minimum_winning_limit"]
+            "original_queue_winning_limits": {str(row["seed"]): row["continuation_limit"]["minimum_winning_limit"]
                                                for row in rows if row["continuation_limit"] is not None},
-            "fixed_fusion_winning_limits": {row["seed"]: row["fusion_first_limit"]["minimum_winning_limit"]
+            "fixed_fusion_winning_limits": {str(row["seed"]): row["fusion_first_limit"]["minimum_winning_limit"]
                                             for row in rows if row["fusion_first_limit"] is not None}}
 
 
-def run(verification, output):
-    source, cases, refs = _load_cases(verification, output / "successors.json")
+def _measure_cases(source, cases, output):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     for case in cases:
@@ -130,10 +132,14 @@ def run(verification, output):
         except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {case['seed']}: {exc}") from exc
         print(f"checked {len(rows)}/{len(cases)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, output):
+    source, cases, refs = _load_cases(verification, output / "successors.json")
+    rows = _measure_cases(source, cases, output)
     return {"inputs": refs, "deals": [row["seed"] for row in rows], "summary": _summary(rows), "cases": rows,
-            "settings": {"first_stage_nodes": FIRST_STAGE_NODES, "total_nodes": TOTAL_NODES, "probe_limit": PROBE_LIMIT,
-                         "opening_budgets": list(BUDGETS), "opening_depth": INITIAL_DEPTH - 1, "root_depth": INITIAL_DEPTH,
-                         "collapse_symmetries": True, "search_priority": DEFAULT_SEARCH_PRIORITY}}
+            "settings": SCAN_SETTINGS}
 
 
 def main(argv=None):
