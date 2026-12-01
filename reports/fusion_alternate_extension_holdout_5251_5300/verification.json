@@ -1,0 +1,34 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 39,
+  "deals": 50,
+  "live_retry_sequences_reexecuted": 8,
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "5220": "new deals overlap previous evaluations or the archive is incomplete"
+  },
+  "primary_routes": {
+    "continuation": 9,
+    "first_stage": 33,
+    "model_branch": 8
+  },
+  "primary_searches_independently_replayed": 50,
+  "prior_archived_deals_verified": 1500,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "8b1502900d5ffa911ca4d4d22d1edc43b3aedabb2909307d108456ccf4a385c0",
+    "size_bytes": 1193671
+  },
+  "retry_stages_independently_replayed": {
+    "buried_first_10000": 5,
+    "buried_first_12500": 3,
+    "default_10000": 8,
+    "default_12500": 4
+  },
+  "summary_independently_recounted": true,
+  "verified_fresh_alternate_starts": 5,
+  "verified_same_queue_resumptions": 15,
+  "winning_traces_independently_reproduced": 39
+}

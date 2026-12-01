@@ -2554,6 +2554,26 @@ python -B -S -m benchmarks.time_fusion_retry_column_cache --verification reports
 
 原始计时见 `reports/fusion_retry_cache/timings.json`，复核见同目录的 `verification.json`。
 
+### 低牌队列追加一档的独立 50 局验证
+
+在预留 seed 5251–5300 上冻结现行融合分流。只有初次沿原队列续搜且用完 5,000 节点的牌局进入本次重试对照。默认队列续至 10,000 仍未解时，从发牌起点用低牌压埋优先重搜至 10,000。若未解，恢复暂停的默认队列续至 12,500。最后只对仍未解且保有低牌队列的牌局，继续该队列至累计 12,500。
+
+| 阶段 | 尝试局数 | 新增胜局 | 本阶段额外展开 | 整批累计胜局 |
+| --- | ---: | --- | ---: | ---: |
+| 初次融合分流 | 50 | 34 局 | 82,612 | 34 |
+| 默认队列续至 10,000 | 8 | 5270、5276、5286 | 23,636 | 37 |
+| 低牌压埋优先重搜至 10,000 | 5 | 5252 | 30,308 | 38 |
+| 默认原队列续至 12,500 | 4 | 5296 | 7,667 | 39 |
+| 低牌压埋优先原队列续至 12,500 | 3 | 无 | 7,313 | 39 |
+
+最后一档在 5257、5278、5291 上分别追加展开 1,992、2,670、2,651 个节点，三局都到达节点上限。当前样本支持保留手动入口。整批最终仍有 11 局未解，其中 8 局走融合首步分支，3 局耗尽了两种排序的追加预算。
+
+执行前核对 1,500 个历史评估发牌和训练、验证隔离。独立重算 50 局首轮与分流结果，重跑 8 条实际重试序列和 20 个分阶段结果，核对两种排序各自保留的队列。报告和 39 份胜局轨迹复跑逐字节一致。见 `reports/fusion_alternate_extension_holdout_5251_5300/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_fusion_alternate_extension_holdout --verification reports/fusion_retry_order_holdout_5201_5250/verification.json --output-dir reports/fusion_alternate_extension_holdout_5251_5300_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

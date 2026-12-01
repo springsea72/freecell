@@ -55,3 +55,4 @@
 /reports/fusion_queue_retry_holdout_5151_5200/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_queue_retry_order_5101_5200/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_retry_order_holdout_5201_5250/traces/**/*.json whitespace=cr-at-eol
+/reports/fusion_alternate_extension_holdout_5251_5300/traces/**/*.json whitespace=cr-at-eol
