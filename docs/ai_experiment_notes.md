@@ -3385,6 +3385,23 @@ python -B -m benchmarks.verify_selected_opening_retry_gui --comparison-verificat
 python -B -m benchmarks.replicate_selected_opening_continuation --verification reports/selected_opening_continuation_holdout_6101_6150/verification.json --output-dir reports/selected_opening_continuation_holdout_6151_6200_reproduction
 ~~~
 
+### 两种补搜都耗尽预算的全首步回查
+
+从 6101–6200 的配对报告选出两种补搜均耗尽预算的 8 局。默认排序逐一搜索 281 个合法首步，每个首步分别使用累计 1,250 和 2,330 节点、深度 199。候选名单、晋级名单、最终选择和融合首步均使用原冻结模型复算，逐局复核 1,080 节点的原暂停及两种补搜的节点数和结局。6201–6250 保留作后续独立验证。
+
+| 累计节点上限 | 有胜步的发牌 | 胜步数 | 有胜步的对称类数 |
+| ---: | --- | ---: | ---: |
+| 1,250 | 6101、6105、6129 | 20 | 5 |
+| 2,330 | 6101、6105、6129、6171 | 28 | 7 |
+
+在 1,250 节点内，6101 的候选胜步为 24，6105 为 20、15、5，6129 为 31。提高上限后，6101 又多一个候选胜步 4，6171 的候选 28 成为胜步。四局的两名晋级者均不含胜步，已选首步和融合首步所在的对称类也均未解出。6103、6143、6154、6183 在两档预算下均无胜步。
+
+48 份胜局 trace 全部精确重跑，报告与所有轨迹逐字节复现。集中维护同时核对桌面入口和两批实验的复跑结果，清理 5 份临时 JSON 及 130 份重复胜局轨迹。 [逐局回查](../reports/selected_opening_continuation_failures_6101_6200/successors.json) · [独立核验](../reports/selected_opening_continuation_failures_6101_6200/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_selected_opening_continuation_failures --verification reports/selected_opening_continuation_holdout_6151_6200/verification.json --output-dir reports/selected_opening_continuation_failures_6101_6200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
