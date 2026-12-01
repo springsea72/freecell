@@ -62,9 +62,11 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
 
 
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, second_probe_nodes=SECOND_PROBE_NODES,
-                          cancel_requested=None):
+                          advance=ADVANCE, cancel_requested=None):
+    if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
+        raise ValueError("the number of finalists must fit the opening shortlist")
     if (type(second_probe_nodes) is not int or second_probe_nodes <= FIRST_PROBE_NODES
-            or (OPENING_CANDIDATE_LIMIT - ADVANCE) * FIRST_PROBE_NODES + ADVANCE * second_probe_nodes >= FALLBACK_NODES):
+            or (OPENING_CANDIDATE_LIMIT - advance) * FIRST_PROBE_NODES + advance * second_probe_nodes >= FALLBACK_NODES):
         raise ValueError("the second probe must leave room for the final continuation")
     first, second, searches = [], [], []
     spent = expanded = 0
@@ -88,7 +90,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, second_pro
             phase = "first_probe_win" if result.solved else "cancelled"
             return OpeningProbeSearch(first, second, phase, position, FIRST_PROBE_NODES, result, spent, expanded)
 
-    for attempt in _rank_pending(first, FIRST_PROBE_NODES, score_nodes, searches, pause_scorers)[:ADVANCE]:
+    for attempt in _rank_pending(first, FIRST_PROBE_NODES, score_nodes, searches, pause_scorers)[:advance]:
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()

@@ -84,12 +84,13 @@ def _load_inputs(verification, target, torch):
     return value, scorer, diagnostics, len(historical), {**model_refs, "pooled_baselines": refs}
 
 
-def _search_two_stage(choices, value, torch, *, score_nodes=None, pause_scorers=None, second_probe_nodes=SECOND):
+def _search_two_stage(choices, value, torch, *, score_nodes=None, pause_scorers=None, second_probe_nodes=SECOND,
+                      advance=ADVANCE):
     def frozen_score(_stage, nodes):
         return score_pending_openings(nodes, value, torch)
 
     search = search_opening_probes((board for _, _, board in choices), score_nodes or frozen_score,
-                                  pause_scorers=pause_scorers, second_probe_nodes=second_probe_nodes)
+                                  pause_scorers=pause_scorers, second_probe_nodes=second_probe_nodes, advance=advance)
 
     def record(attempt):
         identity = choices[attempt.position][0]

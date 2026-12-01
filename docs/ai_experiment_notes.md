@@ -3118,6 +3118,23 @@ python -B -m benchmarks.validate_opening_pause_extension_holdout --verification 
 python -B -m benchmarks.analyze_opening_pause_extension_successors --verification reports/opening_pause_value_extension_holdout_5901_5950/verification.json --output-dir reports/opening_pause_value_extension_successors_5901_5950_reproduction
 ~~~
 
+### 两个与三个晋级位的固定预算对照
+
+从 5601–5950 的已核验归档取 50 个首步触发局。固定八候选、20 节点首档、50 节点第二档、两档冻结估值及 1,250 节点分支总预算。每增加一个晋级位需多花 30 节点把该队列由 20 探到 50，所选分支的累计上限由 1,080 降为 1,050。另从新队列搜索每个候选，逐局核对两档最终上限内的可解坐标。
+
+| 晋级位 | 所选分支上限 | 候选池有胜步的局数 | 胜步晋级的局数 | 实际解出 | 分支展开 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 1,080 | 16 | 9 | 7 | 34,313 |
+| 3 | 1,050 | 15 | 13 | 5 | 33,745 |
+
+三晋级没有新增胜局。5734 两方案均选择首步 9，该首步在 1,050 节点内未解出，晋级的首步 22 仍可解。5764 改选首步 29，晋级的原胜步 9 在 1,050 节点内仍可解。5918、5926 晋级的胜步分别为 3、24，两局在最终评分后分别选了 13、14。5763 的八候选在 1,050 上限内失去唯一胜步。命令行和桌面继续使用两个晋级位。
+
+独立复算 800 次固定上限搜索、400 次首档、250 次第二档和 100 个最终选择。报告及 12 份胜局轨迹逐字节复现，全部轨迹均重放。集中维护复跑前两项归档及本次对照，核对和清理三份报告及 93 份轨迹副本。预留的 5951–6000 未使用。 [逐局对照](../reports/opening_finalist_counts_5601_5950/comparison.json) · [独立核验](../reports/opening_finalist_counts_5601_5950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_finalist_counts --verification reports/opening_pause_value_extension_successors_5901_5950/verification.json --output-dir reports/opening_finalist_counts_5601_5950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
