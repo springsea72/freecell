@@ -1,0 +1,34 @@
+{
+  "archived_branches_matched": 42,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 31,
+  "continuation_limits_verified": {
+    "4693": 4594
+  },
+  "deals": [
+    4652,
+    4653,
+    4661,
+    4667,
+    4671,
+    4676,
+    4682,
+    4685,
+    4687,
+    4693,
+    4699
+  ],
+  "independent_opening_searches": 382,
+  "independent_root_searches": 22,
+  "intermediate_queue_limits_checked": 843,
+  "report": {
+    "path": "successors.json",
+    "sha256": "7ca7f9b7e9c57a45633225b74de0bffc17a9b9c05258e33d4bc5f3ee6f07a642",
+    "size_bytes": 769412
+  },
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "top_rank_entries_verified": 66,
+  "winning_traces_verified": 31
+}

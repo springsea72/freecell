@@ -73,14 +73,18 @@ def _rank_sum(entry):
     return entry["action_rank"] + entry["value_rank"]
 
 
-def _select_classes(order):
+def _order_classes(order):
     return {
-        "fusion_action_rank": order[1],
-        "fusion_value_rank": sorted(order, key=lambda row: (_rank_sum(row), row["value_rank"]))[1],
+        "fusion_action_rank": order,
+        "fusion_value_rank": sorted(order, key=lambda row: (_rank_sum(row), row["value_rank"])),
         "fusion_worst_rank": sorted(order, key=lambda row: (
             _rank_sum(row), max(row["action_rank"], row["value_rank"]), row["action_rank"],
-        ))[1],
+        )),
     }
+
+
+def _select_classes(order):
+    return {name: ranked[1] for name, ranked in _order_classes(order).items()}
 
 
 def _measure(seed, bundle, scorer, output, torch):

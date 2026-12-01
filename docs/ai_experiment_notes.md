@@ -1885,6 +1885,24 @@ python -B -m benchmarks.analyze_opening_rank_fusion_ties --verification reports/
 python -B -m benchmarks.compare_opening_fusion_tie_rules_holdout --verification reports/opening_rank_fusion_ties_4551_4650/verification.json --output-dir reports/opening_fusion_tie_rules_holdout_4651_4700_reproduction
 ~~~
 
+### 融合并列对照的全首步回查
+
+对 seed 4651–4700 的 11 局首轮失败发牌逐个搜索 382 个合法首步。每个实际坐标都使用 1,250 节点、深度 199、默认优先级和对称去重。沿用已验收的冻结排名，把各并列规则的第一、第二类与坐标级结果逐一对齐，复核上一轮的 42 个已搜分支。
+
+| Seed | 可解首步 | 可解对称类 | 融合排序与直接搜索 |
+| --- | ---: | ---: | --- |
+| 4667 | 8/34 | 3 | 三种规则的首个可解类排第 3、4、3。原六个两阶段方案均漏过。 |
+| 4687 | 22/36 | 7 | 三种规则的第一类均为类 1，四个坐标均解出。第二类均为类 3，四个坐标均未解。 |
+| 4693 | 0/35 | 0 | 原队列累计 4,593 节点仍未解，4,594 首次解出，比首轮上限多 844 节点。 |
+
+其余 8 局也没有在预算内可解的首步。4667 的类 1 是唯一胜负混合类，坐标 2、3、4 解出，坐标 1 未解。三种并列规则的第二类在全部 11 局均无可解坐标。按穷举结果计算，这批单分支预算能补回至多 2 局，总覆盖上限为 41/50。
+
+独立重搜全部 382 个坐标，复核三种规则的 66 条前两类记录，并检查 4693 的每个中间队列上限及临界点相邻预算。报告和 31 份胜局轨迹复跑逐字节一致，轨迹包含 30 个胜步和 1 条原队列临界胜路。见 `reports/opening_fusion_tie_successors_4651_4700/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_fusion_tie_rules_holdout --verification reports/opening_fusion_tie_rules_holdout_4651_4700/verification.json --output-dir reports/opening_fusion_tie_successors_4651_4700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
