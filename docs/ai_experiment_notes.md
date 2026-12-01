@@ -1903,6 +1903,28 @@ python -B -m benchmarks.compare_opening_fusion_tie_rules_holdout --verification 
 python -B -m benchmarks.analyze_opening_fusion_tie_rules_holdout --verification reports/opening_fusion_tie_rules_holdout_4651_4700/verification.json --output-dir reports/opening_fusion_tie_successors_4651_4700_reproduction
 ~~~
 
+### 融合第一与第二类的独立 50 局对照
+
+在首次搜索前固定 seed 4701–4750、原冻结动作模型和共享编码器后继价值模型。核对此前的 950 局评估及训练、验证、校准发牌隔离。对两种类名次等权求和，动作类名次打破并列，两种融合方案均用入选类的动作组合代表。直接搜索为 5,000 节点，两阶段方案共用 3,750 节点首轮及 1,250 节点单分支预算，沿用默认优先级、对称去重和深度 200、199。
+
+| 方案 | 解出局数 | 首轮之外补回的 seed | 展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 36/50 | 4742 | 77,323 |
+| 启发式第二名 | 35/50 | 无 | 74,333 |
+| 动作组合第二名 | 37/50 | 4701、4742 | 73,469 |
+| 后继价值第一名 | 36/50 | 4701 | 73,742 |
+| 后继价值第二名 | 36/50 | 4742 | 74,868 |
+| 融合第一类 | 37/50 | 4701、4745 | 73,217 |
+| 融合第二类 | 37/50 | 4701、4742 | 73,888 |
+
+35 局首轮解出。其余 15 局中，两个融合名次逐局选了不同的类。两者合计覆盖 38 局，其中 36 局共同解出。4701 分别通过坐标 13、5 解出，4742 只有第二类的坐标 9 解出，4745 只有第一类的坐标 19 解出。4745 也是全部七种方案中融合第一类独有的胜局。两种方案的胜局总数相同，第一类少展开 671 个节点。
+
+独立复算实际首步的动作、后继价值输出及类排序，并核对 90 次选择和 170 次搜索。报告和 77 份胜局轨迹复跑逐字节一致。依次用已有评估、价值训练、冻结验证和校准诊断发牌替换新发牌，均在创建输出目录前被拒绝。见 `reports/opening_fusion_class_ranks_holdout_4701_4750/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_fusion_class_ranks_holdout --verification reports/opening_fusion_tie_successors_4651_4700/verification.json --output-dir reports/opening_fusion_class_ranks_holdout_4701_4750_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

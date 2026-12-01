@@ -55,6 +55,11 @@ def _load_inputs(verification, target, torch):
     if historical_count != 900 or len(evaluation) != 50 or evaluation.intersection(range(3751, 4651)):
         raise ValueError("new deals overlap earlier evaluations or the historical archive is incomplete")
     manifest_path, raw = read_file_reference(source, diagnosis["inputs"]["frozen_manifest"])
+    _check_model_splits(manifest_path, raw, evaluation)
+    return bundle, scorer, historical_count, {**validated, "tie_investigation": diagnosis_refs}
+
+
+def _check_model_splits(manifest_path, raw, evaluation):
     manifest = json.loads(raw)
     for ref in manifest["checkpoints"].values():
         for split, seeds in ref["data_split"].items():
@@ -66,7 +71,6 @@ def _load_inputs(verification, target, torch):
     earlier = set(split["training_seeds"]) | set().union(*split["prior_seeds"].values())
     if evaluation.intersection(earlier | set(manifest["training"]["training_seeds"])):
         raise ValueError("new deals overlap training or calibration evidence")
-    return bundle, scorer, historical_count, {**validated, "tie_investigation": diagnosis_refs}
 
 
 def _rank_sum(entry):
