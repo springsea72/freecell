@@ -93,10 +93,10 @@ def _load_inputs(verification, target, torch):
     return value, scorer, len(historical), {**refs, "shortlist_holdout": previous_refs, "calibration": calibration_refs}
 
 
-def _live(seed, method, choices, value, torch, output):
+def _live(seed, method, choices, value, torch, output, *, probe_nodes=PROBE_NODES, trace_name=None):
     attempts, queues, pending = [], [], []
     for identity, _, child in choices:
-        record, result, queue, node = _start_probe(identity, child)
+        record, result, queue, node = _start_probe(identity, child, probe_nodes=probe_nodes)
         attempts.append(record)
         queues.append((result, queue))
         if result.solved:
@@ -109,17 +109,17 @@ def _live(seed, method, choices, value, torch, output):
     picked = _choose(attempts, (method,))[method]
     limit, outcome, selected, phase = None, None, None, "exhausted"
     expanded = sum(row["probe"]["expanded_nodes"] for row in attempts)
-    total_budget = len(attempts) * PROBE_NODES
+    total_budget = len(attempts) * probe_nodes
     if picked is not None:
         selected = attempts[picked]["index"]
         before, queue = queues[picked]
-        limit, result, phase = PROBE_NODES, before, "probe_win"
+        limit, result, phase = probe_nodes, before, "probe_win"
         if queue is not None:
-            limit = FALLBACK_NODES - PROBE_NODES * (len(attempts) - 1)
+            limit = FALLBACK_NODES - probe_nodes * (len(attempts) - 1)
             result, phase = queue.resume(limit), "continuation"
         expanded += result.expanded_nodes - before.expanded_nodes
-        total_budget += limit - PROBE_NODES
-        trace = output / "traces" / f"seed_{seed:06d}" / f"{method}.json"
+        total_budget += limit - probe_nodes
+        trace = output / "traces" / f"seed_{seed:06d}" / f"{trace_name or method}.json"
         outcome = _result(result, trace, output, seed, limit, DEPTH, prefix=(choices[picked][1],))
     if total_budget > FALLBACK_NODES:
         raise ValueError("the live probes exceeded the branch budget")

@@ -81,10 +81,10 @@ def _score_pending(nodes, value, torch):
     return values
 
 
-def _start_probe(identity, board):
+def _start_probe(identity, board, *, probe_nodes=PROBE_NODES):
     stats, pauses = FoundationStats(), []
     first, queue = solve_with_continuation(
-        board, PROBE_NODES, DEPTH, collapse_symmetries=True, foundation_stats=stats, on_pause=pauses.append,
+        board, probe_nodes, DEPTH, collapse_symmetries=True, foundation_stats=stats, on_pause=pauses.append,
     )
     if bool(pauses) != (queue is not None) or len(pauses) > 1:
         raise ValueError("probe result disagrees with its pause snapshot")
