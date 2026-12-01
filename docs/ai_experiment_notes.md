@@ -2058,6 +2058,34 @@ python -B -m benchmarks.calibrate_opening_queue_routes --verification reports/op
 python -B -m benchmarks.compare_opening_queue_routes_holdout --verification reports/opening_queue_route_calibration_4651_4800/verification.json --output-dir reports/opening_queue_route_holdout_4801_4850_reproduction
 ~~~
 
+### 末段分流批次的全首步及队列回查
+
+对 seed 4801–4850 中首轮未解的 16 局，按 1,250 节点及深度 199 逐一搜索 550 个合法首步。16 个可解首步分属 3 局、7 个对称类，其中 4 个类有同类坐标胜负差异。理想单分支选择最多能补回 3 局，整批覆盖上限为 37/50。
+
+| 发牌 | 可解首步 | 回查结果 |
+| --- | ---: | --- |
+| 4809 | 11/34 | 固定融合第一类与启发式第二名均选坐标 27，最低需要 939 节点。 |
+| 4822 | 3/37 | 两个固定方案均选到无可解坐标的类。 |
+| 4840 | 2/34 | 两个固定方案均漏过唯一可解类，胜步为坐标 33、34。 |
+| 4848 | 0/34 | 原队列累计 4,771 节点仍未解，4,772 首次解出，比首轮上限多 1,022 节点。 |
+
+重放首轮暂停快照后，用原有三种信号分别扩展末段规则。给选中的单条路线完整 1,250 节点，开局分支统一使用融合第一类。4848 已展开归堆峰值为 38，靠前的待展开牌面有归堆 37 张且能立即归堆的牌面。4809 的归堆峰值为 10，前 20 个待展开牌面均归堆 9 张，都不能立即归堆。
+
+| 分流规则 | 续搜局数 | 补回发牌 | 整批胜局 | 展开节点 |
+| --- | ---: | --- | ---: | ---: |
+| 末段规则 | 0 | 4809 | 35/50 | 82,543 |
+| 末段规则或待展开新峰值 | 0 | 4809 | 35/50 | 82,543 |
+| 末段规则或可立即归堆的近峰牌面 | 5 | 4809、4848 | 36/50 | 83,256 |
+| 末段规则或待展开归堆距峰值至多一张 | 13 | 4848 | 35/50 | 85,731 |
+
+近峰且可立即归堆的信号还在 4822 选择续搜，续搜与已选开局分支均未解出此局。穷举找到的 4822 胜步需要另选坐标。表中新增的胜局来自本批回查，独立验证留至 seed 4851–4900。
+
+独立复核 550 个首步、27 个既有分支、16 次暂停和续搜、320 个待展开牌面与两条临界路径。报告和 18 份胜局轨迹复跑逐字节一致。见 `reports/opening_queue_route_successors_4801_4850/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_queue_routes_holdout --verification reports/opening_queue_route_holdout_4801_4850/verification.json --output-dir reports/opening_queue_route_successors_4801_4850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
