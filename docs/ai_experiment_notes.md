@@ -3101,6 +3101,23 @@ python -B -m benchmarks.train_opening_pause_budget_extension --original-label-ve
 python -B -m benchmarks.validate_opening_pause_extension_holdout --verification reports/opening_pause_value_extension_4651_5900/verification.json --output-dir reports/opening_pause_value_extension_holdout_5901_5950_reproduction
 ~~~
 
+### 扩充首档独立验证的全首步回查
+
+取 5901–5950 独立对照中触发模型分支的 7 局。每局搜索所有合法首步坐标，保留对称类编号，分别使用扣除两档探测开销后剩余的 1,080 节点和未扣除开销的 1,250 节点。复现两种筛选的首档估值、晋级次序和最终选择，用全量扫描重新核对候选池覆盖。
+
+| 分支节点上限 | 可解发牌 | 可解首步坐标 | 可解对称类 | 八候选内有胜步的发牌 |
+| ---: | --- | ---: | ---: | --- |
+| 1,080 | 5918、5926 | 20 | 5 | 5918、5926 |
+| 1,250 | 5918、5926 | 24 | 6 | 5918、5926 |
+
+5918 在 1,250 节点时多出 4 个可解坐标，其中首步 11 在候选池内。扣除探测成本后，首步 3 仍能解出，两种估值都将它排在第三。5926 的胜步 11、24 在两档预算内都可解。两档冻结分别排第五、第三，扩充首档分别排第三、第四。其余 5 局在 1,250 节点内无可解首步。这批漏解中，没有整局胜步都在候选池之外或只在扣除探测成本前可解的情况。
+
+独立复算 240 个合法坐标的 480 次固定预算搜索、56 个归档候选和 112 个首档名次，并重放 44 份胜局轨迹。复跑报告与全部轨迹逐字节一致。下一轮在 5601–5950 的 50 个历史触发局上对照两个与三个晋级位，并逐局核对胜步晋级、最终选择以及每条队列可用预算。5951–6000 预留独立验证。 [逐局回查](../reports/opening_pause_value_extension_successors_5901_5950/successors.json) · [独立核验](../reports/opening_pause_value_extension_successors_5901_5950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_pause_extension_successors --verification reports/opening_pause_value_extension_holdout_5901_5950/verification.json --output-dir reports/opening_pause_value_extension_successors_5901_5950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

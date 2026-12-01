@@ -1,0 +1,27 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 44,
+  "counts": {
+    "archived_shortlist_coordinates_verified": 56,
+    "first_probe_ranks_recounted": 112,
+    "fixed_cap_searches_independently_replayed": 480,
+    "legal_coordinates": 240
+  },
+  "invalid_holdout_rejected_before_output": true,
+  "report": {
+    "path": "successors.json",
+    "sha256": "c9879b770238c2205d1ba3bd5e947c4b42243074851ca4c0b116065ef2d8bab0",
+    "size_bytes": 1166994
+  },
+  "summary_independently_recounted": true,
+  "trigger_seeds": [
+    5908,
+    5916,
+    5918,
+    5920,
+    5922,
+    5926,
+    5943
+  ],
+  "winning_traces_independently_replayed": 44
+}
