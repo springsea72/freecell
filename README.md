@@ -442,6 +442,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在新发牌 seed 4301–4350 的等预算对照中，价值损失权重为 0 和 0.1 的两个冻结模型均解出同一组 36 局，启发式第二名解出 37 局。 [独立对照与复跑命令](docs/ai_experiment_notes.md#价值损失首步选步的独立-50-局复核)
 
+该批首轮未解出的 15 局共搜索 527 个合法首步，50 个获胜首步分布在 7 局。诊断保留每个实际坐标的搜索结果，并记录三种评分在对称去重前后的名次。 [全首步诊断与复跑命令](docs/ai_experiment_notes.md#价值损失独立批次的全首步诊断)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)

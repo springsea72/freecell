@@ -1498,6 +1498,26 @@ python -B -m benchmarks.compare_initial_fallback_value_holdout --training-verifi
 
 复跑使用本地保存的训练归档、checkpoint 和九份既有评估归档。
 
+### 价值损失独立批次的全首步诊断
+
+对 seed 4301–4350 中首轮未解出的 15 局，按实际坐标逐一搜索 527 个合法首步。每个分支使用 1,250 节点、深度 199 和默认排序，分支内部开启对称判定。上轮已搜索的 26 个分支逐字段复现。这里有 167 个对称类，50 个获胜首步分布在 7 局、18 个对称类。若预知每局的获胜首步，单分支方案在这一批的上限为 42/50。
+
+seed 4327 的唯一获胜首步是把第 1 列末尾两张牌移到第 7 列。启发式选中该动作，两份模型均选择把第 1 列顶牌放入空当 F0。获胜动作在三种排序中均是其对称类的代表。
+
+| 排序 | 4327 获胜首步的实际坐标名次 | 去重后的代表名次 |
+| --- | ---: | ---: |
+| 启发式 | 2 | 2 |
+| 原比较模型，权重 0 | 30 | 11 |
+| 原比较模型，权重 0.1 | 33 | 11 |
+
+四个对称类出现同类坐标的胜负差异，分别在 seed 4302、4315、4325、4337。seed 4337 的两个获胜首步把第 6 列顶牌移入 F2 或 F3，三种排序都把同类的 F0 保留为代表，该代表耗尽预算。对称去重在 45 次第二名选择中改变 4 次实际选步，各方法去重前后的第二名胜局名单一致。三种固定第二名方案共同漏过的可解发牌为 4302、4317、4318、4325、4337。
+
+独立重跑 15 次首轮和 527 次分支搜索，重新计算三种排序各 527 条名次。50 份获胜轨迹重新回放并核对完整搜索结果，完整复跑的报告与轨迹逐字节一致。见 `reports/initial_fallback_value_successors_4301_4350/successors.json` 和 `verification.json`。复跑沿用上轮的核验记录及两份本地冻结 checkpoint。
+
+~~~powershell
+python -B -m benchmarks.analyze_initial_fallback_value_holdout --verification reports/initial_fallback_value_holdout_4301_4350/verification.json --output-dir reports/initial_fallback_value_successors_4301_4350_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

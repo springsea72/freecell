@@ -71,7 +71,7 @@ def _rank(board, legal, successors, scorer, selected):
             "first_deduplicated_win_rank": first_class}
 
 
-def _measure_case(source, case, scorers, output_dir):
+def _measure_case(source, case, scorers, output_dir, *, methods=METHODS):
     seed = case["seed"]
     board = FreeCellGame(seed=seed)
     first = solve(board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True)
@@ -93,7 +93,7 @@ def _measure_case(source, case, scorers, output_dir):
             if (output_dir / actual["outcome"]["trace"]["path"]).read_bytes() != payload:
                 raise ValueError("holdout branch trace changed")
     ranks = {method: _rank(board, legal, successors, scorers.get(method), case["methods"][method]["fallback_index"])
-             for method in METHODS[1:]}
+             for method in methods[1:]}
     if {row["selected_index"] for row in ranks.values()} != archived.keys():
         raise ValueError("ranked branches do not account for all archived searches")
     return {"seed": seed, "direct_solved": case["direct"]["solved"], "archived_branches_matched": len(archived), **measured,
