@@ -81,3 +81,4 @@
 /reports/opening_finalist_counts_5601_5950/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_scores_5601_5950/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_readouts_5601_5950/traces/**/*.json whitespace=cr-at-eol
+/reports/fusion_two_stage_cli_holdout_5951_6000/traces/**/*.json whitespace=cr-at-eol

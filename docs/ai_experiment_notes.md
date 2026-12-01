@@ -3175,6 +3175,23 @@ python -B -m benchmarks.compare_opening_finalist_scores --verification reports/o
 python -B -m benchmarks.train_opening_finalist_readouts --verification reports/opening_finalist_scores_5601_5950/verification.json --output-dir reports/opening_finalist_readouts_5601_5950_reproduction
 ~~~
 
+### 两个融合命令的独立复测与 400 局汇总
+
+用 `autoplay.py` 的 `--fusion-tail-routed` 和 `--fusion-two-stage` 逐局运行预留的 5951–6000。搜索前核对 2,200 个历史发牌，以及旧读出、扩充读出和最终选择读出的拟合、回顾及冻结模型校准证据。结合已核验的 5601–5950 归档，按发牌合并为 400 局配对汇总。
+
+| 范围 | 融合首步解出 | 两档冻结解出 | 融合首步总展开 | 两档冻结总展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 独立 50 局 | 38 | 37 | 78,808 | 78,484 |
+| 累计 400 局 | 297 | 299 | 604,769 | 596,301 |
+
+独立批次共有 34 局在首轮结束，9 局续搜原队列，7 局触发模型分支。唯一的胜负差异是 5976。两种命令选择同一首步，融合首步在 1,250 节点上限内解出并生成 1,156 个节点，两级筛选在扣除探测开销后的 1,080 上限用尽。累计 400 局中，融合首步独有 5763、5976，两档冻结独有 5679、5734、5764、5812。两档冻结累计少展开 8,468 个节点。
+
+独立复跑 50 次首轮、7 个模型分支及两个命令的 100 个输出。75 条胜局引用全部通过精确重放，对应 38 份不同轨迹。报告和全部轨迹逐字节复现，10 个重叠或越界发牌均在搜索和写盘前被拒绝。集中维护核对并清理三份临时报告、一份读出和 77 份轨迹副本。 [逐局与累计报告](../reports/fusion_two_stage_cli_holdout_5951_6000/comparison.json) · [独立核验](../reports/fusion_two_stage_cli_holdout_5951_6000/verification.json)
+
+~~~powershell
+python -B -m benchmarks.confirm_fusion_two_stage_cli_holdout --verification reports/opening_finalist_readouts_5601_5950/verification.json --output-dir reports/fusion_two_stage_cli_holdout_5951_6000_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

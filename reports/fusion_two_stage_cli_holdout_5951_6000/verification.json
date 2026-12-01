@@ -1,0 +1,56 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 38,
+  "confirmed_cli_runs": 100,
+  "counts": {
+    "console_runs_independently_checked": 100,
+    "initial_searches_independently_checked": 50,
+    "model_branch_deals_checked": 7,
+    "winning_trace_references_independently_replayed": 75
+  },
+  "maintenance": {
+    "opening_finalist_readouts_5601_5950": {
+      "byte_identical_other_files": [
+        "readouts.json"
+      ],
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 6,
+      "verification": {
+        "path": "../opening_finalist_readouts_5601_5950/verification.json",
+        "sha256": "665d2d5c3df1dd706b8383772417931af271e1ec8edef6cbd3092c1d7dcd9a76",
+        "size_bytes": 856
+      }
+    },
+    "opening_finalist_scores_5601_5950": {
+      "byte_identical_other_files": [],
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 33,
+      "verification": {
+        "path": "../opening_finalist_scores_5601_5950/verification.json",
+        "sha256": "a1791d5d741a4167c9b46c23cb5be5c3964c9e323d592f71af93ac662abddd17",
+        "size_bytes": 525
+      }
+    }
+  },
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the extension readout's training or review",
+    "4809": "the new deals overlap the readout training or review split",
+    "5616": "the new deals overlap the extension readout's training or review",
+    "5812": "the new deals overlap the extension readout's training or review",
+    "5918": "the new deals overlap the finalist readout fit",
+    "5950": "new deals overlap historical evaluations or have incomplete coverage",
+    "6001": "expected the reserved 5951–6000 deals in increasing order"
+  },
+  "pooled_deals": 400,
+  "pooled_summary_independently_recounted": true,
+  "prior_archived_deals_verified": 2200,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "3f83b5a26c1bd53132018d001ce9b3e551b2247cd99cf87af0bca0cc66c41611",
+    "size_bytes": 94551
+  },
+  "summary_independently_recounted": true
+}
