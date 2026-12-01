@@ -1,0 +1,16 @@
+{
+  "all_six_orders_per_deal_verified": true,
+  "archived_winning_artifacts_verified": 80,
+  "artifact_free_warm_trials_verified": 9,
+  "deals": 100,
+  "phase_sums_independently_checked": 1809,
+  "report": {
+    "path": "timings.json",
+    "sha256": "7de8c4b8a04ab6cd27c95f7e70798fe811df2dd295ef9f692a9c5a5f4d67aa4c",
+    "size_bytes": 1465646
+  },
+  "summary_independently_recounted": true,
+  "timed_trials": 1800,
+  "triggered_deals": 10,
+  "warmup_trials": 9
+}

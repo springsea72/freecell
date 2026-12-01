@@ -81,7 +81,7 @@ def _load_inputs(verification, target, torch):
     return value, scorer, diagnostics, len(historical), {**model_refs, "pooled_baselines": refs}
 
 
-def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, trace_name="two_stage"):
+def _search_two_stage(choices, value, torch, *, score_nodes=None):
     first, second, searches, initial_pending, renewed_pending = [], [], [], [], []
     chosen = limit = result = None
     spent = expanded = 0
@@ -136,17 +136,23 @@ def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, tra
 
     if spent > FALLBACK_NODES:
         raise ValueError("the staged queue searches exceeded the fixed branch budget")
+    return ({"first_attempts": first, "second_attempts": second, "phase": phase,
+             "selected_index": None if chosen is None else choices[chosen][0]["index"], "selected_limit": limit,
+             "total_node_limit": spent, "branch_expanded_nodes": expanded, "solved": result is not None and result.solved},
+            result, chosen)
+
+
+def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, trace_name="two_stage"):
+    trial, result, chosen = _search_two_stage(choices, value, torch, score_nodes=score_nodes)
     outcome = None
     if chosen is not None:
         _, move, board = choices[chosen]
+        limit = trial["selected_limit"]
         if result != solve(board, limit, DEPTH, collapse_symmetries=True):
             raise ValueError("the selected queue did not reproduce at its cumulative node limit")
         trace = output / "traces" / f"seed_{seed:06d}" / f"{trace_name}.json"
         outcome = _result(result, trace, output, seed, limit, DEPTH, prefix=(move,))
-    return {"first_attempts": first, "second_attempts": second, "phase": phase,
-            "selected_index": None if chosen is None else choices[chosen][0]["index"], "selected_limit": limit,
-            "total_node_limit": spent, "branch_expanded_nodes": expanded, "outcome": outcome,
-            "solved": outcome is not None and outcome["solved"]}
+    return {**trial, "outcome": outcome}
 
 
 def _measure_staged(seed, value, scorer, torch, output):

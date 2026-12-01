@@ -2837,6 +2837,28 @@ python -B -m benchmarks.compare_opening_pause_value_holdout --verification repor
 python -B -m benchmarks.replicate_opening_pause_value_holdout --verification reports/opening_pause_value_holdout_5601_5650/verification.json --output-dir reports/opening_pause_value_replication_5651_5700_reproduction
 ~~~
 
+### 暂停价值方案的百局端到端计时
+
+沿用已归档的 seed 5601–5700、权重、分流和 1,250 节点首步预算。在 Windows 11、Python 3.13.14、PyTorch 2.12.1 CPU 版单线程下，每轮对 100 局执行三个方案。六轮中，每个发牌各用一次三种方案的六种排列。计时包括发牌、首轮、分流，以及实际触发的首步排序、探测、暂停估值和续搜。归档读取、逐局核验和报告写入在计时区间外。
+
+下表为六轮累计时间的中位数，单位为秒。触发列仅累计实际进入首步分支的 10 局，仍包括这 10 局各自的完整首轮搜索。
+
+| 方案 | 百局 CPU | 百局墙钟 | 触发局 CPU | 触发局墙钟 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行融合首步 | 9.352 | 9.420 | 2.125 | 2.156 |
+| 两档冻结 | 9.266 | 9.306 | 2.219 | 2.226 |
+| 仅 20 节点档学习 | 9.438 | 9.394 | 2.281 | 2.290 |
+
+先在每轮内相减，再取差值中位数。相对现行融合首步，两档冻结的百局 CPU 和墙钟分别增加 0.078、0.075 秒，十局分别增加 0.102、0.041 秒。学习首档的百局分别增加 0.172、0.144 秒，十局分别增加 0.172、0.134 秒。学习首档的百局墙钟差在六轮之间从 −0.389 秒到 +0.369 秒，实测方向随轮次波动。
+
+单列阶段的墙钟耗时为 PyTorch 导入与配置 2.011 秒、加载权重 0.004 秒、准备评分器及读出 0.0001 秒、九次暖机合计 1.308 秒。暖机覆盖首轮即解、原队列续搜和首步分支三种路径。1,800 次正式搜索逐局匹配归档，包括分流、走法和节点计数。独立复算顺序、阶段计时和汇总，验证 80 份已归档胜局文件的摘要，并在拒绝文件打开的条件下重跑九次暖机。 [原始计时](../reports/opening_pause_value_timing_5601_5700/timings.json) · [独立核验](../reports/opening_pause_value_timing_5601_5700/verification.json)
+
+百局中学习首档多解两局，配对耗时的中位增量约为基线的 2%。下一批用预留 seed 5701–5750 复核收益，并保留现行融合首步和两档冻结，以分辨两级探测和学习估值各自贡献。
+
+~~~powershell
+python -B -m benchmarks.time_opening_pause_value --verification reports/opening_pause_value_replication_5651_5700/verification.json --output-dir reports/opening_pause_value_timing_5601_5700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
