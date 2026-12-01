@@ -48,27 +48,37 @@ def _load_holdout(verification, target):
     return source, failures, len(deals), scorers, _reference(source, source_data, target), _reference(verification, proof_data, target)
 
 
-def _rank(board, legal, successors, scorer, selected):
-    mode = "heuristic" if scorer is None else "combined"
-    order = _ranked_moves(board, None, None, mode, legal_moves=legal, score_moves=scorer, game_key=board.state_key())
-    by_move = dict(zip(legal, successors, strict=True))
+def _rank_in_order(successors, order):
+    by_index = {row["index"]: row for row in successors}
     seen = {}
     rows = []
-    for coordinate_rank, move in enumerate(order, 1):
-        branch = by_move[move]
+    for coordinate_rank, index in enumerate(order, 1):
+        branch = by_index[index]
         group = branch["symmetry_class"]
         representative = group not in seen
         class_rank = seen.setdefault(group, len(seen) + 1)
         rows.append({"index": branch["index"], "coordinate_rank": coordinate_rank, "class_rank": class_rank,
                      "deduplicated_rank": class_rank if representative else None})
-    if (len(rows) != len(legal) or len({row["index"] for row in rows}) != len(legal)
-            or next(row["index"] for row in rows if row["deduplicated_rank"] == 2) != selected):
-        raise ValueError("ranked successors disagree with the holdout branch choice")
+    if len(rows) != len(successors) or len({row["index"] for row in rows}) != len(successors):
+        raise ValueError("ranking does not contain every legal successor exactly once")
+    selected = next((row["index"] for row in rows if row["deduplicated_rank"] == 2), None)
+    if selected is None:
+        raise ValueError("ranking does not contain a second distinct successor")
     winning = {row["index"] for row in successors if row["outcome"]["solved"]}
     first_raw = next((row["coordinate_rank"] for row in rows if row["index"] in winning), None)
     first_class = next((row["deduplicated_rank"] for row in rows if row["index"] in winning and row["deduplicated_rank"] is not None), None)
     return {"selected_index": selected, "ranks": rows, "first_coordinate_win_rank": first_raw,
             "first_deduplicated_win_rank": first_class}
+
+
+def _rank(board, legal, successors, scorer, selected):
+    mode = "heuristic" if scorer is None else "combined"
+    order = _ranked_moves(board, None, None, mode, legal_moves=legal, score_moves=scorer, game_key=board.state_key())
+    by_move = {move: branch["index"] for move, branch in zip(legal, successors, strict=True)}
+    result = _rank_in_order(successors, (by_move[move] for move in order))
+    if result["selected_index"] != selected:
+        raise ValueError("ranked successors disagree with the holdout branch choice")
+    return result
 
 
 def _measure_case(source, case, scorers, output_dir, *, methods=METHODS):

@@ -1518,6 +1518,29 @@ seed 4327 的唯一获胜首步是把第 1 列末尾两张牌移到第 7 列。�
 python -B -m benchmarks.analyze_initial_fallback_value_holdout --verification reports/initial_fallback_value_holdout_4301_4350/verification.json --output-dir reports/initial_fallback_value_successors_4301_4350_reproduction
 ~~~
 
+### 后继状态价值与动作组合评分的对照
+
+对已核验的 15 局、527 个首步后继使用权重 0.1 的原比较 v4 checkpoint。动作组合评分仍从初始牌面给合法动作打分，再加同一启发式调整。后继状态价值在实际落子后的牌面上读取价值输出，按分数降序排列，并在并列时采用合法动作原顺序。价值训练的目标是 `1 − 剩余步数 / 深度` 截断至 `[0, 1]`，本轮用既有 1,250 节点分支的实际胜负评价排序。
+
+在同一发牌内，每个获胜后继与失败后继配对。获胜分数较高计 1 分，并列计 0.5，失败分数较高计 0 分。实际坐标比较包含全部后继，去重代表比较使用各评分方法实际保留的坐标。
+
+| 度量 | 动作组合评分 | 后继状态价值 |
+| --- | ---: | ---: |
+| 按实际坐标合计，获胜分数较高 | 367/1,033（35.5%） | 740/1,033（71.6%） |
+| 按各自去重代表合计，获胜分数较高 | 33/113（29.2%） | 70/113（61.9%） |
+| 实际坐标的逐局平均一致率（7 局） | 31.0% | 66.9% |
+| 去重代表的逐局平均一致率（6 局） | 31.7% | 60.8% |
+| 实际坐标第二名补回的发牌 | 4315 | 4302、4315、4318 |
+| 去重后第二名补回的发牌 | 4315 | 4302 |
+
+从 7 局可解发牌看，首个获胜坐标在状态价值排序下有 6 局前移，4315 保持第一。4327 唯一获胜坐标从第 33 移到第 21，代表名次从第 11 移到第 10。四个胜负混合的对称类中，两种评分保留的代表逐类相同，4337 的两个获胜坐标仍未被保留。
+
+在 PyTorch 2.12.1 CPU 单线程下，独立核对了 527 个分数和两套共 1,054 条名次，用另一组动作特征重算时价值输出逐项一致。既有动作组合排名逐局复现，并重新统计了两种配对口径。完整复跑报告逐字节相同。见 `reports/initial_fallback_state_value_4301_4350/analysis.json` 和 `verification.json`，复跑沿用本地权重 0.1 checkpoint。
+
+~~~powershell
+python -B -m benchmarks.analyze_initial_fallback_state_value --verification reports/initial_fallback_value_successors_4301_4350/verification.json --output reports/initial_fallback_state_value_4301_4350_reproduction/analysis.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,16 @@
+{
+  "archived_action_rankings_matched": 15,
+  "byte_identical_reproduction": true,
+  "mixed_classes_verified": 4,
+  "pair_metrics_independently_recounted": true,
+  "ranking_rows": 1054,
+  "report": {
+    "path": "analysis.json",
+    "sha256": "7da386e50ee34f6c4144c081dc97b013ea6f7d67ca28be1c7e9db2caaae41c93",
+    "size_bytes": 410790
+  },
+  "scored_openings": 527,
+  "temporary_duplicate_removed": true,
+  "value_independent_of_action_inputs": true,
+  "winning_labels": 50
+}

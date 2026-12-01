@@ -444,6 +444,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 该批首轮未解出的 15 局共搜索 527 个合法首步，50 个获胜首步分布在 7 局。诊断保留每个实际坐标的搜索结果，并记录三种评分在对称去重前后的名次。 [全首步诊断与复跑命令](docs/ai_experiment_notes.md#价值损失独立批次的全首步诊断)
 
+同一批后继中，冻结模型的状态价值输出把获胜坐标排在同局失败坐标之前的比例为 71.6%，动作组合评分为 35.5%。两种评分固定取去重后的第二名时，各补回 1 局。 [状态价值诊断与复跑命令](docs/ai_experiment_notes.md#后继状态价值与动作组合评分的对照)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)
