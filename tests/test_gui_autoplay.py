@@ -944,23 +944,26 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertIs(continuation, thread.call_args.kwargs["kwargs"]["continuation"])
 
     def test_tail_retry_requires_a_current_search_that_exhausted_its_node_budget(self):
-        for reason, stale, expected in (
-            ("max_nodes_exceeded", False, gui.tk.NORMAL),
-            ("max_nodes_exceeded", True, gui.tk.DISABLED),
-            ("max_depth_exceeded", False, gui.tk.DISABLED),
-            ("cancelled", False, gui.tk.DISABLED),
+        for reason, stale, retained, expected in (
+            ("max_nodes_exceeded", False, False, gui.tk.NORMAL),
+            ("max_nodes_exceeded", False, True, gui.tk.NORMAL),
+            ("max_nodes_exceeded", True, True, gui.tk.DISABLED),
+            ("max_depth_exceeded", False, False, gui.tk.DISABLED),
+            ("cancelled", False, False, gui.tk.DISABLED),
         ):
-            with self.subTest(reason=reason, stale=stale):
+            with self.subTest(reason=reason, stale=stale, retained=retained):
                 app = make_app(FreeCellGame(seed=4005))
                 app.update_playback_controls()
                 first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded", expanded_nodes=2300)
                 final = SolveResult(False, [], 5000, 4999, 20, reason, expanded_nodes=2600)
-                routed = FoundationRoutedResult(first, 24, "continuation", final)
+                continuation = Mock() if retained else None
+                routed = FoundationRoutedResult(first, 24, "continuation", final, continuation=continuation)
                 app.on_tail_progress_solve_finished(routed, app.playback_generation - int(stale))
 
                 self.assertEqual(expected, app.retry_button.kwargs["state"])
                 self.assertEqual(expected, app.alternate_retry_button.kwargs["state"])
-                self.assertEqual({}, app.retry_continuations)
+                queued = {gui.DEFAULT_SEARCH_PRIORITY: continuation} if retained and not stale else {}
+                self.assertEqual(queued, app.retry_continuations)
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (

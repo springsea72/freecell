@@ -1,10 +1,10 @@
 """Fixed-budget two-stage searches for an initial deal."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 
 from game_model import Move, Suit, symmetric_state_key
-from solver import FoundationStats, SolveResult, solve, solve_with_continuation
+from solver import FoundationStats, SearchContinuation, SolveResult, solve, solve_with_continuation
 
 
 FIRST_STAGE_NODES = 3750
@@ -23,6 +23,7 @@ class FoundationRoutedResult:
     result: SolveResult
     opening_move: Move | None = None
     first_peak_expansion: int | None = None
+    continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
 
 
 def distinct_successors(board, ranked):
@@ -107,7 +108,7 @@ def pending_near_peak_home(pause, peak):
 
 
 def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None,
-                          use_pending_home=False, cancel_requested=None):
+                          use_pending_home=False, cancel_requested=None, retain_continuation=False):
     stats = FoundationStats()
     pending_home = False
 
@@ -124,7 +125,8 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, opening_select
         return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
     if should_continue(peak, first_peak, first.expanded_nodes) or pending_home:
         result = queue.resume(FIRST_STAGE_NODES + FALLBACK_NODES, cancel_requested=cancel_requested)
-        return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak)
+        saved = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None
+        return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak, continuation=saved)
 
     del queue
     choice = (second_successor(ranked_successors(board, scorer)) if opening_selector is None
@@ -155,17 +157,18 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
 
 
 def solve_tail_progress_initial(board, *, opening_selector=None, use_pending_home=False,
-                                tail_expansions=TAIL_EXPANSIONS, cancel_requested=None):
+                                tail_expansions=TAIL_EXPANSIONS, cancel_requested=None, retain_continuation=False):
     """Continue after a late foundation peak, or search the selected opening.
 
     An opening selector receives the initial board and returns a (move, child)
     pair or None. The default selector takes the second heuristic successor.
     The optional queue signal also continues when a pending position can move
     a card home and its foundation count is within one card of the peak.
-    Tail expansions count back from the first-stage pause.
+    Tail expansions count back from the first-stage pause. With
+    retain_continuation, a budget-limited original queue remains resumable.
     """
     if type(tail_expansions) is not int or tail_expansions < 1:
         raise ValueError("tail_expansions must be a positive integer")
     should_continue = partial(tail_peak_improved, tail_expansions=tail_expansions)
     return _solve_routed_initial(board, should_continue, opening_selector=opening_selector, use_pending_home=use_pending_home,
-                                 cancel_requested=cancel_requested)
+                                 cancel_requested=cancel_requested, retain_continuation=retain_continuation)

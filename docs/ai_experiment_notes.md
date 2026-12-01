@@ -2433,13 +2433,32 @@ python replay.py traces/seed_004809_fusion.json --reproduce-search --check-searc
 
 可用 `gui.py --fusion-tail-routed` 传入终端使用的百局核验记录。记录通过校验后，窗口在初始牌面提供「融合分流求解」，使用同一 2,500 次展开窗口及延迟载入的模型。求解走既有后台线程和取消机制，胜局继续使用现有播放、跳步与保存入口。
 
-在 Tk 8.6.15 窗口中，4965 沿原队列解出并从第 0 步播放，4809 从融合首步续搜并可跳到第 1 步。两条播放都正常走到获胜。桌面保存文件与终端归档逐字节一致。取消 4809 的后台求解后，原牌面保留，迟到的求解结果未进入播放。4992 达到 5,000 节点上限后，可用原有默认排序从初始牌面重试。10,000 节点重试的结果及计数与独立直接搜索一致，该局仍未解出，换排序入口仍可用。
+在 Tk 8.6.15 窗口中，4965 沿原队列解出并从第 0 步播放，4809 从融合首步续搜并可跳到第 1 步。两条播放都正常走到获胜。桌面保存文件与终端归档逐字节一致。取消 4809 的后台求解后，原牌面保留，迟到的求解结果未进入播放。4992 达到 5,000 节点上限后的默认重试结果及计数与独立直接搜索一致，该局在 10,000 节点仍未解出，换排序入口仍可用。
 
 保存 trace 和牌局时，验收确认同路径和硬链接均受核验输入保护。真实窗口验收及两份胜局文件复跑逐字节一致。见 `reports/fusion_tail_routed_gui/verification.json`。
 
 ~~~powershell
 python gui.py --seed 4809 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
 python -B -m benchmarks.verify_fusion_tail_gui --terminal-verification reports/fusion_tail_routed_cli/verification.json --output-dir reports/fusion_tail_routed_gui_reproduction
+~~~
+
+### 桌面融合分流复用原队列重试
+
+桌面融合分流选择原队列且到累计 5,000 节点未解时，保留暂停的搜索。玩家点击原有的「加大预算重试」后，同一个后台队列继续到累计 10,000 节点。出现胜局后照常播放或保存。换排序使用该排序的独立队列；融合首步分支耗尽预算后的默认重试从发牌起点开始。
+
+| 发牌 seed | 默认重试累计展开 | 点击重试后的追加展开 | 避免重复展开 |
+| --- | ---: | ---: | ---: |
+| 5104 | 5,292 | 1,775 | 3,517 |
+| 5127 | 6,588 | 1,829 | 4,759 |
+| 5132 | 5,939 | 2,428 | 3,511 |
+
+三局均在真实 Tk 窗口从暂停队列解出，动作与计数和独立重搜相同。保存文件与从头重搜后使用同一桌面格式导出的文件逐字节一致；桌面格式省略默认的第 0 步搜索起点，补入该字段后也和实验归档一致。重试原队列时不会调用融合评分。
+
+真实窗口还验证了停止正在重试的队列、换牌后丢弃已经算出的迟到胜局、空闲时换牌清除暂停队列，以及换排序失败后仍保留默认队列。5102 的融合首步分支失败后仍可按默认排序重搜并获胜。另在禁用第三方包的运行中，4992 在 10,000 节点仍未解后，可在同一队列继续到 12,500，结果与独立搜索一致。桌面报告与三条新轨迹复跑逐字节一致，早期窗口验收报告和两条轨迹也保持一致。见 `reports/fusion_retry_gui/verification.json`。
+
+~~~powershell
+python gui.py --seed 5104 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python -B -m benchmarks.verify_fusion_retry_gui --retry-verification reports/fusion_opening_retry_holdout_5101_5150/verification.json --output-dir reports/fusion_retry_gui_reproduction
 ~~~
 
 ### 三批发牌的 CPU 计时

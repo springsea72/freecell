@@ -808,6 +808,7 @@ class GameGUI:
                 result = solve_tail_progress_initial(
                     game_snapshot, opening_selector=fusion_routing.select_opening,
                     tail_expansions=FUSION_TAIL_EXPANSIONS, cancel_requested=cancel_event.is_set,
+                    retain_continuation=True,
                 )
             elif continuation is not None:
                 result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
@@ -890,6 +891,8 @@ class GameGUI:
         if not result.solved and result.reason == "max_nodes_exceeded":
             self.retry_hint = False
             self.retry_priorities = GUI_RETRY_PRIORITIES
+            if routed.continuation is not None:
+                self.retry_continuations[DEFAULT_SEARCH_PRIORITY] = routed.continuation
         budget, depth, prefix, expanded = FIRST_STAGE_NODES, INITIAL_DEPTH, (), result.expanded_nodes
         phase = "首轮"
         if routed.route == "continuation":
