@@ -249,6 +249,27 @@ class LearnedPolicyEvalTests(unittest.TestCase):
         self.assertEqual(expected.state_key(), key)
         self.assertEqual(key, identity)
 
+    def test_successor_key_tracks_the_implicit_first_free_cell(self):
+        game = FreeCellGame(deal=empty_deal())
+        game.columns[0] = [card(Suit.SPADES, 9)]
+        game.free_cells[0] = card(Suit.HEARTS, 6)
+        before = game.state_key()
+        implicit = Move(MoveType.COL_TO_FREE, 0)
+        explicit = Move(MoveType.COL_TO_FREE, 0, 3)
+        visited = game.clone()
+        self.assertTrue(visited.apply_move(implicit))
+        self.assertEqual(card(Suit.SPADES, 9), visited.free_cells[1])
+
+        selected, after, key, identity = learned_policy_eval._choose_non_looping_successor(
+            game, None, visited={visited.state_key()}, candidates=(implicit, explicit), game_key=before,
+        )
+
+        self.assertEqual(explicit, selected)
+        self.assertEqual(card(Suit.SPADES, 9), after.free_cells[3])
+        self.assertEqual(after.state_key(), key)
+        self.assertEqual(key, identity)
+        self.assertEqual(before, game.state_key())
+
     def test_choose_non_looping_prefers_home_move_when_scores_are_close(self):
         game = FreeCellGame(deal=empty_deal())
         game.columns[0] = [card(Suit.SPADES, 1)]

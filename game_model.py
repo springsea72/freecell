@@ -44,6 +44,13 @@ class Suit(Enum):
     DIAMONDS = "♦"
 
 
+_HOME_KEY_INDEX = {suit.name: index for index, suit in enumerate(Suit)}
+
+
+def _replace_key_entry(entries, index, value):
+    return entries[:index] + (value,) + entries[index + 1:]
+
+
 class Card:
     def __init__(self, suit: Suit, value: int):
         self.suit = suit
@@ -351,10 +358,43 @@ class FreeCellGame:
             tuple(tuple(self._card_key(card) for card in self.home_cells[suit]) for suit in Suit),
         )
 
-    def _state_key_after_search_move(self, previous_key: tuple) -> tuple:
+    def _state_key_after_search_move(self, previous_key: tuple, move: Optional[Move] = None) -> tuple:
         """Build the key after one successful move from the previous search position."""
         if type(self) is not FreeCellGame:
             return self.state_key()
+        if move is None:
+            return self._state_key_from_pile_sizes(previous_key)
+
+        columns, free_cells, home_cells = previous_key
+        kind = move.move_type
+        source = move.from_idx
+        target = move.to_idx
+        if kind is MoveType.COL_TO_COL:
+            updated = list(columns)
+            column = columns[source]
+            updated[source] = column[:-move.count]
+            updated[target] = columns[target] + column[-move.count:]
+            return tuple(updated), free_cells, home_cells
+
+        if kind in (MoveType.COL_TO_FREE, MoveType.COL_TO_HOME):
+            card = columns[source][-1]
+            columns = _replace_key_entry(columns, source, columns[source][:-1])
+        else:
+            card = free_cells[source]
+            free_cells = _replace_key_entry(free_cells, source, None)
+
+        if kind is MoveType.COL_TO_FREE:
+            if target is None:
+                target = free_cells.index(None)
+            free_cells = _replace_key_entry(free_cells, target, card)
+        elif kind is MoveType.FREE_TO_COL:
+            columns = _replace_key_entry(columns, target, columns[target] + (card,))
+        else:
+            index = _HOME_KEY_INDEX[card[0]]
+            home_cells = _replace_key_entry(home_cells, index, home_cells[index] + (card,))
+        return columns, free_cells, home_cells
+
+    def _state_key_from_pile_sizes(self, previous_key):
         columns, _, home_cells = previous_key
         home_piles = (self.home_cells[suit] for suit in Suit)
         # A move only adds or removes cards at the end of a pile.

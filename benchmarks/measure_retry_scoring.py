@@ -1,6 +1,7 @@
 """Profile and time exact 10,000-node retries from the verified 48-deal archive."""
 
 import argparse
+import builtins
 import cProfile
 from hashlib import sha256
 import json
@@ -58,10 +59,19 @@ def _load_baseline(revision):
     source = subprocess.check_output(["git", "show", f"{commit}:solver.py"])
     model_source = subprocess.check_output(["git", "show", f"{commit}:game_model.py"])
     model_path = Path(sys.modules[FreeCellGame.__module__].__file__)
-    if model_path.read_bytes().replace(b"\r\n", b"\n") != model_source.replace(b"\r\n", b"\n"):
-        raise ValueError("game_model.py differs from the baseline used by both solvers")
     module = ModuleType("retry_scoring_baseline")
     sys.modules[module.__name__] = module
+    if model_path.read_bytes().replace(b"\r\n", b"\n") != model_source.replace(b"\r\n", b"\n"):
+        model = ModuleType("retry_game_model_baseline")
+        sys.modules[model.__name__] = model
+        exec(compile(model_source, "baseline/game_model.py", "exec"), vars(model))
+
+        def baseline_import(name, globals=None, locals=None, fromlist=(), level=0):
+            if name == "game_model" and level == 0:
+                return model
+            return builtins.__import__(name, globals, locals, fromlist, level)
+
+        module.__dict__["__builtins__"] = {**vars(builtins), "__import__": baseline_import}
     exec(compile(source, "baseline/solver.py", "exec"), vars(module))
     return commit, module.solve
 
@@ -72,13 +82,14 @@ def _search(run, board, priority):
 
 def _profile(trials, baseline):
     result = {}
+    board_type = baseline.__globals__["FreeCellGame"]
     for priority in PRIORITIES:
         profiler = cProfile.Profile()
         started = process_time_ns()
         for seed, order, expected in trials:
             if order != priority:
                 continue
-            measured = profiler.runcall(_search, baseline, FreeCellGame(seed=seed), priority)
+            measured = profiler.runcall(_search, baseline, board_type(seed=seed), priority)
             _check_result(measured, expected)
         cpu = process_time_ns() - started
         stats = pstats.Stats(profiler)
@@ -92,7 +103,7 @@ def _profile(trials, baseline):
 
 
 def _timed(run, seed, priority, expected):
-    board = FreeCellGame(seed=seed)
+    board = run.__globals__["FreeCellGame"](seed=seed)
     cpu = process_time_ns()
     wall = perf_counter_ns()
     result = _search(run, board, priority)
@@ -102,14 +113,14 @@ def _timed(run, seed, priority, expected):
     return {"cpu_ns": cpu, "wall_ns": wall}
 
 
-def _timings(trials, baseline):
+def _timings(trials, baseline, round_count):
     compared = {"baseline": baseline, "current": solve}
     names = tuple(compared)
     for seed, priority, expected in trials[:2]:
         for run in compared.values():
             _timed(run, seed, priority, expected)
     rounds = []
-    for round_index in range(ROUNDS):
+    for round_index in range(round_count):
         pairs = []
         for index, (seed, priority, expected) in enumerate(trials):
             order = names if (index + round_index + index // 2) % 2 == 0 else names[::-1]
@@ -119,7 +130,7 @@ def _timings(trials, baseline):
                 raise ValueError(f"seed {seed}, {priority}: {exc}") from exc
             pairs.append({"seed": seed, "priority": priority, "first": order[0], **values})
         rounds.append(pairs)
-        print(f"verified timing round {round_index + 1}/{ROUNDS}", file=sys.stderr, flush=True)
+        print(f"verified timing round {round_index + 1}/{round_count}", file=sys.stderr, flush=True)
 
     summary = {}
     for priority in (*PRIORITIES, "all"):
@@ -133,15 +144,18 @@ def _timings(trials, baseline):
     return {"rounds": rounds, "summary": summary}
 
 
-def run(verification, revision, target, *, profile):
+def run(verification, revision, target, *, profile, rounds=ROUNDS):
     trials, source = _cases(verification, target)
     commit, baseline = _load_baseline(revision)
     result = {"source": source, "baseline_commit": commit, "trial_count": len(trials),
+              "baseline_uses_current_game_model": baseline.__globals__["FreeCellGame"] is FreeCellGame,
               "environment": {"python": platform.python_version(), "platform": platform.platform()}}
     if profile:
         return {**result, "profiles": _profile(trials, baseline)}
     current = Path(solve.__code__.co_filename).read_bytes().replace(b"\r\n", b"\n")
-    return {**result, "current_solver_lf_sha256": sha256(current).hexdigest(), **_timings(trials, baseline)}
+    model = Path(sys.modules[FreeCellGame.__module__].__file__).read_bytes().replace(b"\r\n", b"\n")
+    return {**result, "current_solver_lf_sha256": sha256(current).hexdigest(),
+            "current_game_model_lf_sha256": sha256(model).hexdigest(), **_timings(trials, baseline, rounds)}
 
 
 def main(argv=None):
@@ -150,12 +164,15 @@ def main(argv=None):
     parser.add_argument("--verification", type=Path, required=True)
     parser.add_argument("--baseline", default=BASELINE)
     parser.add_argument("--profile", action="store_true")
+    parser.add_argument("--rounds", type=int, default=ROUNDS)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.output.exists():
             raise ValueError("output already exists")
-        write_json(args.output, run(args.verification, args.baseline, args.output, profile=args.profile))
+        if args.rounds < 1:
+            raise ValueError("at least one timing round is required")
+        write_json(args.output, run(args.verification, args.baseline, args.output, profile=args.profile, rounds=args.rounds))
     except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"retry scoring measurement failed: {exc}", file=sys.stderr)
         return 1

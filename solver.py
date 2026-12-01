@@ -237,7 +237,10 @@ def _search_steps(
                 _notify(observer, "on_child", node_idx, move, None, child_depth, False, False)
                 continue
 
-            key = child._state_key_after_search_move(node.state_key)
+            if type(child) is FreeCellGame:
+                key = child._state_key_after_search_move(node.state_key, move)
+            else:
+                key = child._state_key_after_search_move(node.state_key)
             identity = symmetric_state_key(key) if collapse_symmetries else key
             previous_idx = seen.get(identity)
             if previous_idx is not None:

@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
+import game_model
 import learned_policy
 from dataset_builder import winning_action_indices
 from dataset_jsonl import iter_jsonl
@@ -397,7 +398,10 @@ def _choose_non_looping_successor(
         probe = game._clone_search_layout()
         if not probe.apply_move(move):
             continue
-        key = probe._state_key_after_search_move(game_key)
+        if type(probe) is game_model.FreeCellGame:
+            key = probe._state_key_after_search_move(game_key, move)
+        else:
+            key = probe._state_key_after_search_move(game_key)
         identity = _state_identity(key, collapse_symmetries)
         if identity not in visited:
             return move, probe, key, identity

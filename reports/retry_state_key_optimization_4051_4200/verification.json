@@ -1,0 +1,26 @@
+{
+  "compared_moves_by_type": {
+    "COL_TO_COL": 21923,
+    "COL_TO_FREE": 25150,
+    "COL_TO_HOME": 1901,
+    "FREE_TO_COL": 5611,
+    "FREE_TO_HOME": 262
+  },
+  "current_solver_and_game_model_digests_verified": true,
+  "distinct_timing_cases": 96,
+  "each_variant_first_once_per_case": true,
+  "full_key_comparisons": 54847,
+  "implicit_free_moves": 9662,
+  "implicit_free_moves_to_nonzero_slot": 6126,
+  "multi_card_moves": 8447,
+  "paired_statistics_independently_recomputed": true,
+  "policy_rollouts_matched_to_previous": 96,
+  "source_positions": 3089,
+  "timed_searches_matched_to_archive": 384,
+  "timings": {
+    "path": "timings.json",
+    "sha256": "7aaef71023048e1331d32bdf8b6069adb0dbd4ae80f40531fd6fec4e02491859",
+    "size_bytes": 58842
+  },
+  "winning_traces_used": 26
+}

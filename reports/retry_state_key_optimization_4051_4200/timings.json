@@ -1,0 +1,2635 @@
+{
+  "baseline_commit": "d109d0a38c963c39c26d8f186b294c38ab5f5955",
+  "baseline_uses_current_game_model": false,
+  "current_game_model_lf_sha256": "d4aa321c6ea0dc3b3cdff1b5be7d73b2776a85b29d2ccb517ec271b1e62b16d2",
+  "current_solver_lf_sha256": "716bd154367a4eb65acd322c506377214662a50cb03c8c2f8c9dd5fa863a450c",
+  "environment": {
+    "platform": "Windows-11-10.0.26100-SP0",
+    "python": "3.13.14"
+  },
+  "rounds": [
+    [
+      {
+        "baseline": {
+          "cpu_ns": 796875000,
+          "wall_ns": 799836300
+        },
+        "current": {
+          "cpu_ns": 687500000,
+          "wall_ns": 681552700
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4054
+      },
+      {
+        "baseline": {
+          "cpu_ns": 875000000,
+          "wall_ns": 873200200
+        },
+        "current": {
+          "cpu_ns": 765625000,
+          "wall_ns": 776012000
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4054
+      },
+      {
+        "baseline": {
+          "cpu_ns": 703125000,
+          "wall_ns": 701574300
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 617311600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4060
+      },
+      {
+        "baseline": {
+          "cpu_ns": 781250000,
+          "wall_ns": 780276000
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 665445600
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4060
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 633629900
+        },
+        "current": {
+          "cpu_ns": 500000000,
+          "wall_ns": 510015200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4062
+      },
+      {
+        "baseline": {
+          "cpu_ns": 375000000,
+          "wall_ns": 377438500
+        },
+        "current": {
+          "cpu_ns": 296875000,
+          "wall_ns": 295186500
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4062
+      },
+      {
+        "baseline": {
+          "cpu_ns": 609375000,
+          "wall_ns": 609498400
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 508702400
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4068
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 637006800
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 534152000
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4068
+      },
+      {
+        "baseline": {
+          "cpu_ns": 609375000,
+          "wall_ns": 605608200
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 527792600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4071
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 670178500
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 573965000
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4071
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 689241200
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 557978200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4072
+      },
+      {
+        "baseline": {
+          "cpu_ns": 78125000,
+          "wall_ns": 71697600
+        },
+        "current": {
+          "cpu_ns": 46875000,
+          "wall_ns": 54787100
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4072
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 764078600
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 633807500
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4074
+      },
+      {
+        "baseline": {
+          "cpu_ns": 578125000,
+          "wall_ns": 578955900
+        },
+        "current": {
+          "cpu_ns": 500000000,
+          "wall_ns": 498968400
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4074
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 647958500
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 513065200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4076
+      },
+      {
+        "baseline": {
+          "cpu_ns": 562500000,
+          "wall_ns": 585166300
+        },
+        "current": {
+          "cpu_ns": 484375000,
+          "wall_ns": 477396200
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4076
+      },
+      {
+        "baseline": {
+          "cpu_ns": 234375000,
+          "wall_ns": 231996100
+        },
+        "current": {
+          "cpu_ns": 187500000,
+          "wall_ns": 192646200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4082
+      },
+      {
+        "baseline": {
+          "cpu_ns": 171875000,
+          "wall_ns": 162353800
+        },
+        "current": {
+          "cpu_ns": 109375000,
+          "wall_ns": 123928000
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4082
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 715931600
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 571728600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4083
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 654333200
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 543995100
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4083
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 768278500
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 599732100
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4089
+      },
+      {
+        "baseline": {
+          "cpu_ns": 734375000,
+          "wall_ns": 736991600
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 619410400
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4089
+      },
+      {
+        "baseline": {
+          "cpu_ns": 328125000,
+          "wall_ns": 325528600
+        },
+        "current": {
+          "cpu_ns": 265625000,
+          "wall_ns": 263047900
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4093
+      },
+      {
+        "baseline": {
+          "cpu_ns": 156250000,
+          "wall_ns": 160906700
+        },
+        "current": {
+          "cpu_ns": 125000000,
+          "wall_ns": 139309500
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4093
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 700558700
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 567602900
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4095
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 635251400
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 517724900
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4095
+      },
+      {
+        "baseline": {
+          "cpu_ns": 578125000,
+          "wall_ns": 583320000
+        },
+        "current": {
+          "cpu_ns": 484375000,
+          "wall_ns": 484643900
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4098
+      },
+      {
+        "baseline": {
+          "cpu_ns": 250000000,
+          "wall_ns": 236203100
+        },
+        "current": {
+          "cpu_ns": 187500000,
+          "wall_ns": 188903100
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4098
+      },
+      {
+        "baseline": {
+          "cpu_ns": 593750000,
+          "wall_ns": 614475100
+        },
+        "current": {
+          "cpu_ns": 468750000,
+          "wall_ns": 489503600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4100
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 662504200
+        },
+        "current": {
+          "cpu_ns": 484375000,
+          "wall_ns": 481668500
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4100
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 671815000
+        },
+        "current": {
+          "cpu_ns": 500000000,
+          "wall_ns": 508599200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4102
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 769383500
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 595997000
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4102
+      },
+      {
+        "baseline": {
+          "cpu_ns": 875000000,
+          "wall_ns": 860614800
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 648011000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4103
+      },
+      {
+        "baseline": {
+          "cpu_ns": 359375000,
+          "wall_ns": 373840600
+        },
+        "current": {
+          "cpu_ns": 312500000,
+          "wall_ns": 309183400
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4103
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 771528600
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 593000000
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4106
+      },
+      {
+        "baseline": {
+          "cpu_ns": 781250000,
+          "wall_ns": 776813400
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 644104500
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4106
+      },
+      {
+        "baseline": {
+          "cpu_ns": 593750000,
+          "wall_ns": 599980100
+        },
+        "current": {
+          "cpu_ns": 484375000,
+          "wall_ns": 473492300
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4107
+      },
+      {
+        "baseline": {
+          "cpu_ns": 62500000,
+          "wall_ns": 75179600
+        },
+        "current": {
+          "cpu_ns": 62500000,
+          "wall_ns": 59937700
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4107
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 628696200
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 532508100
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4109
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 649513500
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 526111500
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4109
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 627128400
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 535700300
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4110
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 680694800
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 559830200
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4110
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 722024600
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 558140400
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4112
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 745155400
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 610675900
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4112
+      },
+      {
+        "baseline": {
+          "cpu_ns": 390625000,
+          "wall_ns": 415236500
+        },
+        "current": {
+          "cpu_ns": 312500000,
+          "wall_ns": 316341000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4118
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 654143300
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 547310400
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4118
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 635338000
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 526579500
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4119
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 692544800
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 647545600
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4119
+      },
+      {
+        "baseline": {
+          "cpu_ns": 390625000,
+          "wall_ns": 390843500
+        },
+        "current": {
+          "cpu_ns": 328125000,
+          "wall_ns": 332623500
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4122
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 716703700
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 656066800
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4122
+      },
+      {
+        "baseline": {
+          "cpu_ns": 875000000,
+          "wall_ns": 893109300
+        },
+        "current": {
+          "cpu_ns": 718750000,
+          "wall_ns": 730251000
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4128
+      },
+      {
+        "baseline": {
+          "cpu_ns": 109375000,
+          "wall_ns": 120049300
+        },
+        "current": {
+          "cpu_ns": 78125000,
+          "wall_ns": 94485400
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4128
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 772274000
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 661166400
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4131
+      },
+      {
+        "baseline": {
+          "cpu_ns": 921875000,
+          "wall_ns": 915572200
+        },
+        "current": {
+          "cpu_ns": 671875000,
+          "wall_ns": 686009700
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4131
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 716274100
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 649085300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4132
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 761354900
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 640705000
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4132
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 703661200
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 576283000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4135
+      },
+      {
+        "baseline": {
+          "cpu_ns": 812500000,
+          "wall_ns": 834774300
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 632096100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4135
+      },
+      {
+        "baseline": {
+          "cpu_ns": 906250000,
+          "wall_ns": 936965700
+        },
+        "current": {
+          "cpu_ns": 718750000,
+          "wall_ns": 722349600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4136
+      },
+      {
+        "baseline": {
+          "cpu_ns": 109375000,
+          "wall_ns": 111828800
+        },
+        "current": {
+          "cpu_ns": 93750000,
+          "wall_ns": 94829800
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4136
+      },
+      {
+        "baseline": {
+          "cpu_ns": 343750000,
+          "wall_ns": 339204800
+        },
+        "current": {
+          "cpu_ns": 234375000,
+          "wall_ns": 256772600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4138
+      },
+      {
+        "baseline": {
+          "cpu_ns": 890625000,
+          "wall_ns": 883705900
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 671865100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4138
+      },
+      {
+        "baseline": {
+          "cpu_ns": 828125000,
+          "wall_ns": 827205000
+        },
+        "current": {
+          "cpu_ns": 703125000,
+          "wall_ns": 710497400
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4142
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 744330600
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 618478700
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4142
+      },
+      {
+        "baseline": {
+          "cpu_ns": 796875000,
+          "wall_ns": 811014100
+        },
+        "current": {
+          "cpu_ns": 671875000,
+          "wall_ns": 682029700
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4155
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 679176000
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 600627700
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4155
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 679349600
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 563852300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4163
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 751595900
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 587380100
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4163
+      },
+      {
+        "baseline": {
+          "cpu_ns": 281250000,
+          "wall_ns": 273581900
+        },
+        "current": {
+          "cpu_ns": 218750000,
+          "wall_ns": 222688300
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4164
+      },
+      {
+        "baseline": {
+          "cpu_ns": 515625000,
+          "wall_ns": 517436600
+        },
+        "current": {
+          "cpu_ns": 421875000,
+          "wall_ns": 424168200
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4164
+      },
+      {
+        "baseline": {
+          "cpu_ns": 468750000,
+          "wall_ns": 471529400
+        },
+        "current": {
+          "cpu_ns": 390625000,
+          "wall_ns": 379387900
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4171
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 684890600
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 523070200
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4171
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 672841600
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 546536600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4176
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 639351200
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 539653900
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4176
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 688167300
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 559550300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4177
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 633949600
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 546442000
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4177
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 645973600
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 541797400
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4178
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 622215900
+        },
+        "current": {
+          "cpu_ns": 484375000,
+          "wall_ns": 486164100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4178
+      },
+      {
+        "baseline": {
+          "cpu_ns": 453125000,
+          "wall_ns": 448830600
+        },
+        "current": {
+          "cpu_ns": 390625000,
+          "wall_ns": 385525300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4180
+      },
+      {
+        "baseline": {
+          "cpu_ns": 703125000,
+          "wall_ns": 715859000
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 555564400
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4180
+      },
+      {
+        "baseline": {
+          "cpu_ns": 703125000,
+          "wall_ns": 698054200
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 582841400
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4182
+      },
+      {
+        "baseline": {
+          "cpu_ns": 218750000,
+          "wall_ns": 216424700
+        },
+        "current": {
+          "cpu_ns": 171875000,
+          "wall_ns": 171715100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4182
+      },
+      {
+        "baseline": {
+          "cpu_ns": 343750000,
+          "wall_ns": 341484000
+        },
+        "current": {
+          "cpu_ns": 281250000,
+          "wall_ns": 283700200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4186
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 657926500
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 550195000
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4186
+      },
+      {
+        "baseline": {
+          "cpu_ns": 531250000,
+          "wall_ns": 528081200
+        },
+        "current": {
+          "cpu_ns": 437500000,
+          "wall_ns": 431681400
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4188
+      },
+      {
+        "baseline": {
+          "cpu_ns": 578125000,
+          "wall_ns": 581375600
+        },
+        "current": {
+          "cpu_ns": 453125000,
+          "wall_ns": 461515900
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4188
+      },
+      {
+        "baseline": {
+          "cpu_ns": 390625000,
+          "wall_ns": 395764700
+        },
+        "current": {
+          "cpu_ns": 343750000,
+          "wall_ns": 333873200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4191
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 624868400
+        },
+        "current": {
+          "cpu_ns": 500000000,
+          "wall_ns": 496641900
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4191
+      },
+      {
+        "baseline": {
+          "cpu_ns": 468750000,
+          "wall_ns": 473769900
+        },
+        "current": {
+          "cpu_ns": 406250000,
+          "wall_ns": 395110600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4194
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 685731400
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 547546600
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4194
+      },
+      {
+        "baseline": {
+          "cpu_ns": 406250000,
+          "wall_ns": 407189000
+        },
+        "current": {
+          "cpu_ns": 343750000,
+          "wall_ns": 349834200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4196
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 685200800
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 535179300
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4196
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 742441100
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 633431200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4197
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 752620300
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 649202700
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4197
+      },
+      {
+        "baseline": {
+          "cpu_ns": 531250000,
+          "wall_ns": 540008500
+        },
+        "current": {
+          "cpu_ns": 421875000,
+          "wall_ns": 416206700
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4200
+      },
+      {
+        "baseline": {
+          "cpu_ns": 859375000,
+          "wall_ns": 851532900
+        },
+        "current": {
+          "cpu_ns": 671875000,
+          "wall_ns": 668987100
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4200
+      }
+    ],
+    [
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 655565900
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 527233900
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4054
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 764297600
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 653728200
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4054
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 678787500
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 575563400
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4060
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 770761400
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 648243800
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4060
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 640544100
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 543134800
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4062
+      },
+      {
+        "baseline": {
+          "cpu_ns": 375000000,
+          "wall_ns": 377715300
+        },
+        "current": {
+          "cpu_ns": 312500000,
+          "wall_ns": 302769400
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4062
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 640129400
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 541860000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4068
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 708176200
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 546706100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4068
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 678285900
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 576979300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4071
+      },
+      {
+        "baseline": {
+          "cpu_ns": 734375000,
+          "wall_ns": 732381000
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 661932500
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4071
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 770663100
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 601764000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4072
+      },
+      {
+        "baseline": {
+          "cpu_ns": 62500000,
+          "wall_ns": 71988300
+        },
+        "current": {
+          "cpu_ns": 62500000,
+          "wall_ns": 57991800
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4072
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 765853400
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 618987300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4074
+      },
+      {
+        "baseline": {
+          "cpu_ns": 593750000,
+          "wall_ns": 590530700
+        },
+        "current": {
+          "cpu_ns": 468750000,
+          "wall_ns": 475326400
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4074
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 657922400
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 514444100
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4076
+      },
+      {
+        "baseline": {
+          "cpu_ns": 578125000,
+          "wall_ns": 567010500
+        },
+        "current": {
+          "cpu_ns": 468750000,
+          "wall_ns": 467564600
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4076
+      },
+      {
+        "baseline": {
+          "cpu_ns": 234375000,
+          "wall_ns": 234678100
+        },
+        "current": {
+          "cpu_ns": 203125000,
+          "wall_ns": 203635600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4082
+      },
+      {
+        "baseline": {
+          "cpu_ns": 140625000,
+          "wall_ns": 154099500
+        },
+        "current": {
+          "cpu_ns": 125000000,
+          "wall_ns": 125105200
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4082
+      },
+      {
+        "baseline": {
+          "cpu_ns": 734375000,
+          "wall_ns": 737194700
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 586865500
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4083
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 701359100
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 574306300
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4083
+      },
+      {
+        "baseline": {
+          "cpu_ns": 781250000,
+          "wall_ns": 780104100
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 610960100
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4089
+      },
+      {
+        "baseline": {
+          "cpu_ns": 765625000,
+          "wall_ns": 763627400
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 661903700
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4089
+      },
+      {
+        "baseline": {
+          "cpu_ns": 343750000,
+          "wall_ns": 342246700
+        },
+        "current": {
+          "cpu_ns": 328125000,
+          "wall_ns": 366959800
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4093
+      },
+      {
+        "baseline": {
+          "cpu_ns": 187500000,
+          "wall_ns": 185749800
+        },
+        "current": {
+          "cpu_ns": 156250000,
+          "wall_ns": 162856100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4093
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 748953200
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 607929200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4095
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 701844800
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 581609600
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4095
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 634602400
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 542818400
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4098
+      },
+      {
+        "baseline": {
+          "cpu_ns": 250000000,
+          "wall_ns": 246551700
+        },
+        "current": {
+          "cpu_ns": 218750000,
+          "wall_ns": 214537100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4098
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 626460300
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 512915800
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4100
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 696915500
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 554465000
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4100
+      },
+      {
+        "baseline": {
+          "cpu_ns": 546875000,
+          "wall_ns": 559772000
+        },
+        "current": {
+          "cpu_ns": 437500000,
+          "wall_ns": 446733200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4102
+      },
+      {
+        "baseline": {
+          "cpu_ns": 625000000,
+          "wall_ns": 640855400
+        },
+        "current": {
+          "cpu_ns": 515625000,
+          "wall_ns": 518502000
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4102
+      },
+      {
+        "baseline": {
+          "cpu_ns": 781250000,
+          "wall_ns": 791200800
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 624549600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4103
+      },
+      {
+        "baseline": {
+          "cpu_ns": 406250000,
+          "wall_ns": 405832700
+        },
+        "current": {
+          "cpu_ns": 328125000,
+          "wall_ns": 323191500
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4103
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 774478400
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 618901600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4106
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 684925900
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 610335000
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4106
+      },
+      {
+        "baseline": {
+          "cpu_ns": 593750000,
+          "wall_ns": 593009000
+        },
+        "current": {
+          "cpu_ns": 437500000,
+          "wall_ns": 456381000
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4107
+      },
+      {
+        "baseline": {
+          "cpu_ns": 78125000,
+          "wall_ns": 80176300
+        },
+        "current": {
+          "cpu_ns": 78125000,
+          "wall_ns": 66678700
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4107
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 738705800
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 590617100
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4109
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 699672800
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 577464000
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4109
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 678733900
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 554697800
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4110
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 671679600
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 543892200
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4110
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 653608100
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 546565300
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4112
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 652082700
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 538467200
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4112
+      },
+      {
+        "baseline": {
+          "cpu_ns": 437500000,
+          "wall_ns": 440353000
+        },
+        "current": {
+          "cpu_ns": 343750000,
+          "wall_ns": 341299600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4118
+      },
+      {
+        "baseline": {
+          "cpu_ns": 734375000,
+          "wall_ns": 724069800
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 614081300
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4118
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 709042800
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 568821000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4119
+      },
+      {
+        "baseline": {
+          "cpu_ns": 734375000,
+          "wall_ns": 737259000
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 617716700
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4119
+      },
+      {
+        "baseline": {
+          "cpu_ns": 375000000,
+          "wall_ns": 381580200
+        },
+        "current": {
+          "cpu_ns": 328125000,
+          "wall_ns": 324286900
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4122
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 667942600
+        },
+        "current": {
+          "cpu_ns": 531250000,
+          "wall_ns": 518886500
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4122
+      },
+      {
+        "baseline": {
+          "cpu_ns": 828125000,
+          "wall_ns": 834416300
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 657714600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4128
+      },
+      {
+        "baseline": {
+          "cpu_ns": 125000000,
+          "wall_ns": 117627500
+        },
+        "current": {
+          "cpu_ns": 93750000,
+          "wall_ns": 92343900
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4128
+      },
+      {
+        "baseline": {
+          "cpu_ns": 812500000,
+          "wall_ns": 817121200
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 593480200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4131
+      },
+      {
+        "baseline": {
+          "cpu_ns": 890625000,
+          "wall_ns": 910684000
+        },
+        "current": {
+          "cpu_ns": 640625000,
+          "wall_ns": 654229800
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4131
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 639355800
+        },
+        "current": {
+          "cpu_ns": 500000000,
+          "wall_ns": 506250200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4132
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 649278600
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 552003300
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4132
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 665123400
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 548434500
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4135
+      },
+      {
+        "baseline": {
+          "cpu_ns": 734375000,
+          "wall_ns": 757543200
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 613506400
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4135
+      },
+      {
+        "baseline": {
+          "cpu_ns": 843750000,
+          "wall_ns": 843498200
+        },
+        "current": {
+          "cpu_ns": 750000000,
+          "wall_ns": 748354900
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4136
+      },
+      {
+        "baseline": {
+          "cpu_ns": 125000000,
+          "wall_ns": 115906300
+        },
+        "current": {
+          "cpu_ns": 93750000,
+          "wall_ns": 101476600
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4136
+      },
+      {
+        "baseline": {
+          "cpu_ns": 359375000,
+          "wall_ns": 374510700
+        },
+        "current": {
+          "cpu_ns": 281250000,
+          "wall_ns": 289841700
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4138
+      },
+      {
+        "baseline": {
+          "cpu_ns": 1062500000,
+          "wall_ns": 1093405800
+        },
+        "current": {
+          "cpu_ns": 1031250000,
+          "wall_ns": 1038699300
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4138
+      },
+      {
+        "baseline": {
+          "cpu_ns": 1062500000,
+          "wall_ns": 1061503000
+        },
+        "current": {
+          "cpu_ns": 703125000,
+          "wall_ns": 702749800
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4142
+      },
+      {
+        "baseline": {
+          "cpu_ns": 703125000,
+          "wall_ns": 711310100
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 578199900
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4142
+      },
+      {
+        "baseline": {
+          "cpu_ns": 781250000,
+          "wall_ns": 799145600
+        },
+        "current": {
+          "cpu_ns": 671875000,
+          "wall_ns": 665685500
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4155
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 669941700
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 560833600
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4155
+      },
+      {
+        "baseline": {
+          "cpu_ns": 703125000,
+          "wall_ns": 715850300
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 607955000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4163
+      },
+      {
+        "baseline": {
+          "cpu_ns": 843750000,
+          "wall_ns": 852437300
+        },
+        "current": {
+          "cpu_ns": 687500000,
+          "wall_ns": 686687900
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4163
+      },
+      {
+        "baseline": {
+          "cpu_ns": 328125000,
+          "wall_ns": 328432600
+        },
+        "current": {
+          "cpu_ns": 265625000,
+          "wall_ns": 268860600
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4164
+      },
+      {
+        "baseline": {
+          "cpu_ns": 562500000,
+          "wall_ns": 557296900
+        },
+        "current": {
+          "cpu_ns": 453125000,
+          "wall_ns": 454190300
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4164
+      },
+      {
+        "baseline": {
+          "cpu_ns": 484375000,
+          "wall_ns": 482401800
+        },
+        "current": {
+          "cpu_ns": 390625000,
+          "wall_ns": 394487000
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4171
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 695583300
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 569713200
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4171
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 764136900
+        },
+        "current": {
+          "cpu_ns": 609375000,
+          "wall_ns": 605676400
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4176
+      },
+      {
+        "baseline": {
+          "cpu_ns": 750000000,
+          "wall_ns": 758233100
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 632835900
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4176
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 734936400
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 567200800
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4177
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 652982100
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 543992200
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4177
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 724176000
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 544257100
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4178
+      },
+      {
+        "baseline": {
+          "cpu_ns": 640625000,
+          "wall_ns": 637537400
+        },
+        "current": {
+          "cpu_ns": 500000000,
+          "wall_ns": 497311700
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4178
+      },
+      {
+        "baseline": {
+          "cpu_ns": 437500000,
+          "wall_ns": 442315300
+        },
+        "current": {
+          "cpu_ns": 390625000,
+          "wall_ns": 388967600
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4180
+      },
+      {
+        "baseline": {
+          "cpu_ns": 828125000,
+          "wall_ns": 858177400
+        },
+        "current": {
+          "cpu_ns": 625000000,
+          "wall_ns": 631788600
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4180
+      },
+      {
+        "baseline": {
+          "cpu_ns": 906250000,
+          "wall_ns": 902098800
+        },
+        "current": {
+          "cpu_ns": 734375000,
+          "wall_ns": 733236200
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4182
+      },
+      {
+        "baseline": {
+          "cpu_ns": 250000000,
+          "wall_ns": 252238800
+        },
+        "current": {
+          "cpu_ns": 203125000,
+          "wall_ns": 207423800
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4182
+      },
+      {
+        "baseline": {
+          "cpu_ns": 359375000,
+          "wall_ns": 384329400
+        },
+        "current": {
+          "cpu_ns": 328125000,
+          "wall_ns": 327545800
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4186
+      },
+      {
+        "baseline": {
+          "cpu_ns": 828125000,
+          "wall_ns": 833995900
+        },
+        "current": {
+          "cpu_ns": 656250000,
+          "wall_ns": 649133100
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4186
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 708697800
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 574891700
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4188
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 689347000
+        },
+        "current": {
+          "cpu_ns": 546875000,
+          "wall_ns": 561226800
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4188
+      },
+      {
+        "baseline": {
+          "cpu_ns": 453125000,
+          "wall_ns": 447296100
+        },
+        "current": {
+          "cpu_ns": 359375000,
+          "wall_ns": 361282500
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4191
+      },
+      {
+        "baseline": {
+          "cpu_ns": 671875000,
+          "wall_ns": 679190800
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 576103400
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4191
+      },
+      {
+        "baseline": {
+          "cpu_ns": 531250000,
+          "wall_ns": 551608900
+        },
+        "current": {
+          "cpu_ns": 421875000,
+          "wall_ns": 415346300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4194
+      },
+      {
+        "baseline": {
+          "cpu_ns": 718750000,
+          "wall_ns": 725964500
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 581856900
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4194
+      },
+      {
+        "baseline": {
+          "cpu_ns": 375000000,
+          "wall_ns": 397662100
+        },
+        "current": {
+          "cpu_ns": 343750000,
+          "wall_ns": 343307200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4196
+      },
+      {
+        "baseline": {
+          "cpu_ns": 656250000,
+          "wall_ns": 664340900
+        },
+        "current": {
+          "cpu_ns": 562500000,
+          "wall_ns": 559016300
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4196
+      },
+      {
+        "baseline": {
+          "cpu_ns": 687500000,
+          "wall_ns": 687688000
+        },
+        "current": {
+          "cpu_ns": 593750000,
+          "wall_ns": 590732300
+        },
+        "first": "current",
+        "priority": "default",
+        "seed": 4197
+      },
+      {
+        "baseline": {
+          "cpu_ns": 703125000,
+          "wall_ns": 708219900
+        },
+        "current": {
+          "cpu_ns": 578125000,
+          "wall_ns": 580252400
+        },
+        "first": "baseline",
+        "priority": "buried-first",
+        "seed": 4197
+      },
+      {
+        "baseline": {
+          "cpu_ns": 468750000,
+          "wall_ns": 490189700
+        },
+        "current": {
+          "cpu_ns": 406250000,
+          "wall_ns": 410205200
+        },
+        "first": "baseline",
+        "priority": "default",
+        "seed": 4200
+      },
+      {
+        "baseline": {
+          "cpu_ns": 843750000,
+          "wall_ns": 852932100
+        },
+        "current": {
+          "cpu_ns": 687500000,
+          "wall_ns": 685886700
+        },
+        "first": "current",
+        "priority": "buried-first",
+        "seed": 4200
+      }
+    ]
+  ],
+  "source": {
+    "report": {
+      "path": "../retry_order_divergence_4051_4200/analysis.json",
+      "sha256": "7b1a0fe78c3f8804365e18240d4effb2905cc63afd7be4801f4004559de69981",
+      "size_bytes": 2669493
+    },
+    "verification": {
+      "path": "../retry_order_divergence_4051_4200/verification.json",
+      "sha256": "c293953551e95e63c9b009ea756c06fd5c067c53edc7eecd010905376c6a61d6",
+      "size_bytes": 433
+    }
+  },
+  "summary": {
+    "all": {
+      "cpu_ns": {
+        "median_round_ns": {
+          "baseline": 58718750000.0,
+          "current": 48132812500.0
+        },
+        "paired_median_change_ns": -109375000.0,
+        "round_totals_ns": {
+          "baseline": [
+            58000000000,
+            59437500000
+          ],
+          "current": [
+            47437500000,
+            48828125000
+          ]
+        }
+      },
+      "wall_ns": {
+        "median_round_ns": {
+          "baseline": 59250176000.0,
+          "current": 48433528750.0
+        },
+        "paired_median_change_ns": -114222950.0,
+        "round_totals_ns": {
+          "baseline": [
+            58349702300,
+            60150649700
+          ],
+          "current": [
+            47788717200,
+            49078340300
+          ]
+        }
+      }
+    },
+    "buried-first": {
+      "cpu_ns": {
+        "median_round_ns": {
+          "baseline": 28765625000.0,
+          "current": 23640625000.0
+        },
+        "paired_median_change_ns": -109375000.0,
+        "round_totals_ns": {
+          "baseline": [
+            28468750000,
+            29062500000
+          ],
+          "current": [
+            23171875000,
+            24109375000
+          ]
+        }
+      },
+      "wall_ns": {
+        "median_round_ns": {
+          "baseline": 29034944000.0,
+          "current": 23828556100.0
+        },
+        "paired_median_change_ns": -112092450.0,
+        "round_totals_ns": {
+          "baseline": [
+            28628207800,
+            29441680200
+          ],
+          "current": [
+            23430139300,
+            24226972900
+          ]
+        }
+      }
+    },
+    "default": {
+      "cpu_ns": {
+        "median_round_ns": {
+          "baseline": 29953125000.0,
+          "current": 24492187500.0
+        },
+        "paired_median_change_ns": -109375000.0,
+        "round_totals_ns": {
+          "baseline": [
+            29531250000,
+            30375000000
+          ],
+          "current": [
+            24265625000,
+            24718750000
+          ]
+        }
+      },
+      "wall_ns": {
+        "median_round_ns": {
+          "baseline": 30215232000.0,
+          "current": 24604972650.0
+        },
+        "paired_median_change_ns": -115355050.0,
+        "round_totals_ns": {
+          "baseline": [
+            29721494500,
+            30708969500
+          ],
+          "current": [
+            24358577900,
+            24851367400
+          ]
+        }
+      }
+    }
+  },
+  "trial_count": 96
+}

@@ -173,7 +173,7 @@ class FreeCellGameTests(unittest.TestCase):
         game.home_cells[Suit.DIAMONDS] = [card(Suit.DIAMONDS, 1)]
         game.home_cells = dict(reversed(list(game.home_cells.items())))
         before = game.state_key()
-        moves = game.generate_legal_moves()
+        moves = [*game.generate_legal_moves(), Move(MoveType.COL_TO_FREE, 0)]
         self.assertEqual(set(MoveType), {move.move_type for move in moves})
 
         for move in moves:
@@ -182,8 +182,17 @@ class FreeCellGameTests(unittest.TestCase):
             self.assertTrue(reference.apply_move(move))
             self.assertTrue(child.apply_move(move))
             self.assertEqual(before, game.state_key(), move)
-            self.assertEqual(reference.state_key(), child.state_key(), move)
-            self.assertEqual(child.state_key(), child._state_key_after_search_move(before), move)
+            full_key = child.state_key()
+            updated_key = child._state_key_after_search_move(before, move)
+            self.assertEqual(reference.state_key(), full_key, move)
+            self.assertEqual(full_key, updated_key, move)
+            self.assertEqual(full_key, child._state_key_after_search_move(before), move)
+            for old, new in zip(before, updated_key):
+                if old == new:
+                    self.assertIs(old, new, move)
+                for old_entry, new_entry in zip(old, new):
+                    if old_entry == new_entry:
+                        self.assertIs(old_entry, new_entry, move)
 
     def test_won_state(self):
         game = FreeCellGame(deal=empty_deal())

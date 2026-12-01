@@ -1311,6 +1311,26 @@ python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_or
 python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --output reports/retry_scoring_optimization_4051_4200_reproduction/timings.json
 ~~~
 
+### 按动作更新单步牌面键
+
+已知上一牌面和成功执行的动作时，只更新变化的牌列、空当槽或归堆。其他不可变元组和牌的键直接复用。列移入空当时以旧牌面的首个空槽处理自动选位。求解与策略后继筛选都传入已执行的动作，并保留旧接口供只提供上一牌面键的调用使用。
+
+从 26 条归档胜局提取 3,089 个牌面，逐个重放 54,847 个合法后继。五种移动的增量键均与完整重建一致，其中包括 8,447 次多张牌移动、9,662 次空当自动选位，自动选位有 6,126 次落入编号非 0 的空当。沿用两批共 48 个发牌，各用普通和对称等价判定运行启发式策略，96 次游玩的动作、访问量和结束原因均与旧调用路径一致。
+
+配对基线使用 `d109d0a` 中的求解器和牌局模型，两个版本各用自己的牌局类型，确保命中各自的标准牌面路径。沿用 48 个归档发牌、两种排序和 10,000 节点上限，进行两轮交替顺序的计时。每次比较完整走法、结束原因与搜索计数。
+
+| 排序 | 每轮求解数 | 基线 CPU 中位数 | 增量更新 CPU 中位数 | CPU 时间减少 |
+| --- | ---: | ---: | ---: | ---: |
+| 默认 | 48 | 29.953 秒 | 24.492 秒 | 18.23% |
+| 低牌压埋优先 | 48 | 28.766 秒 | 23.641 秒 | 17.82% |
+| 两种合计 | 96 | 58.719 秒 | 48.133 秒 | 18.03% |
+
+整批经过时间中位数从 59.250 秒降至 48.434 秒。384 次计时求解的动作、结束原因及计数都与归档一致。重新核对各组运行顺序、两份当前源码的指纹及时间统计。见 `reports/retry_state_key_optimization_4051_4200/timings.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --baseline d109d0a --rounds 2 --output reports/retry_state_key_optimization_4051_4200_reproduction/timings.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
