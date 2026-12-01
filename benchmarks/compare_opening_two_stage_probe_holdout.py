@@ -81,11 +81,19 @@ def _load_inputs(verification, target, torch):
     return value, scorer, diagnostics, len(historical), {**model_refs, "pooled_baselines": refs}
 
 
-def _run_two_stage(seed, choices, value, torch, output):
+def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, trace_name="two_stage"):
     first, second, searches, initial_pending, renewed_pending = [], [], [], [], []
     chosen = limit = result = None
     spent = expanded = 0
     phase = "exhausted"
+
+    def score(records, pending, budget):
+        if score_nodes is None:
+            _add_pending_scores(records, pending, value, torch)
+        else:
+            scores = score_nodes(budget, [node for _, node in pending])
+            for (index, _), estimate in zip(pending, scores, strict=True):
+                records[index]["pending"]["value"] = estimate
     for position, (identity, _, board) in enumerate(choices):
         pauses = []
         record, probed, queue, node = _start_probe(identity, board, probe_nodes=FIRST, pauses=pauses)
@@ -100,7 +108,7 @@ def _run_two_stage(seed, choices, value, torch, output):
             initial_pending.append((position, node))
 
     if chosen is None:
-        _add_pending_scores(first, initial_pending, value, torch)
+        score(first, initial_pending, FIRST)
         advance = sorted((i for i, _ in initial_pending), key=lambda i: (-first[i]["pending"]["value"], i))[:ADVANCE]
         second_results = {}
         for position in advance:
@@ -118,7 +126,7 @@ def _run_two_stage(seed, choices, value, torch, output):
             if node is not None:
                 renewed_pending.append((len(second) - 1, node))
         if chosen is None and renewed_pending:
-            _add_pending_scores(second, renewed_pending, value, torch)
+            score(second, renewed_pending, SECOND)
             pick = min((i for i, _ in renewed_pending), key=lambda i: (-second[i]["pending"]["value"], second_results[i][0]))
             chosen, before, queue = second_results[pick]
             limit = SECOND + FALLBACK_NODES - spent
@@ -130,10 +138,10 @@ def _run_two_stage(seed, choices, value, torch, output):
         raise ValueError("the staged queue searches exceeded the fixed branch budget")
     outcome = None
     if chosen is not None:
-        identity, move, board = choices[chosen]
+        _, move, board = choices[chosen]
         if result != solve(board, limit, DEPTH, collapse_symmetries=True):
             raise ValueError("the selected queue did not reproduce at its cumulative node limit")
-        trace = output / "traces" / f"seed_{seed:06d}" / "two_stage.json"
+        trace = output / "traces" / f"seed_{seed:06d}" / f"{trace_name}.json"
         outcome = _result(result, trace, output, seed, limit, DEPTH, prefix=(move,))
     return {"first_attempts": first, "second_attempts": second, "phase": phase,
             "selected_index": None if chosen is None else choices[chosen][0]["index"], "selected_limit": limit,
