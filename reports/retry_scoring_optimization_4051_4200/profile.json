@@ -1,0 +1,1690 @@
+{
+  "baseline_commit": "9332090aabe968793d027dbd7d1288b85ad970d3",
+  "environment": {
+    "platform": "Windows-11-10.0.26100-SP0",
+    "python": "3.13.14"
+  },
+  "profiles": {
+    "buried-first": {
+      "functions": [
+        {
+          "calls": 48,
+          "cumulative_seconds": 111.71240440000001,
+          "file": "measure_retry_scoring.py",
+          "line": 64,
+          "name": "_search",
+          "self_seconds": 0.00015020000000000002
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 111.7122542,
+          "file": "solver.py",
+          "line": 69,
+          "name": "solve",
+          "self_seconds": 0.0001394
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 111.71211480000001,
+          "file": "solver.py",
+          "line": 117,
+          "name": "_advance_search",
+          "self_seconds": 0.00024920000000000004
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 111.71186560000001,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'send' of 'generator' objects>",
+          "self_seconds": 0.30008270000000004
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 111.4117829,
+          "file": "solver.py",
+          "line": 124,
+          "name": "_search_steps",
+          "self_seconds": 6.5922571
+        },
+        {
+          "calls": 978868,
+          "cumulative_seconds": 26.7555887,
+          "file": "game_model.py",
+          "line": 354,
+          "name": "_state_key_after_search_move",
+          "self_seconds": 6.516182000000001
+        },
+        {
+          "calls": 315808,
+          "cumulative_seconds": 26.0423882,
+          "file": "game_model.py",
+          "line": 282,
+          "name": "generate_legal_moves",
+          "self_seconds": 13.0508246
+        },
+        {
+          "calls": 413458,
+          "cumulative_seconds": 19.8671276,
+          "file": "solver.py",
+          "line": 431,
+          "name": "_buried_first_state_score",
+          "self_seconds": 0.4201421
+        },
+        {
+          "calls": 413458,
+          "cumulative_seconds": 19.4469855,
+          "file": "solver.py",
+          "line": 411,
+          "name": "_state_score",
+          "self_seconds": 1.0665448
+        },
+        {
+          "calls": 978868,
+          "cumulative_seconds": 9.834753000000001,
+          "file": "game_model.py",
+          "line": 390,
+          "name": "_clone_search_layout",
+          "self_seconds": 2.0371858
+        },
+        {
+          "calls": 413458,
+          "cumulative_seconds": 8.425977600000001,
+          "file": "solver.py",
+          "line": 471,
+          "name": "_sequence_metrics",
+          "self_seconds": 1.3608712
+        },
+        {
+          "calls": 4894340,
+          "cumulative_seconds": 8.1080659,
+          "file": "game_model.py",
+          "line": 367,
+          "name": "<genexpr>",
+          "self_seconds": 2.6239836000000003
+        },
+        {
+          "calls": 8809812,
+          "cumulative_seconds": 7.8218547,
+          "file": "game_model.py",
+          "line": 362,
+          "name": "<genexpr>",
+          "self_seconds": 3.5437443
+        },
+        {
+          "calls": 978868,
+          "cumulative_seconds": 7.117940600000001,
+          "file": "game_model.py",
+          "line": 221,
+          "name": "apply_move",
+          "self_seconds": 1.0575442000000002
+        },
+        {
+          "calls": 978868,
+          "cumulative_seconds": 7.0248346,
+          "file": "copy.py",
+          "line": 62,
+          "name": "copy",
+          "self_seconds": 2.6443828000000003
+        },
+        {
+          "calls": 3307664,
+          "cumulative_seconds": 6.6393689,
+          "file": "solver.py",
+          "line": 481,
+          "name": "_movable_suffix_length",
+          "self_seconds": 2.8218038
+        },
+        {
+          "calls": 2273640,
+          "cumulative_seconds": 6.2828847,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.sorted>",
+          "self_seconds": 2.7634467000000003
+        },
+        {
+          "calls": 29375132,
+          "cumulative_seconds": 5.846794900000001,
+          "file": "game_model.py",
+          "line": 112,
+          "name": "can_move_to_column",
+          "self_seconds": 4.8768836
+        },
+        {
+          "calls": 978868,
+          "cumulative_seconds": 5.770852700000001,
+          "file": "game_model.py",
+          "line": 181,
+          "name": "can_apply_move",
+          "self_seconds": 1.2720499
+        },
+        {
+          "calls": 63238219,
+          "cumulative_seconds": 5.6710265,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.len>",
+          "self_seconds": 5.6710265
+        },
+        {
+          "calls": 4894340,
+          "cumulative_seconds": 4.543910100000001,
+          "file": "game_model.py",
+          "line": 359,
+          "name": "<genexpr>",
+          "self_seconds": 2.2941825000000002
+        },
+        {
+          "calls": 413458,
+          "cumulative_seconds": 4.304380800000001,
+          "file": "solver.py",
+          "line": 492,
+          "name": "_buried_low_card_penalty",
+          "self_seconds": 3.2925671000000003
+        },
+        {
+          "calls": 4894340,
+          "cumulative_seconds": 3.9846723,
+          "file": "game_model.py",
+          "line": 366,
+          "name": "<genexpr>",
+          "self_seconds": 1.4532425
+        },
+        {
+          "calls": 978916,
+          "cumulative_seconds": 3.8836208,
+          "file": "game_model.py",
+          "line": 428,
+          "name": "symmetric_state_key",
+          "self_seconds": 0.9949403000000001
+        },
+        {
+          "calls": 3810306,
+          "cumulative_seconds": 3.6969846000000004,
+          "file": "game_model.py",
+          "line": 120,
+          "name": "can_move_to_home",
+          "self_seconds": 1.9486207000000002
+        },
+        {
+          "calls": 413458,
+          "cumulative_seconds": 3.6425674000000003,
+          "file": "solver.py",
+          "line": 501,
+          "name": "_next_home_blocker_penalty",
+          "self_seconds": 2.786194
+        },
+        {
+          "calls": 459222,
+          "cumulative_seconds": 3.6424431000000004,
+          "file": "game_model.py",
+          "line": 164,
+          "name": "can_move_sequence_between_columns",
+          "self_seconds": 0.9909075
+        },
+        {
+          "calls": 315808,
+          "cumulative_seconds": 3.5638694,
+          "file": "solver.py",
+          "line": 358,
+          "name": "_ordered_moves",
+          "self_seconds": 0.16966520000000002
+        },
+        {
+          "calls": 7083069,
+          "cumulative_seconds": 3.5350125,
+          "file": "solver.py",
+          "line": 522,
+          "name": "_is_valid_sequence_pair",
+          "self_seconds": 2.4182348
+        },
+        {
+          "calls": 776080,
+          "cumulative_seconds": 3.4474187,
+          "file": "game_model.py",
+          "line": 381,
+          "name": "is_won",
+          "self_seconds": 1.4539429000000001
+        },
+        {
+          "calls": 9206294,
+          "cumulative_seconds": 3.4119252,
+          "file": "enum.py",
+          "line": 1312,
+          "name": "__hash__",
+          "self_seconds": 2.2212063
+        },
+        {
+          "calls": 4387805,
+          "cumulative_seconds": 3.2482191,
+          "file": "game_model.py",
+          "line": 415,
+          "name": "_card_key",
+          "self_seconds": 1.5243262000000002
+        },
+        {
+          "calls": 2801320,
+          "cumulative_seconds": 3.1342879000000003,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.sum>",
+          "self_seconds": 1.5984645000000002
+        },
+        {
+          "calls": 1488847,
+          "cumulative_seconds": 3.0968188000000003,
+          "file": "game_model.py",
+          "line": 373,
+          "name": "_updated_pile_key",
+          "self_seconds": 2.0004113
+        },
+        {
+          "calls": 996588,
+          "cumulative_seconds": 2.8891037,
+          "file": "solver.py",
+          "line": 359,
+          "name": "<lambda>",
+          "self_seconds": 0.3883787
+        },
+        {
+          "calls": 981412,
+          "cumulative_seconds": 2.7735928000000003,
+          "file": "copy.py",
+          "line": 248,
+          "name": "_reconstruct",
+          "self_seconds": 1.3760844
+        },
+        {
+          "calls": 996588,
+          "cumulative_seconds": 2.500725,
+          "file": "solver.py",
+          "line": 362,
+          "name": "_move_priority",
+          "self_seconds": 1.6716419
+        },
+        {
+          "calls": 780473,
+          "cumulative_seconds": 2.4896135000000004,
+          "file": "game_model.py",
+          "line": 156,
+          "name": "max_movable_sequence_length",
+          "self_seconds": 1.0128556
+        },
+        {
+          "calls": 4387805,
+          "cumulative_seconds": 1.7238929,
+          "file": "enum.py",
+          "line": 199,
+          "name": "__get__",
+          "self_seconds": 1.2722726
+        },
+        {
+          "calls": 2976828,
+          "cumulative_seconds": 1.7193543,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'get' of 'dict' objects>",
+          "self_seconds": 1.7193543
+        },
+        {
+          "calls": 3201012,
+          "cumulative_seconds": 1.5381734,
+          "file": "game_model.py",
+          "line": 133,
+          "name": "is_valid_sequence",
+          "self_seconds": 1.4685086
+        },
+        {
+          "calls": 776080,
+          "cumulative_seconds": 1.3689285,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.all>",
+          "self_seconds": 0.2710552
+        },
+        {
+          "calls": 1552710,
+          "cumulative_seconds": 1.332238,
+          "file": "game_model.py",
+          "line": 382,
+          "name": "<genexpr>",
+          "self_seconds": 0.820211
+        },
+        {
+          "calls": 9206294,
+          "cumulative_seconds": 1.1907189,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.hash>",
+          "self_seconds": 1.1907189
+        },
+        {
+          "calls": 9570826,
+          "cumulative_seconds": 1.1167777,
+          "file": "solver.py",
+          "line": 526,
+          "name": "_card_color",
+          "self_seconds": 1.1167777
+        },
+        {
+          "calls": 6447290,
+          "cumulative_seconds": 1.0883849,
+          "file": "enum.py",
+          "line": 799,
+          "name": "<genexpr>",
+          "self_seconds": 1.0883849
+        },
+        {
+          "calls": 5820876,
+          "cumulative_seconds": 1.0395761000000001,
+          "file": "game_model.py",
+          "line": 52,
+          "name": "color",
+          "self_seconds": 1.0395761000000001
+        },
+        {
+          "calls": 2214921,
+          "cumulative_seconds": 0.975099,
+          "file": "game_model.py",
+          "line": 419,
+          "name": "_valid_column_index",
+          "self_seconds": 0.7267823
+        },
+        {
+          "calls": 996342,
+          "cumulative_seconds": 0.9144968000000001,
+          "file": "solver.py",
+          "line": 296,
+          "name": "_is_redundant_destination",
+          "self_seconds": 0.5628945000000001
+        },
+        {
+          "calls": 5625502,
+          "cumulative_seconds": 0.7330901000000001,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.isinstance>",
+          "self_seconds": 0.7330901000000001
+        },
+        {
+          "calls": 3446583,
+          "cumulative_seconds": 0.7095399,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'copy' of 'list' objects>",
+          "self_seconds": 0.7095399
+        },
+        {
+          "calls": 2067290,
+          "cumulative_seconds": 0.6560965000000001,
+          "file": "solver.py",
+          "line": 413,
+          "name": "<genexpr>",
+          "self_seconds": 0.5072165000000001
+        },
+        {
+          "calls": 981412,
+          "cumulative_seconds": 0.6560363,
+          "file": "copyreg.py",
+          "line": 98,
+          "name": "__newobj__",
+          "self_seconds": 0.46608520000000003
+        },
+        {
+          "calls": 4566557,
+          "cumulative_seconds": 0.6303343,
+          "file": "game_model.py",
+          "line": 432,
+          "name": "<genexpr>",
+          "self_seconds": 0.6303343
+        },
+        {
+          "calls": 981412,
+          "cumulative_seconds": 0.6227143,
+          "file": "~",
+          "line": 0,
+          "name": "<method '__reduce_ex__' of 'object' objects>",
+          "self_seconds": 0.6227143
+        },
+        {
+          "calls": 1754996,
+          "cumulative_seconds": 0.570405,
+          "file": "enum.py",
+          "line": 795,
+          "name": "__iter__",
+          "self_seconds": 0.570405
+        },
+        {
+          "calls": 3721074,
+          "cumulative_seconds": 0.5005455,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.max>",
+          "self_seconds": 0.5005455
+        },
+        {
+          "calls": 393267,
+          "cumulative_seconds": 0.49876240000000005,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method _heapq.heappop>",
+          "self_seconds": 0.49876240000000005
+        },
+        {
+          "calls": 4387805,
+          "cumulative_seconds": 0.45162030000000003,
+          "file": "enum.py",
+          "line": 1332,
+          "name": "name",
+          "self_seconds": 0.45162030000000003
+        },
+        {
+          "calls": 1726875,
+          "cumulative_seconds": 0.3855022,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'append' of 'list' objects>",
+          "self_seconds": 0.3855022
+        },
+        {
+          "calls": 729266,
+          "cumulative_seconds": 0.3805407,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.next>",
+          "self_seconds": 0.2332451
+        },
+        {
+          "calls": 981412,
+          "cumulative_seconds": 0.37984640000000003,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'update' of 'dict' objects>",
+          "self_seconds": 0.37984640000000003
+        },
+        {
+          "calls": 315808,
+          "cumulative_seconds": 0.371471,
+          "file": "solver.py",
+          "line": 323,
+          "name": "_notify_expand",
+          "self_seconds": 0.2812207
+        },
+        {
+          "calls": 2520324,
+          "cumulative_seconds": 0.36594390000000004,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.min>",
+          "self_seconds": 0.36594390000000004
+        },
+        {
+          "calls": 1965512,
+          "cumulative_seconds": 0.3598832,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.getattr>",
+          "self_seconds": 0.3598832
+        },
+        {
+          "calls": 1644006,
+          "cumulative_seconds": 0.34538080000000004,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'index' of 'tuple' objects>",
+          "self_seconds": 0.34538080000000004
+        },
+        {
+          "calls": 996588,
+          "cumulative_seconds": 0.3443046,
+          "file": "solver.py",
+          "line": 436,
+          "name": "_reverse_move_penalty",
+          "self_seconds": 0.3443046
+        },
+        {
+          "calls": 689003,
+          "cumulative_seconds": 0.32127110000000003,
+          "file": "solver.py",
+          "line": 464,
+          "name": "_revealed_card_score",
+          "self_seconds": 0.2575815
+        },
+        {
+          "calls": 413458,
+          "cumulative_seconds": 0.2776151,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method _heapq.heappush>",
+          "self_seconds": 0.2776151
+        },
+        {
+          "calls": 834631,
+          "cumulative_seconds": 0.2691021,
+          "file": "game_model.py",
+          "line": 158,
+          "name": "<genexpr>",
+          "self_seconds": 0.2691021
+        },
+        {
+          "calls": 1973233,
+          "cumulative_seconds": 0.255199,
+          "file": "solver.py",
+          "line": 414,
+          "name": "<genexpr>",
+          "self_seconds": 0.255199
+        },
+        {
+          "calls": 265759,
+          "cumulative_seconds": 0.22508860000000003,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'add' of 'set' objects>",
+          "self_seconds": 0.1266143
+        },
+        {
+          "calls": 863899,
+          "cumulative_seconds": 0.219643,
+          "file": "game_model.py",
+          "line": 157,
+          "name": "<genexpr>",
+          "self_seconds": 0.219643
+        },
+        {
+          "calls": 468889,
+          "cumulative_seconds": 0.21914750000000002,
+          "file": "game_model.py",
+          "line": 423,
+          "name": "_valid_free_index",
+          "self_seconds": 0.1735346
+        },
+        {
+          "calls": 981412,
+          "cumulative_seconds": 0.1899511,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method __new__ of type object at 0x00007FFEB245B8A0>",
+          "self_seconds": 0.1899511
+        },
+        {
+          "calls": 1294784,
+          "cumulative_seconds": 0.18462930000000002,
+          "file": "solver.py",
+          "line": 314,
+          "name": "_notify",
+          "self_seconds": 0.18462930000000002
+        },
+        {
+          "calls": 981412,
+          "cumulative_seconds": 0.1642065,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.hasattr>",
+          "self_seconds": 0.1642065
+        },
+        {
+          "calls": 984100,
+          "cumulative_seconds": 0.1578967,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.issubclass>",
+          "self_seconds": 0.1578967
+        },
+        {
+          "calls": 321251,
+          "cumulative_seconds": 0.1491472,
+          "file": "game_model.py",
+          "line": 287,
+          "name": "<genexpr>",
+          "self_seconds": 0.1491472
+        },
+        {
+          "calls": 438314,
+          "cumulative_seconds": 0.1357828,
+          "file": "solver.py",
+          "line": 415,
+          "name": "<genexpr>",
+          "self_seconds": 0.1357828
+        },
+        {
+          "calls": 459222,
+          "cumulative_seconds": 0.131517,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'extend' of 'list' objects>",
+          "self_seconds": 0.131517
+        },
+        {
+          "calls": 413470,
+          "cumulative_seconds": 0.1096878,
+          "file": "<string>",
+          "line": 2,
+          "name": "__init__",
+          "self_seconds": 0.1096878
+        },
+        {
+          "calls": 416050,
+          "cumulative_seconds": 0.1073563,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'items' of 'dict' objects>",
+          "self_seconds": 0.1073563
+        },
+        {
+          "calls": 263788,
+          "cumulative_seconds": 0.060762800000000006,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'pop' of 'list' objects>",
+          "self_seconds": 0.060762800000000006
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.0582847,
+          "file": "game_model.py",
+          "line": 387,
+          "name": "clone",
+          "self_seconds": 0.0002988
+        },
+        {
+          "calls": 18864,
+          "cumulative_seconds": 0.05798590000000001,
+          "file": "copy.py",
+          "line": 119,
+          "name": "deepcopy",
+          "self_seconds": 0.023586600000000003
+        },
+        {
+          "calls": 2592,
+          "cumulative_seconds": 0.056546200000000005,
+          "file": "copy.py",
+          "line": 218,
+          "name": "_deepcopy_dict",
+          "self_seconds": 0.0045948000000000004
+        },
+        {
+          "calls": 672,
+          "cumulative_seconds": 0.054458900000000005,
+          "file": "copy.py",
+          "line": 192,
+          "name": "_deepcopy_list",
+          "self_seconds": 0.0016993000000000002
+        },
+        {
+          "calls": 315808,
+          "cumulative_seconds": 0.048667100000000005,
+          "file": "solver.py",
+          "line": 331,
+          "name": "_observer_callback",
+          "self_seconds": 0.048667100000000005
+        },
+        {
+          "calls": 54399,
+          "cumulative_seconds": 0.019724600000000002,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'copy' of 'dict' objects>",
+          "self_seconds": 0.019724600000000002
+        },
+        {
+          "calls": 5088,
+          "cumulative_seconds": 0.0047843,
+          "file": "copy.py",
+          "line": 253,
+          "name": "<genexpr>",
+          "self_seconds": 0.0011669
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.004375700000000001,
+          "file": "game_model.py",
+          "line": 347,
+          "name": "state_key",
+          "self_seconds": 0.00037160000000000003
+        },
+        {
+          "calls": 5808,
+          "cumulative_seconds": 0.0042695,
+          "file": "copy.py",
+          "line": 232,
+          "name": "_keep_alive",
+          "self_seconds": 0.0026873
+        },
+        {
+          "calls": 432,
+          "cumulative_seconds": 0.0035013,
+          "file": "game_model.py",
+          "line": 349,
+          "name": "<genexpr>",
+          "self_seconds": 0.0006541
+        },
+        {
+          "calls": 30528,
+          "cumulative_seconds": 0.0029463000000000002,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.id>",
+          "self_seconds": 0.0029463000000000002
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.0012723,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "self_seconds": 0.0012723
+        },
+        {
+          "calls": 12,
+          "cumulative_seconds": 0.0009894,
+          "file": "solver.py",
+          "line": 347,
+          "name": "_rebuild_path",
+          "self_seconds": 0.000773
+        },
+        {
+          "calls": 10368,
+          "cumulative_seconds": 0.0009737000000000001,
+          "file": "copy.py",
+          "line": 173,
+          "name": "_deepcopy_atomic",
+          "self_seconds": 0.0009737000000000001
+        },
+        {
+          "calls": 2688,
+          "cumulative_seconds": 0.0002583,
+          "file": "enum.py",
+          "line": 1318,
+          "name": "__deepcopy__",
+          "self_seconds": 0.0002583
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 8.83e-05,
+          "file": "solver.py",
+          "line": 340,
+          "name": "_finish",
+          "self_seconds": 7.840000000000001e-05
+        },
+        {
+          "calls": 240,
+          "cumulative_seconds": 3.49e-05,
+          "file": "game_model.py",
+          "line": 350,
+          "name": "<genexpr>",
+          "self_seconds": 3.49e-05
+        },
+        {
+          "calls": 192,
+          "cumulative_seconds": 2.1400000000000002e-05,
+          "file": "game_model.py",
+          "line": 351,
+          "name": "<genexpr>",
+          "self_seconds": 2.1400000000000002e-05
+        },
+        {
+          "calls": 12,
+          "cumulative_seconds": 5.500000000000001e-06,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'reverse' of 'list' objects>",
+          "self_seconds": 5.500000000000001e-06
+        }
+      ],
+      "profile_cpu_ns": 110062500000,
+      "profile_total_seconds": 110.95757940000009
+    },
+    "default": {
+      "functions": [
+        {
+          "calls": 48,
+          "cumulative_seconds": 158.34093330000002,
+          "file": "measure_retry_scoring.py",
+          "line": 64,
+          "name": "_search",
+          "self_seconds": 0.00017160000000000002
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 158.3407617,
+          "file": "solver.py",
+          "line": 69,
+          "name": "solve",
+          "self_seconds": 0.00016230000000000001
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 158.3405994,
+          "file": "solver.py",
+          "line": 117,
+          "name": "_advance_search",
+          "self_seconds": 0.000264
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 158.34033540000001,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'send' of 'generator' objects>",
+          "self_seconds": 0.45325560000000004
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 157.8870798,
+          "file": "solver.py",
+          "line": 124,
+          "name": "_search_steps",
+          "self_seconds": 9.3780745
+        },
+        {
+          "calls": 343992,
+          "cumulative_seconds": 38.2726351,
+          "file": "game_model.py",
+          "line": 282,
+          "name": "generate_legal_moves",
+          "self_seconds": 19.1541111
+        },
+        {
+          "calls": 1036324,
+          "cumulative_seconds": 37.6240534,
+          "file": "game_model.py",
+          "line": 354,
+          "name": "_state_key_after_search_move",
+          "self_seconds": 9.031503500000001
+        },
+        {
+          "calls": 427513,
+          "cumulative_seconds": 26.448663000000003,
+          "file": "solver.py",
+          "line": 411,
+          "name": "_state_score",
+          "self_seconds": 1.4848272
+        },
+        {
+          "calls": 1036324,
+          "cumulative_seconds": 14.313448200000002,
+          "file": "game_model.py",
+          "line": 390,
+          "name": "_clone_search_layout",
+          "self_seconds": 2.9222740000000003
+        },
+        {
+          "calls": 427513,
+          "cumulative_seconds": 11.675467000000001,
+          "file": "solver.py",
+          "line": 471,
+          "name": "_sequence_metrics",
+          "self_seconds": 1.8487597
+        },
+        {
+          "calls": 5181620,
+          "cumulative_seconds": 11.445453,
+          "file": "game_model.py",
+          "line": 367,
+          "name": "<genexpr>",
+          "self_seconds": 3.6669651
+        },
+        {
+          "calls": 9326916,
+          "cumulative_seconds": 10.9962394,
+          "file": "game_model.py",
+          "line": 362,
+          "name": "<genexpr>",
+          "self_seconds": 5.0442276
+        },
+        {
+          "calls": 1036324,
+          "cumulative_seconds": 10.2879687,
+          "file": "copy.py",
+          "line": 62,
+          "name": "copy",
+          "self_seconds": 3.8879022
+        },
+        {
+          "calls": 1036324,
+          "cumulative_seconds": 10.071249100000001,
+          "file": "game_model.py",
+          "line": 221,
+          "name": "apply_move",
+          "self_seconds": 1.5363425000000002
+        },
+        {
+          "calls": 3420104,
+          "cumulative_seconds": 9.2573726,
+          "file": "solver.py",
+          "line": 481,
+          "name": "_movable_suffix_length",
+          "self_seconds": 3.9348991000000004
+        },
+        {
+          "calls": 2416736,
+          "cumulative_seconds": 8.993716000000001,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.sorted>",
+          "self_seconds": 3.9990470000000005
+        },
+        {
+          "calls": 32093140,
+          "cumulative_seconds": 8.5671236,
+          "file": "game_model.py",
+          "line": 112,
+          "name": "can_move_to_column",
+          "self_seconds": 7.1285677000000005
+        },
+        {
+          "calls": 1036324,
+          "cumulative_seconds": 8.1122989,
+          "file": "game_model.py",
+          "line": 181,
+          "name": "can_apply_move",
+          "self_seconds": 1.8041745
+        },
+        {
+          "calls": 65594040,
+          "cumulative_seconds": 7.707993900000001,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.len>",
+          "self_seconds": 7.707993900000001
+        },
+        {
+          "calls": 5181620,
+          "cumulative_seconds": 6.519545300000001,
+          "file": "game_model.py",
+          "line": 359,
+          "name": "<genexpr>",
+          "self_seconds": 3.3420490000000003
+        },
+        {
+          "calls": 5181620,
+          "cumulative_seconds": 5.6639472,
+          "file": "game_model.py",
+          "line": 366,
+          "name": "<genexpr>",
+          "self_seconds": 2.0646115000000003
+        },
+        {
+          "calls": 1036372,
+          "cumulative_seconds": 5.5932683,
+          "file": "game_model.py",
+          "line": 428,
+          "name": "symmetric_state_key",
+          "self_seconds": 1.4203137000000001
+        },
+        {
+          "calls": 427513,
+          "cumulative_seconds": 5.4901264,
+          "file": "solver.py",
+          "line": 492,
+          "name": "_buried_low_card_penalty",
+          "self_seconds": 4.2349799
+        },
+        {
+          "calls": 4150527,
+          "cumulative_seconds": 5.3930008,
+          "file": "game_model.py",
+          "line": 120,
+          "name": "can_move_to_home",
+          "self_seconds": 2.8679390000000002
+        },
+        {
+          "calls": 478579,
+          "cumulative_seconds": 5.117375,
+          "file": "game_model.py",
+          "line": 164,
+          "name": "can_move_sequence_between_columns",
+          "self_seconds": 1.3768362
+        },
+        {
+          "calls": 343992,
+          "cumulative_seconds": 5.0726716000000005,
+          "file": "solver.py",
+          "line": 358,
+          "name": "_ordered_moves",
+          "self_seconds": 0.25191020000000003
+        },
+        {
+          "calls": 427513,
+          "cumulative_seconds": 5.0629797000000005,
+          "file": "solver.py",
+          "line": 501,
+          "name": "_next_home_blocker_penalty",
+          "self_seconds": 3.8590606000000003
+        },
+        {
+          "calls": 807132,
+          "cumulative_seconds": 4.9625404,
+          "file": "game_model.py",
+          "line": 381,
+          "name": "is_won",
+          "self_seconds": 2.1216096
+        },
+        {
+          "calls": 7338121,
+          "cumulative_seconds": 4.9370319,
+          "file": "solver.py",
+          "line": 522,
+          "name": "_is_valid_sequence_pair",
+          "self_seconds": 3.3542752
+        },
+        {
+          "calls": 9950627,
+          "cumulative_seconds": 4.9066837,
+          "file": "enum.py",
+          "line": 1312,
+          "name": "__hash__",
+          "self_seconds": 3.1969201000000003
+        },
+        {
+          "calls": 4640629,
+          "cumulative_seconds": 4.5945788,
+          "file": "game_model.py",
+          "line": 415,
+          "name": "_card_key",
+          "self_seconds": 2.1598942
+        },
+        {
+          "calls": 2941825,
+          "cumulative_seconds": 4.3502706,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.sum>",
+          "self_seconds": 2.2303925000000002
+        },
+        {
+          "calls": 1574617,
+          "cumulative_seconds": 4.2863324,
+          "file": "game_model.py",
+          "line": 373,
+          "name": "_updated_pile_key",
+          "self_seconds": 2.7657354
+        },
+        {
+          "calls": 1056236,
+          "cumulative_seconds": 4.0974393000000005,
+          "file": "solver.py",
+          "line": 359,
+          "name": "<lambda>",
+          "self_seconds": 0.549365
+        },
+        {
+          "calls": 1038868,
+          "cumulative_seconds": 4.023898,
+          "file": "copy.py",
+          "line": 248,
+          "name": "_reconstruct",
+          "self_seconds": 1.9857026000000002
+        },
+        {
+          "calls": 829643,
+          "cumulative_seconds": 3.5656637000000004,
+          "file": "game_model.py",
+          "line": 156,
+          "name": "max_movable_sequence_length",
+          "self_seconds": 1.4552136
+        },
+        {
+          "calls": 1056236,
+          "cumulative_seconds": 3.5480743,
+          "file": "solver.py",
+          "line": 362,
+          "name": "_move_priority",
+          "self_seconds": 2.3832901
+        },
+        {
+          "calls": 4640629,
+          "cumulative_seconds": 2.4346846,
+          "file": "enum.py",
+          "line": 199,
+          "name": "__get__",
+          "self_seconds": 1.8061482000000002
+        },
+        {
+          "calls": 3149196,
+          "cumulative_seconds": 2.4026166,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'get' of 'dict' objects>",
+          "self_seconds": 2.4026166
+        },
+        {
+          "calls": 3484165,
+          "cumulative_seconds": 2.3060266,
+          "file": "game_model.py",
+          "line": 133,
+          "name": "is_valid_sequence",
+          "self_seconds": 2.1885783
+        },
+        {
+          "calls": 807132,
+          "cumulative_seconds": 1.9238853,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.all>",
+          "self_seconds": 0.3806721
+        },
+        {
+          "calls": 1620253,
+          "cumulative_seconds": 1.9004652000000002,
+          "file": "game_model.py",
+          "line": 382,
+          "name": "<genexpr>",
+          "self_seconds": 1.1877473
+        },
+        {
+          "calls": 9950627,
+          "cumulative_seconds": 1.7097636,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.hash>",
+          "self_seconds": 1.7097636
+        },
+        {
+          "calls": 10493522,
+          "cumulative_seconds": 1.5827567,
+          "file": "solver.py",
+          "line": 526,
+          "name": "_card_color",
+          "self_seconds": 1.5827567
+        },
+        {
+          "calls": 6342552,
+          "cumulative_seconds": 1.5560042,
+          "file": "game_model.py",
+          "line": 52,
+          "name": "color",
+          "self_seconds": 1.5560042
+        },
+        {
+          "calls": 6802113,
+          "cumulative_seconds": 1.5417071,
+          "file": "enum.py",
+          "line": 799,
+          "name": "<genexpr>",
+          "self_seconds": 1.5417071
+        },
+        {
+          "calls": 1055991,
+          "cumulative_seconds": 1.4555376,
+          "file": "solver.py",
+          "line": 296,
+          "name": "_is_redundant_destination",
+          "self_seconds": 0.8783784
+        },
+        {
+          "calls": 2341168,
+          "cumulative_seconds": 1.3802801,
+          "file": "game_model.py",
+          "line": 419,
+          "name": "_valid_column_index",
+          "self_seconds": 1.0215859
+        },
+        {
+          "calls": 5953259,
+          "cumulative_seconds": 1.0446458,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.isinstance>",
+          "self_seconds": 1.0446458
+        },
+        {
+          "calls": 3647265,
+          "cumulative_seconds": 1.0074166,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'copy' of 'list' objects>",
+          "self_seconds": 1.0074166
+        },
+        {
+          "calls": 1038868,
+          "cumulative_seconds": 0.9486551000000001,
+          "file": "copyreg.py",
+          "line": 98,
+          "name": "__newobj__",
+          "self_seconds": 0.6623247
+        },
+        {
+          "calls": 1038868,
+          "cumulative_seconds": 0.9399173000000001,
+          "file": "~",
+          "line": 0,
+          "name": "<method '__reduce_ex__' of 'object' objects>",
+          "self_seconds": 0.9399048000000001
+        },
+        {
+          "calls": 4853029,
+          "cumulative_seconds": 0.8972297,
+          "file": "game_model.py",
+          "line": 432,
+          "name": "<genexpr>",
+          "self_seconds": 0.8972297
+        },
+        {
+          "calls": 2137565,
+          "cumulative_seconds": 0.8858282000000001,
+          "file": "solver.py",
+          "line": 413,
+          "name": "<genexpr>",
+          "self_seconds": 0.6844503000000001
+        },
+        {
+          "calls": 1843504,
+          "cumulative_seconds": 0.8465167,
+          "file": "enum.py",
+          "line": 795,
+          "name": "__iter__",
+          "self_seconds": 0.8465167
+        },
+        {
+          "calls": 3847569,
+          "cumulative_seconds": 0.6694001,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.max>",
+          "self_seconds": 0.6694001
+        },
+        {
+          "calls": 407699,
+          "cumulative_seconds": 0.6427279,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method _heapq.heappop>",
+          "self_seconds": 0.6427279
+        },
+        {
+          "calls": 4640629,
+          "cumulative_seconds": 0.6285364,
+          "file": "enum.py",
+          "line": 1332,
+          "name": "name",
+          "self_seconds": 0.6285364
+        },
+        {
+          "calls": 1038868,
+          "cumulative_seconds": 0.5761243,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'update' of 'dict' objects>",
+          "self_seconds": 0.5761243
+        },
+        {
+          "calls": 2744101,
+          "cumulative_seconds": 0.554193,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.min>",
+          "self_seconds": 0.554193
+        },
+        {
+          "calls": 1801387,
+          "cumulative_seconds": 0.5507451,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'append' of 'list' objects>",
+          "self_seconds": 0.5507451
+        },
+        {
+          "calls": 771505,
+          "cumulative_seconds": 0.5450867,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.next>",
+          "self_seconds": 0.32519590000000004
+        },
+        {
+          "calls": 343992,
+          "cumulative_seconds": 0.5362383000000001,
+          "file": "solver.py",
+          "line": 323,
+          "name": "_notify_expand",
+          "self_seconds": 0.40718950000000004
+        },
+        {
+          "calls": 2080424,
+          "cumulative_seconds": 0.5315772000000001,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.getattr>",
+          "self_seconds": 0.5315772000000001
+        },
+        {
+          "calls": 1686195,
+          "cumulative_seconds": 0.4928928,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'index' of 'tuple' objects>",
+          "self_seconds": 0.4928928
+        },
+        {
+          "calls": 1056236,
+          "cumulative_seconds": 0.47805800000000004,
+          "file": "solver.py",
+          "line": 436,
+          "name": "_reverse_move_penalty",
+          "self_seconds": 0.47805800000000004
+        },
+        {
+          "calls": 748329,
+          "cumulative_seconds": 0.4560291,
+          "file": "solver.py",
+          "line": 464,
+          "name": "_revealed_card_score",
+          "self_seconds": 0.36749780000000004
+        },
+        {
+          "calls": 427513,
+          "cumulative_seconds": 0.39008950000000003,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method _heapq.heappush>",
+          "self_seconds": 0.39008950000000003
+        },
+        {
+          "calls": 901425,
+          "cumulative_seconds": 0.3779845,
+          "file": "game_model.py",
+          "line": 158,
+          "name": "<genexpr>",
+          "self_seconds": 0.3779845
+        },
+        {
+          "calls": 321025,
+          "cumulative_seconds": 0.37111930000000004,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'add' of 'set' objects>",
+          "self_seconds": 0.21079900000000001
+        },
+        {
+          "calls": 2050583,
+          "cumulative_seconds": 0.35059490000000004,
+          "file": "solver.py",
+          "line": 414,
+          "name": "<genexpr>",
+          "self_seconds": 0.35059490000000004
+        },
+        {
+          "calls": 926406,
+          "cumulative_seconds": 0.3166566,
+          "file": "game_model.py",
+          "line": 157,
+          "name": "<genexpr>",
+          "self_seconds": 0.3166566
+        },
+        {
+          "calls": 498031,
+          "cumulative_seconds": 0.3053069,
+          "file": "game_model.py",
+          "line": 423,
+          "name": "_valid_free_index",
+          "self_seconds": 0.23794110000000002
+        },
+        {
+          "calls": 1038868,
+          "cumulative_seconds": 0.28633040000000004,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method __new__ of type object at 0x00007FFEB245B8A0>",
+          "self_seconds": 0.28633040000000004
+        },
+        {
+          "calls": 1380426,
+          "cumulative_seconds": 0.2608557,
+          "file": "solver.py",
+          "line": 314,
+          "name": "_notify",
+          "self_seconds": 0.2608557
+        },
+        {
+          "calls": 1038870,
+          "cumulative_seconds": 0.24699030000000002,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.hasattr>",
+          "self_seconds": 0.24699030000000002
+        },
+        {
+          "calls": 1041556,
+          "cumulative_seconds": 0.23074550000000002,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.issubclass>",
+          "self_seconds": 0.23074550000000002
+        },
+        {
+          "calls": 351064,
+          "cumulative_seconds": 0.22308440000000002,
+          "file": "game_model.py",
+          "line": 287,
+          "name": "<genexpr>",
+          "self_seconds": 0.22308440000000002
+        },
+        {
+          "calls": 478579,
+          "cumulative_seconds": 0.1962306,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'extend' of 'list' objects>",
+          "self_seconds": 0.1962306
+        },
+        {
+          "calls": 457528,
+          "cumulative_seconds": 0.1888139,
+          "file": "solver.py",
+          "line": 415,
+          "name": "<genexpr>",
+          "self_seconds": 0.1888139
+        },
+        {
+          "calls": 427527,
+          "cumulative_seconds": 0.16601480000000002,
+          "file": "<string>",
+          "line": 2,
+          "name": "__init__",
+          "self_seconds": 0.16601480000000002
+        },
+        {
+          "calls": 430105,
+          "cumulative_seconds": 0.1579608,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'items' of 'dict' objects>",
+          "self_seconds": 0.1579608
+        },
+        {
+          "calls": 310290,
+          "cumulative_seconds": 0.09433430000000001,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'pop' of 'list' objects>",
+          "self_seconds": 0.09433430000000001
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.0786368,
+          "file": "game_model.py",
+          "line": 387,
+          "name": "clone",
+          "self_seconds": 0.0003215
+        },
+        {
+          "calls": 18864,
+          "cumulative_seconds": 0.0783153,
+          "file": "copy.py",
+          "line": 119,
+          "name": "deepcopy",
+          "self_seconds": 0.029788600000000002
+        },
+        {
+          "calls": 2592,
+          "cumulative_seconds": 0.0765543,
+          "file": "copy.py",
+          "line": 218,
+          "name": "_deepcopy_dict",
+          "self_seconds": 0.0062218
+        },
+        {
+          "calls": 672,
+          "cumulative_seconds": 0.0743444,
+          "file": "copy.py",
+          "line": 192,
+          "name": "_deepcopy_list",
+          "self_seconds": 0.0021283
+        },
+        {
+          "calls": 343992,
+          "cumulative_seconds": 0.06984810000000001,
+          "file": "solver.py",
+          "line": 331,
+          "name": "_observer_callback",
+          "self_seconds": 0.06984810000000001
+        },
+        {
+          "calls": 63092,
+          "cumulative_seconds": 0.030088,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'copy' of 'dict' objects>",
+          "self_seconds": 0.030088
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.006484500000000001,
+          "file": "game_model.py",
+          "line": 347,
+          "name": "state_key",
+          "self_seconds": 0.0004445
+        },
+        {
+          "calls": 5088,
+          "cumulative_seconds": 0.0060394,
+          "file": "copy.py",
+          "line": 253,
+          "name": "<genexpr>",
+          "self_seconds": 0.001546
+        },
+        {
+          "calls": 432,
+          "cumulative_seconds": 0.0054253,
+          "file": "game_model.py",
+          "line": 349,
+          "name": "<genexpr>",
+          "self_seconds": 0.0008257000000000001
+        },
+        {
+          "calls": 5808,
+          "cumulative_seconds": 0.0052865,
+          "file": "copy.py",
+          "line": 232,
+          "name": "_keep_alive",
+          "self_seconds": 0.0033028000000000003
+        },
+        {
+          "calls": 30528,
+          "cumulative_seconds": 0.0036490000000000003,
+          "file": "~",
+          "line": 0,
+          "name": "<built-in method builtins.id>",
+          "self_seconds": 0.0036490000000000003
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.0015088,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "self_seconds": 0.0015088
+        },
+        {
+          "calls": 14,
+          "cumulative_seconds": 0.0012594000000000001,
+          "file": "solver.py",
+          "line": 347,
+          "name": "_rebuild_path",
+          "self_seconds": 0.0009582000000000001
+        },
+        {
+          "calls": 10368,
+          "cumulative_seconds": 0.0011811,
+          "file": "copy.py",
+          "line": 173,
+          "name": "_deepcopy_atomic",
+          "self_seconds": 0.0011811
+        },
+        {
+          "calls": 2688,
+          "cumulative_seconds": 0.0003172,
+          "file": "enum.py",
+          "line": 1318,
+          "name": "__deepcopy__",
+          "self_seconds": 0.0003172
+        },
+        {
+          "calls": 48,
+          "cumulative_seconds": 0.00010970000000000001,
+          "file": "solver.py",
+          "line": 340,
+          "name": "_finish",
+          "self_seconds": 9.61e-05
+        },
+        {
+          "calls": 240,
+          "cumulative_seconds": 4.1400000000000003e-05,
+          "file": "game_model.py",
+          "line": 350,
+          "name": "<genexpr>",
+          "self_seconds": 4.1400000000000003e-05
+        },
+        {
+          "calls": 192,
+          "cumulative_seconds": 2.6000000000000002e-05,
+          "file": "game_model.py",
+          "line": 351,
+          "name": "<genexpr>",
+          "self_seconds": 2.6000000000000002e-05
+        },
+        {
+          "calls": 2,
+          "cumulative_seconds": 1.25e-05,
+          "file": "copyreg.py",
+          "line": 107,
+          "name": "_slotnames",
+          "self_seconds": 1.02e-05
+        },
+        {
+          "calls": 14,
+          "cumulative_seconds": 7.7e-06,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'reverse' of 'list' objects>",
+          "self_seconds": 7.7e-06
+        },
+        {
+          "calls": 2,
+          "cumulative_seconds": 1.0000000000000002e-06,
+          "file": "~",
+          "line": 0,
+          "name": "<method 'get' of 'mappingproxy' objects>",
+          "self_seconds": 1.0000000000000002e-06
+        }
+      ],
+      "profile_cpu_ns": 148078125000,
+      "profile_total_seconds": 157.2539448
+    }
+  },
+  "source": {
+    "report": {
+      "path": "../retry_order_divergence_4051_4200/analysis.json",
+      "sha256": "7b1a0fe78c3f8804365e18240d4effb2905cc63afd7be4801f4004559de69981",
+      "size_bytes": 2669493
+    },
+    "verification": {
+      "path": "../retry_order_divergence_4051_4200/verification.json",
+      "sha256": "c293953551e95e63c9b009ea756c06fd5c067c53edc7eecd010905376c6a61d6",
+      "size_bytes": 433
+    }
+  },
+  "trial_count": 96
+}

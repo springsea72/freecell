@@ -1290,6 +1290,27 @@ python -B -S -m benchmarks.analyze_retry_order_divergence --calibration-verifica
 python -B -S -m benchmarks.compare_retry_divergence_branches --divergence-verification reports/retry_order_divergence_4051_4200/verification.json --output-dir reports/retry_divergence_branches_4051_4200_reproduction
 ~~~
 
+### 两种重试的牌列评分缓存
+
+在两批共 48 个历史未解发牌上重跑默认和低牌压埋优先的全额 10,000 节点重试。基线使用提交 `9332090` 的 `solver.py`，两组共用同一份 `game_model.py`。用 `cProfile` 定位两个排序的共同开销，再为不可变牌列缓存尾部连续牌组长度和低牌压埋惩罚。每次搜索最多缓存 4,096 个牌列，续搜继续使用同一个缓存。归堆阻塞及其他牌面特征仍按各个牌面计算。
+
+完整基线剖析逐局复现 96 次重试。默认排序的牌面评分累计约 26.45 秒，占受测搜索 16.8%。低牌压埋优先的牌面评分累计约 19.45 秒，占 17.5%。尾部连续牌组和压埋两项累计分别约 17.17 秒和 12.73 秒。此处累计值含分析开销，用于定位热点。另用五局两种排序的早期牌面直接比较 5,000 次评分，逐项一致。seed 4054 的缓存样例在两段续搜中命中 79,424 次、未命中 216 次，独立求解从新缓存开始。
+
+正式计时在同一进程进行四轮配对，每局每种排序各有两轮先运行基线、两轮先运行缓存版本。CPU 时间和经过时间均在发牌后开始、求解返回时结束。每次计时之外检查完整动作、结束原因、展开数、探索数、生成数与最大队列大小。
+
+| 排序 | 每轮求解数 | 基线 CPU 中位数 | 缓存版 CPU 中位数 | CPU 时间减少 |
+| --- | ---: | ---: | ---: | ---: |
+| 默认 | 48 | 37.328 秒 | 34.211 秒 | 8.35% |
+| 低牌压埋优先 | 48 | 36.398 秒 | 32.898 秒 | 9.62% |
+| 两种合计 | 96 | 73.727 秒 | 67.109 秒 | 8.98% |
+
+两种合计的经过时间中位数由 74.712 秒降至 68.026 秒。四轮中，两个排序的缓存版 CPU 累计用时均低于同轮基线。768 次计时求解的完整结果均与归档一致。独立复算四轮统计和实际执行顺序，并核对当前 `solver.py` 指纹。见 `reports/retry_scoring_optimization_4051_4200/profile.json`、`timings.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --profile --output reports/retry_scoring_optimization_4051_4200_reproduction/profile.json
+python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --output reports/retry_scoring_optimization_4051_4200_reproduction/timings.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

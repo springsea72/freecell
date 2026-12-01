@@ -1,6 +1,7 @@
 import heapq
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import lru_cache, partial
 from itertools import count
 from typing import List, Optional
 
@@ -13,6 +14,7 @@ SEARCH_PRIORITIES = (DEFAULT_SEARCH_PRIORITY, BURIED_FIRST_SEARCH_PRIORITY)
 INTERACTIVE_SOLVE_MAX_NODES = 5000
 INTERACTIVE_RETRY_MAX_NODES = 10000
 INTERACTIVE_SOLVE_MAX_DEPTH = 200
+COLUMN_SCORE_CACHE_SIZE = 4096
 
 
 @dataclass
@@ -127,7 +129,10 @@ def _search_steps(
 ):
     if search_priority not in SEARCH_PRIORITIES:
         raise ValueError(f"unsupported search priority: {search_priority}")
-    score_state = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score
+    priorities = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score
+    # A search and its continuation reuse immutable columns across many different positions.
+    score_column = lru_cache(maxsize=COLUMN_SCORE_CACHE_SIZE)(_column_score)
+    score_state = partial(priorities, score_column=score_column)
     peak_cards = -1
     if foundation_stats is not None:
         foundation_stats.peak_cards = None
@@ -408,13 +413,27 @@ def _move_priority(move: Move, state_key=None, previous_move: Optional[Move] = N
     )
 
 
-def _state_score(state_key, depth: int):
+def _column_score(column) -> tuple[int, int]:
+    last = len(column) - 1
+    buried = 0
+    for idx, card in enumerate(column[:-1]):
+        buried += (15 - card[1]) * (last - idx)
+    return _movable_suffix_length(column), buried
+
+
+def _state_score(state_key, depth: int, *, score_column=_column_score):
     columns_key, free_cells_key, home_cells_key = state_key
     home_cards = sum(len(stack) for stack in home_cells_key)
     free_used = sum(1 for cell in free_cells_key if cell is not None)
-    empty_columns = sum(1 for column in columns_key if not column)
-    sequence_score, max_sequence = _sequence_metrics(columns_key)
-    buried_low_penalty = _buried_low_card_penalty(columns_key)
+    empty_columns = sequence_score = max_sequence = buried_low_penalty = 0
+    for column in columns_key:
+        if not column:
+            empty_columns += 1
+            continue
+        length, buried = score_column(column)
+        sequence_score += length * length
+        max_sequence = max(max_sequence, length)
+        buried_low_penalty += buried
     next_home_blockers = _next_home_blocker_penalty(columns_key, free_cells_key, home_cells_key)
     return (
         52 - home_cards,
@@ -428,8 +447,8 @@ def _state_score(state_key, depth: int):
     )
 
 
-def _buried_first_state_score(state_key, depth: int):
-    home_remaining, next_home_blockers, buried_low_penalty, *other = _state_score(state_key, depth)
+def _buried_first_state_score(state_key, depth: int, *, score_column=_column_score):
+    home_remaining, next_home_blockers, buried_low_penalty, *other = _state_score(state_key, depth, score_column=score_column)
     return home_remaining, buried_low_penalty, next_home_blockers, *other
 
 
@@ -468,16 +487,6 @@ def _revealed_card_score(source_column, count: int) -> int:
     return 15 - card[1]
 
 
-def _sequence_metrics(columns_key):
-    total = 0
-    max_sequence = 0
-    for column in columns_key:
-        length = _movable_suffix_length(column)
-        total += length * length
-        max_sequence = max(max_sequence, length)
-    return total, max_sequence
-
-
 def _movable_suffix_length(column) -> int:
     if not column:
         return 0
@@ -487,15 +496,6 @@ def _movable_suffix_length(column) -> int:
             break
         length += 1
     return length
-
-
-def _buried_low_card_penalty(columns_key) -> int:
-    penalty = 0
-    for column in columns_key:
-        for idx, card in enumerate(column[:-1]):
-            cards_above = len(column) - idx - 1
-            penalty += (15 - card[1]) * cards_above
-    return penalty
 
 
 def _next_home_blocker_penalty(columns_key, free_cells_key, home_cells_key) -> int:
