@@ -2254,6 +2254,27 @@ python -B -S -m benchmarks.calibrate_opening_tail_peak_floor --verification repo
 python -B -S -m benchmarks.compare_opening_fusion_probes --verification reports/opening_tail_peak_floor_4651_5000/verification.json --output-dir reports/opening_fusion_probes_4651_5000_reproduction
 ~~~
 
+### 归堆门槛与短探测组合的独立 50 局验证
+
+在预留 seed 5001–5050 启用事前固定的参数。首轮 3,750 节点后，若峰值至少 14 张且在最近 2,500 次展开内首次达到，直接续搜至 5,000。否则先沿原队列探测至 4,000，已解出则返回，峰值增长且仍可续搜时继续至 5,000，其余用剩下的 1,000 节点搜索冻结融合第一类的动作代表。运行前核对 1,250 局既有评估及冻结模型的训练、验证和校准发牌。
+
+| 方案 | 胜局 | 实际展开节点 |
+| --- | ---: | ---: |
+| 5,000 节点直接搜索 | 39/50 | 66,474 |
+| 1,250 节点固定融合首步 | 39/50 | 65,469 |
+| 现行 2,500 次窗口 | 39/50 | 66,609 |
+| 14 张门槛与 250 节点探测 | 39/50 | 64,988 |
+
+首轮解出 38 局。组合规则与现行窗口、直接搜索逐局胜负一致，分别少展开 1,621 和 1,486 个节点。组合规则两局直接续搜，10 局实际探测后改走融合首步。10 局均未刷新归堆峰值，本批测到的节省来自对失败局的预算分配，仍需后续批次确认。
+
+5010 是全额融合首步的独有胜局，组合规则把相同首步的额度缩到 1,000 后未解。5035 则由三种保留原队列的方案解出，固定融合首步未解。下一轮回查这两条胜路的首次获胜上限，以及其余首轮未解发牌是否还有可换的首步。终端和桌面仍以现行窗口为正式规则。
+
+逐局复核两条分流的选步调用与节点账目，独立重搜首轮、直接路径、12 个全额融合首步和 10 组探测及缩减预算分支。重复运行生成的报告和 117 份胜局轨迹逐字节一致。故意重用历史发牌及训练、验证、校准发牌时，四组输入均在创建输出前被拒。见 `reports/opening_fusion_probe_holdout_5001_5050/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_fusion_probe_holdout --verification reports/opening_fusion_probes_4651_5000/verification.json --output-dir reports/opening_fusion_probe_holdout_5001_5050_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。
