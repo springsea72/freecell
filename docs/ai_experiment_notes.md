@@ -2941,6 +2941,24 @@ python -B -m benchmarks.verify_fusion_two_stage_gui --terminal-verification repo
 python -B -m benchmarks.analyze_fusion_two_stage_successors --verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output-dir reports/fusion_two_stage_successors_5601_5800_reproduction
 ~~~
 
+### 三种首档排序的归档对照
+
+在全首步回查覆盖的 23 局上，使用已按发牌拆分拟合与回顾的 20 节点学习估值。固定八候选、两个晋级位、50 节点档冻结估值和 1,250 节点总分配，三种方案都实跑原队列续搜。等权融合将两种估值按同局降序各排一次，取名次之和最小的候选，同分沿用原探测顺序。
+
+| 20 节点档排序 | 有可解首步晋级的牌局 | 晋级的可解首步 | 解出牌局 | 分支展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结估值 | 5 | 7 | 4 | 15,280 |
+| 学习估值 | 5 | 6 | 5 | 15,195 |
+| 等权名次融合 | 5 | 6 | 4 | 15,080 |
+
+10 局的八候选内有可解首步。学习首档补回 5616 和 5785，少解 5734。等权融合补回 5785，也少解 5734。5734 在冻结方案中晋级的 9、22 均可解，冻结第二档选中 9。学习首档未晋级可解候选，等权融合让 9 晋级，但冻结第二档最终选择了 23。对 5763，三种首档排序都未晋级任何 1,080 节点内的可解首步。
+
+按预先固定的顺序，优先比较解出局数，其次比较丢掉的冻结胜局、可解首步晋级的局数和分支展开。学习首档进入下一轮独立验证。这个选择依据归档回顾，预留 seed 5801–5850 未使用。独立复算 184 次首档、138 次第二档和 69 次最终分支，13 次胜局均重放并引用既有轨迹。两次报告逐字节一致。 [逐局报告](../reports/opening_first_probe_rankings_5601_5800/comparison.json) · [独立核验](../reports/opening_first_probe_rankings_5601_5800/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_first_probe_rankings --verification reports/fusion_two_stage_successors_5601_5800/verification.json --output-dir reports/opening_first_probe_rankings_5601_5800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,30 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "independent_first_probes": 184,
+    "independent_second_probes": 138,
+    "independent_selected_searches": 69,
+    "recalculated_first_stage_scores": 552,
+    "winning_trials_replayed": 13
+  },
+  "deals": 23,
+  "distinct_winning_traces_verified": 6,
+  "methods": [
+    "frozen_20",
+    "learned_20",
+    "rank_fusion_20"
+  ],
+  "overlap_rejected_before_output": {
+    "4687": "the comparison or reserved deals overlap the pause readout fit or review",
+    "5608": "the source does not match the verified all-opening scan"
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "f0a5c2c36117520993be7ffbc14f6dd98880c73c2f96869651986ded8f929545",
+    "size_bytes": 913794
+  },
+  "reserved_validation_deals_used": false,
+  "selected": "learned_20",
+  "selection_independently_recounted": true,
+  "summary_independently_recounted": true
+}
