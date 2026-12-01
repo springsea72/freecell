@@ -2922,6 +2922,25 @@ python gui.py --seed 5764 --fusion-tail-routed reports/opening_tail_window_holdo
 python -B -m benchmarks.verify_fusion_two_stage_gui --terminal-verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output-dir reports/fusion_two_stage_gui_reproduction
 ~~~
 
+### 两级筛选的全首步回查
+
+从 seed 5601–5800 的四批归档提取 23 个实际首步分支。按原发牌枚举 802 个合法首步，每一步分别从新队列以 1,080 和 1,250 节点上限搜索，保持深度 199 和默认排序。对称等价的首步也逐一实跑，因为坐标会影响同分时的搜索顺序。
+
+| 单首步上限 | 找到可解首步的牌局 | 可解首步 | 可解对称类 |
+| ---: | ---: | ---: | ---: |
+| 1,080 | 11 | 81 | 27 |
+| 1,250 | 11 | 115 | 38 |
+
+两档预算覆盖的是同样 11 局。两级筛选解出 4 局。其余 7 局中，5660 的可解首步均在八候选之外，5616、5675、5719、5763、5785 的名单内胜步未进第二档，5794 的胜步 21 已晋级但最终选中了 16。另有 12 局的所有合法首步在 1,250 节点内均未解出。
+
+5763 的现行融合首步 15 在 1,250 节点内解出，在 1,080 节点内耗尽。八候选里的 3、14 均可在 1,080 节点内解出，首档却晋级了 25、31。这局既有原融合胜步的预算差，也有较低预算下的晋级机会。
+
+独立复核从每个首步的 1,080 节点暂停队列续到 1,250，匹配 1,604 个搜索结果。另用全新搜索复核 23 次首轮、184 次首档探测、46 次第二档搜索及最终选择。完整复跑的报告和 196 份胜局轨迹逐字节一致。首档晋级是本次最常见的损失点，下一步固定名单和搜索预算，对比冻结首档、现有学习首档及两者的等权名次融合。 [逐局报告](../reports/fusion_two_stage_successors_5601_5800/successors.json) · [独立核验](../reports/fusion_two_stage_successors_5601_5800/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_fusion_two_stage_successors --verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output-dir reports/fusion_two_stage_successors_5601_5800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

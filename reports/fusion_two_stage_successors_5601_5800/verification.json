@@ -1,0 +1,28 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 196,
+  "counts": {
+    "coordinate_budget_results_verified": 1604,
+    "distinct_legal_coordinates_verified": 802,
+    "first_stages_verified": 23,
+    "fresh_first_probes": 184,
+    "fresh_second_probes": 46,
+    "pending_values_recounted": 230,
+    "two_stage_trials_verified": 23
+  },
+  "deals": 23,
+  "held_out_5801_5850_used": false,
+  "report": {
+    "path": "successors.json",
+    "sha256": "4874ab395cdbdac2a70350f19bbce905eba2970e1fe8cc520f1c2de1f537d8b5",
+    "size_bytes": 4847596
+  },
+  "source_deals": 200,
+  "summary_independently_recounted": true,
+  "triggered_cases_by_cohort": [
+    6,
+    4,
+    6,
+    7
+  ]
+}

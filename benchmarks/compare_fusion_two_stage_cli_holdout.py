@@ -35,9 +35,15 @@ COMMANDS = {
 }
 TOTAL_NODES = FIRST_STAGE_NODES + FALLBACK_NODES
 AUTOPLAY = Path(__file__).resolve().parents[1] / "autoplay.py"
+SETTINGS = {
+    "initial_nodes": FIRST_STAGE_NODES, "total_nodes": TOTAL_NODES, "depth": INITIAL_DEPTH,
+    "commands": {name: flag for name, (flag, _) in COMMANDS.items()},
+    "opening": {**CONFIRMATION_SETTINGS, "methods": list(COMMANDS),
+                "scores": {CANDIDATE: CONFIRMATION_SETTINGS["scores"][CANDIDATE]}},
+}
 
 
-def _load_inputs(verification, window, target):
+def _confirmation_batches(verification, target):
     path, latest, refs = _archive(verification, target, summary_key=SUMMARY_KEY)
     second_path, second, _ = _linked_archive(path, latest["inputs"]["replication"], target, summary_key=SUMMARY_KEY)
     first_path, first, _ = _linked_archive(second_path, second["inputs"]["first_holdout"], target, summary_key=SUMMARY_KEY)
@@ -54,6 +60,12 @@ def _load_inputs(verification, window, target):
             or latest["prior_archived_deals_verified"] != 1950):
         raise ValueError("confirmation does not match the verified 150-deal comparison")
 
+    return ((first_path, first), (second_path, second), (path, latest)), refs
+
+
+def _load_inputs(verification, window, target):
+    batches, refs = _confirmation_batches(verification, target)
+    path, latest = batches[-1]
     historical = set(range(3751, 5751))
     _check_evaluation(path, latest, target, DEALS, historical)
     if DEALS != list(range(5751, 5801)):
@@ -61,11 +73,11 @@ def _load_inputs(verification, window, target):
 
     routing = load_fusion_routing(window)
     _, window_report, _, _, manifest, *_ = routing.input_paths
-    for source, cohort in ((first_path, first), (second_path, second), (path, latest)):
+    for source, cohort in batches:
         frozen, data = read_file_reference(source, cohort["inputs"]["frozen_manifest"])
         if frozen.resolve() != manifest.resolve() or data != manifest.read_bytes():
             raise ValueError("the CLI and archived cohorts use different frozen models")
-    return [_archived_case(row) for row in rows], len(historical), {
+    return [_archived_case(row) for _, cohort in batches for row in cohort["cases"]], len(historical), {
         "confirmation": refs, "window_verification": _reference(window, window.read_bytes(), target),
         "window_report": _reference(window_report, window_report.read_bytes(), target),
         "frozen_manifest": _reference(manifest, manifest.read_bytes(), target),
@@ -208,10 +220,7 @@ def run(verification, window, output):
     pooled = previous + rows
     return {
         "inputs": refs, "deals": DEALS, "prior_archived_deals_verified": earlier,
-        "settings": {"initial_nodes": FIRST_STAGE_NODES, "total_nodes": TOTAL_NODES, "depth": INITIAL_DEPTH,
-                     "commands": {name: flag for name, (flag, _) in COMMANDS.items()},
-                     "opening": {**CONFIRMATION_SETTINGS, "methods": list(COMMANDS),
-                                 "scores": {CANDIDATE: CONFIRMATION_SETTINGS["scores"][CANDIDATE]}}},
+        "settings": SETTINGS,
         "cases": rows, "summary": _summary(rows), "pooled_deals": [row["seed"] for row in pooled],
         "pooled_summary": _summary(pooled),
     }
