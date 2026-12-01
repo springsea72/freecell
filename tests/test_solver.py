@@ -90,12 +90,15 @@ class SolverTests(unittest.TestCase):
         first, continuation = solve_with_continuation(game, max_nodes=1, foundation_stats=stats, **settings)
         self.assertEqual(solve(game, max_nodes=1, **settings), first)
         self.assertIsNone(stats.peak_cards)
+        self.assertIsNone(stats.first_peak_expansion)
         with self.assertRaisesRegex(ValueError, "greater node limit"):
             continuation.resume(1)
         self.assertEqual(solve(game, max_nodes=2, **settings), continuation.resume(2))
         self.assertEqual(50, stats.peak_cards)
+        self.assertEqual(1, stats.first_peak_expansion)
         self.assertEqual(solve(game, max_nodes=20, **settings), continuation.resume(20))
         self.assertEqual(51, stats.peak_cards)
+        self.assertEqual(2, stats.first_peak_expansion)
         with self.assertRaisesRegex(ValueError, "already finished"):
             continuation.resume(30)
 
@@ -103,8 +106,10 @@ class SolverTests(unittest.TestCase):
         stats = FoundationStats()
         solve(two_step_home_game(), foundation_stats=stats)
         self.assertEqual(51, stats.peak_cards)
+        self.assertEqual(2, stats.first_peak_expansion)
         self.assertTrue(solve(won_game(), foundation_stats=stats).solved)
         self.assertIsNone(stats.peak_cards)
+        self.assertIsNone(stats.first_peak_expansion)
 
     def test_foundation_routing_skips_model_for_first_stage_win_or_cancellation(self):
         def unexpected_scoring(*args, **kwargs):

@@ -30,7 +30,7 @@ def _read_json(source, reference):
     return path, json.loads(data)
 
 
-def _isolation(verification, target):
+def _isolation(verification, target, *, deals=DEALS, extra_previous_deals=()):
     limits_path, limits, limits_refs = _verified_report(verification, target)
     split_path, previous, _ = _linked_report(limits_path, limits["source"], target)
     ranks_path, ranks, _ = _linked_report(split_path, previous["inputs"]["ranks"], target)
@@ -51,7 +51,7 @@ def _isolation(verification, target):
                     | set(prior["comparison_train_seeds"]) | set(prior["value_train_seeds"]),
         "validation": set(manifest["validation_seeds"]) | set(prior["validation_seeds"]),
         "calibration": set().union(*(archive["deals"] for archive in calibration_reports)),
-        "previous_evaluation": set(previous["deals"]) | set(manifest["reserved_holdout_seeds"])
+        "previous_evaluation": set(previous["deals"]) | set(extra_previous_deals) | set(manifest["reserved_holdout_seeds"])
                                | set(calibration["validation_deals"]) | set(prior["historical_evaluation_seeds"])
                                | set(prior["diagnostic_seeds"]),
     }
@@ -60,7 +60,7 @@ def _isolation(verification, target):
         groups["validation"].update(data_split["validation_seeds"])
         for field in ("train_seeds", "comparison_train_seeds", "value_train_seeds"):
             groups["training"].update(data_split[field])
-    checked = {name: {"distinct_deals": len(seeds), "overlap": sorted(seeds.intersection(DEALS))}
+    checked = {name: {"distinct_deals": len(seeds), "overlap": sorted(seeds.intersection(deals))}
                for name, seeds in groups.items()}
     if any(group["overlap"] for group in checked.values()):
         raise ValueError(f"new cohort overlaps verified project history: {checked}")

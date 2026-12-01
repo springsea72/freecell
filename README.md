@@ -435,6 +435,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 这 56 局的首轮回放显示，2 个续搜独有胜局均在最后 250 次展开刷新归堆峰值，3 个启发式分支独有胜局均未刷新。 [首轮进展与追加路径](docs/ai_experiment_notes.md#首轮末段归堆进展与追加路径)
 
+在此前未使用的 seed 4051–4100 上，末段刷新峰值才续搜的固定规则解出 35 局，默认排序直接搜索解出 36 局，标准启发式两阶段解出 34 局。 [末段归堆进展的独立验证](docs/ai_experiment_notes.md#末段归堆进展分流的独立-50-局验证)
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)

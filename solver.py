@@ -27,13 +27,14 @@ class SolveResult:
 
 @dataclass
 class FoundationStats:
-    """Peak among expanded positions, or None before any expansion.
+    """Peak among expanded positions and its one-based first occurrence.
 
-    Use one instance per active search. A fresh search resets the count and its
-    continuation updates the same object.
+    Both fields are None before any expansion. Use one instance per active
+    search. A fresh search resets it and its continuation updates it.
     """
 
     peak_cards: int | None = None
+    first_peak_expansion: int | None = None
 
 
 @dataclass
@@ -109,6 +110,7 @@ def _search_steps(
     peak_cards = -1
     if foundation_stats is not None:
         foundation_stats.peak_cards = None
+        foundation_stats.first_peak_expansion = None
     start = game.clone()
     start_key = start.state_key()
     _notify(observer, "on_start", start_key, max_nodes, max_depth)
@@ -182,6 +184,7 @@ def _search_steps(
             if cards > peak_cards:
                 peak_cards = cards
                 foundation_stats.peak_cards = cards
+                foundation_stats.first_peak_expansion = expanded_nodes
         _notify_expand(observer, node_idx, current, node.state_key, node.depth, legal_moves)
         # Observers still receive every probed move and its position-specific child key.
         equivalent_moves = set() if collapse_symmetries and share_untouched_piles else None

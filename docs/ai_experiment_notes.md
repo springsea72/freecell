@@ -1047,6 +1047,26 @@ python -B -S -m benchmarks.compare_buried_first_restart --previous-verification 
 python -B -S -m benchmarks.analyze_first_stage_progress --verification reports/buried_first_restart_3851_4050/verification.json --output-dir reports/first_stage_progress_3851_4050_reproduction
 ~~~
 
+### 末段归堆进展分流的独立 50 局验证
+
+首次搜索前固定发牌 seed 4051–4100 与分流规则。默认排序首轮用 3,750 节点。若首轮未解，且在最后 250 次实际展开中首次达到本轮最高归堆数，就沿原队列续搜至总上限 5,000。其余发牌用 1,250 节点搜索启发式第二个对称不等价后继。发牌与训练、验证、校准及既往评估记录均无交集，本地归档的补充扫描也未发现重叠。
+
+求解器的可选归堆统计记录首次达到峰值的展开序号。每个发牌做一次带统计的首轮，验证时分别测量原队列续搜与固定分支。分流方法累计首轮及选中路径的实际展开量。两种搜索均采用默认排序及对称去重，初始牌面深度为 200，首步后的分支深度为 199。
+
+| 方案 | 解出局数 | 实际展开节点 |
+| --- | ---: | ---: |
+| 默认排序直接搜索 | 36/50 | 77,934 |
+| 标准启发式两阶段 | 34/50 | 76,542 |
+| 末段归堆进展分流 | 35/50 | 75,901 |
+
+34 局在首轮解出。16 个首轮未解发牌中只有 4088 刷新末段峰值，沿原队列续搜成功。分流比标准两阶段多解此局，少展开 641 个节点。直接搜索另外解出 4082，其首轮在结束前 2,286 次展开就达到归堆峰值，未触发续搜。
+
+报告及 70 份不同的胜局轨迹独立复跑逐字节一致。用完整的克隆牌面观察记录复核了全部 50 个峰值和 150 个方案结果，并用历史上的三个发牌核对追加分流。逐局结果见 `reports/tail_progress_routing_4051_4100/`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_tail_progress_routing --verification reports/first_stage_progress_3851_4050/verification.json --output-dir reports/tail_progress_routing_4051_4100_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
