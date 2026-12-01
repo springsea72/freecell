@@ -39,5 +39,6 @@
 /reports/opening_pending_home_successors_4851_4900/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_tail_window_holdout_4901_4950/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_tail_window_holdout_4951_5000/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_tail_window_successors_4951_5000/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_tail_routed_cli/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_tail_routed_gui/traces/**/*.json whitespace=cr-at-eol

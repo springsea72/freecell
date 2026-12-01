@@ -1,0 +1,48 @@
+{
+  "archived_branches_matched": 11,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 23,
+  "critical_paths_verified": 3,
+  "deals": [
+    4951,
+    4952,
+    4957,
+    4965,
+    4980,
+    4982,
+    4983,
+    4985,
+    4988,
+    4992,
+    5000
+  ],
+  "independent_direct_searches": 11,
+  "independent_opening_searches": 381,
+  "intermediate_limits_checked": 2692,
+  "minimum_winning_limits": {
+    "4965": 4581,
+    "4985": 4631,
+    "4992": 981
+  },
+  "pause_snapshots_verified": 11,
+  "recoverable_by_opening": [
+    4952,
+    4983,
+    4992
+  ],
+  "report": {
+    "path": "successors.json",
+    "sha256": "1137acfb13203c67afcf303eae34356dbf0afcea12f0f632987ab99396aeded6",
+    "size_bytes": 650326
+  },
+  "reproduced_with_site_packages_disabled": true,
+  "rerouted_with_alternative_winning_opening": [
+    4983,
+    4992
+  ],
+  "routing_decisions_verified": 22,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_traces_verified": 23
+}

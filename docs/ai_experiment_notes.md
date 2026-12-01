@@ -2192,6 +2192,26 @@ python -B -m benchmarks.compare_opening_tail_window_holdout --verification repor
 python -B -m benchmarks.replicate_opening_tail_window_holdout --verification reports/opening_tail_window_holdout_4901_4950/verification.json --output-dir reports/opening_tail_window_holdout_4951_5000_reproduction
 ~~~
 
+### 第二批末段窗口的全首步与临界预算回查
+
+对 seed 4951–5000 首轮未解的 11 局逐一搜索 381 个合法首步。每个子牌面沿用 1,250 节点、深度 199、默认排序和对称去重。20 个获胜坐标分属 7 个对称类，覆盖 4952、4983、4992。4952 有 13 个获胜坐标，原融合首步所在类均未解。4983 的胜步为坐标 16、17，同类其他坐标未解。
+
+扩大窗口改走原队列的六局中，4983 和 4992 有预算内的替代首步。4992 从第 5 列移到第 3 列的坐标 18 属于第 6 类，移到任一空当的坐标 19–22 属于第 7 类，五个坐标均可解。固定融合首步为坐标 19。4965 和 4985 的全部首步均未解，原队列续搜可以补回这两局。
+
+| 发牌 | 核对路径 | 首次获胜的节点上限 | 占用追加额度 |
+| --- | --- | ---: | ---: |
+| 4965 | 原队列 | 累计 4,581 | 831 |
+| 4985 | 原队列 | 累计 4,631 | 881 |
+| 4992 | 固定融合首步 | 分支 981 | 981 |
+
+统一给所有牌局分配同一组队列和首步额度，要同时覆盖这三条路径，至少需要 881＋981＝1,862 个追加节点。现行追加额度为 1,250。这个下界针对上述固定路径，下一轮用既有牌局检验是否可在同一总预算下依据首轮峰值张数和时间选择路径。
+
+核对了 11 次暂停和独立直接搜索、22 个分流决策、11 个既有首步及三条临界路径。禁用第三方包复跑时，报告与 23 份胜局轨迹逐字节一致。见 `reports/opening_tail_window_successors_4951_5000/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.analyze_opening_tail_window_holdout --verification reports/opening_tail_window_holdout_4951_5000/verification.json --output-dir reports/opening_tail_window_successors_4951_5000_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。
