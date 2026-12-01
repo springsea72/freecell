@@ -36,3 +36,4 @@
 /reports/opening_queue_route_holdout_4801_4850/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_queue_route_successors_4801_4850/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_pending_home_holdout_4851_4900/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_pending_home_successors_4851_4900/traces/**/*.json whitespace=cr-at-eol

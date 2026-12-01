@@ -2105,6 +2105,27 @@ python -B -m benchmarks.analyze_opening_queue_routes_holdout --verification repo
 python -B -m benchmarks.compare_opening_pending_home_holdout --verification reports/opening_queue_route_successors_4801_4850/verification.json --output-dir reports/opening_pending_home_holdout_4851_4900_reproduction
 ~~~
 
+### 近峰归堆批次的全首步与续搜临界
+
+穷举 seed 4851–4900 中首轮失败的 16 局。按 1,250 节点、深度 199、默认搜索优先级和对称去重搜索 561 个实际首步。49 个可解首步分属 4871、4876、4898、4899 的 14 个类，其中 3 个类内有胜负差异。固定融合第一类在这 4 局均选到了无胜步的类。
+
+| 发牌 | 原队列最低累计上限 | 首轮之外追加上限 | 预算内可解首步 |
+| --- | ---: | ---: | ---: |
+| 4855 | 4,413 | 663 | 0/34 |
+| 4880 | 4,347 | 597 | 0/35 |
+| 4883 | 4,659 | 909 | 0/35 |
+| 4886 | 4,157 | 407 | 0/35 |
+
+四局原队列胜局均无预算内可解首步。原末段规则漏过的 4855 和 4883 分别在首轮结束前 527 和 1,106 次展开首次达到归堆峰值。被近峰归堆信号改走续搜的 4851 没有预算内可解首步。4876、4898、4899 分别有 14、8、12 个可解首步，需要选择其他类。
+
+沿用固定融合第一类时，末段规则及近峰归堆扩展均解出 36/50 局。把待展开归堆距峰值至多一张作为额外触发条件，回查中覆盖四个原队列胜局，共 38/50 局，展开 79,607 个节点。始终续搜解出相同的 38 局，展开 80,915 个节点。上批 4801–4850 已观察到这项宽松规则会漏掉由开局分支解出的 4809。
+
+独立重搜 561 个首步并核对 16 个既有分支、16 次暂停、320 个待展开牌面和四条临界路径。报告及 53 份胜局轨迹复跑逐字节一致。见 `reports/opening_pending_home_successors_4851_4900/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_pending_home_holdout --verification reports/opening_pending_home_holdout_4851_4900/verification.json --output-dir reports/opening_pending_home_successors_4851_4900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
