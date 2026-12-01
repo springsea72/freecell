@@ -2038,6 +2038,26 @@ python -B -m benchmarks.analyze_opening_fusion_route_holdout --verification repo
 python -B -m benchmarks.calibrate_opening_queue_routes --verification reports/opening_fusion_route_successors_4751_4800/verification.json --output-dir reports/opening_queue_route_calibration_4651_4800_reproduction
 ~~~
 
+### 末段分流与融合首步的独立 50 局验证
+
+首次搜索前固定 seed 4801–4850，核对前 1,050 局评估、模型训练、验证及校准发牌的隔离。候选在首轮最后 250 次展开首次达到正归堆峰值时给原队列完整追加 1,250 节点，其余以同一预算搜索融合第一类的动作组合代表。直接搜索用 5,000 节点，两阶段首轮用 3,750 节点，深度 200 与 199、默认优先级及对称去重沿用原设置。
+
+| 方案 | 解出局数 | 首轮之后补回的发牌 | 展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 35/50 | 4848 | 86,227 |
+| 固定启发式第二名 | 35/50 | 4809 | 82,072 |
+| 固定融合第一类 | 35/50 | 4809 | 82,543 |
+| 末段规则＋启发式第二名 | 35/50 | 4809 | 82,072 |
+| 末段规则＋融合第一类 | 35/50 | 4809 | 82,543 |
+
+首轮解出 34 局。其余 16 局均未触发续搜，候选与固定融合第一类逐局选择相同的坐标，实际展开量也相同。融合首步和启发式首步在 11 局不同，共同命中 4809。候选比直接搜索少展开 3,684 个节点，双方各有一局独有胜局。
+
+候选通过现有末段分流入口单独执行。首轮解决或沿原队列继续时，融合选步器均未调用。独立核查 50 局的实际搜索调用、127 次基准搜索及 32 次首步选择，另用历史 seed 4772 验证续搜分支确实只恢复队列，不调用融合选步或新开分支。报告与 70 份胜局轨迹复跑逐字节一致。见 `reports/opening_queue_route_holdout_4801_4850/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_queue_routes_holdout --verification reports/opening_queue_route_calibration_4651_4800/verification.json --output-dir reports/opening_queue_route_holdout_4801_4850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

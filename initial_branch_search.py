@@ -80,7 +80,7 @@ def tail_peak_improved(peak, first_peak_expansion, expanded_nodes):
     return bool(peak) and first_peak_expansion is not None and expanded_nodes - first_peak_expansion < TAIL_EXPANSIONS
 
 
-def _solve_routed_initial(board, should_continue, *, scorer=None, cancel_requested=None):
+def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None, cancel_requested=None):
     stats = FoundationStats()
     first, queue = solve_with_continuation(
         board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True,
@@ -94,7 +94,8 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, cancel_request
         return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak)
 
     del queue
-    choice = second_successor(ranked_successors(board, scorer))
+    choice = (second_successor(ranked_successors(board, scorer)) if opening_selector is None
+              else opening_selector(board))
     if choice is None or (cancel_requested is not None and cancel_requested()):
         return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
     move, child = choice
@@ -102,7 +103,7 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, cancel_request
         child, max_nodes=FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True,
         cancel_requested=cancel_requested,
     )
-    route = "heuristic_branch" if scorer is None else "model_branch"
+    route = "heuristic_branch" if scorer is None and opening_selector is None else "model_branch"
     return FoundationRoutedResult(first, peak, route, result, move, first_peak)
 
 
@@ -120,6 +121,11 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
     )
 
 
-def solve_tail_progress_initial(board, *, cancel_requested=None):
-    """Continue after a new peak in the final 250 expansions, or try the heuristic branch."""
-    return _solve_routed_initial(board, tail_peak_improved, cancel_requested=cancel_requested)
+def solve_tail_progress_initial(board, *, opening_selector=None, cancel_requested=None):
+    """Continue after a late foundation peak, or search the selected opening.
+
+    An opening selector receives the initial board and returns a (move, child)
+    pair or None. The default selector takes the second heuristic successor.
+    """
+    return _solve_routed_initial(board, tail_peak_improved, opening_selector=opening_selector,
+                                 cancel_requested=cancel_requested)

@@ -1,0 +1,95 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 70,
+  "cancelled_before_opening_selector": true,
+  "candidate_routes": {
+    "continuation": [],
+    "first_stage": [
+      4802,
+      4803,
+      4804,
+      4805,
+      4806,
+      4807,
+      4808,
+      4810,
+      4811,
+      4813,
+      4815,
+      4817,
+      4818,
+      4820,
+      4821,
+      4823,
+      4824,
+      4825,
+      4828,
+      4829,
+      4830,
+      4832,
+      4833,
+      4835,
+      4838,
+      4839,
+      4841,
+      4842,
+      4843,
+      4844,
+      4846,
+      4847,
+      4849,
+      4850
+    ],
+    "model_branch": [
+      4801,
+      4809,
+      4812,
+      4814,
+      4816,
+      4819,
+      4822,
+      4826,
+      4827,
+      4831,
+      4834,
+      4836,
+      4837,
+      4840,
+      4845,
+      4848
+    ]
+  },
+  "candidate_search_calls_verified": 50,
+  "deals": 50,
+  "first_stage_solved": 34,
+  "historical_continuation_witness": 4772,
+  "independent_baseline_searches": 127,
+  "opening_coordinate_selections_verified": 32,
+  "overlap_rejected_before_output": {
+    "calibration_diagnostic": {
+      "reason": "new deals overlap training or calibration evidence",
+      "seed": 3501
+    },
+    "frozen_validation": {
+      "reason": "new deals overlap checkpoint validation_seeds",
+      "seed": 13
+    },
+    "historical_evaluation": {
+      "reason": "new deals overlap earlier evaluations or the historical archive is incomplete",
+      "seed": 4772
+    },
+    "value_training": {
+      "reason": "new deals overlap checkpoint value_train_seeds",
+      "seed": 3701
+    }
+  },
+  "prior_archived_deals_verified": 1050,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "ffe9d0faf1080014a42e4dad728250f99b59fbf7f80f491c46d385c530b4889b",
+    "size_bytes": 1166769
+  },
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_traces_verified": 70
+}
