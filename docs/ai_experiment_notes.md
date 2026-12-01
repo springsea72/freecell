@@ -2618,6 +2618,28 @@ python -B -m benchmarks.compare_opening_shortlist_probe_holdout --verification r
 
 见 `reports/opening_shortlist_probe_holdout_5301_5350/verification.json`。
 
+### 八候选探测后的三种续搜选择
+
+使用 seed 4801–5050 中已归档的 71 局首轮失利发牌。逐局构造与独立短探测相同的八候选名单，每个探测至 50 节点，把每条原队列分别续到累计 900 节点，用于核对名单可达到的覆盖上限。对照三种选择规则时，每个方案只计八次探测和所选队列的额外展开，总节点上限为 1,250。三种选择都只使用暂停前可取得的信息。
+
+状态价值方案使用冻结的共享编码器价值头，对每条队列首个待展开的牌面评分。暂停时尚未展开当前节点就用该节点。暂停时已开始展开，则用堆顶未展开节点，堆为空时用当前节点。按状态价值从高到低选择，同分沿用探测顺序。
+
+| 续搜选择 | 解出发牌 | 在 7 局有可解候选的发牌中漏掉 | 71 局分支展开 |
+| --- | --- | ---: | ---: |
+| 归堆峰值、最早达到峰值、探测顺序 | 4898 | 6 | 41,937 |
+| 原后继价值类名次 | 无 | 7 | 40,734 |
+| 暂停牌面的冻结状态价值 | 4933、5035 | 5 | 41,995 |
+
+71 局的 568 个候选坐标中，10 个在本档解出，覆盖 7 局。另有 16 局在全首步 1,250 节点归档中有胜路，其中 4 局的已知胜步全部在名单外，12 局的名单中有已知胜步但在累计 900 节点内未解出。全量回顾中，原融合首步单独使用 1,250 节点可解 4 局。另测 5265、5268，两局都再次找到名单内的已知胜步，三种规则均选了其他队列。
+
+按胜局数、展开量、固定顺序冻结暂停牌面估值，供预留批次与两条既有基线做独立对照。本批使用已归档回顾发牌。独立重跑包含两局诊断的 584 个坐标，复核每条原队列的暂停位置和状态价值，报告与 12 份胜局轨迹复跑逐字节一致。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_probe_queue_selectors --labels-verification reports/opening_budget_labels_4651_5050/verification.json --shortlist-verification reports/opening_shortlist_probe_holdout_5301_5350/verification.json --output-dir reports/opening_probe_queue_selectors_4801_5050_reproduction
+~~~
+
+见 `reports/opening_probe_queue_selectors_4801_5050/verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

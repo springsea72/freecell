@@ -1,0 +1,25 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 12,
+  "counts_independently_verified": {
+    "active": 76,
+    "fresh_candidates": 584,
+    "heap_head": 508,
+    "resumes": 584,
+    "state_values": 584
+  },
+  "deals": 71,
+  "diagnostic_deals_excluded": [
+    5265,
+    5268
+  ],
+  "pending_values_recomputed_with_separate_state_head": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "716fbb5c50da3756dcf81db931726ba60869a6522ecfeaa77d6c046066260c0f",
+    "size_bytes": 901476
+  },
+  "selected_method": "pending_value",
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 12
+}

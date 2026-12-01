@@ -58,3 +58,4 @@
 /reports/fusion_alternate_extension_holdout_5251_5300/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_alternate_extension_successors_5251_5300/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_shortlist_probe_holdout_5301_5350/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_probe_queue_selectors_4801_5050/traces/**/*.json whitespace=cr-at-eol
