@@ -147,6 +147,7 @@ def make_app(game):
     app.safe_home_button = FakeButton()
     app.solve_button = FakeButton()
     app.staged_solve_button = FakeButton()
+    app.tail_progress_button = FakeButton()
     app.hint_button = FakeButton()
     app.retry_button = FakeButton()
     app.alternate_retry_button = FakeButton()
