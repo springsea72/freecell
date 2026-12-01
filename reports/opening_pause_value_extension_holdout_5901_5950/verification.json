@@ -1,0 +1,39 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 37,
+  "counts": {
+    "actual_branches": 7,
+    "fresh_coverage_searches": 56,
+    "fresh_first_probes": 112,
+    "fresh_second_probes": 28,
+    "fresh_selected_branches": 14,
+    "independent_primary_deals": 50,
+    "paused_values": 140
+  },
+  "deals": 50,
+  "independent_primary_deals": 50,
+  "methods": [
+    "fusion_first",
+    "frozen_both",
+    "extended_learned_20"
+  ],
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the readout training or review split",
+    "4809": "the new deals overlap the readout training or review split",
+    "5616": "the reserved deals overlap the extended training or review split",
+    "5751": "new deals overlap historical evaluations or have incomplete coverage",
+    "5812": "the reserved deals overlap the extended training or review split",
+    "5951": "expected the reserved 5901–5950 deals in increasing order"
+  },
+  "prior_archived_deals_verified": 2150,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "5f30f6084866d1727cf36f6e72aac9330b3cf85ae0641bc5d4e9e273567462b9",
+    "size_bytes": 1295245
+  },
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 37
+}

@@ -3083,6 +3083,24 @@ python -B -m benchmarks.build_opening_pause_budget_extension --verification repo
 python -B -m benchmarks.train_opening_pause_budget_extension --original-label-verification reports/opening_pause_budget_labels_4651_5050/verification.json --extension-verification reports/opening_pause_budget_extension_5601_5900/verification.json --previous-fit-verification reports/opening_pause_value_folds_4651_5050/verification.json --output-dir reports/opening_pause_value_extension_4651_5900_reproduction
 ~~~
 
+### 扩充首档的独立 50 局验证
+
+在预留发牌 5901–5950 上逐局配对融合首步、两档冻结和扩充训练首档。首档使用上一轮锁定的 20 节点读出，第二档沿用 50 节点冻结估值。沿用 5,000 节点总预算及 1,250 节点首步分支预算，扣除探测开销后的分支覆盖扫描使用 1,080 节点。运行前校验读出及归档摘要，检查新发牌与原读出及扩充读出的训练和回顾、模型训练和验证、校准证据和 2,150 个历史评估发牌的隔离。
+
+| 方法 | 解出牌局 | 触发后解出 | 胜步晋级前二 | 总展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 融合首步 | 34 | 0 | — | 77,633 |
+| 两档冻结 | 34 | 0 | 0 | 76,416 |
+| 扩充训练首档 | 34 | 0 | 0 | 76,210 |
+
+三种方法解出相同的 34 局。共有 7 局触发首步分支，候选池在 5918 含有可解首步 3，在 5926 含有可解首步 11 和 24，两种两档筛选均未将这些首步晋级。扩充读出比两档冻结少展开 206 个节点，现有命令行和桌面继续使用两档冻结。
+
+全量复跑的报告及 37 份胜局轨迹逐字节一致。独立复查 50 局基线、56 次覆盖搜索、112 次首档、28 次第二档和 14 次所选分支，重放全部 37 份轨迹，并确认 9 种重叠或越界输入均在搜索和写盘前被拒绝。 [逐局报告](../reports/opening_pause_value_extension_holdout_5901_5950/comparison.json) · [独立核验](../reports/opening_pause_value_extension_holdout_5901_5950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_opening_pause_extension_holdout --verification reports/opening_pause_value_extension_4651_5900/verification.json --output-dir reports/opening_pause_value_extension_holdout_5901_5950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
