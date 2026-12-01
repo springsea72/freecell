@@ -3212,6 +3212,24 @@ python -B -m benchmarks.confirm_fusion_two_stage_cli_holdout --verification repo
 python -B -m benchmarks.compare_opening_shorter_probes --verification reports/fusion_two_stage_cli_holdout_5951_6000/verification.json --output-dir reports/opening_shorter_probes_5601_6000_reproduction
 ~~~
 
+### 短探测的独立 50 局复测
+
+在预留的 6001–6050 逐局配对融合首步、现行 20/50 和候选 10/30。三组共用冻结权重、3,750 节点首轮及相同的分流信号，两个探测方案共用八候选和两个晋级位。总预算上限为 5,000，触发后的分支预算为 1,250。搜索前核对 2,250 个历史评估发牌，以及模型、读出拟合与校准的发牌隔离。
+
+| 方案 | 解出局数 | 触发后解出 | 总展开 |
+| --- | ---: | ---: | ---: |
+| 融合首步 | 40 | 0 | 56,623 |
+| 20/50 | 40 | 0 | 56,065 |
+| 10/30 | 40 | 0 | 56,094 |
+
+三种方案解出完全相同的 40 局。6022、6025、6032 触发模型分支。6025 的八候选在两个最终上限内都有可解首步 1 和 20，两种探测均未让它们晋级。其余两个触发局在对应的八候选范围内没有找到可解首步。10/30 比 20/50 多展开 29 个节点，仍作为实验配置，现有入口继续使用 20/50。
+
+独立复算 50 个基线、48 次覆盖搜索、48 次首档、12 次第二档及 6 次最终分支，并精确重放 44 份轨迹。本批报告与全部轨迹逐字节复现。原 5901–5950 归档通过默认探测复跑检查，报告与 37 份轨迹均逐字节一致。 [逐局对照](../reports/opening_shorter_probes_holdout_6001_6050/comparison.json) · [独立核验](../reports/opening_shorter_probes_holdout_6001_6050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_opening_shorter_probes_holdout --verification reports/opening_shorter_probes_5601_6000/verification.json --output-dir reports/opening_shorter_probes_holdout_6001_6050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

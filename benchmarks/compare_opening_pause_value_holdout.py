@@ -131,7 +131,7 @@ def _score_nodes(mode, stage, nodes, value, heads, torch):
     return scores
 
 
-def _measure(seed, value, scorer, heads, torch, output, *, arms=ARMS):
+def _measure(seed, value, scorer, heads, torch, output, *, arms=ARMS, probe_schedules=None):
     board = FreeCellGame(seed=seed)
     first, calls = _routed(board, lambda game: first_fused_opening(game, value, scorer, torch), CANDIDATE_WINDOW)
     row = _record_primary(seed, first, calls, output)
@@ -142,12 +142,16 @@ def _measure(seed, value, scorer, heads, torch, output, *, arms=ARMS):
         if choices[0][1] != first.opening_move:
             raise ValueError("the shortlist did not start with the frozen fusion representative")
         coverage = {"by_budget": {}}
-        nominal = FALLBACK_NODES - FIRST * (len(choices) - 1) - (SECOND - FIRST) * (min(ADVANCE, len(choices)) - 1)
+        schedules = {} if probe_schedules is None else probe_schedules
         for name, stages in arms.items():
             def score_nodes(stage, nodes):
                 return _score_nodes(stages[stage], stage, nodes, value, heads, torch)
 
-            trial = _run_two_stage(seed, choices, value, torch, output, score_nodes=score_nodes, trace_name=name)
+            first_probe, second_probe = schedules.get(name, (FIRST, SECOND))
+            nominal = (FALLBACK_NODES - first_probe * (len(choices) - 1)
+                       - (second_probe - first_probe) * (min(ADVANCE, len(choices)) - 1))
+            trial = _run_two_stage(seed, choices, value, torch, output, score_nodes=score_nodes, trace_name=name,
+                                   first_probe_nodes=first_probe, second_probe_nodes=second_probe)
             cap = trial["selected_limit"] if trial["phase"] == "continuation" else nominal
             if str(cap) not in coverage["by_budget"]:
                 candidates = []

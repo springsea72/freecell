@@ -111,8 +111,10 @@ def _search_two_stage(choices, value, torch, *, score_nodes=None, pause_scorers=
              "solved": search.result is not None and search.result.solved}, search.result, chosen)
 
 
-def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, trace_name="two_stage"):
-    trial, result, chosen = _search_two_stage(choices, value, torch, score_nodes=score_nodes)
+def _run_two_stage(seed, choices, value, torch, output, *, score_nodes=None, trace_name="two_stage",
+                   first_probe_nodes=FIRST, second_probe_nodes=SECOND):
+    trial, result, chosen = _search_two_stage(choices, value, torch, score_nodes=score_nodes,
+                                             first_probe_nodes=first_probe_nodes, second_probe_nodes=second_probe_nodes)
     outcome = None
     if chosen is not None:
         _, move, board = choices[chosen]
