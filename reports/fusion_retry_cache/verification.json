@@ -1,0 +1,50 @@
+{
+  "cache_counters_matched_in_another_two_rounds": true,
+  "deals": 20,
+  "deterministic_checks": 150,
+  "independent_plain_searches": {
+    "alternate": 20,
+    "extension": 15
+  },
+  "measured_pairs": 120,
+  "report": {
+    "path": "timings.json",
+    "sha256": "7aec63723595a322337c50b082eb1fb1320baabc81de806e141d53b976cf1717",
+    "size_bytes": 334016
+  },
+  "reproduction_pairs": 40,
+  "reproduction_rounds": 2,
+  "round_summaries_independently_recounted": 6,
+  "winning_traces_reproduced": [
+    {
+      "expanded_nodes": 3100,
+      "seed": 5116,
+      "stage": "alternate"
+    },
+    {
+      "expanded_nodes": 9188,
+      "seed": 5156,
+      "stage": "extension"
+    },
+    {
+      "expanded_nodes": 4214,
+      "seed": 5165,
+      "stage": "alternate"
+    },
+    {
+      "expanded_nodes": 1466,
+      "seed": 5169,
+      "stage": "alternate"
+    },
+    {
+      "expanded_nodes": 2201,
+      "seed": 5205,
+      "stage": "alternate"
+    },
+    {
+      "expanded_nodes": 128,
+      "seed": 5220,
+      "stage": "alternate"
+    }
+  ]
+}
