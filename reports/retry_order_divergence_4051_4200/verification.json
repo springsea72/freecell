@@ -1,0 +1,13 @@
+{
+  "archived_search_outcomes_matched": 96,
+  "byte_identical_reproduction": true,
+  "independent_divergence_and_probe_summaries": true,
+  "independent_full_path_searches": 36,
+  "independent_prefix_searches": 60,
+  "independent_win_path_positions_checked_both_orders": 4394,
+  "report": {
+    "path": "analysis.json",
+    "sha256": "7b1a0fe78c3f8804365e18240d4effb2905cc63afd7be4801f4004559de69981",
+    "size_bytes": 2669493
+  }
+}

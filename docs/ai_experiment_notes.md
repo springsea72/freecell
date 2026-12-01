@@ -1249,6 +1249,28 @@ python -B -S -m benchmarks.compare_tail_retry_allocations --terminal-verificatio
 python -B -S -m benchmarks.verify_tail_retry_holdout --calibration-verification reports/tail_retry_allocations_4051_4150/verification.json --isolation reports/tail_retry_holdout_design_4151_4200/isolation.json --output-dir reports/tail_retry_holdout_4151_4200_reproduction
 ~~~
 
+### 两种重试排序的首处分歧与胜局前缀
+
+沿用 seed 4051–4150 的 32 局和 seed 4151–4200 的 16 局末段分流未解牌。两种排序都从发牌起点使用 10,000 节点、深度 200 和对称去重。观察器区分已生成入队、已实际展开和被判为重复的后继。对 18 局独有胜局，逐步核对归档路径在两种排序中的实际坐标及对称等价位置。
+
+| 发牌区间 | 默认独有 | 低牌压埋优先独有 | 都解出 | 都未解出 |
+| --- | ---: | ---: | ---: | ---: |
+| 4051–4150 的 32 局 | 3 | 7 | 2 | 20 |
+| 4151–4200 的 16 局 | 7 | 1 | 2 | 6 |
+| 合计 | 10 | 8 | 4 | 26 |
+
+首次不同牌面出现在第 2–18 次展开，中位数为第 3 次。48 局按实际坐标和对称等价判定的首处分歧一致。各局的两个分歧候选归堆数相同，默认候选的下一张归堆阻塞分数更低，低牌压埋优先候选的压埋惩罚更低。
+
+18 局独有胜局中，落败排序最先漏掉的胜局前缀都有实际坐标或对称等价牌面入队，直到结束都未展开。14 局中，落败排序能展开的最深等价胜局位置在第 10 步以内。以 4062 为例，两种排序在根展开时均生成了最终胜局的第一步，低牌压埋优先在第 2 次展开取出该牌面。4138 同样在第 2 次展开，但由默认排序取出最终胜局的第一步。4182 的关键第 5 步在两种排序中都于第 5 次展开时生成，只有低牌压埋优先随后取出并展开。
+
+额外回查了两个排序的前 250 次展开。只选归堆峰值更高的一方时，34 局能分出高低，18 个独有胜局中选对 8 局、选错 6 局，另外 4 局持平。峰值相同时加上「更早达到峰值」后，独有胜局中选对 9 局、选错 8 局，1 局持平。两种规则遇到持平都选默认，在两批分别覆盖 6 局和 8 局。固定默认分别覆盖 5 局和 9 局。该回查未将两次探测开销计入固定 10,000 节点预算，也未显示稳定覆盖增益。
+
+96 个搜索的胜负、走法和计数均匹配归档。独立使用克隆牌面观察器复核 48 局的首处分歧和早期进度，并核验 18 条独有胜局轨迹在两种排序中的 4,394 个前缀记录。报告复跑逐字节一致。见 `reports/retry_order_divergence_4051_4200/analysis.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.analyze_retry_order_divergence --calibration-verification reports/tail_retry_allocations_4051_4150/verification.json --holdout-verification reports/tail_retry_holdout_4151_4200/verification.json --output-dir reports/retry_order_divergence_4051_4200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
