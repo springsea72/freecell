@@ -458,6 +458,10 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 两种排序共用按牌列复用的评分缓存。可以在这两批共 48 个未解发牌上复跑全额重试的性能分析和配对计时。 [牌列评分缓存的验收与复现](docs/ai_experiment_notes.md#两种重试的牌列评分缓存)
 
+求解器按成功执行的动作更新牌面键，标准搜索复用已校验的动作，枚举列尾牌组时逐张检查新增的相邻牌。基于同一批 48 局的对照逐局校验完整走法和节点计数。 [增量牌面键](docs/ai_experiment_notes.md#按动作更新单步牌面键) [移动校验复用](docs/ai_experiment_notes.md#复用标准求解已校验的动作) [列尾牌组计时与复现](docs/ai_experiment_notes.md#逐张检查列尾可移动牌组)
+
+Git 检出 `reports/` 中已跟踪的 JSON 时保留原始字节。旧归档中按 CRLF 记录的轨迹固定按 CRLF 检出，核验仍使用文件的实际字节数与 SHA-256。
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)

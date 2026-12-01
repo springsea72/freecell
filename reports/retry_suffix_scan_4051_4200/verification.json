@@ -1,0 +1,28 @@
+{
+  "archived_boards": 3089,
+  "archived_candidates": 45185,
+  "baseline_commit": "d46418b150459810fa618d49a272982f8697b6b9",
+  "candidates_by_type": {
+    "COL_TO_COL": 23209,
+    "COL_TO_FREE": 18880,
+    "COL_TO_HOME": 2120,
+    "FREE_TO_COL": 6307,
+    "FREE_TO_HOME": 346
+  },
+  "current_solver_and_game_model_digests_verified": true,
+  "distinct_timing_cases": 96,
+  "each_variant_first_once_per_case": true,
+  "incremental_suffix_pair_checks": 14478,
+  "paired_statistics_independently_recomputed": true,
+  "previous_suffix_pair_checks": 17130,
+  "seeded_walk_boards": 769,
+  "seeded_walk_candidates": 5677,
+  "timed_searches_matched_to_archive": 384,
+  "timings": {
+    "path": "timings.json",
+    "sha256": "9967f2024c1862dfd41c7dd4ed6b8d582476e3e1429b76599d5adf8e6450b242",
+    "size_bytes": 58821
+  },
+  "validated_suffixes_of_at_least_three_cards": 1791,
+  "winning_traces_verified": 26
+}

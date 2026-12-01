@@ -59,6 +59,35 @@ class FreeCellGameTests(unittest.TestCase):
         self.assertFalse(game.apply_move(Move(MoveType.COL_TO_COL, 0, 0)))
         self.assertEqual(before, game.state_key())
 
+    def test_generated_suffix_stops_at_the_first_bad_pair(self):
+        for leading in (card(Suit.SPADES, 9), card(Suit.HEARTS, 10)):
+            with self.subTest(leading=leading):
+                deal = empty_deal()
+                deal[0] = [leading, card(Suit.CLUBS, 8), card(Suit.HEARTS, 7), card(Suit.CLUBS, 6)]
+                game = FreeCellGame(deal=deal)
+                moves = [move for move in game.generate_legal_moves()
+                         if move.move_type == MoveType.COL_TO_COL and move.to_idx == 1]
+
+                self.assertEqual([1, 2, 3], [move.count for move in moves])
+                self.assertTrue(all(game.can_apply_move(move) for move in moves))
+
+    def test_generated_suffix_respects_custom_sequence_validation(self):
+        def single_card_only(sequence):
+            return len(sequence) == 1
+
+        class SingleCardGame(FreeCellGame):
+            is_valid_sequence = staticmethod(single_card_only)
+
+        deal = empty_deal()
+        deal[0] = [card(Suit.CLUBS, 8), card(Suit.HEARTS, 7)]
+        instance_game = FreeCellGame(deal=deal)
+        instance_game.is_valid_sequence = single_card_only
+
+        for game in (SingleCardGame(deal=deal), instance_game):
+            with self.subTest(game_type=type(game)):
+                counts = {move.count for move in game.generate_legal_moves() if move.move_type == MoveType.COL_TO_COL}
+                self.assertEqual({1}, counts)
+
     def test_sequence_move_and_max_movable_length(self):
         game = FreeCellGame(
             deal=[

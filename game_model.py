@@ -293,6 +293,7 @@ class FreeCellGame:
         moves = []
         max_count = self.max_movable_sequence_length()
         standard_game = type(self) is FreeCellGame
+        incremental_suffix = standard_game and "is_valid_sequence" not in vars(self)
         if standard_game:
             empty_column = next((index for index, column in enumerate(self.columns) if not column), None)
             empty_capacity = self.max_movable_sequence_length(empty_column) if empty_column is not None else max_count
@@ -303,15 +304,21 @@ class FreeCellGame:
                 continue
 
             for count in range(1, min(len(from_col), max_count) + 1):
-                sequence = from_col[-count:]
-                if not self.is_valid_sequence(sequence):
+                first_card = from_col[-count]
+                if incremental_suffix:
+                    # The shorter suffix already passed, so only its new leading pair needs checking.
+                    if count > 1:
+                        next_card = from_col[1 - count]
+                        if first_card.value != next_card.value + 1 or first_card.color() == next_card.color():
+                            break
+                elif not self.is_valid_sequence(from_col[-count:]):
                     break
                 for to_idx, to_col in enumerate(self.columns):
                     # Each suffix and destination capacity has already been checked for this board.
                     if standard_game and (
                         from_idx == to_idx
                         or count > capacities[to_idx]
-                        or not self.can_move_to_column(sequence[0], to_col)
+                        or not self.can_move_to_column(first_card, to_col)
                     ):
                         continue
                     move = Move(MoveType.COL_TO_COL, from_idx, to_idx, count=count)
