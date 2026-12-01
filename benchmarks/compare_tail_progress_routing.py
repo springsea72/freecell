@@ -1,4 +1,4 @@
-"""Test the frozen late-foundation routing rule on new deals 4051–4100."""
+"""Evaluate the frozen late-foundation routing rule on two independent deal cohorts."""
 
 import argparse
 from itertools import combinations
@@ -9,6 +9,7 @@ from artifact_integrity import read_file_reference
 from benchmarks.analyze_first_stage_progress import DEALS as EARLIER_DEALS, TAIL_EXPANSIONS
 from benchmarks.compare_continuation_branch_budgets import BASE_SETTINGS, TOTAL_NODES
 from benchmarks.compare_foundation_routing_holdout import _record
+from benchmarks.compare_foundation_routing_pooled import _rebase_traces, _same_references
 from benchmarks.compare_foundation_routing_ranks import _linked_report
 from benchmarks.compare_heuristic_stage_budgets import _isolation
 from benchmarks.verify_foundation_routing import _verified_report
@@ -22,11 +23,12 @@ from solver import FoundationStats, solve, solve_with_continuation
 
 
 DEALS = list(range(4051, 4101))
+REPLICATION_DEALS = list(range(4101, 4151))
 ROUTED = "tail_progress_routed"
 METHODS = ("direct", "heuristic_staged", ROUTED)
 
 
-def _load_design(verification, target):
+def _load_design(verification, target, *, deals, earlier_holdout=()):
     source, diagnostic, diagnostic_refs = _verified_report(verification, target)
     archived_path, archive, archive_refs = _linked_report(source, diagnostic["source"], target)
     latest_path, latest, _ = _linked_report(archived_path, archive["inputs"]["latest_50"], target)
@@ -37,7 +39,8 @@ def _load_design(verification, target):
             or any(diagnostic["settings"][key] != value for key, value in BASE_SETTINGS.items())):
         raise ValueError("the diagnostic and verified prior cohort do not match the frozen rule")
     limits, _ = read_file_reference(latest_path, latest["isolation"]["previous_node_limits"]["verification"])
-    isolation = _isolation(limits, target, deals=DEALS, extra_previous_deals=archive["deals"])
+    prior_deals = [*archive["deals"], *earlier_holdout]
+    isolation = _isolation(limits, target, deals=deals, extra_previous_deals=prior_deals)
     return {"diagnostic": diagnostic_refs, "previous_comparison": archive_refs, **isolation}
 
 
@@ -92,29 +95,57 @@ def _summarize(rows):
                         for route in ("first_stage", "continuation", "heuristic_branch")}}
 
 
-def run(verification, output):
-    design = _load_design(verification, output / "comparison.json")
+def _settings():
+    return {**BASE_SETTINGS, "tail_expansions": TAIL_EXPANSIONS, "branch_rank": 2,
+            "continue_on": "strict_new_foundation_peak_in_tail"}
+
+
+def _first_holdout(verification, target, design):
+    path, report, references = _verified_report(verification, target)
+    source_keys = ("diagnostic", "previous_comparison")
+    if (report["deals"] != DEALS or [row["seed"] for row in report["cases"]] != DEALS
+            or report["settings"] != _settings() or report["summary"] != _summarize(report["cases"])
+            or any(not _same_references(report["isolation"][key], design[key]) for key in source_keys)):
+        raise ValueError("the first holdout does not match the two-cohort evaluation design")
+    _rebase_traces(report["cases"], path, target, method_names=METHODS)
+    return report, references
+
+
+def run(verification, output, *, first_holdout_verification=None):
+    target = output / "comparison.json"
+    replicating = first_holdout_verification is not None
+    deals = REPLICATION_DEALS if replicating else DEALS
+    design = _load_design(verification, target, deals=deals, earlier_holdout=DEALS if replicating else ())
+    if replicating:
+        first, references = _first_holdout(first_holdout_verification, target, design)
+        design["first_holdout"] = references
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_measure(seed, output))
         except (KeyError, TypeError, ValueError, OSError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
-    return {"deals": DEALS, "isolation": design, "cases": rows, "summary": _summarize(rows),
-            "settings": {**BASE_SETTINGS, "tail_expansions": TAIL_EXPANSIONS, "branch_rank": 2,
-                         "continue_on": "strict_new_foundation_peak_in_tail"}}
+    if not replicating:
+        return {"deals": deals, "isolation": design, "cases": rows, "summary": _summarize(rows), "settings": _settings()}
+    batches = [{"deals": DEALS, "summary": first["summary"]}, {"deals": deals, "summary": _summarize(rows)}]
+    combined = first["cases"] + rows
+    return {"deals": DEALS + deals, "isolation": design, "cases": combined, "summary": _summarize(combined),
+            "settings": _settings(), "batches": batches}
 
 
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", type=Path, required=True)
+    parser.add_argument("--first-holdout-verification", type=Path,
+                        help="Use the verified first cohort and evaluate the second set of 50 deals.")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     target = args.output_dir / "comparison.json"
     try:
-        write_json(target, run(args.verification, args.output_dir))
+        write_json(target, run(args.verification, args.output_dir,
+                               first_holdout_verification=args.first_holdout_verification))
     except (KeyError, TypeError, ValueError, OSError) as exc:
         print(f"tail progress routing comparison failed: {exc}", file=sys.stderr)
         return 1

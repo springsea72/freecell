@@ -1067,6 +1067,28 @@ python -B -S -m benchmarks.analyze_first_stage_progress --verification reports/b
 python -B -S -m benchmarks.compare_tail_progress_routing --verification reports/first_stage_progress_3851_4050/verification.json --output-dir reports/tail_progress_routing_4051_4100_reproduction
 ~~~
 
+### 末段归堆进展分流的第二批与百局汇总
+
+在新发牌 seed 4101–4150 上沿用 3,750 节点首轮、末段 250 次展开和 5,000 节点总上限。首次搜索前核对这批发牌与训练、验证、校准和既往评估发牌的隔离。本地归档补充扫描无重叠。合并报告保留首批 seed 4051–4100 的逐局数据和已核验轨迹引用。
+
+下表每格依次为解出局数与实际展开节点。
+
+| 发牌 seed | 默认排序直接搜索 | 标准启发式两阶段 | 末段归堆分流 |
+| --- | ---: | ---: | ---: |
+| 4051–4100 | 36 / 77,934 | 34 / 76,542 | 35 / 75,901 |
+| 4101–4150 | 34 / 90,422 | 31 / 88,206 | 33 / 87,365 |
+| 合计 | 70 / 168,356 | 65 / 164,748 | 68 / 163,266 |
+
+第二批有 19 局首轮未解。4124 在最后一次展开首次达到 44 张归堆，4150 在倒数第二次达到 8 张。两局都触发续搜并解出。4138 的峰值在结束前 1,911 次展开时已达到，只有直接搜索解出这局。
+
+两批共有 35 个首轮未解发牌。规则仅在 4088、4124、4150 触发续搜，三局均解出。与标准两阶段相比，规则新增这三局，少展开 1,482 个节点。直接搜索多解出 4082 和 4138，比规则多展开 5,090 个节点。
+
+完整报告和第二批 65 份胜局轨迹独立复跑逐字节一致。独立核对了两批的 300 个方案结果、100 个峰值时点和 135 份不同的胜局轨迹。按原命令单独运行首批，报告和轨迹也逐字节一致。逐局结果见 `reports/tail_progress_routing_4051_4150/`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_tail_progress_routing --verification reports/first_stage_progress_3851_4050/verification.json --first-holdout-verification reports/tail_progress_routing_4051_4100/verification.json --output-dir reports/tail_progress_routing_4051_4150_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

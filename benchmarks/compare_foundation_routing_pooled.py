@@ -61,9 +61,9 @@ def _check_first_batch(case, original, executed, original_path, execution_path, 
                    direct_from_first_stage=first["solved"])
 
 
-def _rebase_traces(rows, source, target):
+def _rebase_traces(rows, source, target, *, method_names=METHODS):
     for case in rows:
-        if set(case["methods"]) != set(METHODS):
+        if set(case["methods"]) != set(method_names):
             raise ValueError("second batch does not record all three planned methods")
         for method in case["methods"].values():
             outcome = method["outcome"]
