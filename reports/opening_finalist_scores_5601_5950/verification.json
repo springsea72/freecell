@@ -1,0 +1,18 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 33,
+  "counts": {
+    "baseline_trials_verified": 100,
+    "fresh_first_probes": 400,
+    "fresh_second_probes": 250,
+    "fresh_selected_searches": 300
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "e2d7b6b2e8f1062f5c35c4e82512daf9f38f8983e9a29564ba2c0d30cd5f9d13",
+    "size_bytes": 875532
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 33
+}

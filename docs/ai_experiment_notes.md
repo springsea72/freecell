@@ -3135,6 +3135,27 @@ python -B -m benchmarks.analyze_opening_pause_extension_successors --verificatio
 python -B -m benchmarks.compare_opening_finalist_counts --verification reports/opening_pause_value_extension_successors_5901_5950/verification.json --output-dir reports/opening_finalist_counts_5601_5950_reproduction
 ~~~
 
+### 固定晋级名单的最终评分对照
+
+沿用 5601–5950 中的 50 个历史触发局。固定 20 节点评分产生的晋级名单，各晋级队列仍探测到 50 节点，再用 50 节点分数、20 节点分数或两者算术均值选择要继续的队列。同分按原八候选顺序排序。两晋级时最终分支上限为 1,080，三晋级时为 1,050。
+
+| 晋级位 | 最终评分 | 解出 | 相对本组 50 节点评分新增 | 相对本组 50 节点评分损失 | 分支展开 |
+| ---: | --- | ---: | --- | --- | ---: |
+| 2 | 50 节点 | 7 | — | — | 34,313 |
+| 2 | 20 节点 | 6 | 5844 | 5679、5812 | 33,605 |
+| 2 | 两者均值 | 6 | — | 5812 | 33,930 |
+| 3 | 50 节点 | 5 | — | — | 33,745 |
+| 3 | 20 节点 | 5 | 5764、5844 | 5679、5812 | 32,796 |
+| 3 | 两者均值 | 4 | — | 5812 | 33,277 |
+
+三晋级的 5918、5926 在三种规则下都选到了未解队列。20 节点评分在三晋级时让 5764 选回胜步 9，两晋级下三种规则都选中该胜步。两晋级共有 9 局的晋级范围内有胜步，其中 7 局同时含胜负候选。三晋级共有 13 局同时含胜负候选。命令行和桌面继续使用两晋级和 50 节点评分。
+
+独立复算 400 次首档、250 次第二档和 300 次最终分支，核对全部分数、排序和展开量。两档晋级位的 100 个 50 节点基线结果均吻合归档。报告和 33 份胜局轨迹逐字节复现，全部轨迹均通过重放。5951–6000 继续预留独立验证。 [逐局结果](../reports/opening_finalist_scores_5601_5950/comparison.json) · [独立核验](../reports/opening_finalist_scores_5601_5950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_finalist_scores --verification reports/opening_finalist_counts_5601_5950/verification.json --output-dir reports/opening_finalist_scores_5601_5950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
