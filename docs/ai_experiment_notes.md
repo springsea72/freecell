@@ -964,6 +964,28 @@ python -B -m benchmarks.compare_foundation_routing_ranks --calibration-verificat
 python -B -S -m benchmarks.compare_continuation_branch_budgets --pooled-verification reports/foundation_routing_pooled_3851_3950/verification.json --ranks-verification reports/foundation_routing_ranks_3951_4000/verification.json --output-dir reports/continuation_branch_budgets_3851_4000_reproduction
 ~~~
 
+### 追加阶段的最低保留节点上限
+
+从已验收的 150 局中取出首轮未解、由任一原对照方案补回的全部发牌。对 5 个发牌上的 7 条不同获胜路径保留原排序和首步坐标，沿队列把保留节点上限逐个加一。原队列从 3,750 扫起，首步分支从 1 扫起，直到首次解出。保留节点数包含搜索起点和所有已生成并存入搜索树的节点。
+
+| 发牌 seed | 获胜路径 | 首次解出的保留节点上限 | 追加阶段实际展开节点 |
+| --- | --- | ---: | ---: |
+| 3856 | 原队列续搜 | 4,034（追加 284） | 34 |
+| 3856 | 启发式分支 | 1,016 | 262 |
+| 3882 | 启发式分支 | 1,225 | 278 |
+| 3889 | 启发式分支 | 1,098 | 419 |
+| 3889 | 冻结模型分支 | 731 | 112 |
+| 3916 | 启发式分支 | 1,208 | 434 |
+| 3957 | 原队列续搜 | 4,482（追加 732） | 92 |
+
+累计上限 4,000 的续搜差 34 个保留节点才能解出 3856，累计上限 4,250 的续搜差 232 个才能解出 3957。四条启发式胜局的保留节点上限均超过 1,000，因此把分支预算压到 1,000 或 750 后无法重现这些分支胜局。3889 在冻结模型所选的另一首步下用 731 个保留节点解出，可以量化首步选择带来的预算差异。
+
+逐档扫过 6,289 个未解出上限。独立复核了 21 个临界值运行、12 个旧方案的阶段上限，以及对应的归档记录。每条路径在临界值减一耗尽预算，达到临界值及再加一时产生同一胜局。完整报告和 7 份胜局轨迹逐字节复现，轨迹也通过终端精确重跑。结果见 `reports/winning_node_limits_3851_4000/`。
+
+~~~powershell
+python -B -S -m benchmarks.measure_winning_node_limits --verification reports/continuation_branch_budgets_3851_4000/verification.json --output-dir reports/winning_node_limits_3851_4000_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
