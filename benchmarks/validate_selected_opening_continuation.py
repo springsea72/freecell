@@ -22,7 +22,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from fusion_routing import FUSION_TAIL_EXPANSIONS, load_fusion_routing
 from game_model import FreeCellGame
-from initial_branch_search import FALLBACK_NODES, solve_tail_progress_initial
+from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, solve_tail_progress_initial
 from opening_probe_search import PROBE_DEPTH
 from replay import SEARCH_COUNT_FIELDS
 from solver import solve
@@ -36,7 +36,8 @@ SETTINGS = {"primary_command": CLI_SETTINGS["commands"][CANDIDATE], "primary_max
             "collapse_symmetries": True, "methods": list(METHODS)}
 
 
-def _inputs(verification, target):
+def _inputs(verification, target, *, deals=None, earlier_holdout=()):
+    deals = DEALS if deals is None else deals
     source, scan, refs = _archive(verification, target, summary_key=SUMMARY_KEY)
     proof = json.loads(verification.read_bytes())
     holdout_proof, _ = read_file_reference(source, scan["inputs"]["holdout"]["verification"])
@@ -54,7 +55,7 @@ def _inputs(verification, target):
     cli_path, cli, _ = _linked_archive(calibration_path, calibration["inputs"]["cli_confirmation"], target, summary_key=SUMMARY_KEY)
     _, extension, _ = _linked_archive(cli_path, cli["inputs"]["extension_fit"], target, summary_key=SUMMARY_KEY)
     _, finalist, _ = _linked_archive(cli_path, cli["inputs"]["finalist_readouts"], target, summary_key=SUMMARY_KEY)
-    evaluation = set(DEALS)
+    evaluation = set(deals)
     if evaluation.intersection(extension["training_seeds"] + extension["review_seeds"]):
         raise ValueError("the new deals overlap the extension readout's training or review")
     if evaluation.intersection(finalist["deals"]):
@@ -66,37 +67,46 @@ def _inputs(verification, target):
     count = holdout["prior_archived_deals_verified"] + len(holdout["cases"])
     if count != 2350 or holdout["deals"] != list(range(6051, 6101)):
         raise ValueError("the archived comparisons do not cover all deals through 6100")
-    _check_evaluation(confirmed_path, confirmed, target, DEALS, set(range(3751, 3751 + count)))
-    if DEALS != RESERVED:
-        raise ValueError("expected the reserved 6101–6150 deals in increasing order")
+    historical = set(range(3751, 3751 + count)) | set(earlier_holdout)
+    _check_evaluation(confirmed_path, confirmed, target, deals, historical)
+    first_seed = 3751 + len(historical)
+    if deals != list(range(first_seed, first_seed + 50)):
+        raise ValueError(f"expected the reserved {first_seed}–{first_seed + 49} deals in increasing order")
 
     boundary = proof["selected_opening_boundary"]
     if boundary["seed"] != 6074 or boundary["fresh_adjacent_limits_rechecked"] is not True:
         raise ValueError("the historical selected queue has no verified winning boundary")
     pilot = next(row for row in rows if row["seed"] == boundary["seed"])
     archived = next(row for row in retry_cases if row["seed"] == boundary["seed"])
-    return window, count, (boundary, pilot, archived), {"opening_scan": refs, **expected}
+    return window, len(historical), (boundary, pilot, archived), {"opening_scan": refs, **expected}
+
+
+def _check_primary(live, route, stage, primary):
+    branch = live.opening_branch
+    progress = {"first_stage_reason": live.first.reason, "peak_foundation_cards": str(live.peak_foundation_cards),
+                "first_peak_expansion": str(live.first_peak_expansion)}
+    if live.route != route or progress != stage:
+        raise ValueError("the route or root search differs from the CLI run")
+    outcome, move = live.result, live.opening_move
+    expected = {key: getattr(outcome, key) for key in (*SEARCH_COUNT_FIELDS, "expanded_nodes", "reason", "solved")}
+    expected.update(opening=None if move is None else move_to_dict(move), search_start_step=int(move is not None),
+                    path_length=len(outcome.moves) + int(move is not None) if outcome.solved else 0,
+                    total_expanded_nodes=outcome.expanded_nodes,
+                    node_limit=FIRST_STAGE_NODES + FALLBACK_NODES if route == "continuation" else FIRST_STAGE_NODES)
+    if branch is not None:
+        expected.update(total_expanded_nodes=live.first.expanded_nodes + branch.expanded_nodes,
+                        opening_probe_phase=branch.phase, opening_nodes_allocated=branch.node_limit,
+                        selected_opening_nodes=branch.selected_limit, node_limit=branch.selected_limit or branch.node_limit)
+    if any(primary.get(key) != field for key, field in expected.items()):
+        raise ValueError("the primary search differs from the CLI's selected move, counts or budget")
 
 
 def _reproduce_primary(board, routing, stage, primary):
     live = solve_tail_progress_initial(board, tail_expansions=FUSION_TAIL_EXPANSIONS,
                                        opening_search=partial(routing.search_opening, retain_continuation=True))
+    _check_primary(live, "model_branch", stage, primary)
     branch = live.opening_branch
-    progress = {"first_stage_reason": live.first.reason, "peak_foundation_cards": str(live.peak_foundation_cards),
-                "first_peak_expansion": str(live.first_peak_expansion)}
-    if live.route != "model_branch" or branch is None or progress != stage:
-        raise ValueError("the model-branch route or root search differs from the CLI run")
-    outcome = branch.result
-    move = branch.opening_move
-    expected = {key: getattr(outcome, key) for key in (*SEARCH_COUNT_FIELDS, "expanded_nodes", "reason", "solved")}
-    expected.update(opening=None if move is None else move_to_dict(move), search_start_step=int(move is not None),
-                    total_expanded_nodes=live.first.expanded_nodes + branch.expanded_nodes,
-                    path_length=len(outcome.moves) + int(move is not None) if outcome.solved else 0,
-                    opening_probe_phase=branch.phase, opening_nodes_allocated=branch.node_limit,
-                    selected_opening_nodes=branch.selected_limit, node_limit=branch.selected_limit or branch.node_limit)
-    if any(primary.get(key) != field for key, field in expected.items()):
-        raise ValueError("the preserved queue differs from the CLI's selected move, counts or budget")
-    if (branch.continuation is not None) != (move is not None and outcome.reason == "max_nodes_exceeded"):
+    if (branch.continuation is not None) != (branch.opening_move is not None and branch.result.reason == "max_nodes_exceeded"):
         raise ValueError("the retained queue disagrees with the original branch's termination")
     return branch
 
@@ -179,19 +189,24 @@ def _summary(rows):
                                                "both_solved": sorted(kept & restarted), "neither_solved": len(eligible) - len(kept | restarted)}}
 
 
-def run(verification, output):
-    window, history, pilot, refs = _inputs(verification, output / "comparison.json")
-    routing = load_fusion_routing(window)
-    historical = _check_pilot(pilot, routing)
+def _measure_deals(deals, window, routing, output):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_measure(seed, window, routing, output))
         except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, output):
+    window, history, pilot, refs = _inputs(verification, output / "comparison.json")
+    routing = load_fusion_routing(window)
+    historical = _check_pilot(pilot, routing)
+    rows = _measure_deals(DEALS, window, routing, output)
     return {"inputs": refs, "settings": SETTINGS, "deals": DEALS, "prior_archived_deals_verified": history,
             "historical_resume_check": historical, "cases": rows, "summary": _summary(rows)}
 

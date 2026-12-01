@@ -3367,6 +3367,24 @@ python -B -m benchmarks.validate_selected_opening_continuation --verification re
 python -B -m benchmarks.verify_selected_opening_retry_gui --comparison-verification reports/selected_opening_continuation_holdout_6101_6150/verification.json --output-dir reports/selected_opening_retry_gui_reproduction
 ~~~
 
+### 已选首步续搜的第二批独立复测
+
+预留 6151–6200 仍逐局运行 `autoplay.py --fusion-two-stage`，只对失败的模型分支补搜。两组沿用原冻结权重、默认排序和 1,250 节点追加额度。搜索前核对了截至 6150 的 2,400 个历史发牌，以及模型训练、验证、读出拟合和校准使用的发牌。
+
+| 方案 | 6151–6200 解出 | 6151–6200 额外展开 | 两批解出 | 两批额外展开 | 两批总展开 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 两级筛选 | 38/50 | 0 | 77/100 | 0 | 134,118 |
+| 继续已选队列 | 40/50 | 3,033 | 80/100 | 9,032 | 143,150 |
+| 从融合首步重搜 | 40/50 | 2,662 | 79/100 | 7,980 | 142,098 |
+
+第二批有 5 个失败的模型分支且都保有队列。两种补搜从不同的首步解出 6151、6182。合并两批的 11 个触发局，续搜独有 6131，重搜无独有胜局，8 局两组均用完追加预算。续搜相比重搜多展开 1,052 个节点。两组各自的总展开量包含首轮、探测和补搜成本。
+
+通过独立搜索逐局对齐两批 100 个终端基线和 22 次补搜，精确重跑 82 份胜局轨迹并核对路径和计数。第二批报告、核验记录和 42 份轨迹逐字节复跑一致。原验证命令也复现第一批报告和 40 份轨迹。8 种与已有发牌重叠、重复或违反预留清单的输入在搜索和写盘前被拒绝。 [逐局及两批汇总](../reports/selected_opening_continuation_holdout_6151_6200/comparison.json) · [独立核验](../reports/selected_opening_continuation_holdout_6151_6200/verification.json)
+
+~~~powershell
+python -B -m benchmarks.replicate_selected_opening_continuation --verification reports/selected_opening_continuation_holdout_6101_6150/verification.json --output-dir reports/selected_opening_continuation_holdout_6151_6200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
