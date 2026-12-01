@@ -50,3 +50,4 @@
 /reports/opening_budget_labels_4651_5050/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_tail_routed_cli/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_tail_routed_gui/traces/**/*.json whitespace=cr-at-eol
+/reports/fusion_opening_retry_holdout_5101_5150/traces/**/*.json whitespace=cr-at-eol

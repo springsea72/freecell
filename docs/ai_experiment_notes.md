@@ -2391,6 +2391,23 @@ python -B -m benchmarks.replicate_opening_fusion_probe_holdout --verification re
 python -B -S -m benchmarks.analyze_opening_fusion_probe_replication --verification reports/opening_fusion_probe_holdout_5051_5100/verification.json --first-scan reports/opening_fusion_probe_successors_5001_5050/verification.json --output-dir reports/opening_fusion_probe_successors_5051_5100_reproduction
 ~~~
 
+### 融合分流原队列未解后的手动重试对照
+
+在预留 seed 5101–5150 执行现行 2,500 次窗口。仅对它选择原队列且实际用完 5,000 节点的发牌执行两种重试，分别用冻结融合首步搜索 1,250 节点，以及从发牌起点按默认排序重搜 10,000 节点。初次求解统一解出 33 局、展开 81,459 个节点，11 局符合重试条件。
+
+| 同一组触发发牌的重试 | 补回 | 额外实际展开 | 含初次求解的整批胜局 |
+| --- | ---: | ---: | ---: |
+| 冻结融合首步，1,250 节点 | 0 | 8,970 | 33/50 |
+| 默认重搜，10,000 节点 | 3 | 83,890 | 36/50 |
+
+默认重搜补回 5104、5127、5132。此前用于提出重试方案的 100 局中，同条件触发 10 局，冻结融合首步曾补回 5010。这次独立批次未复现融合首步的增益，界面继续保留默认重试。附加离线核验让 11 个原队列在 5,000 节点暂停后直接续搜至 10,000，逐局路径、结果和计数均与从头重搜相同，实际追加展开 41,141 个节点，避免再展开已经处理的 42,749 个节点。下一项交付将这一队列复用接入桌面的原有重试按钮。
+
+运行前核对 1,350 个既有评估发牌及训练、验证隔离。50 次初次求解、22 次独立重试及 36 份胜局轨迹已核验，报告和轨迹复跑逐字节一致。见 `reports/fusion_opening_retry_holdout_5101_5150/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_fusion_opening_retry_holdout --verification reports/opening_fusion_probe_holdout_5051_5100/verification.json --output-dir reports/fusion_opening_retry_holdout_5101_5150_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。

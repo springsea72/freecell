@@ -1,0 +1,101 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 36,
+  "deals": 50,
+  "eligible_retries_verified": 11,
+  "independent_retry_searches": 22,
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "5053": "new deals overlap earlier evaluations or the historical archive is incomplete"
+  },
+  "primary_routes_verified": {
+    "continuation": 12,
+    "first_stage": 32,
+    "model_branch": 6
+  },
+  "primary_searches_independently_replayed": 50,
+  "prior_archived_deals_verified": 1350,
+  "queue_reuse_comparison": {
+    "additional_expanded_nodes": 41141,
+    "avoided_reexpanded_nodes": 42749,
+    "cases": [
+      {
+        "avoided_reexpanded_nodes": 3517,
+        "continuation_extra_expanded_nodes": 1775,
+        "restart_expanded_nodes": 5292,
+        "seed": 5104
+      },
+      {
+        "avoided_reexpanded_nodes": 4151,
+        "continuation_extra_expanded_nodes": 4037,
+        "restart_expanded_nodes": 8188,
+        "seed": 5108
+      },
+      {
+        "avoided_reexpanded_nodes": 3851,
+        "continuation_extra_expanded_nodes": 3615,
+        "restart_expanded_nodes": 7466,
+        "seed": 5110
+      },
+      {
+        "avoided_reexpanded_nodes": 3816,
+        "continuation_extra_expanded_nodes": 4691,
+        "restart_expanded_nodes": 8507,
+        "seed": 5112
+      },
+      {
+        "avoided_reexpanded_nodes": 4294,
+        "continuation_extra_expanded_nodes": 4956,
+        "restart_expanded_nodes": 9250,
+        "seed": 5116
+      },
+      {
+        "avoided_reexpanded_nodes": 3841,
+        "continuation_extra_expanded_nodes": 4614,
+        "restart_expanded_nodes": 8455,
+        "seed": 5118
+      },
+      {
+        "avoided_reexpanded_nodes": 3318,
+        "continuation_extra_expanded_nodes": 3973,
+        "restart_expanded_nodes": 7291,
+        "seed": 5126
+      },
+      {
+        "avoided_reexpanded_nodes": 4759,
+        "continuation_extra_expanded_nodes": 1829,
+        "restart_expanded_nodes": 6588,
+        "seed": 5127
+      },
+      {
+        "avoided_reexpanded_nodes": 3802,
+        "continuation_extra_expanded_nodes": 4821,
+        "restart_expanded_nodes": 8623,
+        "seed": 5130
+      },
+      {
+        "avoided_reexpanded_nodes": 3511,
+        "continuation_extra_expanded_nodes": 2428,
+        "restart_expanded_nodes": 5939,
+        "seed": 5132
+      },
+      {
+        "avoided_reexpanded_nodes": 3889,
+        "continuation_extra_expanded_nodes": 4402,
+        "restart_expanded_nodes": 8291,
+        "seed": 5138
+      }
+    ],
+    "matched_restarts": 11
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "0ec440d11b9a353ef81669f139945bce038e74d82fd2d3773aee9abbc60a4dad",
+    "size_bytes": 1110930
+  },
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "winning_traces_verified": 36
+}
