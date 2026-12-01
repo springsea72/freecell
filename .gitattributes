@@ -20,3 +20,4 @@
 /reports/initial_opening_value_holdout_4401_4450/traces/**/*.json whitespace=cr-at-eol
 /reports/initial_opening_value_holdout_4451_4500/traces/**/*.json whitespace=cr-at-eol
 /reports/initial_opening_value_successors_4401_4500/traces/**/*.json whitespace=cr-at-eol
+/reports/initial_opening_value_limits_4401_4500/traces/**/*.json whitespace=cr-at-eol

@@ -1,0 +1,71 @@
+{
+  "archived_traces_verified": 34,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 34,
+  "continuation_windows_preserving_both_direct_and_full_ranked_wins": {
+    "shared_encoder_value_first": [
+      76,
+      82
+    ],
+    "shared_encoder_value_second": [
+      76,
+      183
+    ]
+  },
+  "first_stage_outcomes_verified": 28,
+  "fixed_schedule_deal_results_verified": 308,
+  "independent_boundary_searches": 102,
+  "legal_openings_researched_at_625": 970,
+  "legal_openings_researched_at_750": 970,
+  "minimum_limit_traces_verified": 34,
+  "opening_wins_at_625": 0,
+  "opening_wins_at_750": 0,
+  "posthoc_continuation_100_then_1150": [
+    {
+      "continuation_nodes": 100,
+      "continuation_wins": [
+        4487,
+        4492
+      ],
+      "opening_method": "shared_encoder_value_first",
+      "opening_nodes": 1150,
+      "opening_wins": [
+        4443
+      ],
+      "recoveries": [
+        4443,
+        4487,
+        4492
+      ]
+    },
+    {
+      "continuation_nodes": 100,
+      "continuation_wins": [
+        4487,
+        4492
+      ],
+      "opening_method": "shared_encoder_value_second",
+      "opening_nodes": 1150,
+      "opening_wins": [
+        4421,
+        4494
+      ],
+      "recoveries": [
+        4421,
+        4487,
+        4492,
+        4494
+      ]
+    }
+  ],
+  "report": {
+    "path": "limits.json",
+    "sha256": "b7ebc1a2f430b990fa801925d1008c80f2e787d1bfee175dae92ecc75ccef0f8",
+    "size_bytes": 667014
+  },
+  "summary_independently_recounted": true,
+  "symmetry_classes_with_different_limits_verified": 8,
+  "temporary_duplicate_removed": true,
+  "winning_openings_reevaluated_at_1000": 32,
+  "winning_paths": 34
+}
