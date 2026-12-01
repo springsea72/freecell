@@ -157,12 +157,12 @@ python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-se
 
 预留 seed 5751–5800 上，两个命令行入口各解出 39 局。累计 200 局，两级筛选解出 154 局，融合首步解出 152 局，两级筛选少展开 4,284 个节点。两种策略各有独有胜局。 [命令行独立对照](docs/ai_experiment_notes.md#两个融合命令的独立-50-局对照)
 
-桌面启动时传入同一份核验记录，即可在初始牌面点击「融合分流求解」。搜索在后台运行，可用「停止」取消。胜局可以照常播放或保存，融合首步胜局可用「跳到续搜起点」来到第 1 步。 [融合分流桌面验收](docs/ai_experiment_notes.md#融合分流的桌面入口)
+桌面启动时传入同一份核验记录，即可在初始牌面选择「融合分流求解」或「两级筛选」。两种策略均在后台运行，可用「停止」取消。两级首步分支显示已分配预算，播放信息和保存的 trace 记录所选队列的累计上限。首步分支的胜局可以「跳到续搜起点」来到第 1 步。 [融合分流桌面验收](docs/ai_experiment_notes.md#融合分流的桌面入口) · [两级筛选桌面验收](docs/ai_experiment_notes.md#两档冻结估值的桌面入口)
 
-融合分流走原队列且用完 5,000 节点时，「默认续搜 10,000 节点」从暂停处继续到累计 10,000 节点。「低牌重搜 10,000 节点」从发牌起点搜索。若耗尽的是融合首步分支，两种重试均从发牌起点开始。 [桌面原队列重试验收](docs/ai_experiment_notes.md#桌面融合分流复用原队列重试)
+两种融合策略走原队列且用完 5,000 节点时，「默认续搜 10,000 节点」从暂停处继续到累计 10,000 节点。「低牌重搜 10,000 节点」从发牌起点搜索。若耗尽的是首步分支，两种重试均从发牌起点开始。 [桌面原队列重试验收](docs/ai_experiment_notes.md#桌面融合分流复用原队列重试)
 
 ~~~powershell
-python gui.py --seed 4809 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python gui.py --seed 5764 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
 ~~~
 
 可用 `--foundation-routed` 从发牌试用冻结的归堆阈值规则。传入校准核验记录和对应的 `--model` checkpoint，搜索前会校验两者。首轮用 3,750 节点。未解出时，峰值达到 30 张便续搜原队列至总上限 5,000 节点，否则给模型选出的第二个对称不等价后继 1,250 节点。只有实际进入模型分支时才需要 [可选 PyTorch 依赖](requirements-ml.txt) 并加载模型权重。

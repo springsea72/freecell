@@ -2909,6 +2909,19 @@ python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-se
 python -B -m benchmarks.compare_fusion_two_stage_cli_holdout --verification reports/opening_pause_value_confirmation_5701_5750/verification.json --window-verification reports/opening_tail_window_holdout_4951_5000/verification.json --output-dir reports/fusion_two_stage_cli_holdout_5751_5800_reproduction
 ~~~
 
+### 两档冻结估值的桌面入口
+
+用 `gui.py --fusion-tail-routed` 指定同一份窗口核验，初始牌面可选「融合分流求解」或「两级筛选」。两级筛选复用命令行的分流和两级搜索，首步分支才加载冻结权重。分支状态显示总分配预算，播放信息和保存的 trace 使用所选队列上限。
+
+真实 Tk 窗口中，两级筛选在 5751 首轮解出、5771 沿原队列解出，并在 5764 用 1,250 节点分配、1,080 节点所选队列上限解出。现行融合首步在 5763 解出。四份桌面保存的胜局轨迹与命令行逐字节一致，均重放原走法和节点计数，并通过跳转和单步走到胜局。两个按钮在最小窗口宽度下完整显示，搜索中和已走牌后禁用。
+
+两级筛选在 5763 分支耗尽时，从发牌重搜至 10,000 节点可解出。在 5772 原队列耗尽后，默认重试沿暂停队列继续，到 10,000 节点仍未解出。另一次窗口实测用低牌排序从发牌重搜解出，与同预算的独立搜索一致。分别在首步探测途中停止及换牌，两个后台任务都返回取消，迟到结果未改变当前窗口。 [验收记录](../reports/fusion_two_stage_gui/verification.json)
+
+~~~powershell
+python gui.py --seed 5764 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python -B -m benchmarks.verify_fusion_two_stage_gui --terminal-verification reports/fusion_two_stage_cli_holdout_5751_5800/verification.json --output-dir reports/fusion_two_stage_gui_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

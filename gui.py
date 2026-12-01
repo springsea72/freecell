@@ -52,6 +52,7 @@ PLAYBACK_INTERVAL_MS = 200
 DRAG_SCROLL_MARGIN = 28
 DRAG_SCROLL_INTERVAL_MS = 80
 DRAG_DISTANCE = 4
+FUSION_SOLVE_LABELS = {"fusion_tail": "融合分流求解", "fusion_two_stage": "两级筛选"}
 
 
 @dataclass(frozen=True)
@@ -249,9 +250,16 @@ class GameGUI:
         self.tail_progress_button = tk.Button(deal_controls, text="末段分流求解", command=self.solve_tail_progress_and_play)
         self.tail_progress_button.pack(side=tk.LEFT, padx=4)
         self.fusion_tail_button = None
+        self.fusion_two_stage_button = None
         if self.fusion_routing is not None:
-            self.fusion_tail_button = tk.Button(deal_controls, text="融合分流求解", command=self.solve_fusion_tail_and_play)
+            self.fusion_tail_button = tk.Button(
+                deal_controls, text=FUSION_SOLVE_LABELS["fusion_tail"], command=self.solve_fusion_tail_and_play,
+            )
             self.fusion_tail_button.pack(side=tk.LEFT, padx=4)
+            self.fusion_two_stage_button = tk.Button(
+                deal_controls, text=FUSION_SOLVE_LABELS["fusion_two_stage"], command=self.solve_fusion_two_stage_and_play,
+            )
+            self.fusion_two_stage_button.pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -684,8 +692,9 @@ class GameGUI:
         state = tk.NORMAL if self.can_start_initial_solve() else tk.DISABLED
         self.staged_solve_button.config(state=state)
         self.tail_progress_button.config(state=state)
-        if self.fusion_tail_button is not None:
-            self.fusion_tail_button.config(state=state)
+        for button in (self.fusion_tail_button, self.fusion_two_stage_button):
+            if button is not None:
+                button.config(state=state)
 
     def solve_staged_and_play(self):
         if self.can_start_initial_solve():
@@ -698,6 +707,10 @@ class GameGUI:
     def solve_fusion_tail_and_play(self):
         if self.fusion_routing is not None and self.can_start_initial_solve():
             self._start_solve(max_nodes=FIRST_STAGE_NODES, initial_mode="fusion_tail")
+
+    def solve_fusion_two_stage_and_play(self):
+        if self.fusion_routing is not None and self.can_start_initial_solve():
+            self._start_solve(max_nodes=FIRST_STAGE_NODES, initial_mode="fusion_two_stage")
 
     def _solution_for_current_position(self):
         solution = self.cached_solution
@@ -772,8 +785,8 @@ class GameGUI:
             action = "两阶段求解 · 首轮"
         elif initial_mode == "tail_progress":
             action = "末段分流求解 · 首轮"
-        elif initial_mode == "fusion_tail":
-            action = "融合分流求解 · 首轮"
+        elif initial_mode in FUSION_SOLVE_LABELS:
+            action = f"{FUSION_SOLVE_LABELS[initial_mode]} · 首轮"
         if search_priority == GUI_ALTERNATE_RETRY_PRIORITY:
             action = f"{action} · 低牌压埋优先"
         elif retrying:
@@ -791,7 +804,7 @@ class GameGUI:
         results = SimpleQueue()
         self.solve_cancel_event = threading.Event()
         worker_options = {"search_priority": search_priority, "continuation": continuation, "initial_mode": initial_mode}
-        if initial_mode == "fusion_tail":
+        if initial_mode in FUSION_SOLVE_LABELS:
             worker_options["fusion_routing"] = self.fusion_routing
         thread = threading.Thread(
             target=self._solve_worker,
@@ -822,11 +835,12 @@ class GameGUI:
                 result = solve_staged_initial(game_snapshot, cancel_requested=cancel_event.is_set)
             elif initial_mode == "tail_progress":
                 result = solve_tail_progress_initial(game_snapshot, cancel_requested=cancel_event.is_set)
-            elif initial_mode == "fusion_tail":
+            elif initial_mode in FUSION_SOLVE_LABELS:
+                opening = ({"opening_search": fusion_routing.search_opening} if initial_mode == "fusion_two_stage"
+                           else {"opening_selector": fusion_routing.select_opening})
                 result = solve_tail_progress_initial(
-                    game_snapshot, opening_selector=fusion_routing.select_opening,
-                    tail_expansions=FUSION_TAIL_EXPANSIONS, cancel_requested=cancel_event.is_set,
-                    retain_continuation=True,
+                    game_snapshot, tail_expansions=FUSION_TAIL_EXPANSIONS, cancel_requested=cancel_event.is_set,
+                    retain_continuation=True, **opening,
                 )
             elif continuation is not None:
                 result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
@@ -866,8 +880,8 @@ class GameGUI:
         if initial_mode == "tail_progress":
             self.on_tail_progress_solve_finished(result, token)
             return
-        if initial_mode == "fusion_tail":
-            self.on_tail_progress_solve_finished(result, token, label="融合分流求解")
+        if initial_mode in FUSION_SOLVE_LABELS:
+            self.on_tail_progress_solve_finished(result, token, label=FUSION_SOLVE_LABELS[initial_mode])
             return
         if not result.solved:
             pending = remaining_continuations if remaining_continuations is not None else {}
@@ -916,6 +930,14 @@ class GameGUI:
         if routed.route == "continuation":
             budget += FALLBACK_NODES
             phase = "续搜"
+        elif routed.opening_branch is not None:
+            branch = routed.opening_branch
+            budget, depth = branch.selected_limit or branch.node_limit, INITIAL_DEPTH - 1
+            prefix = () if routed.opening_move is None else (routed.opening_move,)
+            expanded = routed.first.expanded_nodes + branch.expanded_nodes
+            phase = f"分支（共分配 {branch.node_limit:,} 节点）"
+            if not result.solved and branch.selected_limit is not None:
+                phase += f" · 所选队列上限 {budget:,} 节点"
         elif routed.opening_move is not None:
             budget, depth = FALLBACK_NODES, INITIAL_DEPTH - 1
             prefix = (routed.opening_move,)
@@ -1853,7 +1875,7 @@ def main(argv=None):
     parser.add_argument("--at-step", type=parse_trace_step, metavar=TRACE_STEP_METAVAR,
                         help="在数字步号、续搜起点（search-start）或干预前（before-intervention）打开并暂停。")
     parser.add_argument("--fusion-tail-routed", type=Path, metavar="WINDOW_VERIFICATION",
-                        help="使用指定的百局核验记录启用「融合分流求解」。")
+                        help="使用指定的百局核验记录启用「融合分流求解」和「两级筛选」。")
     args = parser.parse_args(argv)
     if args.at_step is not None and args.trace is None:
         parser.error("--at-step requires --trace")

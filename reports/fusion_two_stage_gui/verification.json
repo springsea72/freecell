@@ -1,0 +1,94 @@
+{
+  "cancellations": [
+    {
+      "action": "stop",
+      "current_seed": 5764,
+      "result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 5751,
+      "result": "cancelled"
+    }
+  ],
+  "retries": [
+    {
+      "button": "默认重搜 10,000 节点",
+      "retry_solved": true,
+      "route": "model_branch",
+      "seed": 5763,
+      "used_original_queue": false
+    },
+    {
+      "button": "默认续搜 10,000 节点",
+      "retry_solved": false,
+      "route": "continuation",
+      "seed": 5772,
+      "used_original_queue": true
+    }
+  ],
+  "terminal": {
+    "path": "../fusion_two_stage_cli_holdout_5751_5800/verification.json",
+    "sha256": "7255e1b0caee8003ab01b597b713dd3266f8717f92a3a50404851e5e23fc7076",
+    "size_bytes": 1658
+  },
+  "tk_version": "8.6.15",
+  "wins": [
+    {
+      "max_nodes": 3750,
+      "method": "frozen_both",
+      "route": "first_stage",
+      "search_start_step": 0,
+      "seed": 5751,
+      "status": "两级筛选 · 首轮",
+      "total_expanded_nodes": 101,
+      "trace": {
+        "path": "../fusion_two_stage_cli_holdout_5751_5800/traces/seed_005751/fusion_first.json",
+        "sha256": "c67d3747032c3a12ca2cd796cb8fd70a11edba317ac3eed0ebc75be1d2d4dcbd",
+        "size_bytes": 9816
+      }
+    },
+    {
+      "max_nodes": 5000,
+      "method": "frozen_both",
+      "route": "continuation",
+      "search_start_step": 0,
+      "seed": 5771,
+      "status": "两级筛选 · 续搜",
+      "total_expanded_nodes": 2413,
+      "trace": {
+        "path": "../fusion_two_stage_cli_holdout_5751_5800/traces/seed_005771/fusion_first.json",
+        "sha256": "20b74bfcbe96b351a2c858d3ea4a17c95a4c88779894b52afb8715ef23c9a013",
+        "size_bytes": 12886
+      }
+    },
+    {
+      "max_nodes": 1250,
+      "method": "fusion_first",
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 5763,
+      "status": "融合分流求解 · 分支",
+      "total_expanded_nodes": 3335,
+      "trace": {
+        "path": "../fusion_two_stage_cli_holdout_5751_5800/traces/seed_005763/fusion_first.json",
+        "sha256": "9b960f4400ade818d26f7a92f0a18ae3cf680ad37991ed8fe8513a53f0d644d5",
+        "size_bytes": 14743
+      }
+    },
+    {
+      "max_nodes": 1080,
+      "method": "frozen_both",
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 5764,
+      "status": "两级筛选 · 分支（共分配 1,250 节点）",
+      "total_expanded_nodes": 3783,
+      "trace": {
+        "path": "../fusion_two_stage_cli_holdout_5751_5800/traces/seed_005764/frozen_both.json",
+        "sha256": "379327c5d81d31d0440617885688627db55223c065ce1f17a403f05b7b2141ad",
+        "size_bytes": 10699
+      }
+    }
+  ]
+}

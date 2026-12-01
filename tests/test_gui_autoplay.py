@@ -14,7 +14,7 @@ except ImportError as exc:
 
 import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
-from initial_branch_search import FoundationRoutedResult
+from initial_branch_search import FoundationRoutedResult, OpeningBranchResult
 from solver import SolveResult
 
 
@@ -93,6 +93,7 @@ def make_app(game):
     app.root = FakeRoot()
     app.fusion_routing = None
     app.fusion_tail_button = None
+    app.fusion_two_stage_button = None
     app.canvas = Mock()
     app.canvas.bbox.return_value = None
     app.canvas.winfo_width.return_value = gui.CANVAS_WIDTH
@@ -969,6 +970,33 @@ class GuiAutoplayTests(unittest.TestCase):
                 self.assertEqual(expected, app.alternate_retry_button.kwargs["state"])
                 queued = {gui.DEFAULT_SEARCH_PRIORITY: continuation} if retained and not stale else {}
                 self.assertEqual(queued, app.retry_continuations)
+
+    def test_two_stage_button_uses_the_selected_probe_budget_in_playback(self):
+        app = make_app(two_move_game())
+        app.fusion_routing = Mock()
+        app.fusion_tail_button = FakeButton()
+        app.fusion_two_stage_button = FakeButton()
+        move = Move(MoveType.COL_TO_HOME, 0)
+        first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded", expanded_nodes=2300)
+        final = SolveResult(True, [move], 7, 12, 5, "won", expanded_nodes=7)
+        branch = OpeningBranchResult(final, move, "continuation", 1250, 1080, 23)
+        routed = FoundationRoutedResult(first, 24, "model_branch", final, move, opening_branch=branch)
+        with patch("gui.threading.Thread") as worker:
+            app.solve_fusion_two_stage_and_play()
+        self.assertEqual(gui.tk.DISABLED, app.fusion_two_stage_button.kwargs["state"])
+        self.assertEqual(gui.tk.DISABLED, app.fusion_tail_button.kwargs["state"])
+        call = worker.call_args.kwargs
+        with patch("gui.solve_tail_progress_initial", return_value=routed) as search:
+            app._solve_worker(*call["args"], **call["kwargs"])
+        self.assertIs(app.fusion_routing.search_opening, search.call_args.kwargs["opening_search"])
+        self.assertTrue(search.call_args.kwargs["retain_continuation"])
+        with patch.object(app, "verify_result_from_seed", return_value=True):
+            app.root.run(app.solve_poll_id)
+        self.assertEqual([move, move], app.playback_moves)
+        self.assertEqual((1080, 199, 1),
+                         (app.last_solve_max_nodes, app.last_solve_max_depth, app.last_solve_search_start_step))
+        self.assertIn("共分配 1,250 节点", app.status_var.get())
+        self.assertIn("共展开 2,323 节点", app.status_var.get())
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (
