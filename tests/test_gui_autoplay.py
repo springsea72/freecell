@@ -94,6 +94,7 @@ def make_app(game):
     app.fusion_routing = None
     app.fusion_tail_button = None
     app.fusion_two_stage_button = None
+    app.selected_opening_retry_button = None
     app.canvas = Mock()
     app.canvas.bbox.return_value = None
     app.canvas.winfo_width.return_value = gui.CANVAS_WIDTH
@@ -137,6 +138,7 @@ def make_app(game):
     app.retry_hint = None
     app.retry_priorities = ()
     app.retry_continuations = {}
+    app.selected_opening_retry = None
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -988,7 +990,11 @@ class GuiAutoplayTests(unittest.TestCase):
         call = worker.call_args.kwargs
         with patch("gui.solve_tail_progress_initial", return_value=routed) as search:
             app._solve_worker(*call["args"], **call["kwargs"])
-        self.assertIs(app.fusion_routing.search_opening, search.call_args.kwargs["opening_search"])
+        opening_search = search.call_args.kwargs["opening_search"]
+        opening_search(app.game, cancel_requested=None)
+        app.fusion_routing.search_opening.assert_called_once_with(
+            app.game, cancel_requested=None, retain_continuation=True,
+        )
         self.assertTrue(search.call_args.kwargs["retain_continuation"])
         with patch.object(app, "verify_result_from_seed", return_value=True):
             app.root.run(app.solve_poll_id)
@@ -997,6 +1003,35 @@ class GuiAutoplayTests(unittest.TestCase):
                          (app.last_solve_max_nodes, app.last_solve_max_depth, app.last_solve_search_start_step))
         self.assertIn("共分配 1,250 节点", app.status_var.get())
         self.assertIn("共展开 2,323 节点", app.status_var.get())
+
+    def test_selected_opening_retry_requires_the_two_stage_budget_limited_queue(self):
+        for allow, reason, limit, retained, enabled in (
+            (True, "max_nodes_exceeded", 1080, True, True),
+            (False, "max_nodes_exceeded", 1080, True, False),
+            (True, "max_nodes_exceeded", 1080, False, False),
+            (True, "max_nodes_exceeded", None, True, False),
+            (True, "max_depth_exceeded", 1080, True, False),
+        ):
+            with self.subTest(allow=allow, reason=reason, limit=limit, retained=retained):
+                app = make_app(FreeCellGame(seed=1))
+                move = app.game.generate_legal_moves()[0]
+                first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded", expanded_nodes=2300)
+                final = SolveResult(False, [], 1080, 1079, 20, reason, expanded_nodes=800)
+                continuation = Mock() if retained else None
+                branch = OpeningBranchResult(final, move, "continuation", 1250, limit, 920, continuation)
+                routed = FoundationRoutedResult(first, 24, "model_branch", final, move, opening_branch=branch)
+
+                app.on_tail_progress_solve_finished(routed, app.playback_generation, allow_opening_retry=allow)
+
+                self.assertEqual(enabled, app._can_retry_selected_opening())
+                retry = app.selected_opening_retry
+                if enabled:
+                    self.assertIs(continuation, retry.continuation)
+                    self.assertEqual((move, 2330, 2420), (retry.move, retry.max_nodes, retry.other_expanded))
+                    app.current_seed += 1
+                    self.assertFalse(app._can_retry_selected_opening())
+                else:
+                    self.assertIsNone(retry)
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (

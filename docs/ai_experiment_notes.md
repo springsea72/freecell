@@ -3357,6 +3357,16 @@ python -B -m benchmarks.analyze_selected_opening_retry_successors --verification
 python -B -m benchmarks.validate_selected_opening_continuation --verification reports/selected_opening_retry_successors_6051_6100/verification.json --output-dir reports/selected_opening_continuation_holdout_6101_6150_reproduction
 ~~~
 
+### 从桌面续搜已选首步
+
+桌面「两级筛选」的模型分支到达节点上限且保有队列时，显示「续搜已选首步」。玩家可以追加一次 1,250 节点，搜索中显示累计上限。追加预算耗尽时仍可用原有的两种发牌重试。走牌、停止、重玩或换牌会丢弃已选队列。首轮 3,750 节点和后段 1,250 节点的分配保持原样。
+
+在实际 Tk 窗口的最小宽度下验证按钮完整显示。`6131` 的累计上限从 1,080 增至 2,330，实际追加展开 26 个节点，全程展开 3,886 个节点。桌面保存的 111 步胜局与独立对照逐字节一致，精确重跑、跳到第 1 步和回放到胜局均通过。`6101` 追加后仍未解，原有重试可用。另验证三种无需显示该入口的首轮、原队列和首步分支结果。手动走牌后即使撤销也不会恢复旧队列。停止或换牌取消正在运行的队列，换牌前已算出但晚到的胜局也未改动新牌面。新旧桌面验收均逐字节复跑一致。 [桌面验收记录](../reports/selected_opening_retry_gui/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_selected_opening_retry_gui --comparison-verification reports/selected_opening_continuation_holdout_6101_6150/verification.json --output-dir reports/selected_opening_retry_gui_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

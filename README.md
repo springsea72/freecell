@@ -209,8 +209,10 @@ python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-se
 
 两种融合策略走原队列且用完 5,000 节点时，「默认续搜 10,000 节点」从暂停处继续到累计 10,000 节点。「低牌重搜 10,000 节点」从发牌起点搜索。若耗尽的是首步分支，两种重试均从发牌起点开始。 [桌面原队列重试验收](docs/ai_experiment_notes.md#桌面融合分流复用原队列重试)
 
+「两级筛选」耗尽已选首步分支的预算且保有队列时，会出现「续搜已选首步」。点击后可为该首步追加一次 1,250 节点并查看累计上限。用下面的 `6131` 可验证从累计 1,080 续到 2,330 节点，获胜 trace 保留发牌和所选首步。 [实际窗口验收](docs/ai_experiment_notes.md#从桌面续搜已选首步)
+
 ~~~powershell
-python gui.py --seed 5764 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python gui.py --seed 6131 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
 ~~~
 
 可用 `--foundation-routed` 从发牌试用冻结的归堆阈值规则。传入校准核验记录和对应的 `--model` checkpoint，搜索前会校验两者。首轮用 3,750 节点。未解出时，峰值达到 30 张便续搜原队列至总上限 5,000 节点，否则给模型选出的第二个对称不等价后继 1,250 节点。只有实际进入模型分支时才需要 [可选 PyTorch 依赖](requirements-ml.txt) 并加载模型权重。

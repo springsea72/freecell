@@ -1,0 +1,69 @@
+{
+  "comparison": {
+    "path": "../selected_opening_continuation_holdout_6101_6150/verification.json",
+    "sha256": "1af2d0aaba8d0f501bca3b961fad7d2aae79243a3579c62484965df63205a678",
+    "size_bytes": 2136
+  },
+  "loss": {
+    "limit": 2330,
+    "ordinary_retries_available": true,
+    "reason": "max_nodes_exceeded",
+    "seed": 6101
+  },
+  "other_routes_without_retry": [
+    {
+      "route": "first_stage",
+      "seed": 6102,
+      "solved": true
+    },
+    {
+      "route": "continuation",
+      "seed": 6112,
+      "solved": false
+    },
+    {
+      "route": "model_branch",
+      "seed": 6130,
+      "solved": true
+    }
+  ],
+  "queue_retirements": [
+    {
+      "action": "manual_move",
+      "current_seed": 6131,
+      "queue_removed_after_undo": true
+    },
+    {
+      "action": "stop",
+      "current_seed": 6131,
+      "ignored_worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 6102,
+      "ignored_worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal_after_result",
+      "current_seed": 6102,
+      "ignored_worker_result": "won"
+    }
+  ],
+  "tk_version": "8.6.15",
+  "verified_at_minimum_width": true,
+  "win": {
+    "byte_identical_trace": true,
+    "exact_search_and_playback": true,
+    "extra_expanded_nodes": 26,
+    "limit": 2330,
+    "path_length": 111,
+    "search_start_step": 1,
+    "seed": 6131,
+    "total_expanded_nodes": 3886,
+    "trace": {
+      "path": "../selected_opening_continuation_holdout_6101_6150/traces/seed_006131/resume_selected.json",
+      "sha256": "0574760b183856724704c9c70cf045c878ede572d5b00fa2710d8415158bda28",
+      "size_bytes": 12668
+    }
+  }
+}
