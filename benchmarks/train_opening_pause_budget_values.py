@@ -95,10 +95,10 @@ def _partition(name, manifest_path, manifest, value, torch):
     return result
 
 
-def _folds(deals):
+def _folds(deals, *, expected_positive=4):
     positive = [seed for seed, deal in deals.items() if any(row["outcome"]["solved"] for row in deal["rows"])]
-    if len(positive) != 4:
-        raise ValueError("expected four positive training deals")
+    if len(positive) != expected_positive:
+        raise ValueError(f"expected {expected_positive} positive training deals")
     ordered = positive + sorted(set(deals) - set(positive))
     return [{"fold": index + 1, "validation_seeds": sorted(ordered[index::4]),
              "training_seeds": sorted(set(deals) - set(ordered[index::4]))} for index in range(4)]

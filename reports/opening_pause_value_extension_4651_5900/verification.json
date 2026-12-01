@@ -1,0 +1,60 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "independent_selected_searches": 243,
+    "successful_runs_replayed": 26
+  },
+  "distinct_winning_traces_verified": 16,
+  "fit_seed_lists_verified": 9,
+  "legacy_fold_split_verified": true,
+  "maintenance": {
+    "fusion_two_stage_cli_holdout_5851_5900": {
+      "byte_identical_reports": [
+        "comparison.json"
+      ],
+      "byte_identical_winning_traces": 40,
+      "verification": {
+        "path": "../fusion_two_stage_cli_holdout_5851_5900/verification.json",
+        "sha256": "eb41b5d03b0453337efea970747083c4d1ab41dd6a77e95123e726a49d26f125",
+        "size_bytes": 1213
+      }
+    },
+    "opening_pause_budget_extension_5601_5900": {
+      "byte_identical_reports": [
+        "manifest.json",
+        "training.jsonl",
+        "review.jsonl"
+      ],
+      "byte_identical_winning_traces": 27,
+      "verification": {
+        "path": "../opening_pause_budget_extension_5601_5900/verification.json",
+        "sha256": "98c43f3af15eaa1c05124b64402374c94f4dc95accfceb712effd07cca683a54",
+        "size_bytes": 982
+      }
+    }
+  },
+  "partition_seed_disjointness_verified": true,
+  "positive_validation_deals_per_fold": [
+    4,
+    4,
+    3,
+    3
+  ],
+  "readout_written_before_review_file_read": true,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "84875f0e63825b3657342447230972e5e4358d52294617879855817348d755a3",
+    "size_bytes": 4807
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "48124ba468fa5478d5b1a53cf42f944fa844b249a0b8f5fe2ed423671539f810",
+    "size_bytes": 152702
+  },
+  "reserved_deals_excluded": 50,
+  "review_deals": 20,
+  "review_file_reads_after_freeze": 1,
+  "selected_method": "balanced_bce",
+  "summary_independently_recounted": true,
+  "training_deals": 61
+}

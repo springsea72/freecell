@@ -3065,6 +3065,24 @@ python -B -m benchmarks.replicate_fusion_two_stage_cli_holdout --verification re
 python -B -m benchmarks.build_opening_pause_budget_extension --verification reports/fusion_two_stage_cli_holdout_5851_5900/verification.json --output-dir reports/opening_pause_budget_extension_5601_5900_reproduction
 ~~~
 
+### 扩充训练后的首档读出
+
+合并原有 38 个训练发牌和新增 23 个训练发牌。冻结状态编码器及原有输出，只拟合 20 节点估值读出；50 节点档始终用冻结估值。四折按发牌分组，每折有 16、15、15、15 个验证发牌，其中同时含可解与未解候选的发牌分别有 4、4、3、3 个。按折外实跑胜局数、晋级覆盖依序选择训练目标。
+
+| 61 局折外对照 | 解出牌局 | 有可解首步晋级的牌局 | 分支展开 |
+| --- | ---: | ---: | ---: |
+| 冻结首档 | 6 | 8 | 41,698 |
+| 平衡二分类 | **8** | **10** | 42,470 |
+| 同局成对排序 | 6 | 9 | 42,925 |
+
+在全部 61 个训练发牌上重拟合平衡二分类，并写出冻结读出，再读取 20 个历史回顾发牌。历史回顾中，冻结首档解出 5812、5813、5887，旧学习首档仅解出 5813，扩充训练首档解出 5813、5887。扩充训练在 5887 改用首步 9 解出，冻结首档使用首步 25；5812 的可解首步 31 仍在首档被漏掉。现有命令行和桌面继续使用冻结首档。
+
+独立核对九次拟合的发牌列表、243 次所选分支以及 26 次胜局重放。监测回顾数据读取时，确认读出已经写出。两次报告和读出均逐字节一致。seed 5901–5950 留作扩充读出的独立配对验证。 [训练与回顾报告](../reports/opening_pause_value_extension_4651_5900/comparison.json) · [独立核验](../reports/opening_pause_value_extension_4651_5900/verification.json)
+
+~~~powershell
+python -B -m benchmarks.train_opening_pause_budget_extension --original-label-verification reports/opening_pause_budget_labels_4651_5050/verification.json --extension-verification reports/opening_pause_budget_extension_5601_5900/verification.json --previous-fit-verification reports/opening_pause_value_folds_4651_5050/verification.json --output-dir reports/opening_pause_value_extension_4651_5900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
