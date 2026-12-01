@@ -2353,6 +2353,25 @@ python -B -S -m benchmarks.build_opening_budget_labels --verification reports/op
 python -B -m benchmarks.train_opening_budget_values --verification reports/opening_budget_labels_4651_5050/verification.json --output-dir reports/opening_budget_value_folds_4651_5050_reproduction
 ~~~
 
+### 组合分流的第二批独立验证与百局配对
+
+在预留 seed 5051–5100 原样复核 14 张门槛和 250 节点探测，融合分支继续用原冻结第一类动作代表。运行前核对 1,300 个既有评估发牌，冻结模型的训练、验证及校准发牌，以及两档价值模型训练、验证和回顾发牌的隔离。
+
+| 方案 | 5051–5100 胜局 | 第二批实际展开 | 5001–5100 胜局 | 两批实际展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 5,000 节点直接搜索 | 37/50 | 84,558 | 76/100 | 151,032 |
+| 1,250 节点固定融合首步 | 37/50 | 82,667 | 76/100 | 148,136 |
+| 现行 2,500 次窗口 | 39/50 | 81,801 | 78/100 | 148,410 |
+| 14 张门槛与 250 节点探测 | 36/50 | 82,359 | 75/100 | 147,347 |
+
+两种分流共同解出 75 局，共同未解 22 局。现行窗口独有 **5061、5063、5099**，组合规则没有独有胜局。5061、5063 的固定融合首步在全额 1,250 节点解出，组合路径的同一首步在 1,000 节点未解。5099 由现行窗口沿原队列解出，组合规则探测后改走首步。第二批组合规则有一局直接续搜，14 局探测均未刷新归堆峰值。按胜局优先的事前准则，继续使用现行窗口。
+
+独立核对全部 50 局的调用、节点账目及逐局结果，重算两批配对。第二批报告和 110 份胜局轨迹复跑逐字节一致；抽出共享批处理函数后，第一批报告与 117 份轨迹也逐字节复现。故意复用历史、训练、验证和校准发牌时，输入在创建输出前被拒。见 `reports/opening_fusion_probe_holdout_5051_5100/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.replicate_opening_fusion_probe_holdout --verification reports/opening_fusion_probe_holdout_5001_5050/verification.json --value-verification reports/opening_budget_value_folds_4651_5050/verification.json --output-dir reports/opening_fusion_probe_holdout_5051_5100_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。

@@ -1,0 +1,78 @@
+{
+  "baseline_calls_verified": 50,
+  "baseline_route_counts": {
+    "continuation": 6,
+    "first_stage": 35,
+    "model_branch": 9
+  },
+  "budget_value_review_overlap_rejected": 4801,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 110,
+  "candidate_calls_and_budgets_verified": 50,
+  "candidate_route_counts": {
+    "direct_continuation": 1,
+    "first_stage": 35,
+    "probe_opening": 14
+  },
+  "deals": 50,
+  "first_holdout_report_matched": true,
+  "first_holdout_winning_traces_matched": 117,
+  "independent_first_and_root_searches": 100,
+  "independent_opening_selections": 15,
+  "independent_probe_searches": 14,
+  "independent_reduced_openings": 14,
+  "overlap_rejected_before_output": {
+    "calibration_evidence": {
+      "reason": "new deals overlap training or calibration evidence",
+      "seed": 3501
+    },
+    "checkpoint_validation": {
+      "reason": "new deals overlap checkpoint validation_seeds",
+      "seed": 13
+    },
+    "prior_holdout": {
+      "reason": "new deals overlap earlier evaluations or the historical archive is incomplete",
+      "seed": 5010
+    },
+    "state_value_training": {
+      "reason": "new deals overlap checkpoint value_train_seeds",
+      "seed": 3701
+    }
+  },
+  "pooled_deals": 100,
+  "pooled_head_to_head": {
+    "baseline": "tail_2500",
+    "baseline_only_seeds": [
+      5061,
+      5063,
+      5099
+    ],
+    "both_solved": 75,
+    "candidate": "peak_floor_or_probe_growth",
+    "candidate_only_seeds": [],
+    "different_fallback_seeds": [
+      5007,
+      5010,
+      5038,
+      5047,
+      5049,
+      5070,
+      5071,
+      5081,
+      5097,
+      5099
+    ],
+    "expanded_nodes_delta": -1063,
+    "neither_solved": 22
+  },
+  "pooled_summary_independently_recounted": true,
+  "prior_archived_deals_verified": 1300,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "0e8818f7bebfca5183e26934717cc86e316a8036c0b5f1a36621b436bd5fb26c",
+    "size_bytes": 1823629
+  },
+  "selected": "tail_2500",
+  "summary_independently_recounted": true,
+  "winning_traces_verified": 110
+}

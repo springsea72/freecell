@@ -179,23 +179,29 @@ def _measure(seed, selector, output):
     return {**row, "baseline_calls": calls, "candidate_evidence": candidate}
 
 
-def run(verification, output):
-    torch = _import_torch()
-    torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
-    value, scorer, history, inputs = _load_inputs(verification, output / "comparison.json", torch)
+def _measure_batch(deals, value, scorer, output, torch):
     output.mkdir(parents=True, exist_ok=False)
+
     def select_opening(board):
         return first_fused_opening(board, value, scorer, torch)
 
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_measure(seed, select_opening, output))
         except (KeyError, IndexError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, output):
+    torch = _import_torch()
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    value, scorer, history, inputs = _load_inputs(verification, output / "comparison.json", torch)
+    rows = _measure_batch(DEALS, value, scorer, output, torch)
     return {"inputs": inputs, "prior_archived_deals_verified": history, "settings": SETTINGS, "deals": DEALS,
             "summary": _summarize(rows, methods=METHODS, pairs=PAIRS), "cases": rows}
 
