@@ -3013,6 +3013,24 @@ python -B -m benchmarks.compare_opening_queue_mean --verification reports/openin
 python -B -m benchmarks.compare_opening_queue_mean --stage 50 --verification reports/opening_first_probe_holdout_5801_5850/verification.json --output-dir reports/opening_second_queue_mean_5601_5850_reproduction
 ~~~
 
+### 晋级队列的续探测预算
+
+沿用 seed 5601–5850 的 35 个实际触发局，固定 20 节点首档、八候选、两个晋级位和单牌面冻结估值。两条晋级队列分别继续原搜索到累计 50、100 或 150 节点，随后把剩余预算分给估值较高的队列。首步总预算为 1,250 节点。每种方案都另从新队列搜索两条晋级首步，核对在该方案最终上限内各自能否解出。
+
+| 每条晋级队列探测到 | 所选队列累计上限 | 至少一条晋级队列在上限内可解 | 实际解出 | 分支展开 |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 | 1,080 | 8 局 | **6** | **23,855** |
+| 100 | 1,030 | 7 局 | 2 | 24,651 |
+| 150 | 980 | 5 局 | 2 | 23,961 |
+
+两种延长方案均补回 5844，各少解 5 个原有胜局。以 1,080 节点下至少有一条晋级队列可解的 8 局为范围，100 节点档有 5 局在 1,030 上限内仍有胜步却选了另一条，另有 1 局在缩减的上限内已无胜步。150 节点档对应为 3 局和 3 局。5794 的晋级首步 21 在 980 节点内仍可解，三种方案都选了 16。5813 在 1,080 上限内由首步 20 解出，两种较低上限内的晋级队列均未解出。现有命令行和桌面继续在 50 节点处选择。
+
+独立复核 105 次两级搜索、210 次晋级队列的固定上限搜索和 10 次胜局重放。完整报告与 4 份新增胜局轨迹逐字节复跑一致。下一步用预留的 5851–5900 在两个实际命令行入口上验证现行配置。 [逐局报告](../reports/opening_finalist_budgets_5601_5850/comparison.json) · [独立核验](../reports/opening_finalist_budgets_5601_5850/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_finalist_budgets --verification reports/opening_second_queue_mean_5601_5850/verification.json --output-dir reports/opening_finalist_budgets_5601_5850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

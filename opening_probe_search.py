@@ -61,7 +61,11 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
     return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
 
 
-def search_opening_probes(boards, score_nodes, *, pause_scorers=None, cancel_requested=None):
+def search_opening_probes(boards, score_nodes, *, pause_scorers=None, second_probe_nodes=SECOND_PROBE_NODES,
+                          cancel_requested=None):
+    if (type(second_probe_nodes) is not int or second_probe_nodes <= FIRST_PROBE_NODES
+            or (OPENING_CANDIDATE_LIMIT - ADVANCE) * FIRST_PROBE_NODES + ADVANCE * second_probe_nodes >= FALLBACK_NODES):
+        raise ValueError("the second probe must leave room for the final continuation")
     first, second, searches = [], [], []
     spent = expanded = 0
     pause_scorers = {} if pause_scorers is None else pause_scorers
@@ -88,20 +92,20 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, cancel_req
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()
-        result = queue.resume(SECOND_PROBE_NODES, cancel_requested=cancel_requested)
+        result = queue.resume(second_probe_nodes, cancel_requested=cancel_requested)
         node, source = paused_opening_node(result, pauses)
         second.append(OpeningProbe(position, result, node, source))
-        spent += SECOND_PROBE_NODES - FIRST_PROBE_NODES
+        spent += second_probe_nodes - FIRST_PROBE_NODES
         expanded += result.expanded_nodes - attempt.result.expanded_nodes
         if result.solved or result.reason == "cancelled":
             phase = "second_probe_win" if result.solved else "cancelled"
-            return OpeningProbeSearch(first, second, phase, position, SECOND_PROBE_NODES, result, spent, expanded)
+            return OpeningProbeSearch(first, second, phase, position, second_probe_nodes, result, spent, expanded)
 
     if not any(attempt.pending is not None for attempt in second):
         return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded)
-    best = _rank_pending(second, SECOND_PROBE_NODES, score_nodes, searches, pause_scorers)[0]
+    best = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers)[0]
     queue, _ = searches[best.position]
-    limit = SECOND_PROBE_NODES + FALLBACK_NODES - spent
+    limit = second_probe_nodes + FALLBACK_NODES - spent
     result = queue.resume(limit, cancel_requested=cancel_requested)
     expanded += result.expanded_nodes - best.result.expanded_nodes
     phase = "cancelled" if result.reason == "cancelled" else "continuation"
