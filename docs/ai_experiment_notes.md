@@ -1564,6 +1564,26 @@ python -B -m benchmarks.analyze_initial_fallback_state_value --verification repo
 python -B -m benchmarks.compare_initial_fallback_state_value_holdout --verification reports/initial_fallback_state_value_4301_4350/verification.json --output-dir reports/initial_fallback_state_value_holdout_4351_4400_reproduction
 ~~~
 
+### 后继状态价值独立批次的全首步诊断
+
+复跑 seed 4351–4400 里首轮未解的 12 局。对 403 个合法首步的每个实际坐标分别搜索 1,250 节点，深度 199，沿用默认优先级与搜索内部的对称去重。逐条核对独立批次原有的 48 个分支和五种方案共 60 次选步。403 个首步分属 115 个对称类，14 个获胜坐标落在 3 局的 5 个类里。若每局预先知道该选哪个获胜首步，这批两阶段搜索最多可解 41/50 局。
+
+| 发牌 seed | 获胜首步 | 动作组合评分的首个获胜坐标／代表名次 | 后继状态价值的首个获胜坐标／代表名次 |
+| --- | ---: | ---: | ---: |
+| 4353 | 4 | 16／6 | 15／6 |
+| 4357 | 6 | 3／2 | 15／6 |
+| 4387 | 4 | 12／6 | 13／5 |
+
+动作组合评分第二名命中 4357，4353 和 4387 都被五种固定选步方案漏过。另有 9 局在固定分支预算内的全部首步均未解出，其中 4352 可由 5,000 节点直接搜索解出。两种评分在唯一含胜负混合坐标的对称类中，都选中 4357 的获胜坐标 15。两个排序都保留了所有有获胜坐标的对称类中的获胜代表。
+
+按上一批相同的同局胜负配对口径，动作组合评分和后继状态价值在实际坐标上的一致率分别为 210/410（51.2%）和 125/410（30.5%），在各自对称代表上分别为 23/41（56.1%）和 11/41（26.8%）。本批哪种评分更常把获胜首步排在失败首步之前的结果，与 seed 4301–4350 的诊断相反。两批一致率各自只来自少数含获胜首步的发牌。
+
+独立复算了 12 次首轮、403 次首步搜索、806 条模型排名和汇总。14 份胜局轨迹逐条复放并精确复搜，完整报告和全部胜局轨迹的第二次运行逐字节一致。见 `reports/initial_fallback_state_value_successors_4351_4400/successors.json` 和 `verification.json`。复跑沿用独立对照引用的本地冻结 checkpoint。
+
+~~~powershell
+python -B -m benchmarks.analyze_initial_fallback_state_value_holdout --verification reports/initial_fallback_state_value_holdout_4351_4400/verification.json --output-dir reports/initial_fallback_state_value_successors_4351_4400_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

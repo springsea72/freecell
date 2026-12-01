@@ -1,0 +1,21 @@
+{
+  "archived_branches_matched": 48,
+  "archived_selector_choices_matched": 60,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 14,
+  "deals": 12,
+  "first_stage_outcomes_verified": 12,
+  "independent_opening_searches": 403,
+  "independently_recounted_summary": true,
+  "previous_exhaustive_search_seed_matched": 4315,
+  "previous_state_value_report_matched": true,
+  "rank_entries_verified": 806,
+  "report": {
+    "path": "successors.json",
+    "sha256": "fc0e8803a427a8da9c197c406168013881db8245dc4eb4e6513f25233231197d",
+    "size_bytes": 688996
+  },
+  "temporary_duplicate_removed": true,
+  "verified_mixed_symmetry_classes": 1,
+  "winning_traces_verified": 14
+}

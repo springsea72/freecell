@@ -102,6 +102,14 @@ def _scored_ranking(successors, scores, winning):
 
 
 def _measure(case, bundle, scorer, torch):
+    result = _measure_rankings(case, bundle, scorer, torch)
+    archived = case["rankings"][CHECKPOINT]
+    if any(result["rankings"]["action_combined"][key] != expected for key, expected in archived.items()):
+        raise ValueError("action ranking differs from the verified frozen-model ranking")
+    return result
+
+
+def _measure_rankings(case, bundle, scorer, torch):
     board = FreeCellGame(seed=case["seed"])
     legal = board.generate_legal_moves()
     successors = case["successors"]
@@ -128,10 +136,6 @@ def _measure(case, bundle, scorer, torch):
     values = _successor_values(children, bundle, torch)
     scores = {method: dict(enumerate(numbers, 1)) for method, numbers in zip(METHODS, (action_scores, values), strict=True)}
     rankings = {method: _scored_ranking(successors, score, winning) for method, score in scores.items()}
-    archived = case["rankings"][CHECKPOINT]
-    if any(rankings["action_combined"][key] != expected for key, expected in archived.items()):
-        raise ValueError("action ranking differs from the verified frozen-model ranking")
-
     candidates = [{"index": row["index"], "move": row["move"], "symmetry_class": row["symmetry_class"],
                    "solved": row["index"] in winning, "action_score": raw[row["index"] - 1][1],
                    "combined_score": action_scores[row["index"] - 1], "successor_value": values[row["index"] - 1]}

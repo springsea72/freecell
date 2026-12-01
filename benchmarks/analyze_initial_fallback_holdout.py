@@ -81,7 +81,7 @@ def _rank(board, legal, successors, scorer, selected):
     return result
 
 
-def _measure_case(source, case, scorers, output_dir, *, methods=METHODS):
+def _measure_openings(source, case, output_dir):
     seed = case["seed"]
     board = FreeCellGame(seed=seed)
     first = solve(board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True)
@@ -102,11 +102,17 @@ def _measure_case(source, case, scorers, output_dir, *, methods=METHODS):
             _, payload = _read_reference(source, branch["outcome"]["trace"])
             if (output_dir / actual["outcome"]["trace"]["path"]).read_bytes() != payload:
                 raise ValueError("holdout branch trace changed")
+    return board, legal, measured, archived.keys()
+
+
+def _measure_case(source, case, scorers, output_dir, *, methods=METHODS):
+    board, legal, measured, archived = _measure_openings(source, case, output_dir)
+    successors = measured["successors"]
     ranks = {method: _rank(board, legal, successors, scorers.get(method), case["methods"][method]["fallback_index"])
              for method in methods[1:]}
-    if {row["selected_index"] for row in ranks.values()} != archived.keys():
+    if {row["selected_index"] for row in ranks.values()} != archived:
         raise ValueError("ranked branches do not account for all archived searches")
-    return {"seed": seed, "direct_solved": case["direct"]["solved"], "archived_branches_matched": len(archived), **measured,
+    return {"seed": case["seed"], "direct_solved": case["direct"]["solved"], "archived_branches_matched": len(archived), **measured,
             "rankings": ranks}
 
 

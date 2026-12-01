@@ -448,6 +448,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在独立的 seed 4351–4400 上，后继状态价值取第一或第二个对称不等价后继均解出 38 局。直接搜索和动作组合评分第二名各解出 39 局，分别单独解出 4352 和 4357。 [后继状态价值的独立对照与复跑命令](docs/ai_experiment_notes.md#后继状态价值选步的独立-50-局复核)
 
+同批首轮未解的 12 局共搜索 403 个合法首步。1,250 节点内的 14 个获胜首步集中在 3 局，两种评分均保留了这 3 局的获胜对称代表。 [全首步诊断与复跑命令](docs/ai_experiment_notes.md#后继状态价值独立批次的全首步诊断)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)
