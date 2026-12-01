@@ -4,7 +4,7 @@ import sys
 
 from console_io import configure_console_encoding
 from game_model import FreeCellGame, Move, MoveType
-from initial_branch_search import solve_staged_initial
+from initial_branch_search import solve_staged_initial, solve_tail_progress_initial
 from session_io import Turn, load_session, save_session
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_RETRY_MAX_NODES,
@@ -26,7 +26,7 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
     hints = {}
     while True:
         cmd = input(prompt).strip().lower()
-        if cmd not in ("h", "h+", "h2", "hs"):
+        if cmd not in ("h", "h+", "h2", "hs", "ht"):
             if cmd in ("a", "s", "u", "d", "r", "w", "q"):
                 return cmd
             try:
@@ -40,6 +40,9 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
         if cmd == "hs" and not initial_deal:
             print("回到发牌起点后可用两阶段提示。")
             continue
+        if cmd == "ht" and not initial_deal:
+            print("回到发牌起点后可用末段分流提示。")
+            continue
         if not legal_moves:
             print("当前没有合法动作。")
             continue
@@ -51,6 +54,9 @@ def read_play_command(game, legal_moves, prompt, *, initial_deal=False) -> str |
             if cmd == "hs":
                 first, prefix_move, fallback = solve_staged_initial(game)
                 result = first if fallback is None else fallback
+            elif cmd == "ht":
+                routed = solve_tail_progress_initial(game)
+                result, prefix_move = routed.result, routed.opening_move
             elif cmd == "h":
                 result, continuation = solve_with_continuation(
                     game, INTERACTIVE_SOLVE_MAX_NODES, max_depth=INTERACTIVE_SOLVE_MAX_DEPTH,
@@ -109,8 +115,8 @@ def main(seed=None, resume_path=None, save_path=None, *, stay_on_win=False, retr
     print(f"发牌 seed {seed}")
     redo = []
     prompt = (
-        "\n请输入动作编号（a 批量归堆，s 安全归堆，h 提示，h+ 加预算，h2 换排序，hs 两阶段提示，"
-        "u 撤销，d 重做，r 重玩，w 保存，q 退出）："
+        "\n请输入动作编号（a 批量归堆，s 安全归堆，h 提示，h+ 加预算，h2 换排序，"
+        "hs 两阶段提示，ht 末段分流提示，u 撤销，d 重做，r 重玩，w 保存，q 退出）："
     )
     won_prompt = "\n获胜后可选（u 撤销，r 重玩，w 保存，q 退出）："
 

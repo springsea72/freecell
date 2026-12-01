@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 import main
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
+from initial_branch_search import FoundationRoutedResult
 from session_io import Turn, load_session, save_session
 from solver import SolveResult, solve
 from trace_io import save_trace
@@ -181,6 +182,46 @@ class CommandLineGameTests(unittest.TestCase):
         self.assertEqual(1, output.getvalue().count("回到发牌起点后可用两阶段提示"))
         self.assertEqual(3, output.getvalue().count(f"走牌提示：输入 0，{main.describe_move(initial, branch)}。"))
         self.assertNotIn("走牌提示：输入 1，", output.getvalue())
+
+    def test_tail_progress_hint_uses_the_branch_opening_and_resets_after_undo(self):
+        seed = 3916
+        initial = FreeCellGame(seed=seed)
+        branch, suffix = initial.generate_legal_moves()[:2]
+        limited = SolveResult(False, [], 3750, 3749, 1, "max_nodes_exceeded")
+        won = SolveResult(True, [suffix], 10, 12, 4, "won")
+        routed = FoundationRoutedResult(limited, 20, "heuristic_branch", won, branch)
+        commands = ["ht", "ht", "ht", "0", "ht", "u", "ht", "q"]
+
+        with TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "game.json"
+            with patch("main.solve_tail_progress_initial", side_effect=[KeyboardInterrupt, routed, routed]) as search, patch(
+                "builtins.input", side_effect=commands,
+            ), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, main.main(seed=seed, save_path=path))
+            saved_seed, game, history = load_session(path)
+
+        self.assertEqual(seed, saved_seed)
+        self.assertEqual(initial.state_key(), game.state_key())
+        self.assertEqual([], history)
+        self.assertEqual(3, search.call_count)
+        self.assertEqual(1, output.getvalue().count("已取消走牌提示"))
+        self.assertEqual(1, output.getvalue().count("回到发牌起点后可用末段分流提示"))
+        self.assertEqual(3, output.getvalue().count(f"走牌提示：输入 0，{main.describe_move(initial, branch)}。"))
+
+    def test_tail_progress_hint_reuses_a_budget_miss_without_suggesting_the_branch(self):
+        game = FreeCellGame(seed=4082)
+        legal = game.generate_legal_moves()
+        first = SolveResult(False, [], 3750, 3749, 1, "max_nodes_exceeded")
+        fallback = SolveResult(False, [], 1250, 1249, 1, "max_nodes_exceeded")
+        routed = FoundationRoutedResult(first, 20, "heuristic_branch", fallback, legal[0])
+        with patch("main.solve_tail_progress_initial", return_value=routed) as search, patch(
+            "builtins.input", side_effect=["ht", "ht", "q"],
+        ), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual("q", main.read_play_command(game, legal, "", initial_deal=True))
+
+        search.assert_called_once_with(game)
+        self.assertEqual(2, output.getvalue().count("当前求解预算内未找到走牌提示。"))
+        self.assertNotIn("走牌提示：输入", output.getvalue())
 
     def test_batch_home_moves_are_saved_and_undone_as_one_turn(self):
         seed = 56

@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -m unittest discover -s tests`，599 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，601 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -428,6 +428,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 独立 seed 4051–4100 上，直接搜索、标准启发式两阶段和末段归堆进展分流分别解出 36、34、35 局。唯一触发续搜的 4088 成功，未触发的 4082 仅直接搜索解出。150 个方案结果和 70 份胜局轨迹通过独立复核。见 `reports/tail_progress_routing_4051_4100/verification.json`。
 - 两批独立 seed 4051–4150 合计，直接搜索、标准启发式两阶段和末段归堆分流分别解出 70、65、68 局。规则只触发 4088、4124、4150，均解出，比标准两阶段少展开 1,482 个节点。300 个方案结果和 135 份不同的胜局轨迹通过独立复核。见 `reports/tail_progress_routing_4051_4150/verification.json`。
 - `autoplay.py --tail-progress-routed` 可从发牌起点运行末段归堆分流。实际调用与 100 局归档逐局一致，每局只执行选中的路径，68 份胜局轨迹逐字节匹配。真实终端保存、重放和已有入口均通过核验。见 `reports/autoplay_tail_progress_4051_4150/verification.json`。
+- 交互式终端的 `ht` 可在发牌起点请求末段分流提示。100 局真实进程中，68 份胜局提示及落子存档与轨迹首步一致，32 份预算耗尽存档保留发牌起点。补验了历史分支胜局、续搜预算耗尽、落子后限制、撤销、重做、重玩和恢复存档。见 `reports/terminal_tail_progress_4051_4150/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -449,6 +450,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 上一轮集中维护覆盖较早切换分支、同预算换排序重搜和首轮末段进展诊断。
 
-本轮集中维护覆盖末段分流的两批独立验证与离线终端入口。已同步 README、实验记录和交接文档。复跑临时目录已清理，扫描未发现待清理的临时文件、报告临时目录或 Python 缓存。维护计数从 0/3 重新开始。
+最近一次集中维护覆盖末段分流的两批独立验证与离线终端入口。已同步 README、实验记录和交接文档。复跑临时目录已清理，扫描未发现待清理的临时文件、报告临时目录或 Python 缓存。交付交互终端末段分流提示后，维护计数为 1/3。
 
-下一独立交付在交互式终端提供发牌起点的可选末段分流提示。复用已核验的分流入口，返回与胜局轨迹一致的第一步。用真实终端核对首轮胜局、续搜胜局与分支胜局的提示和存档，并验证预算耗尽、落子后提示限制、撤销恢复与重复提示缓存。
+下一独立交付在桌面版的发牌起点提供可选的末段分流求解。沿用已有后台求解、取消和回放流程。用真实 Tk 窗口核对首轮、续搜和分支的胜局回放及导出轨迹，并检查预算耗尽、取消和回到发牌起点后的按钮状态。

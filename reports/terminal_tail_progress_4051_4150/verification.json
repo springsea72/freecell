@@ -1,0 +1,949 @@
+{
+  "budget_misses_preserved_initial_session": 32,
+  "cases": [
+    {
+      "hint_action_index": 25,
+      "hint_text": "走牌提示：输入 25，列 6 → 空当 0（2♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4051,
+      "session_sha256": "bf4f98d0d91b7b20942050de9136d739e217aea472d380c6d304e54052184038",
+      "solved": true,
+      "trace_sha256": "1468d7a049d66582cb4bf3805480fc3a33de3622175daf7ab77076af10d69338"
+    },
+    {
+      "hint_action_index": 8,
+      "hint_text": "走牌提示：输入 8，列 2 → 空当 0（2♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4052,
+      "session_sha256": "b47144a65d42568e130ded238ba7bfc65fe7386bc46f526a840c895282423859",
+      "solved": true,
+      "trace_sha256": "2d75fab23760b0bf7febde6f24ed067daf55b5e8e3bbd119159d0f807d9b68eb"
+    },
+    {
+      "hint_action_index": 9,
+      "hint_text": "走牌提示：输入 9，列 1 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4053,
+      "session_sha256": "b9c1c8d17a73e8c787b2b0dc852032a1c177d3c248895844f49a7a8f2b4da388",
+      "solved": true,
+      "trace_sha256": "c758bd858e91d5c7c38414c3ac9a2b2a369d3d4b2353e201899cfb07f5bd69e7"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4054,
+      "session_sha256": "c0fa1c310c0fcd5a604020ae68f172a87cf5a7f5a06b9b5a0a9690de83da39bf",
+      "solved": false
+    },
+    {
+      "hint_action_index": 14,
+      "hint_text": "走牌提示：输入 14，列 2 → 目标堆（A♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4055,
+      "session_sha256": "72d188b47e39ec859e02e3a75148070effb33bd9947f587509efdfa8ad408e34",
+      "solved": true,
+      "trace_sha256": "4994c8cd88921ee9cc0b48af1b07b84484f9258d4f4ca3882d68efcf8bd9f050"
+    },
+    {
+      "hint_action_index": 19,
+      "hint_text": "走牌提示：输入 19，列 4 → 空当 0（8♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4056,
+      "session_sha256": "956ddb1376d26d271c6f5dd0a79f7c12a24e4e86c35e109a4c0c788920b60b1b",
+      "solved": true,
+      "trace_sha256": "6e7338c73f1534aacabbd118b6e9765a9e4fe1373e75fd24000e70cd0458634a"
+    },
+    {
+      "hint_action_index": 18,
+      "hint_text": "走牌提示：输入 18，列 3 → 目标堆（A♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4057,
+      "session_sha256": "8a7013c5cd20dbde92e84d60dc2d0ad083aecc456722cbd9c1675d3c54b16d55",
+      "solved": true,
+      "trace_sha256": "9cbfc7f6d079e4c16e4c31f3d0f5052c0ae8a10eb1f3435d01cd36468d0a4af5"
+    },
+    {
+      "hint_action_index": 4,
+      "hint_text": "走牌提示：输入 4，列 0 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4058,
+      "session_sha256": "27bb603c1f74eb19a71e08b09dde3b7c0f18e99655483505c7db65d1c8156d89",
+      "solved": true,
+      "trace_sha256": "5c4b9ebf9ff749d4cce91e941d2df0e03645564463251590419909bacc44f97a"
+    },
+    {
+      "hint_action_index": 24,
+      "hint_text": "走牌提示：输入 24，列 4 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4059,
+      "session_sha256": "a2daed3f80f90cdf4311eb250b0dd1e269ec589b61f8d641b27689b69e99f808",
+      "solved": true,
+      "trace_sha256": "99f575904c6510e5aa0e7cecd77a6c047edf24cc02e4fb43153a0d07fd98b183"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4060,
+      "session_sha256": "cfa2c83cc485a47783f3808145b7e1e9172d520bc7969a3673918be92cf02600",
+      "solved": false
+    },
+    {
+      "hint_action_index": 6,
+      "hint_text": "走牌提示：输入 6，列 1 → 空当 0（7♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4061,
+      "session_sha256": "9ae83ca69cc7bf992057b3300c2369039fd61c01463dd3950cc2cda7d1dbd6a5",
+      "solved": true,
+      "trace_sha256": "62e200c86652c57d03b6f93479a2aa61b549591429d2ef62d78ab866e85918e7"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4062,
+      "session_sha256": "ce1c9a0566c971553de8f099b3ab6cdd054b9a807b162791f039b37a456b8fea",
+      "solved": false
+    },
+    {
+      "hint_action_index": 35,
+      "hint_text": "走牌提示：输入 35，列 7 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4063,
+      "session_sha256": "6b42e6ce7008fc25cfdb38b6901fd64153981c6467724e563c43b82d7c4bd369",
+      "solved": true,
+      "trace_sha256": "949c546234de5d7f8fc6912e4edf5efcf9197f29bef51d14d1a48c7267379c66"
+    },
+    {
+      "hint_action_index": 5,
+      "hint_text": "走牌提示：输入 5，列 1 → 空当 0（4♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4064,
+      "session_sha256": "02cd5c5b20c8b1b9d1108b6ea16a99044d50255380b204117fb8bc49b887e7da",
+      "solved": true,
+      "trace_sha256": "32a9b7d257cb2575eaf231a9adcf65c7c2ea352cf1970e35602cc6c6a3d01a08"
+    },
+    {
+      "hint_action_index": 29,
+      "hint_text": "走牌提示：输入 29，列 6 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4065,
+      "session_sha256": "43f3ee8bedd0a370a9f2d2d3f8db7a3ca6e23bcf8756af39d9afcb49e813ebfb",
+      "solved": true,
+      "trace_sha256": "d532b7ac0156b4821c3557858af30334785ba1e00da0873852f9dcc1fccb9dae"
+    },
+    {
+      "hint_action_index": 17,
+      "hint_text": "走牌提示：输入 17，列 4 → 空当 0（2♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4066,
+      "session_sha256": "fa8d091b2112e9fbbe7bfcfc4a0a5c3027d2164a6efc2c08ba9b914627e58ab8",
+      "solved": true,
+      "trace_sha256": "05929c5b892fc2601f85f2ea065c0c995f932364d8bdf51a028d64f067486443"
+    },
+    {
+      "hint_action_index": 18,
+      "hint_text": "走牌提示：输入 18，列 4 → 空当 0（3♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4067,
+      "session_sha256": "487e106d37c75d50f0c08f561a285453dd1d50d6dbcb645dd5d0374d774f31d1",
+      "solved": true,
+      "trace_sha256": "d3871014eddf36c0251ec9e21f8f2bc9d1b8640d1c6af500afa114d7af7317f9"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4068,
+      "session_sha256": "8a9fbebc473cafdb68075acc4ea7d2f529da689b9629aff9474f46fd62ecdb3f",
+      "solved": false
+    },
+    {
+      "hint_action_index": 8,
+      "hint_text": "走牌提示：输入 8，列 1 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4069,
+      "session_sha256": "1dc60729018be25bff82c2609dd172bdb6b3cc060d0332367e1ffc04b3b11d3e",
+      "solved": true,
+      "trace_sha256": "941277b8b427826bfe348c87e399d41f202bb806500022f1b0de9582e2084b3b"
+    },
+    {
+      "hint_action_index": 30,
+      "hint_text": "走牌提示：输入 30，列 6 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4070,
+      "session_sha256": "bcd9af21f04d32314ce0530dda55acfb79f422204649ba092a577fd8b7f87fa9",
+      "solved": true,
+      "trace_sha256": "74212ab8bff6794a3023f71b088f3ab9914e1b31ca12ec863e45bbfa889ca8f1"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4071,
+      "session_sha256": "996a0083bcf1259b998bbf5194a88b26effd72d27e9442b4c2f3718cd5d7e7b4",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4072,
+      "session_sha256": "5670e9689a27b6a0685beda45982d0baf1b36fdc51b5e42897e644781ac7be8f",
+      "solved": false
+    },
+    {
+      "hint_action_index": 8,
+      "hint_text": "走牌提示：输入 8，列 2 → 空当 0（J♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4073,
+      "session_sha256": "07cf7a78e0f23ead5c0a5b557da2dff9b30224584656343682aa96f2b05f591b",
+      "solved": true,
+      "trace_sha256": "25734c4ff2ca3ae5f8bff701bc02741261cbd62fa751cfcf23eefc07c333c061"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4074,
+      "session_sha256": "d0bc8691516d6ab30b3cd4cde1d07a1f293ce66d59fee96021a1c95ce68d020d",
+      "solved": false
+    },
+    {
+      "hint_action_index": 34,
+      "hint_text": "走牌提示：输入 34，列 7 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4075,
+      "session_sha256": "85fdfb3790d64c6a46640f5fb91a611f2bbed5b68ad5041752427900a71281e4",
+      "solved": true,
+      "trace_sha256": "0ca115bc8c6babe7fb3eda3ddadcbd69ad7bb49d0928ac94b4a14a1422a10746"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4076,
+      "session_sha256": "084e96628d32807aa9f89f460af85472c18467cea2feac07e845ad6bc8650e71",
+      "solved": false
+    },
+    {
+      "hint_action_index": 26,
+      "hint_text": "走牌提示：输入 26，列 5 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4077,
+      "session_sha256": "a2a9fbacf86914888cf4b5a976bb9431e7bf758312a1c5bd4dac1dd55e1c2af1",
+      "solved": true,
+      "trace_sha256": "03ee8b812c3a3e5d5f4880fd08e85a52715c0f6ad4bf5189af4558b10c01c3a9"
+    },
+    {
+      "hint_action_index": 17,
+      "hint_text": "走牌提示：输入 17，列 4 → 列 0 x2（9♣ 起）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4078,
+      "session_sha256": "15eec139d0bf5b30621a9ac6a1b76b668a33a08076785eb5f3a293259eb14448",
+      "solved": true,
+      "trace_sha256": "909bf52759d66cc99ce043a2b1f6d95767ee533c8a20252779344aa8b4409ee5"
+    },
+    {
+      "hint_action_index": 24,
+      "hint_text": "走牌提示：输入 24，列 5 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4079,
+      "session_sha256": "89bbed154a865272b367da48bf8d098c636f1063dea4ea93ac21f6fd5840e31e",
+      "solved": true,
+      "trace_sha256": "81b8cd7769e8c31b6f65bc1044779679ba4a10490fbbd2e8e81416ee7fd41c9a"
+    },
+    {
+      "hint_action_index": 28,
+      "hint_text": "走牌提示：输入 28，列 7 → 列 1 x2（Q♠ 起）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4080,
+      "session_sha256": "8c26930b4efa76983fb6ac91ca48d08d4efe6699ca35dae75f6367a431ab37b7",
+      "solved": true,
+      "trace_sha256": "c97876ec3e3f35a454e109e1a38116db03da231884c18a07ff4f1a46c7aa5ecd"
+    },
+    {
+      "hint_action_index": 18,
+      "hint_text": "走牌提示：输入 18，列 4 → 空当 0（3♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4081,
+      "session_sha256": "a84559d1a0074e6135886927b5eb65cf5d6e16bf3c9f7aad1604e1586fc36de8",
+      "solved": true,
+      "trace_sha256": "b7b34afc97fd4c4b7669737b1fe7c2e8e009750158ef1a5ab0c42fda7eda4f77"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4082,
+      "session_sha256": "35380bf7c9eb3ff81ffb67dc42b647eb4acea0ad46da45ea5f3ff5347380c07c",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4083,
+      "session_sha256": "9bec26d63982e98fd11e0ce3e87ab8fcc7a8336460a96a155607a5e5e88420d6",
+      "solved": false
+    },
+    {
+      "hint_action_index": 17,
+      "hint_text": "走牌提示：输入 17，列 4 → 空当 0（K♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4084,
+      "session_sha256": "38e5424747b95a73912c5ad574eccaf500337d151e61ee7b013b34361088496b",
+      "solved": true,
+      "trace_sha256": "496a398a28ae86f98addee852a16f0dacf915937d0e83d43a1268ef3011fd406"
+    },
+    {
+      "hint_action_index": 23,
+      "hint_text": "走牌提示：输入 23，列 4 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4085,
+      "session_sha256": "fc59ddcc5a2beb1d9a7473b9314b1c552764d2191c912bdf8bd91e80efed54de",
+      "solved": true,
+      "trace_sha256": "e669c061a391aadbb210fc2f29c97f60883cadef6fcdd3dded0ca1d14f8edbca"
+    },
+    {
+      "hint_action_index": 17,
+      "hint_text": "走牌提示：输入 17，列 4 → 空当 0（10♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4086,
+      "session_sha256": "5634007a6a34e49d5421f15a2442591377d0e0ddb50bcef90f96d9ccedeba5cf",
+      "solved": true,
+      "trace_sha256": "afdcdc25bbdf8858fd4d009ba7fa83330e364aee57415c017627fd4387c53991"
+    },
+    {
+      "hint_action_index": 13,
+      "hint_text": "走牌提示：输入 13，列 2 → 目标堆（A♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4087,
+      "session_sha256": "2f330b03ed09639bc5e82b81b46738f99584911e2a3f2db1fc48ba1924e26f05",
+      "solved": true,
+      "trace_sha256": "c579a422f628f2dd4cbd43b6fefa92feacfce8b7e62b5aa1955c87dd21087ca3"
+    },
+    {
+      "hint_action_index": 9,
+      "hint_text": "走牌提示：输入 9，列 2 → 空当 0（2♥）。",
+      "route": "continuation",
+      "saved_turns": 1,
+      "seed": 4088,
+      "session_sha256": "ab82dca1f723dbe780f135e274a1dbc68667c0eb9308ea4ce6e6daf7f1170153",
+      "solved": true,
+      "trace_sha256": "e1c0d19f73e16856720cb0c42f574be12e2ab3f477ae1e666a2546d6ded96d6c"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4089,
+      "session_sha256": "8803788ea58dd7c20968b7dbb2c220d9702578f77eae31318863887a90ff0218",
+      "solved": false
+    },
+    {
+      "hint_action_index": 30,
+      "hint_text": "走牌提示：输入 30，列 6 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4090,
+      "session_sha256": "1509f5073fc55877c2f79da00649c7ee1fdd114a87fc4b4a59e2c0dfcc0d9607",
+      "solved": true,
+      "trace_sha256": "5b0d613175090ea9ba6173ad23191c341c53f3a9b797e805e69ef167a0e26262"
+    },
+    {
+      "hint_action_index": 26,
+      "hint_text": "走牌提示：输入 26，列 5 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4091,
+      "session_sha256": "41322cca19baf0b870204632151edf115f607db8cfa648cc3a6f0df547bead19",
+      "solved": true,
+      "trace_sha256": "813588b25cccca754bd710edcae9e09d9c46421fdb42853b1fe616c1c33b16e5"
+    },
+    {
+      "hint_action_index": 13,
+      "hint_text": "走牌提示：输入 13，列 2 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4092,
+      "session_sha256": "9202f9395799efd1a28367f1d57f372abe0741e54ccea0e09f2eb0eabf5b9d2f",
+      "solved": true,
+      "trace_sha256": "d8d3569469e163f3752d7fa57378ebd179d1624d801452776e43b5cfd38dca67"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4093,
+      "session_sha256": "a431be8768d961171936aeb21c754a753ff491d10c3c4db7107b7b8b4c469d8c",
+      "solved": false
+    },
+    {
+      "hint_action_index": 12,
+      "hint_text": "走牌提示：输入 12，列 2 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4094,
+      "session_sha256": "37d069d225507bc6643b767f5c275a85a659ceff7a9cddd9dc0800ea7f263b16",
+      "solved": true,
+      "trace_sha256": "bcc8d26e7e02cefdcbfc0466bd15e81dac02705c4c558d94c7f9134ed8c11233"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4095,
+      "session_sha256": "008fc05a461320fa6035852301e14548a0c7c44fbc578574b870a60a5954858c",
+      "solved": false
+    },
+    {
+      "hint_action_index": 24,
+      "hint_text": "走牌提示：输入 24，列 5 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4096,
+      "session_sha256": "5ab4df933ed8a06cea54088d43729381843333a1dfc4acdea412e21c821542ec",
+      "solved": true,
+      "trace_sha256": "38482f0437366d71eb3719e834d40bf649a0c1dd53188b606f5f4f468e85c904"
+    },
+    {
+      "hint_action_index": 16,
+      "hint_text": "走牌提示：输入 16，列 3 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4097,
+      "session_sha256": "555917894ef6ee30e66728cc972660383b3251173a9818d3ea20616ceba2cff6",
+      "solved": true,
+      "trace_sha256": "a451087c2e9e1cdde823313694ad677fef32d6bde9d1da29dd8a73cbad609a7f"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4098,
+      "session_sha256": "002ee38262cd09d2f38e8030511de87b7c4d09f113b05b6c82b625dcc3d08f9f",
+      "solved": false
+    },
+    {
+      "hint_action_index": 20,
+      "hint_text": "走牌提示：输入 20，列 4 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4099,
+      "session_sha256": "5d72ade20eb0409525273157c2d6faf292db94cf7fcf85a52a1935bb70b70919",
+      "solved": true,
+      "trace_sha256": "7aedff258a6990d87d63edfd12d42e7930879c7f1ce7e037b7a5f8a8a6a0a964"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4100,
+      "session_sha256": "4e7c58152fd905c9afffb9e2127c42d4f5d776db70fcdae8ec6663d67f0d580a",
+      "solved": false
+    },
+    {
+      "hint_action_index": 31,
+      "hint_text": "走牌提示：输入 31，列 6 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4101,
+      "session_sha256": "bb632440b7c85bf69052fd61d384ed74718f81f8958c6f38d86c6dadba0053fa",
+      "solved": true,
+      "trace_sha256": "f68348be9b7826b4612473b1d8ed7858d18084817f16b72751c3fb832009cb08"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4102,
+      "session_sha256": "97c8d81d433eb77996b180f2369b3475927077dfdc7dc6bf84da3079678f339c",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4103,
+      "session_sha256": "14606bf89ebe9e4776e40413717ffeffd2073435dd8d573d257e894f28962b4f",
+      "solved": false
+    },
+    {
+      "hint_action_index": 30,
+      "hint_text": "走牌提示：输入 30，列 6 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4104,
+      "session_sha256": "335bc1799d0f341bf8b9372cb9e91436c66838711ad5058c78ab0befae357218",
+      "solved": true,
+      "trace_sha256": "5f875a808b2f1053f3ddbc2a4f973382a524e9516c26a0b44262bb3f2361838b"
+    },
+    {
+      "hint_action_index": 0,
+      "hint_text": "走牌提示：输入 0，列 0 → 空当 0（6♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4105,
+      "session_sha256": "4bc4f438f6c9c80a11d4a611e46e4580a50a209a31de8b42d98c217a30c30592",
+      "solved": true,
+      "trace_sha256": "d86f68316a59babaa292d659fd2c6fb46fd5aa4d4a3467e040b1eb821ce2ecd9"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4106,
+      "session_sha256": "6e719f7303653bc90eec03c2b8df2df1af3c3c2ae64f474b5239432159fcf790",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4107,
+      "session_sha256": "2a2ea004e95b2754ca432e8566427b32f3af4eb253c8eb7b9b349e914ab5112d",
+      "solved": false
+    },
+    {
+      "hint_action_index": 13,
+      "hint_text": "走牌提示：输入 13，列 2 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4108,
+      "session_sha256": "483f35d0b8b7b06f548becb91ec8f44090a4811bf5712b5864e429f49604ab3d",
+      "solved": true,
+      "trace_sha256": "40f6a1eba91c0ebd9e1a702fb3dd12506a807efc8b0056487ae107aedee22e21"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4109,
+      "session_sha256": "ddadca33ce0ba1279c80fdb99426ff979390fcddb68a21e5d06ff6d3253c774a",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4110,
+      "session_sha256": "e67ad80a21981a6d329361e5c88ffa06da0a47498782db3a5b9aff32d52f2190",
+      "solved": false
+    },
+    {
+      "hint_action_index": 14,
+      "hint_text": "走牌提示：输入 14，列 3 → 空当 0（6♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4111,
+      "session_sha256": "e517dd0e8f955cfc9f576bda1727c080b9dbda8aa1a621a5ba5967889263368f",
+      "solved": true,
+      "trace_sha256": "ddab647647079b4dc310b2e4ada49879d240faa440d5d34740a8c019564f3cd9"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4112,
+      "session_sha256": "0f51b58d360475f3c019c2f2e688bc1b82639e4b4de133eeff4d97747bb96910",
+      "solved": false
+    },
+    {
+      "hint_action_index": 13,
+      "hint_text": "走牌提示：输入 13，列 3 → 空当 0（3♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4113,
+      "session_sha256": "f28f6e882206b7e7a5888cc83b6c835d73b495297cef48a010b478a3ea394543",
+      "solved": true,
+      "trace_sha256": "43a8e40346e5897000cbd6fb4819c9dffac9952bd54d2dc444d927a7ede3208c"
+    },
+    {
+      "hint_action_index": 6,
+      "hint_text": "走牌提示：输入 6，列 1 → 空当 0（7♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4114,
+      "session_sha256": "c6d2848c980ec717498f4a67f2a9c2499d9fd57f4ea3fd5129cb66367699dfe4",
+      "solved": true,
+      "trace_sha256": "3471b780eb1aa2561a39dd90ca76b975a625040fb1238bea105a46bd4a1c73a9"
+    },
+    {
+      "hint_action_index": 21,
+      "hint_text": "走牌提示：输入 21，列 5 → 空当 0（10♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4115,
+      "session_sha256": "7e4ef51c41e550820fb0d687f676e1ee0ec9f21aa8b44a4d7b09bf0e8e73e987",
+      "solved": true,
+      "trace_sha256": "075259b32ed58b98f2bb4f64a2e779d77f4afa8bb7b0fcd5d337943dba3d66ed"
+    },
+    {
+      "hint_action_index": 21,
+      "hint_text": "走牌提示：输入 21，列 4 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4116,
+      "session_sha256": "028ba85844f7213add35711f2e136a52c0bb7724ff1ffb2b9984bd1e267d599b",
+      "solved": true,
+      "trace_sha256": "6aa1340f7e4b4dbee1d0c22c259501b76dfb44c9e3dd0ac7b5777e33537b7b71"
+    },
+    {
+      "hint_action_index": 29,
+      "hint_text": "走牌提示：输入 29，列 7 → 空当 0（5♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4117,
+      "session_sha256": "319a4b849e51a375c97a293513ee2677abadbae590c3d4371ffed7e447a3cc5b",
+      "solved": true,
+      "trace_sha256": "73256f87d609fa54ae8384e39853f1e2a7bb083ce98b34bc938edea382d20579"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4118,
+      "session_sha256": "90bb7f1d2f70e404b1a1773439413ecd828d66b29284b13716cab1f9d9eb6cc9",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4119,
+      "session_sha256": "00d894614147d9a6a39f8f0e72b63766d0190704a55a8fe57574809970c68b2b",
+      "solved": false
+    },
+    {
+      "hint_action_index": 30,
+      "hint_text": "走牌提示：输入 30，列 7 → 空当 0（8♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4120,
+      "session_sha256": "c944a43a3556963a068f440377cee3221d9511b2ed0f8f8182e0ccd12d274756",
+      "solved": true,
+      "trace_sha256": "14c747f18c42c1e81c7c7bfa8dbb50cd22a187006355d3424c9f530ffeb3ca62"
+    },
+    {
+      "hint_action_index": 13,
+      "hint_text": "走牌提示：输入 13，列 3 → 空当 0（5♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4121,
+      "session_sha256": "b80ea07391ecfefe09f7b21ef0cbae89f69837bb098c21779f4bf7b00da4cf5b",
+      "solved": true,
+      "trace_sha256": "2f73cdf92acca4d8961a29449e23862fabed61e62e1383bc713813c3d08cb08d"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4122,
+      "session_sha256": "40b30597786f84b90dae9bdcaa417593e315c6b65213106aa80fdce0a62d7d2b",
+      "solved": false
+    },
+    {
+      "hint_action_index": 20,
+      "hint_text": "走牌提示：输入 20，列 4 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4123,
+      "session_sha256": "1fd71cd8646465cdca63e5177e4f83d4c1fcfb40533778d93ae04b9e11ab14e5",
+      "solved": true,
+      "trace_sha256": "a3c659a70f53fa3514e88dae7fa63b329a65a46b1e69c8f8ce217f04c97a0b60"
+    },
+    {
+      "hint_action_index": 29,
+      "hint_text": "走牌提示：输入 29，列 6 → 目标堆（A♣）。",
+      "route": "continuation",
+      "saved_turns": 1,
+      "seed": 4124,
+      "session_sha256": "fec0f551b6f1d1dbcd0b355eb44d6eaefed233f7430c0dbb40823cba1d98c9bf",
+      "solved": true,
+      "trace_sha256": "d5687009f05fa1ec1d1084f67178edf84f23d6616b3fe4bcbd571b41d121454a"
+    },
+    {
+      "hint_action_index": 17,
+      "hint_text": "走牌提示：输入 17，列 4 → 空当 0（Q♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4125,
+      "session_sha256": "bcdae564f7ce23c7536cb98bce9a5c82cecff1eb65d2346857ead3011eefd03c",
+      "solved": true,
+      "trace_sha256": "4376d52c2adc9f1227efc75446ef14b295b5d9a7476e861f7aab359919c36e68"
+    },
+    {
+      "hint_action_index": 0,
+      "hint_text": "走牌提示：输入 0，列 0 → 空当 0（Q♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4126,
+      "session_sha256": "56b3b55efa5658bd417d0de2caee0ce8778cc73da5f47e771fcc68ffc3f87913",
+      "solved": true,
+      "trace_sha256": "1b644d4f8c54abaa501436cfc518c4a29ff56ed57c043975e3326d0b60feacd6"
+    },
+    {
+      "hint_action_index": 28,
+      "hint_text": "走牌提示：输入 28，列 6 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4127,
+      "session_sha256": "161ebb7d265b3aec78b34edc5e54b724c1451faa3ed2d76106394ff3cb453506",
+      "solved": true,
+      "trace_sha256": "2e9c9cc15f7a08425e2f167263f2b8fb173339fb4d65cdeec941f8e1fb3cb1d7"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4128,
+      "session_sha256": "eba7071546a9b1f88c72561a68aa9ef842eab496bfd00ea00eb62a17f12d0440",
+      "solved": false
+    },
+    {
+      "hint_action_index": 24,
+      "hint_text": "走牌提示：输入 24，列 5 → 目标堆（A♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4129,
+      "session_sha256": "d23bb24342dccb5575fd655f3856db171a46c269fddb0c08aa92e46261a63aa2",
+      "solved": true,
+      "trace_sha256": "1065065fe87af56b1da684cd3cbbce2af4b115d4b79149c02df3ca6c63443cb5"
+    },
+    {
+      "hint_action_index": 4,
+      "hint_text": "走牌提示：输入 4，列 1 → 空当 0（K♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4130,
+      "session_sha256": "b3b6d374302f78aa37cdd9449a55b61ee59e916450d7db876b1c46990ad02f03",
+      "solved": true,
+      "trace_sha256": "42282989ea802ae9d14425cb44316a6e0a9d35e4f3ea1747119b4536a6324ccb"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4131,
+      "session_sha256": "67566f179fef4fd88bbe56fa9afc442917a90d01cd3de0d993849c81d21453ad",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4132,
+      "session_sha256": "5c3efcbaae5ef63af982631a69e6ae9c4d938f48fa6314d12bcb607da725181c",
+      "solved": false
+    },
+    {
+      "hint_action_index": 35,
+      "hint_text": "走牌提示：输入 35，列 7 → 目标堆（A♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4133,
+      "session_sha256": "192dbb73b326c6a47544dddfb1f2e1350fb97e5f2bb6749b2ab36e2767a397a1",
+      "solved": true,
+      "trace_sha256": "914e7a8b2e9fc63e188110da46092ced965c08063cf0751d2c87bb6c590fc459"
+    },
+    {
+      "hint_action_index": 1,
+      "hint_text": "走牌提示：输入 1，列 0 → 空当 0（4♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4134,
+      "session_sha256": "5cb2f0676b623ea6fbb6599fc79738698dee23465589342d7a5213f07e4a0d35",
+      "solved": true,
+      "trace_sha256": "c3bd392c50f1887d8ab904ecd880d6e1871e9531e83d8449db3b6805daa9ee99"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4135,
+      "session_sha256": "f984adce33f35728ba384be2adca6301a51a40f102213f1549050e96364ba7a4",
+      "solved": false
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4136,
+      "session_sha256": "672706665a671fa065aee7e491b1e1f367d9fbcaaa18fcb911b0f50116159c0d",
+      "solved": false
+    },
+    {
+      "hint_action_index": 36,
+      "hint_text": "走牌提示：输入 36，列 7 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4137,
+      "session_sha256": "9619e2fe009ee592114f3bc4e52e8d0034b8cd77ea7d0e4eff5d6ac3fbf68fd1",
+      "solved": true,
+      "trace_sha256": "b67a1b7a95b7bfce1510283e3883140e690cc752a3695c648f0946e1ecb0e7fb"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4138,
+      "session_sha256": "e432a56abf548f58af1ce5bb3c996b3fb39fca5dbafe3022c134484f7c67167d",
+      "solved": false
+    },
+    {
+      "hint_action_index": 14,
+      "hint_text": "走牌提示：输入 14，列 3 → 空当 0（4♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4139,
+      "session_sha256": "35849b8e8ef72ad9a4331d9a85e5395f9ae54aaa6a716e654dc39cd5f394bce2",
+      "solved": true,
+      "trace_sha256": "859ff55ef57913f68617f6c4e86a67d363e7589cdecda20060ad10338a817960"
+    },
+    {
+      "hint_action_index": 31,
+      "hint_text": "走牌提示：输入 31，列 7 → 空当 0（7♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4140,
+      "session_sha256": "2cb9598eaee2b671265e32efcd0c7a4c4905452973ed72c56fdadb8d554336d5",
+      "solved": true,
+      "trace_sha256": "76ace7d6b692e2f5f00b116fa88b155b4b36917873ac4fdad94e98c05f209460"
+    },
+    {
+      "hint_action_index": 35,
+      "hint_text": "走牌提示：输入 35，列 7 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4141,
+      "session_sha256": "96e3e7a7c436e2794625cf5e634bcfc452848722e87b2563051fc11e7536f67a",
+      "solved": true,
+      "trace_sha256": "d6c323b5edee3f701a1ddfcdd4efd114e92143ae83d46b35370004c234d54250"
+    },
+    {
+      "route": "heuristic_branch",
+      "saved_turns": 0,
+      "seed": 4142,
+      "session_sha256": "1fdf70380e32ff0c5792819c628c661cb1d7c66deeae557b0c65601718217aba",
+      "solved": false
+    },
+    {
+      "hint_action_index": 11,
+      "hint_text": "走牌提示：输入 11，列 2 → 空当 0（J♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4143,
+      "session_sha256": "b5594ffe653a33750210e687b04470df0273326c860e3891b99f69115b2cf60a",
+      "solved": true,
+      "trace_sha256": "17963219dd31e3e7197d22d6b65e4a23e95b6c520ee3df449a60192ec7aa63eb"
+    },
+    {
+      "hint_action_index": 0,
+      "hint_text": "走牌提示：输入 0，列 0 → 空当 0（10♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4144,
+      "session_sha256": "25049d26aa678cd1c1f3f74ab7810884312eb086ce19a70fae79ca512735ceac",
+      "solved": true,
+      "trace_sha256": "a9de9c2f8c6d828331206deaa504c982a83299f0a7d22457aeacfaa80942d116"
+    },
+    {
+      "hint_action_index": 4,
+      "hint_text": "走牌提示：输入 4，列 0 → 目标堆（A♦）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4145,
+      "session_sha256": "940e01596b6b04f33d499dfb684df048a739d82689f03fd6bd28b8e9b9436a04",
+      "solved": true,
+      "trace_sha256": "4246c56211120e2e5ec74573107871e8e9926cc7f750c3deb48d7aa28ab82b5d"
+    },
+    {
+      "hint_action_index": 8,
+      "hint_text": "走牌提示：输入 8，列 2 → 空当 0（10♥）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4146,
+      "session_sha256": "ac1136371d193ff7876e9ffa4a784740adbfd030d4042fabca7c99abcaa92fc9",
+      "solved": true,
+      "trace_sha256": "e160abcac3f23ef5a58244f139fd9c4dc263d00475b4f7e809d08e71c4ff5d4c"
+    },
+    {
+      "hint_action_index": 13,
+      "hint_text": "走牌提示：输入 13，列 3 → 空当 0（8♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4147,
+      "session_sha256": "552a0e1687932e91879aa1c6b95f0451e125e7cf533aa2f00834459addf7a65c",
+      "solved": true,
+      "trace_sha256": "1deac348d175f439b361d2471aae13a0986aca84d656692bf2c989ad10dcaa4e"
+    },
+    {
+      "hint_action_index": 27,
+      "hint_text": "走牌提示：输入 27，列 5 → 目标堆（A♣）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4148,
+      "session_sha256": "994fdf6407833fdec2dfcaad72f3d4cbccf7e4ee9d67f8c32e7244a50acc891e",
+      "solved": true,
+      "trace_sha256": "b5e907c42043f7f8a81263cdac36e4d479fb3ba03cd752a6f37c4ebf07b088a9"
+    },
+    {
+      "hint_action_index": 23,
+      "hint_text": "走牌提示：输入 23，列 5 → 空当 0（J♠）。",
+      "route": "first_stage",
+      "saved_turns": 1,
+      "seed": 4149,
+      "session_sha256": "a2f73e16e3f955472188b051b6ff7e4eed4260be8708840118f5bbdfce2ba6b3",
+      "solved": true,
+      "trace_sha256": "8b4eb1df904b436789580ff18c3dc07f7dec659c0af8601512a4377c6978c380"
+    },
+    {
+      "hint_action_index": 22,
+      "hint_text": "走牌提示：输入 22，列 4 → 目标堆（A♥）。",
+      "route": "continuation",
+      "saved_turns": 1,
+      "seed": 4150,
+      "session_sha256": "84d3f4bd3750d93bc295102debbb4b3f1c03a25ac41fe37fe540ac6a0695c2a3",
+      "solved": true,
+      "trace_sha256": "6926485f89f6d4a6ef90482ebf449853d7992fbdaff0d741e2f7603a961352a1"
+    }
+  ],
+  "command": "python -B -S main.py --seed <seed> --save-session <temporary-file>",
+  "deals_checked": 100,
+  "historical_branch_source": "reports/buried_first_restart_3851_4050/comparison.json",
+  "historical_cases": [
+    {
+      "hint_action_index": 1,
+      "hint_text": "走牌提示：输入 1，列 0 → 空当 0（J♥）。",
+      "route": "heuristic_branch",
+      "saved_turns": 1,
+      "seed": 3916,
+      "session_sha256": "589e2f2d1060da86e5e8696b1f917ef55bfe789dc6ed9d5ce812ee953b68edce",
+      "solved": true,
+      "trace_sha256": "bde84bde9cd0bb22a4f412884fbc264bde418b7188c31f98de26f13e8dc0dd5d"
+    },
+    {
+      "route": "continuation",
+      "saved_turns": 0,
+      "seed": 4005,
+      "session_sha256": "8ec174570e1bb4ce99b7234596a0de9c1cd0b2b3042416c2a17925e734b51361",
+      "solved": false
+    }
+  ],
+  "historical_route_verification": "reports/autoplay_tail_progress_4051_4150/verification.json",
+  "interaction_checks": {
+    "after_move_restriction": true,
+    "hint_without_moves_preserves_session": true,
+    "legacy_hs_alongside_ht": true,
+    "restored_session_sha256": "ede164ef65100bb7d92daea136b502f90511feffd23fa9fb065b9c195052ebf0",
+    "resume_and_redo_restriction": true,
+    "resume_initial_session_allows_hint": true,
+    "seed": 4088,
+    "undo_and_restart_restore_hint": true
+  },
+  "route_counts": {
+    "continuation": 3,
+    "first_stage": 65,
+    "heuristic_branch": 32
+  },
+  "source": "reports/tail_progress_routing_4051_4150/comparison.json",
+  "trace_openings_matched": 68
+}
