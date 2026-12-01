@@ -3230,6 +3230,24 @@ python -B -m benchmarks.compare_opening_shorter_probes --verification reports/fu
 python -B -m benchmarks.validate_opening_shorter_probes_holdout --verification reports/opening_shorter_probes_5601_6000/verification.json --output-dir reports/opening_shorter_probes_holdout_6001_6050_reproduction
 ~~~
 
+### 短探测两批触发局的全首步回查
+
+取 5951–6050 两批已核验归档的 10 个模型分支触发局。在 1,080、1,160 和 1,250 节点下各搜索全部 340 个合法坐标，记录可解坐标、对称类和八候选覆盖。两种两档探测都重跑并核对原有晋级与选择。
+
+| 首步上限 | 有可解首步的发牌 | 可解坐标 | 可解对称类 | 八候选保留了可解坐标的发牌 |
+| ---: | --- | ---: | ---: | --- |
+| 1,080 | 5951、6025 | 13 | 4 | 5951、6025 |
+| 1,160 | 5951、5976、6025 | 14 | 5 | 5951、5976、6025 |
+| 1,250 | 5951、5976、5987、6025 | 17 | 6 | 5951、5976、6025 |
+
+5951 与 6025 在两种实际预算下都已有候选胜步。5951 最靠前的胜步在 20/50 中排第五，在 10/30 中排第四。6025 的胜步 1 和 20 分占第三、第四，两种探测的顺序互换。两局都在晋级时漏解。5976 的首步 15 需要 1,157 节点，10/30 提供了足够预算。5987 的胜步 29、30、31 只在 1,250 节点内可解，八候选保留了同一对称类中的未解坐标 28。其余 6 局在 1,250 节点内无可解首步。
+
+独立复算全部 1,020 次固定预算搜索及 20 个晋级方案，精确重放 44 份胜局轨迹。报告和全部轨迹逐字节复现。集中维护核对并清理三份临时报告和 110 份轨迹副本。6051–6100 继续留作独立验证。 [全首步报告](../reports/opening_shorter_probe_successors_5951_6050/successors.json) · [独立核验](../reports/opening_shorter_probe_successors_5951_6050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_shorter_probe_successors --verification reports/opening_shorter_probes_holdout_6001_6050/verification.json --output-dir reports/opening_shorter_probe_successors_5951_6050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

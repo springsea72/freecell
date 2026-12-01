@@ -1,0 +1,50 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 44,
+  "counts": {
+    "fixed_cap_searches_independently_replayed": 1020,
+    "legal_coordinates": 340,
+    "selectors_independently_checked": 20
+  },
+  "invalid_holdout_rejected_before_output": true,
+  "maintenance": {
+    "opening_shorter_probes_5601_6000": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 22,
+      "verification": {
+        "path": "../opening_shorter_probes_5601_6000/verification.json",
+        "sha256": "015436499b675dfb60863bdc0bc61e2dcdd229126d0080571a80ebd904af49d0",
+        "size_bytes": 617
+      }
+    },
+    "opening_shorter_probes_holdout_6001_6050": {
+      "byte_identical_report": true,
+      "byte_identical_winning_traces": 44,
+      "verification": {
+        "path": "../opening_shorter_probes_holdout_6001_6050/verification.json",
+        "sha256": "116b619c1eae7de3e033f18835b28aa85fd0d0c2183975e934aadd697cab419e",
+        "size_bytes": 1842
+      }
+    }
+  },
+  "report": {
+    "path": "successors.json",
+    "sha256": "5ddf1c09e707f1b35bd8cf8cb10b617ae55f7d8bf6ff73554d4bad3f46c4860d",
+    "size_bytes": 1496823
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "trigger_seeds": [
+    5951,
+    5955,
+    5956,
+    5959,
+    5976,
+    5978,
+    5987,
+    6022,
+    6025,
+    6032
+  ],
+  "winning_traces_independently_replayed": 44
+}
