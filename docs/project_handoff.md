@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，621 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，622 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -446,6 +446,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 在独立的 50 局 seed 4201–4250 上，与近三项优化前的 `d109d0a` 配对计时。整批 CPU 中位数从 27.773 秒降至 19.688 秒，减少 29.11%。两种排序和两轮共 400 次求解的完整结果一致。默认解出 39 局，低牌压埋优先解出 30 局，69 条胜局均在两版重放，9 局两种排序都用完节点预算。见 `reports/search_optimization_holdout_4201_4250/verification.json`。
 - 在独立的 seed 4251–4300 上，当前版从 10,000 提至 12,500 节点，默认排序从 39 增至 40 胜，低牌压埋优先从 28 增至 31 胜。任一排序能解出的发牌从 45 增至 46 个，新增 seed 4291。整批 CPU 为 31.781 秒，旧版 10,000 为 37.641 秒，当前版 10,000 为 26.578 秒。两档共 200 个分段求解结果与直接求解匹配。见 `reports/retry_node_budget_holdout_4251_4300/verification.json`。
 - 桌面和终端可从任一排序的 10,000 节点档续搜到 12,500 节点，继续各自的队列。真实 Tk 窗口用默认排序播放 seed 4252 的 108 步解法，用低牌压埋优先提示 seed 4291 的 92 步解法。两条 trace 都通过精确重跑和桌面单步核对。实际终端提示、落子清理、桌面取消和换牌通过验证。见 `reports/interactive_extended_retry/verification.json`。
+- 中途存档恢复后的追加续搜已在两个入口验证。seed 4252 从第 5 步得 103 步后缀，seed 4291 从第 7 步得 85 步后缀，两个选定排序均在 10,000 节点档用尽后沿原队列解出。后一局以六轮存档保存七步，撤销和重做会使两种排序的队列失效。两条 trace 可定位到正确的绝对步号，桌面和终端导出的起点存档逐字节一致。见 `reports/midgame_extended_retry/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -469,4 +470,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 最近一次集中维护覆盖独立 50 局性能对照、追加预算对照和桌面终端续搜，完成后维护计数归零。已同步 README、实验记录和交接文档，清理一份无引用且仅指向旧 smoke 轨迹的临时 `latest.json`，原轨迹的 SHA-256 核对一致。
 
-下一独立交付验收非发牌起点的追加续搜。用可重放的实际落子前缀构造仍需 12,500 节点的牌面，经桌面和终端载入存档后对照独立求解，核对撤销、重做和不同排序的队列失效条件。用保存出的 trace 验证 `search_start_step` 能定位到续搜前的中途牌面，并可从该处精确重跑。
+中途存档追加续搜验收后，维护计数为 1/3。
+
+下一独立交付为 `replay.py` 的搜索重跑增加可选的节点统计核对。以 seed 4291 的中途 trace 和已有归档为样本，核对保存的探索数、生成数和最大队列。分别验收计数匹配、计数单项改写以及旧 trace 缺少计数字段时的结果，并覆盖含 `search_start_step` 的用法。

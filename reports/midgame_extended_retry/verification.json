@@ -1,0 +1,96 @@
+{
+  "archived_deal_comparison": {
+    "path": "../retry_node_budget_holdout_4251_4300/timings.json",
+    "sha256": "70a0e5cae823dad53b9ba2dfa04dafde6a135d293ca8fbeb97b40a8183166f24",
+    "size_bytes": 2533297
+  },
+  "cases": [
+    {
+      "both_interfaces_loaded_session_and_preserved_prefix": true,
+      "continued_playback_after_search_start_matches_direct_move": true,
+      "desktop_jump_and_terminal_export_matched_bytes_and_position": true,
+      "desktop_reused_queue_and_matched_direct_search": true,
+      "extended_12500_stats": {
+        "expanded_nodes": 7339,
+        "explored_nodes": 7339,
+        "generated_nodes": 11227,
+        "max_frontier": 3315
+      },
+      "grouped_turn_sizes": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "original_10000_generated": 9999,
+      "search_priority": "default",
+      "search_start_step": 5,
+      "seed": 4252,
+      "session": {
+        "path": "session_004252.json",
+        "sha256": "961c3866b6793e92732e2d9c17dd968c6e783889cefbbdbdac909d1018d8476b",
+        "size_bytes": 774
+      },
+      "suffix_moves": 103,
+      "terminal_command": "h++",
+      "terminal_first_move_number": 1,
+      "trace": {
+        "path": "trace_004252.json",
+        "sha256": "1c6ec6c974a4139bd65fe679f329b123ecc626c18add9e0baaa712ddb5226edd",
+        "size_bytes": 12337
+      },
+      "whole_trace_moves": 108
+    },
+    {
+      "both_interfaces_loaded_session_and_preserved_prefix": true,
+      "continued_playback_after_search_start_matches_direct_move": true,
+      "desktop_and_terminal_undo_redo": {
+        "both_queues_discarded_and_rebuilt": true,
+        "redo_step": 7,
+        "undo_step": 5
+      },
+      "desktop_jump_and_terminal_export_matched_bytes_and_position": true,
+      "desktop_reused_queue_and_matched_direct_search": true,
+      "extended_12500_stats": {
+        "expanded_nodes": 8966,
+        "explored_nodes": 8966,
+        "generated_nodes": 10431,
+        "max_frontier": 1121
+      },
+      "grouped_turn_sizes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      "original_10000_generated": 9999,
+      "search_priority": "buried-first",
+      "search_start_step": 7,
+      "seed": 4291,
+      "session": {
+        "path": "session_004291.json",
+        "sha256": "050eec2c450eff91e6d5a00ce2056bf685da71f556a9665abe9f257640a26012",
+        "size_bytes": 1044
+      },
+      "suffix_moves": 85,
+      "terminal_command": "h2+",
+      "terminal_first_move_number": 16,
+      "trace": {
+        "path": "trace_004291.json",
+        "sha256": "75ce08b86206f8cc482db5296417378c375a5797963593ef0e8d826e9da67a13",
+        "size_bytes": 10624
+      },
+      "whole_trace_moves": 92
+    }
+  ],
+  "replay_cli_count_probe": {
+    "actual_after_rerun": 10431,
+    "existing_path_check_passed": true,
+    "field": "generated_nodes",
+    "recorded_in_probe": 10432,
+    "seed": 4291
+  }
+}

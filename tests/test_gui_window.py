@@ -15,7 +15,8 @@ except ImportError as exc:
 import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from replay import reproduce_search
-from solver import SolveResult
+from session_io import save_session_moves, session_moves
+from solver import SolveResult, solve
 from trace_io import load_trace
 
 
@@ -187,6 +188,56 @@ class GuiWindowTests(unittest.TestCase):
                 self.assertEqual((12500, 200, 0), (trace["max_nodes"], trace["max_depth"], trace.get("search_start_step", 0)))
                 self.assertEqual(priority, trace.get("search_priority", gui.DEFAULT_SEARCH_PRIORITY))
                 self.assertEqual(app.last_solve_result, reproduce_search(trace))
+
+    def test_extended_retry_after_restoring_grouped_turns_records_the_absolute_search_start(self):
+        app = self.app
+        prefix = [Move(MoveType.COL_TO_HOME, 4), Move(MoveType.COL_TO_HOME, 1),
+                  Move(MoveType.COL_TO_FREE, 2, 0), Move(MoveType.COL_TO_HOME, 2),
+                  Move(MoveType.COL_TO_FREE, 2, 1), Move(MoveType.COL_TO_HOME, 2), Move(MoveType.COL_TO_HOME, 2)]
+
+        def exhaust_retries():
+            for button in (app.solve_button, app.retry_button, app.alternate_retry_button):
+                button.invoke()
+                self.wait_until(lambda: not app.solve_running)
+            self.assertEqual(set(gui.GUI_RETRY_PRIORITIES), set(app.retry_continuations))
+
+        with TemporaryDirectory() as tmpdir:
+            session = Path(tmpdir) / "midgame.json"
+            save_session_moves(session, 4291, [*((move,) for move in prefix[:5]), tuple(prefix[5:])])
+            self.assertTrue(app.load_session_file(session))
+            restored = app.game.state_key()
+            self.assertEqual(6, len(app.history))
+            self.assertEqual(prefix, session_moves(app.history))
+            expected = solve(app.game, 12500, collapse_symmetries=True, search_priority=gui.GUI_ALTERNATE_RETRY_PRIORITY)
+            self.assertTrue(expected.solved)
+
+            exhaust_retries()
+            app.undo_button.invoke()
+            self.assertEqual({}, app.retry_continuations)
+            self.assertEqual(prefix[:5], session_moves(app.history))
+            exhaust_retries()
+            app.redo_button.invoke()
+            self.assertEqual({}, app.retry_continuations)
+            self.assertEqual(restored, app.game.state_key())
+            exhaust_retries()
+            app.alternate_retry_button.invoke()
+            self.wait_until(lambda: app.playback_running)
+            app.pause_button.invoke()
+            self.assertEqual(expected.moves, app.playback_moves)
+
+            path = Path(tmpdir) / "extended.json"
+            with patch.object(gui.filedialog, "asksaveasfilename", return_value=str(path)):
+                self.assertTrue(app.save_current_trace())
+            trace = load_trace(path)
+            self.assertEqual((7, 12500, gui.GUI_ALTERNATE_RETRY_PRIORITY),
+                             (trace["search_start_step"], trace["max_nodes"], trace["search_priority"]))
+            self.assertEqual(app.last_solve_result, reproduce_search(trace))
+            app._reset_game(56)
+            app.pause_loaded_trace_var.set(True)
+            self.assertTrue(app.load_trace_file(path))
+            app.search_start_button.invoke()
+            self.assertEqual(7, app.playback_index)
+            self.assertEqual(restored, app.game.state_key())
 
     def test_small_window_preserves_controls_and_scrolls_only_when_needed(self):
         app = self.app

@@ -1434,6 +1434,25 @@ python replay.py reports/interactive_extended_retry/seed_004291.json --reproduce
 
 第一局依次输入 `h`、`h+`、`h++`。第二局依次输入 `h2`、`h2+`。
 
+### 从中途存档恢复追加续搜
+
+从上轮胜局取合法落子前缀，在真实桌面窗口走牌并保存。seed 4291 的最后一轮以批量归堆完成两步。重新载入这两份中途存档后，选定排序的 10,000 节点都用尽，12,500 节点档沿同一队列得到下表的结果。完整后缀、结束原因、生成数、探索数、展开数和最大队列均与从恢复牌面独立求解一致。
+
+| 发牌 | 排序 | 存档轮数 | trace 续搜起点 | 搜索后缀 | 生成节点 | 实际终端提示编号 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 4252 | 默认 | 5 | 第 5 步 | 103 步 | 11,227 | 1 |
+| 4291 | 低牌压埋优先 | 6 | 第 7 步 | 85 步 | 10,431 | 16 |
+
+seed 4291 从第 7 步撤销整组归堆回到第 5 步，再重做回到第 7 步。桌面和终端均在切换牌面后清除两种排序的队列，重搜时重新产生各自的队列。终端可执行追加档给出的首步并保存，保留原有操作分组。重新加载完整 trace 后，桌面跳到续搜起点保存的存档，与终端按同一步号导出的存档逐字节一致。单步继续后的牌面也与独立求解的第一步相同。见 `reports/midgame_extended_retry/verification.json` 及其中的两份原始存档与 trace。
+
+~~~powershell
+python gui.py --resume reports/midgame_extended_retry/session_004291.json
+python main.py --resume reports/midgame_extended_retry/session_004291.json
+python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-search --at-step search-start --save-session reports/midgame_extended_retry_reproduction/search-start.json
+~~~
+
+终端在 seed 4291 输入 `h2`、`h2+`。seed 4252 使用同目录的 `session_004252.json`，依次输入 `h`、`h+`、`h++`。本次核验另将 seed 4291 的 trace 副本中生成数增加 1，验证现有重跑命令仍以路径是否相同判定成功。两份交付 trace 的实际节点计数已独立核对。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

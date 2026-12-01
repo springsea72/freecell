@@ -9,3 +9,5 @@
 
 # Keep native Windows line endings in the desktop verification traces.
 /reports/interactive_extended_retry/seed_*.json whitespace=cr-at-eol
+/reports/midgame_extended_retry/session_*.json whitespace=cr-at-eol
+/reports/midgame_extended_retry/trace_*.json whitespace=cr-at-eol
