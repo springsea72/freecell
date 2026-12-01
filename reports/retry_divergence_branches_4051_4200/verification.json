@@ -1,0 +1,12 @@
+{
+  "byte_identical_reproduction": true,
+  "independent_branch_searches": 96,
+  "independent_ordered_plan_rows": 96,
+  "independent_single_thread_locators": 96,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "437aa5650855af9c67f87b8eef4a0c184fc9bea869212f3128c6378663e67e0e",
+    "size_bytes": 403481
+  },
+  "winning_traces_verified": 11
+}

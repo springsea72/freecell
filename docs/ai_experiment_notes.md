@@ -1271,6 +1271,25 @@ python -B -S -m benchmarks.verify_tail_retry_holdout --calibration-verification 
 python -B -S -m benchmarks.analyze_retry_order_divergence --calibration-verification reports/tail_retry_allocations_4051_4150/verification.json --holdout-verification reports/tail_retry_holdout_4151_4200/verification.json --output-dir reports/retry_order_divergence_4051_4200_reproduction
 ~~~
 
+### 首处分歧的双分支重试
+
+沿用两批共 48 个历史未解发牌。两种排序从原发牌同步搜索，在首个选中不同对称类牌面的位置暂停，尚未为两个候选生成后继。根据各自的入树记录重建动作前缀。定位成本包括两棵树的起点及全部实际入树节点。从 10,000 节点上限扣除这些成本，将余量平分给两次从候选牌面开始的独立搜索。每支沿用产生候选的排序，剩余深度为 200 减去该前缀长度。比较两种分支顺序，首支解出时仅计入该支和定位成本。
+
+| 方案 | 前批解出 / 32 | 后批解出 / 16 | 合计解出 / 48 | 合计展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 全额默认排序 | 5 | 9 | 14 | 343,992 |
+| 全额低牌压埋优先 | 9 | 3 | 12 | 315,808 |
+| 默认候选先搜 | 8 | 2 | 10 | 324,745 |
+| 低牌压埋优先候选先搜 | 8 | 2 | 10 | 304,570 |
+
+每局定位计入 20–164 个入树节点，共 2,828 个入树节点和 314 次展开。两种分支顺序解出的发牌相同。默认先搜有 3 局首支即解，低牌压埋优先先搜有 8 局首支即解，后者少展开 20,175 个节点。全额单排序的 18 个独有胜局中，双分支保留了默认独有的 1 局和低牌压埋优先独有的 6 局。双分支的十局都在两个全额单排序的胜局并集中。该离线分配的覆盖低于两个单排序基线，现有重试保留各自独立入口。
+
+用单线程独立复核 96 次候选定位、96 次分支搜索及 96 个执行顺序结果。每个方案的实际入树量和已用配额都在 10,000 节点内。报告和 11 份胜局轨迹复跑逐字节一致。见 `reports/retry_divergence_branches_4051_4200/comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_retry_divergence_branches --divergence-verification reports/retry_order_divergence_4051_4200/verification.json --output-dir reports/retry_divergence_branches_4051_4200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
