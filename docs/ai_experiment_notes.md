@@ -2853,10 +2853,30 @@ python -B -m benchmarks.replicate_opening_pause_value_holdout --verification rep
 
 单列阶段的墙钟耗时为 PyTorch 导入与配置 2.011 秒、加载权重 0.004 秒、准备评分器及读出 0.0001 秒、九次暖机合计 1.308 秒。暖机覆盖首轮即解、原队列续搜和首步分支三种路径。1,800 次正式搜索逐局匹配归档，包括分流、走法和节点计数。独立复算顺序、阶段计时和汇总，验证 80 份已归档胜局文件的摘要，并在拒绝文件打开的条件下重跑九次暖机。 [原始计时](../reports/opening_pause_value_timing_5601_5700/timings.json) · [独立核验](../reports/opening_pause_value_timing_5601_5700/verification.json)
 
-百局中学习首档多解两局，配对耗时的中位增量约为基线的 2%。下一批用预留 seed 5701–5750 复核收益，并保留现行融合首步和两档冻结，以分辨两级探测和学习估值各自贡献。
+百局中学习首档多解两局，配对耗时的中位增量约为基线的 2%。据此预先指定学习首档为第三批独立对照的主要候选，并保留现行融合首步和两档冻结，以分辨两级探测和学习估值各自贡献。
 
 ~~~powershell
 python -B -m benchmarks.time_opening_pause_value --verification reports/opening_pause_value_replication_5651_5700/verification.json --output-dir reports/opening_pause_value_timing_5601_5700_reproduction
+~~~
+
+### 两级筛选的第三批独立对照
+
+在预留 seed 5701–5750 上，以相同冻结权重、首轮分流、八候选、20→50 节点探测与 1,250 节点首步预算复核三个方案。运行前核对已有 1,950 个归档发牌、两套暂停价值的训练和回顾分区、冻结 checkpoint 的训练和验证分区。
+
+| 方案 | 新 50 局胜局 | 新 50 局展开 | 累计 150 局胜局 | 累计 150 局展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行融合首步 | 38 | 66,765 | 113 | 215,510 |
+| 两档冻结 | 39 | 65,149 | 115 | 212,776 |
+| 仅 20 节点档用学习估值 | 38 | 66,050 | 115 | 213,284 |
+
+新批六局触发首步分支。5719 的可解候选 13 未进任一方案的前两名。5734 的八候选内有四个可解首步，两档冻结让 9、22 晋级，并选中 9，在 1,080 节点上限内解出。学习首档晋级 29、23，两步均未解。累计十六个触发分支中，两种两级方案各在三局将可解候选送进第二档，并各解出这三局。相对现行融合首步，两档冻结新增 5679、5734，学习首档新增 5616、5679，且两组保留了现行方案的所有胜局。
+
+验证独立重跑了 50 局现行分流、96 次首档探测、24 次第二档搜索、120 个暂停牌面估值、48 次名单覆盖搜索及 12 次最终分支搜索。两轮完整报告与 44 份胜局轨迹逐字节一致，所有胜局通过回放。 [逐局报告](../reports/opening_pause_value_confirmation_5701_5750/comparison.json) · [独立核验](../reports/opening_pause_value_confirmation_5701_5750/verification.json)
+
+两档冻结与学习首档累计胜局数相同，各有一局独有胜路。两档冻结总展开少 508，且只需现有冻结模型，选为下一步的可选求解配置。
+
+~~~powershell
+python -B -m benchmarks.confirm_opening_pause_value_holdout --verification reports/opening_pause_value_replication_5651_5700/verification.json --output-dir reports/opening_pause_value_confirmation_5701_5750_reproduction
 ~~~
 
 ### 三批发牌的 CPU 计时

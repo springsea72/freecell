@@ -34,21 +34,10 @@ def _load_inputs(verification, target, torch):
         raise ValueError("the first holdout does not match the fixed scoring comparison")
     earlier = first["prior_archived_deals_verified"]
     historical = set(range(3751, 3751 + earlier)) | set(FIRST_DEALS)
-    evaluation = set(DEALS)
     fitted, _ = read_file_reference(path, first["inputs"]["fit"]["verification"])
-    _, fit_raw = read_file_reference(path, first["inputs"]["fit"]["report"])
-    fit = json.loads(fit_raw)
-    if evaluation & (set(fit["training_seeds"]) | set(fit["review_seeds"])):
-        raise ValueError("the new deals overlap the readout training or review split")
-    if (earlier != proof["prior_archived_deals_verified"] or historical != set(range(3751, 5651))
-            or len(DEALS) != len(evaluation) or len(DEALS) != 50 or evaluation & historical):
-        raise ValueError("new deals overlap historical evaluations or the archive is incomplete")
-    frozen, raw = read_file_reference(path, first["inputs"]["frozen_manifest"])
-    _check_model_splits(frozen, raw, evaluation)
-    later, later_raw = read_file_reference(path, first["inputs"]["later_holdout"]["report"])
-    holdout, holdout_raw = read_file_reference(later, json.loads(later_raw)["inputs"]["holdout"]["report"])
-    readouts, _ = read_file_reference(holdout, json.loads(holdout_raw)["inputs"]["budget_value_exclusions"]["verification"])
-    _check_value_exclusions(readouts, target, evaluation, _reference(frozen, raw, target))
+    if earlier != proof["prior_archived_deals_verified"] or historical != set(range(3751, 5651)):
+        raise ValueError("the historical archive is incomplete")
+    _check_evaluation(path, first, target, DEALS, historical)
     if DEALS != list(range(5651, 5701)):
         raise ValueError("expected the reserved 5651–5700 deals in increasing order")
 
@@ -64,6 +53,22 @@ def _load_inputs(verification, target, torch):
         if actual != model_refs[name]:
             raise ValueError("the replication did not use the same frozen inputs")
     return value, scorer, heads, rows, len(historical), {**model_refs, "first_holdout": first_refs}
+
+
+def _check_evaluation(path, report, target, deals, historical):
+    evaluation = set(deals)
+    _, fit_raw = read_file_reference(path, report["inputs"]["fit"]["report"])
+    fit = json.loads(fit_raw)
+    if evaluation & (set(fit["training_seeds"]) | set(fit["review_seeds"])):
+        raise ValueError("the new deals overlap the readout training or review split")
+    if len(deals) != 50 or len(evaluation) != 50 or evaluation & historical:
+        raise ValueError("new deals overlap historical evaluations or have incomplete coverage")
+    frozen, raw = read_file_reference(path, report["inputs"]["frozen_manifest"])
+    _check_model_splits(frozen, raw, evaluation)
+    later, later_raw = read_file_reference(path, report["inputs"]["later_holdout"]["report"])
+    holdout, holdout_raw = read_file_reference(later, json.loads(later_raw)["inputs"]["holdout"]["report"])
+    readouts, _ = read_file_reference(holdout, json.loads(holdout_raw)["inputs"]["budget_value_exclusions"]["verification"])
+    _check_value_exclusions(readouts, target, evaluation, _reference(frozen, raw, target))
 
 
 def _primary_comparison(rows, summary):

@@ -1,0 +1,55 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 44,
+  "counts": {
+    "actual_branches": 6,
+    "fresh_coverage_searches": 48,
+    "fresh_first_probes": 96,
+    "fresh_second_probes": 24,
+    "fresh_selected_branches": 12,
+    "independent_primary_deals": 50,
+    "paused_values": 120,
+    "two_stage_runs": 12
+  },
+  "deals": 50,
+  "independent_primary_deals": 50,
+  "maintenance": {
+    "reproduced_previous_comparison_and_winning_traces": 44,
+    "verified_replication_proof": {
+      "path": "../opening_pause_value_replication_5651_5700/verification.json",
+      "sha256": "30d570b3401b789e78bb62443af1e9335e8fc693b09f37bf34aac8d0bfbfe957",
+      "size_bytes": 1278
+    },
+    "verified_timing_proof": {
+      "path": "../opening_pause_value_timing_5601_5700/verification.json",
+      "sha256": "38f12667f4ca44e265dfcd641a42ced66dfa266c7704a291c194977054248991",
+      "size_bytes": 464
+    },
+    "verified_timing_samples": 1800
+  },
+  "methods": [
+    "fusion_first",
+    "frozen_both",
+    "learned_20"
+  ],
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the readout training or review split",
+    "4809": "the new deals overlap the readout training or review split",
+    "5616": "new deals overlap historical evaluations or have incomplete coverage",
+    "5679": "new deals overlap historical evaluations or have incomplete coverage",
+    "5751": "expected the reserved 5701–5750 deals in increasing order"
+  },
+  "pooled_deals": 150,
+  "pooled_summary_independently_recounted": true,
+  "prior_archived_deals_verified": 1950,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "5f6dde89370375c89594b80cc5a2e98c6239e2b3ef00a12285b9deaf828eda3b",
+    "size_bytes": 1481358
+  },
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 44
+}

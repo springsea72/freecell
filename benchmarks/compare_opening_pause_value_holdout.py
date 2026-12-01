@@ -132,7 +132,7 @@ def _score_nodes(mode, stage, nodes, value, heads, torch):
     return scores
 
 
-def _measure(seed, value, scorer, heads, torch, output):
+def _measure(seed, value, scorer, heads, torch, output, *, arms=ARMS):
     board = FreeCellGame(seed=seed)
     first, calls = _routed(board, lambda game: first_fused_opening(game, value, scorer, torch), CANDIDATE_WINDOW)
     row = _record_primary(seed, first, calls, output)
@@ -144,7 +144,7 @@ def _measure(seed, value, scorer, heads, torch, output):
             raise ValueError("the shortlist did not start with the frozen fusion representative")
         coverage = {"by_budget": {}}
         nominal = FALLBACK_NODES - FIRST * (len(choices) - 1) - (SECOND - FIRST) * (min(ADVANCE, len(choices)) - 1)
-        for name, stages in ARMS.items():
+        for name, stages in arms.items():
             def score_nodes(stage, nodes):
                 return _score_nodes(stages[stage], stage, nodes, value, heads, torch)
 
@@ -168,25 +168,26 @@ def _measure(seed, value, scorer, heads, torch, output):
                              "coverage_limit": cap, "winning_indices": winners,
                              "advanced_winning_indices": [index for index in winners if index in advanced]}
     else:
-        methods.update(dict.fromkeys(ARMS, methods["fusion_first"]))
+        methods.update(dict.fromkeys(arms, methods["fusion_first"]))
     return {**row, "methods": methods, "coverage": coverage}
 
 
-def _summary(rows):
+def _summary(rows, *, arms=ARMS):
+    methods = ("fusion_first", *arms)
     triggered = [row for row in rows if row["coverage"] is not None]
-    wins = {m: {row["seed"] for row in rows if row["methods"][m]["solved"]} for m in METHODS}
+    wins = {m: {row["seed"] for row in rows if row["methods"][m]["solved"]} for m in methods}
     return {"triggered_seeds": [row["seed"] for row in triggered],
             "methods": {m: {"winning_seeds": sorted(wins[m]),
                             "branch_wins": [row["seed"] for row in triggered if row["seed"] in wins[m]],
                             "expanded_nodes": sum(row["methods"][m]["total_expanded_nodes"] for row in rows),
                             "branch_expanded_nodes": sum(row["methods"][m]["total_expanded_nodes"] -
                                                          row["first_stage"]["expanded_nodes"] for row in triggered)}
-                        for m in METHODS},
+                        for m in methods},
             "coverage": {m: {"shortlist_covered_seeds": [row["seed"] for row in triggered if row["methods"][m]["winning_indices"]],
                              "top_two_covered_seeds": [row["seed"] for row in triggered if row["methods"][m]["advanced_winning_indices"]]}
-                         for m in ARMS},
+                         for m in arms},
             "pairs": {f"{a}_vs_{b}": {"first_only": sorted(wins[a] - wins[b]), "second_only": sorted(wins[b] - wins[a])}
-                      for a, b in combinations(METHODS, 2)}}
+                      for a, b in combinations(methods, 2)}}
 
 
 def run(verification, output):
