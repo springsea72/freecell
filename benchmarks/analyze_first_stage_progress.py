@@ -13,7 +13,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
+    FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH, TAIL_EXPANSIONS,
     heuristic_successors, second_successor,
 )
 from solver import FoundationStats, solve, solve_with_continuation
@@ -21,7 +21,6 @@ from trace_io import move_to_dict
 
 
 DEALS = list(range(3851, 4051))
-TAIL_EXPANSIONS = 250
 GROUPS = {(True, False): "direct_only", (False, True): "heuristic_only",
           (True, True): "both", (False, False): "neither"}
 

@@ -11,7 +11,7 @@ from console_io import configure_console_encoding
 from game_model import FreeCellGame
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
-    solve_foundation_routed_initial, solve_staged_initial,
+    solve_foundation_routed_initial, solve_staged_initial, solve_tail_progress_initial,
 )
 from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
@@ -95,6 +95,10 @@ def main(argv=None):
         "--foundation-routed", type=Path, metavar="CALIBRATION_VERIFICATION",
         help="Continue the initial queue or select a model branch using the verified foundation threshold.",
     )
+    strategy.add_argument(
+        "--tail-progress-routed", action="store_true",
+        help="Continue the initial queue if the foundation peak improved in the last 250 expansions.",
+    )
     parser.add_argument("--model", type=Path, help="Frozen checkpoint for --foundation-routed.")
     parser.add_argument(
         "--collapse-symmetries",
@@ -112,12 +116,15 @@ def main(argv=None):
         print("--foundation-routed and --model must be used together", file=sys.stderr)
         return 1
 
-    initial_strategy = args.staged_initial or foundation_routed
+    routed_strategy = foundation_routed or args.tail_progress_routed
+    initial_strategy = routed_strategy or args.staged_initial
     if initial_strategy and (
         args.resume is not None or args.max_nodes not in (None, FIRST_STAGE_NODES + FALLBACK_NODES)
         or args.max_depth != INITIAL_DEPTH or args.search_priority != DEFAULT_SEARCH_PRIORITY
     ):
-        option = "--foundation-routed" if foundation_routed else "--staged-initial"
+        option = "--staged-initial"
+        if routed_strategy:
+            option = "--foundation-routed" if foundation_routed else "--tail-progress-routed"
         print(f"{option} requires an initial deal, a 5,000-node total, depth 200 and default priority", file=sys.stderr)
         return 1
 
@@ -147,20 +154,24 @@ def main(argv=None):
     max_nodes = args.max_nodes if args.max_nodes is not None else 10000
     max_depth = args.max_depth
     collapse_symmetries = args.collapse_symmetries
-    if foundation_routed:
+    if routed_strategy:
         try:
-            routed = solve_foundation_routed_initial(game, scorer)
+            routed = solve_foundation_routed_initial(game, scorer) if foundation_routed else solve_tail_progress_initial(game)
         except (ImportError, OSError, ValueError, RuntimeError) as exc:
-            print(f"failed to run foundation routing: {exc}", file=sys.stderr)
+            label = "foundation routing" if foundation_routed else "tail progress routing"
+            print(f"failed to run {label}: {exc}", file=sys.stderr)
             return 1
         result = routed.result
         max_nodes = FIRST_STAGE_NODES
         collapse_symmetries = True
         expanded = result.expanded_nodes
-        print("search_strategy: foundation_routed")
+        strategy_name = "foundation_routed" if foundation_routed else "tail_progress_routed"
+        print(f"search_strategy: {strategy_name}")
         print(f"first_stage_nodes: {FIRST_STAGE_NODES}")
         print(f"first_stage_reason: {routed.first.reason}")
         print(f"peak_foundation_cards: {routed.peak_foundation_cards}")
+        if args.tail_progress_routed:
+            print(f"first_peak_expansion: {routed.first_peak_expansion}")
         print(f"route: {routed.route}")
         if routed.route == "continuation":
             max_nodes += FALLBACK_NODES

@@ -120,6 +120,15 @@ python replay.py traces/seed_003618_staged.json --reproduce-search
 
 输出中的 `expanded_nodes` 是最后一次搜索的展开数，`total_expanded_nodes` 是两阶段的累计展开数。分支胜局的 trace 包含完整走法，重跑从首步落子后的牌面开始。求解命令与交互提示均已在 150 个归档发牌上逐局核对。[验收与复现命令](docs/ai_experiment_notes.md#终端两阶段入口的-150-局验收)
 
+加 `--tail-progress-routed` 可从初始牌面试用末段归堆分流。首轮用 3,750 节点。首轮未解时，最后 250 次展开若刷新归堆峰值便沿原队列续搜至总上限 5,000，否则执行 1,250 节点的启发式分支。该入口使用默认排序与对称去重，使用 Python 标准依赖即可运行。
+
+~~~powershell
+python autoplay.py --seed 4088 --tail-progress-routed --save-trace traces/seed_004088_tail.json
+python replay.py traces/seed_004088_tail.json --reproduce-search
+~~~
+
+`first_peak_expansion` 显示首轮首次达到峰值的展开序号，`route` 显示实际分流。续搜的胜局轨迹从原发牌重跑，分支胜局轨迹从首步后的牌面重跑。 [末段分流终端验收](docs/ai_experiment_notes.md#末段归堆分流的终端入口)
+
 可用 `--foundation-routed` 从发牌试用冻结的归堆阈值规则。传入校准核验记录和对应的 `--model` checkpoint，搜索前会校验两者。首轮用 3,750 节点。未解出时，峰值达到 30 张便续搜原队列至总上限 5,000 节点，否则给模型选出的第二个对称不等价后继 1,250 节点。只有实际进入模型分支时才需要 [可选 PyTorch 依赖](requirements-ml.txt) 并加载模型权重。
 
 ~~~powershell

@@ -141,6 +141,23 @@ class AutoplayTests(unittest.TestCase):
                 self.assertIn("--staged-initial requires an initial deal", error.getvalue())
                 search.assert_not_called()
 
+    def test_tail_progress_routing_saves_continuation_and_branch_traces(self):
+        cases = ((4088, "continuation", 5000, 200, 0), (3916, "heuristic_branch", 1250, 199, 1))
+        for seed, route, nodes, depth, offset in cases:
+            with self.subTest(seed=seed), tempfile.TemporaryDirectory() as tmpdir:
+                path = Path(tmpdir) / "routed.json"
+                with redirect_stdout(io.StringIO()) as output:
+                    code = autoplay.main(["--seed", str(seed), "--tail-progress-routed", "--save-trace", str(path)])
+                trace = load_trace(path)
+                self.assertEqual(0, code)
+                self.assertIn("search_strategy: tail_progress_routed\n", output.getvalue())
+                self.assertIn(f"route: {route}\n", output.getvalue())
+                self.assertIn("first_peak_expansion: ", output.getvalue())
+                self.assertEqual((nodes, depth, offset),
+                                 (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+                self.assertTrue(verify_trace(trace))
+                self.assertEqual(moves_from_trace(trace), reproduce_search(trace).moves)
+
     def test_autoplay_solved_path_verification_success_exits_zero(self):
         game = two_step_home_game()
         moves = [Move(MoveType.COL_TO_HOME, 0), Move(MoveType.COL_TO_HOME, 0)]

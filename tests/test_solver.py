@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit, symmetric_state_key
-from initial_branch_search import solve_foundation_routed_initial
+from initial_branch_search import solve_foundation_routed_initial, tail_peak_improved
 from solver import FoundationStats, SolveResult, solve, solve_with_continuation
 
 
@@ -110,6 +110,12 @@ class SolverTests(unittest.TestCase):
         self.assertTrue(solve(won_game(), foundation_stats=stats).solved)
         self.assertIsNone(stats.peak_cards)
         self.assertIsNone(stats.first_peak_expansion)
+
+    def test_tail_peak_only_triggers_on_a_strict_peak_in_the_final_window(self):
+        self.assertTrue(tail_peak_improved(8, 751, 1000))
+        self.assertFalse(tail_peak_improved(8, 750, 1000))
+        self.assertFalse(tail_peak_improved(0, 1, 1))
+        self.assertFalse(tail_peak_improved(None, None, 0))
 
     def test_foundation_routing_skips_model_for_first_stage_win_or_cancellation(self):
         def unexpected_scoring(*args, **kwargs):

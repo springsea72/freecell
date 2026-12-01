@@ -10,6 +10,7 @@ FIRST_STAGE_NODES = 3750
 FALLBACK_NODES = 1250
 INITIAL_DEPTH = 200
 FOUNDATION_CONTINUATION_THRESHOLD = 30
+TAIL_EXPANSIONS = 250
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class FoundationRoutedResult:
     route: str
     result: SolveResult
     opening_move: Move | None = None
+    first_peak_expansion: int | None = None
 
 
 def distinct_successors(board, ranked):
@@ -74,33 +76,50 @@ def solve_staged_initial(board, *, cancel_requested=None):
     return first, move, fallback
 
 
-def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
-    """Apply the frozen rule, preserving the original deal for model ranking.
+def tail_peak_improved(peak, first_peak_expansion, expanded_nodes):
+    return bool(peak) and first_peak_expansion is not None and expanded_nodes - first_peak_expansion < TAIL_EXPANSIONS
 
-    A model result's moves begin after opening_move. A continuation result's
-    moves and node counts cover the entire search from the initial deal.
-    """
-    if not callable(scorer):
-        raise TypeError("a model move scorer is required")
+
+def _solve_routed_initial(board, should_continue, *, scorer=None, cancel_requested=None):
     stats = FoundationStats()
     first, queue = solve_with_continuation(
         board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True,
         cancel_requested=cancel_requested, foundation_stats=stats,
     )
-    peak = stats.peak_cards
+    peak, first_peak = stats.peak_cards, stats.first_peak_expansion
     if first.solved or queue is None or (cancel_requested is not None and cancel_requested()):
-        return FoundationRoutedResult(first, peak, "first_stage", first)
-    if peak is not None and peak >= FOUNDATION_CONTINUATION_THRESHOLD:
+        return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
+    if should_continue(peak, first_peak, first.expanded_nodes):
         result = queue.resume(FIRST_STAGE_NODES + FALLBACK_NODES, cancel_requested=cancel_requested)
-        return FoundationRoutedResult(first, peak, "continuation", result)
+        return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak)
 
     del queue
     choice = second_successor(ranked_successors(board, scorer))
     if choice is None or (cancel_requested is not None and cancel_requested()):
-        return FoundationRoutedResult(first, peak, "first_stage", first)
+        return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
     move, child = choice
     result = solve(
         child, max_nodes=FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True,
         cancel_requested=cancel_requested,
     )
-    return FoundationRoutedResult(first, peak, "model_branch", result, move)
+    route = "heuristic_branch" if scorer is None else "model_branch"
+    return FoundationRoutedResult(first, peak, route, result, move, first_peak)
+
+
+def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
+    """Apply the frozen peak threshold and rank the original deal with the model.
+
+    A branch's moves begin after opening_move. A continuation's moves and node
+    counts cover the entire search from the initial deal.
+    """
+    if not callable(scorer):
+        raise TypeError("a model move scorer is required")
+    return _solve_routed_initial(
+        board, lambda peak, _first_peak, _expanded: peak is not None and peak >= FOUNDATION_CONTINUATION_THRESHOLD,
+        scorer=scorer, cancel_requested=cancel_requested,
+    )
+
+
+def solve_tail_progress_initial(board, *, cancel_requested=None):
+    """Continue after a new peak in the final 250 expansions, or try the heuristic branch."""
+    return _solve_routed_initial(board, tail_peak_improved, cancel_requested=cancel_requested)

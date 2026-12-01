@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 from artifact_integrity import read_file_reference
-from benchmarks.analyze_first_stage_progress import DEALS as EARLIER_DEALS, TAIL_EXPANSIONS
+from benchmarks.analyze_first_stage_progress import DEALS as EARLIER_DEALS
 from benchmarks.compare_continuation_branch_budgets import BASE_SETTINGS, TOTAL_NODES
 from benchmarks.compare_foundation_routing_holdout import _record
 from benchmarks.compare_foundation_routing_pooled import _rebase_traces, _same_references
@@ -17,7 +17,8 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, heuristic_successors, second_successor,
+    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TAIL_EXPANSIONS,
+    heuristic_successors, second_successor, tail_peak_improved,
 )
 from solver import FoundationStats, solve, solve_with_continuation
 
@@ -51,7 +52,7 @@ def _measure(seed, output):
                                            foundation_stats=stats)
     peak, first_peak = stats.peak_cards, stats.first_peak_expansion
     after_peak = None if first_peak is None else first.expanded_nodes - first_peak
-    improved = bool(peak) and after_peak is not None and after_peak < TAIL_EXPANSIONS
+    improved = tail_peak_improved(peak, first_peak, first.expanded_nodes)
     direct = solve(board, TOTAL_NODES, INITIAL_DEPTH, collapse_symmetries=True)
     direct_record = _record(seed, "direct", "direct", direct, output, TOTAL_NODES)
 

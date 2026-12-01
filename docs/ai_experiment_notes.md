@@ -1089,6 +1089,14 @@ python -B -S -m benchmarks.compare_tail_progress_routing --verification reports/
 python -B -S -m benchmarks.compare_tail_progress_routing --verification reports/first_stage_progress_3851_4050/verification.json --first-holdout-verification reports/tail_progress_routing_4051_4100/verification.json --output-dir reports/tail_progress_routing_4051_4150_reproduction
 ~~~
 
+### 末段归堆分流的终端入口
+
+`autoplay.py --tail-progress-routed` 从发牌起点运行一次 3,750 节点首轮，同时保留续搜队列并采集峰值时点。首轮未解时只执行选中的原队列续搜或启发式分支。使用默认排序、对称去重、深度 200，分支深度为 199。输出首轮归堆峰值、首次达到峰值的展开序号、分流和累计展开量。
+
+在两批独立发牌 seed 4051–4150 上逐局记录实际搜索调用。100 局均只运行一次首轮，65 局首轮结束，3 局只续搜，32 局只开分支。68 份胜局轨迹逐字节匹配原实验，胜负和 163,266 个实际展开节点也一致。
+
+真实终端核对了首轮胜局、三个续搜胜局、启发式分支胜局和预算耗尽。胜局用 `replay.py --reproduce-search` 精确重跑，预算耗尽的用例保留已有输出文件。另验证了参数冲突，以及现有直接搜索、固定启发式两阶段和冻结模型分流的真实用例。逐局记录见 `reports/autoplay_tail_progress_4051_4150/verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
