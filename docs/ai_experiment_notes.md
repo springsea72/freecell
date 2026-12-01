@@ -3192,6 +3192,26 @@ python -B -m benchmarks.train_opening_finalist_readouts --verification reports/o
 python -B -m benchmarks.confirm_fusion_two_stage_cli_holdout --verification reports/opening_finalist_readouts_5601_5950/verification.json --output-dir reports/fusion_two_stage_cli_holdout_5951_6000_reproduction
 ~~~
 
+### 缩短两档探测的固定预算对照
+
+取 5601–6000 的 57 个模型分支触发局。三组共用八候选、两晋级、冻结估值和 1,250 节点分支预算。表中的两个探测上限均为累计值。每组对两个晋级首步另做新队列搜索，核对各自在最终上限内能否解出。
+
+| 两档探测上限 | 最终分支上限 | 有可解晋级首步的局数 | 实际解出 | 分支展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 20/50 | 1,080 | 9 | 7 | 39,608 |
+| 15/35 | 1,125 | 12 | 6 | 41,905 |
+| 10/30 | 1,160 | 12 | 8 | 41,760 |
+
+三组在 5976 选择同一首步 15。逐节点续搜在 1,156 节点及以下未解出，1,157 节点首次获胜。从新队列在 1,156、1,157、1,158 及 1,250 节点分别核对，胜路与原融合首步轨迹一致。只有 10/30 的最终预算达到该阈值。
+
+10/30 相对 20/50 新增 5616、5785、5844、5976，丢掉 5764、5812、5887，并多展开 2,152 个节点。融合首步独有的两局中补回 5976，现行两档独有的四局中保留 5679、5734。15/35 相对 20/50 新增 5616、5844、5900，丢掉 5679、5812、5813、5887。现有入口继续使用 20/50。
+
+已独立复算 1,368 次首档、342 次第二档、342 次固定上限搜索及 171 个最终选择。报告和 22 份胜局轨迹逐字节复现并精确重放。6001–6050 全程留作独立验证。 [逐局对照](../reports/opening_shorter_probes_5601_6000/comparison.json) · [独立核验](../reports/opening_shorter_probes_5601_6000/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_shorter_probes --verification reports/fusion_two_stage_cli_holdout_5951_6000/verification.json --output-dir reports/opening_shorter_probes_5601_6000_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

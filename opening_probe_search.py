@@ -61,12 +61,14 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
     return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
 
 
-def search_opening_probes(boards, score_nodes, *, pause_scorers=None, second_probe_nodes=SECOND_PROBE_NODES,
-                          advance=ADVANCE, cancel_requested=None):
+def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
+                          second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None):
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
-    if (type(second_probe_nodes) is not int or second_probe_nodes <= FIRST_PROBE_NODES
-            or (OPENING_CANDIDATE_LIMIT - advance) * FIRST_PROBE_NODES + advance * second_probe_nodes >= FALLBACK_NODES):
+    if type(first_probe_nodes) is not int or first_probe_nodes < 1:
+        raise ValueError("the first probe needs a positive integer node limit")
+    if (type(second_probe_nodes) is not int or second_probe_nodes <= first_probe_nodes
+            or (OPENING_CANDIDATE_LIMIT - advance) * first_probe_nodes + advance * second_probe_nodes >= FALLBACK_NODES):
         raise ValueError("the second probe must leave room for the final continuation")
     first, second, searches = [], [], []
     spent = expanded = 0
@@ -76,7 +78,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, second_pro
         pauses = []
         stats = FoundationStats()
         result, queue = solve_with_continuation(
-            board, FIRST_PROBE_NODES, PROBE_DEPTH, collapse_symmetries=True,
+            board, first_probe_nodes, PROBE_DEPTH, collapse_symmetries=True,
             foundation_stats=stats, on_pause=pauses.append, cancel_requested=cancel_requested,
         )
         if bool(pauses) != (queue is not None):
@@ -84,20 +86,20 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, second_pro
         node, source = paused_opening_node(result, pauses)
         first.append(OpeningProbe(position, result, node, source, (stats.peak_cards, stats.first_peak_expansion)))
         searches.append((queue, pauses))
-        spent += FIRST_PROBE_NODES
+        spent += first_probe_nodes
         expanded += result.expanded_nodes
         if result.solved or result.reason == "cancelled":
             phase = "first_probe_win" if result.solved else "cancelled"
-            return OpeningProbeSearch(first, second, phase, position, FIRST_PROBE_NODES, result, spent, expanded)
+            return OpeningProbeSearch(first, second, phase, position, first_probe_nodes, result, spent, expanded)
 
-    for attempt in _rank_pending(first, FIRST_PROBE_NODES, score_nodes, searches, pause_scorers)[:advance]:
+    for attempt in _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)[:advance]:
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()
         result = queue.resume(second_probe_nodes, cancel_requested=cancel_requested)
         node, source = paused_opening_node(result, pauses)
         second.append(OpeningProbe(position, result, node, source))
-        spent += second_probe_nodes - FIRST_PROBE_NODES
+        spent += second_probe_nodes - first_probe_nodes
         expanded += result.expanded_nodes - attempt.result.expanded_nodes
         if result.solved or result.reason == "cancelled":
             phase = "second_probe_win" if result.solved else "cancelled"

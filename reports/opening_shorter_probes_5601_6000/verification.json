@@ -1,0 +1,20 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 22,
+  "counts": {
+    "fresh_finalist_searches": 342,
+    "fresh_first_probes": 1368,
+    "fresh_second_probes": 342,
+    "selected_branches_checked": 171,
+    "threshold_limits_independently_checked": 1157
+  },
+  "invalid_allocations_rejected": 5,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c15e8e336bf01a07702173cc05f509a2f5655b8706595d783b7a69ec1ad423f3",
+    "size_bytes": 2918405
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 22
+}
