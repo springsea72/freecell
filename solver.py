@@ -1,4 +1,5 @@
 import heapq
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import count
 from typing import List, Optional
@@ -37,6 +38,24 @@ class FoundationStats:
     first_peak_expansion: int | None = None
 
 
+@dataclass(frozen=True)
+class PendingSearchNode:
+    node_id: int
+    state_key: tuple
+    depth: int
+    priority: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class SearchPause:
+    """The active position and live heap entries in their current pop order."""
+
+    expanded_nodes: int
+    active: PendingSearchNode
+    during_expansion: bool
+    frontier: tuple[PendingSearchNode, ...]
+
+
 @dataclass
 class _SearchNode:
     game: FreeCellGame
@@ -64,11 +83,13 @@ def solve_with_continuation(
     game: FreeCellGame, max_nodes, max_depth=200, *,
     collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
     foundation_stats: FoundationStats | None = None,
+    on_pause: Callable[[SearchPause], None] | None = None,
 ) -> tuple[SolveResult, Optional["SearchContinuation"]]:
-    """Keep pending work when a positive node limit interrupts the search."""
+    """Keep pending work and optionally report a snapshot at each node-limit pause."""
     search = _search_steps(
         game, max_nodes, max_depth, None, collapse_symmetries=collapse_symmetries,
-        cancel_requested=cancel_requested, search_priority=search_priority, resumable=True, foundation_stats=foundation_stats,
+        cancel_requested=cancel_requested, search_priority=search_priority, resumable=True,
+        foundation_stats=foundation_stats, on_pause=on_pause,
     )
     result, paused = _advance_search(search, None)
     return result, SearchContinuation(search, max_nodes) if paused else None
@@ -102,7 +123,7 @@ def _advance_search(search, request):
 
 def _search_steps(
     game, max_nodes, max_depth, observer, *, collapse_symmetries, cancel_requested, search_priority, resumable,
-    foundation_stats=None,
+    foundation_stats=None, on_pause=None,
 ):
     if search_priority not in SEARCH_PRIORITIES:
         raise ValueError(f"unsupported search priority: {search_priority}")
@@ -144,7 +165,8 @@ def _search_steps(
                 False, [], explored_nodes, generated_nodes, max_frontier, "cancelled",
                 expanded_nodes=expanded_nodes,
             ), observer)
-        _, _, _, node_idx = heapq.heappop(frontier)
+        active_entry = heapq.heappop(frontier)
+        node_idx = active_entry[3]
         node = nodes[node_idx]
         if node.superseded:
             continue
@@ -172,6 +194,7 @@ def _search_steps(
                 continue
             max_nodes, cancel_requested = yield _node_limit_result(
                 nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
+                on_pause=on_pause, active_entry=active_entry, during_expansion=False,
             )
             if cancel_requested is not None and cancel_requested():
                 return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
@@ -196,6 +219,7 @@ def _search_steps(
                     break
                 max_nodes, cancel_requested = yield _node_limit_result(
                     nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
+                    on_pause=on_pause, active_entry=active_entry, during_expansion=True,
                 )
                 if cancel_requested is not None and cancel_requested():
                     return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
@@ -251,10 +275,22 @@ def _search_steps(
     return _finish(SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, reason, expanded_nodes), observer)
 
 
-def _node_limit_result(nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes):
+def _node_limit_result(
+    nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes, *,
+    on_pause, active_entry, during_expansion,
+):
     # A bounded solve drains these entries without expanding them. Keep them for the continuation.
     pending_nodes = sum(not nodes[node_idx].superseded for _, _, _, node_idx in frontier)
+    if on_pause is not None:
+        snapshot = tuple(_pending_search_node(nodes, entry) for entry in sorted(frontier)
+                         if not nodes[entry[3]].superseded)
+        on_pause(SearchPause(expanded_nodes, _pending_search_node(nodes, active_entry), during_expansion, snapshot))
     return SolveResult(False, [], explored_nodes + pending_nodes, generated_nodes, max_frontier, "max_nodes_exceeded", expanded_nodes)
+
+
+def _pending_search_node(nodes, entry):
+    priority, depth, _, node_id = entry
+    return PendingSearchNode(node_id, nodes[node_id].state_key, depth, priority)
 
 
 def _is_redundant_destination(move: Move, columns: tuple, representatives: set) -> bool:

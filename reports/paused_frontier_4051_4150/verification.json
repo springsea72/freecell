@@ -1,0 +1,22 @@
+{
+  "byte_identical_reproduction": true,
+  "checked_first_stage_expansions": 102793,
+  "checked_live_heap_head_entries": 700,
+  "checked_pause_snapshots": 35,
+  "checked_winning_path_positions": 654,
+  "checked_winning_seeds": [
+    4082,
+    4088,
+    4124,
+    4138,
+    4150
+  ],
+  "report": {
+    "path": "analysis.json",
+    "sha256": "c11e562ba20225670b25288142a7c39344a3e3f179b381b83e223248dc4742ae",
+    "size_bytes": 393150
+  },
+  "signal_outcomes_independently_recomputed": true,
+  "superseded_heap_entries_excluded": 4027,
+  "winning_path_ancestors_matched_by_moves": 8
+}

@@ -131,6 +131,32 @@ class SolverTests(unittest.TestCase):
         self.assertEqual("cancelled", cancelled.result.reason)
         self.assertIsNone(cancelled.peak_foundation_cards)
 
+    def test_pause_observer_reports_active_node_and_heap_without_changing_resume(self):
+        game = FreeCellGame(seed=56)
+        pauses = []
+        settings = {"collapse_symmetries": True}
+        first, continuation = solve_with_continuation(game, 1, on_pause=pauses.append, **settings)
+
+        before_expansion = pauses[0]
+        self.assertEqual(first.expanded_nodes, before_expansion.expanded_nodes)
+        self.assertFalse(before_expansion.during_expansion)
+        self.assertEqual(game.state_key(), before_expansion.active.state_key)
+        self.assertEqual(0, before_expansion.active.depth)
+        self.assertEqual((), before_expansion.frontier)
+
+        self.assertEqual(solve(game, 2, **settings), continuation.resume(2))
+        during_expansion = pauses[1]
+        self.assertTrue(during_expansion.during_expansion)
+        self.assertEqual(1, during_expansion.expanded_nodes)
+        self.assertEqual(before_expansion.active, during_expansion.active)
+        (pending,) = during_expansion.frontier
+        self.assertEqual(1, pending.depth)
+        self.assertEqual(1, pending.node_id)
+        self.assertEqual((), before_expansion.frontier)
+
+        self.assertEqual(solve(game, 5000, **settings), continuation.resume(5000))
+        self.assertEqual(2, len(pauses))
+
     def test_search_continuation_checks_cancellation_before_next_move(self):
         game = two_step_home_game()
         first, continuation = solve_with_continuation(game, max_nodes=2, collapse_symmetries=True)
