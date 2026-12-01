@@ -3156,6 +3156,25 @@ python -B -m benchmarks.compare_opening_finalist_counts --verification reports/o
 python -B -m benchmarks.compare_opening_finalist_scores --verification reports/opening_finalist_counts_5601_5950/verification.json --output-dir reports/opening_finalist_scores_5601_5950_reproduction
 ~~~
 
+### 最终选择的四折成对训练
+
+在同一批 50 个历史触发局中，固定冻结首档产生的晋级名单。重跑各晋级队列到 50 节点，提取所用暂停牌面。两晋级以 1,080 节点下的结果为标签，三晋级用 1,050 节点下的结果。冻结共享编码器，从原状态价值头初始化线性读出，每个配置分别训练 40 轮。只对同一发牌的胜负候选计排序损失，并对含有胜负对的发牌等权。
+
+两个配置共用按发牌分组的四折，验证发牌数为 13、13、12、12。两晋级在四个验证折中分别有 2、2、2、1 个发牌提供同局胜负对，三晋级分别为 4、3、3、3 个。每次折外评分都用该折训练发牌拟合的权重，并实际续搜所选队列。
+
+| 晋级位 | 胜负混合发牌 | 同局胜负对 | 冻结评分解出 | 成对读出折外解出 | 成对读出新增 | 成对读出损失 |
+| ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 2 | 7 | 7 | 7 | 4 | — | 5679、5812、5813 |
+| 3 | 13 | 26 | 5 | 2 | 5616、5844 | 5641、5679、5812、5813、5887 |
+
+两晋级的冻结和成对读出分别展开 34,313 和 33,974 个节点，三晋级对应 33,745 和 34,674。成对读出在三晋级仍未选中 5918、5926 的胜步。两组全量重拟合的权重已作为实验产物归档，命令行与桌面继续使用两晋级和冻结评分。
+
+独立复算 400 次首档、250 个晋级暂停牌面及其固定预算标签、10 次拟合和 200 个最终选择，重放 12 份已有基线轨迹及 6 份新轨迹。两次报告、权重和新增轨迹逐字节一致。5951–6000 未参与拟合或折外选择，留作现行两个终端入口的独立复测。 [四折报告](../reports/opening_finalist_readouts_5601_5950/comparison.json) · [独立核验](../reports/opening_finalist_readouts_5601_5950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.train_opening_finalist_readouts --verification reports/opening_finalist_scores_5601_5950/verification.json --output-dir reports/opening_finalist_readouts_5601_5950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

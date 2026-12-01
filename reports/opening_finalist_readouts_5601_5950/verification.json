@@ -1,0 +1,26 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 6,
+  "counts": {
+    "finalist_labels_independently_replayed": 250,
+    "finalist_probes_independently_replayed": 250,
+    "first_probes_independently_replayed": 400,
+    "fit_seed_lists_verified": 10,
+    "selected_branches_checked": 200,
+    "winning_traces_independently_replayed": 18
+  },
+  "fold_seed_disjointness_verified": true,
+  "frozen_encoder_and_heads_verified": true,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "7f0547c5a3d5c8f7f9e4afc1ed2596348286cfa0892789662a0530dfaf5f1be9",
+    "size_bytes": 8782
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "0e4ebc21ffe386b2c89b1a2f7a08ad7452d036847f02163530330e5ef18f13d8",
+    "size_bytes": 496037
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true
+}
