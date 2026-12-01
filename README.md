@@ -184,6 +184,12 @@ python replay.py traces/seed_000001.json --reproduce-search
 
 `verified: True` 表示保存的动作可以回放到胜局。`same_path: True` 表示重新求解得到了相同动作序列。旧 trace 仍可用默认命令回放。
 
+需要同时核对搜索计数时，给 `--reproduce-search` 加 `--check-search-counts`。命令会逐项显示记录值和重跑值，核对探索节点数、生成节点数及最大队列。动作和三项计数都一致时返回成功。缺少计数字段、计数格式无效或与重跑不符时返回退出码 `1`。同时指定 `--save-session` 时，核对通过后才写入存档。
+
+~~~powershell
+python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-search --check-search-counts
+~~~
+
 损坏或格式不符的 trace 会在桌面版显示错误，并保留当前牌局。终端核验失败时返回退出码 `1`。
 
 如果误用 `--resume` 打开解法 trace，程序会提示用 `replay.py` 回放，或在桌面选择「加载 trace」。如果把牌局存档传给 `replay.py`，程序会提示用 `main.py --resume` 或 `gui.py --resume` 继续游玩。

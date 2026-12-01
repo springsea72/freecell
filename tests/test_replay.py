@@ -217,6 +217,7 @@ class ReplayTests(unittest.TestCase):
             "version": 1, "seed": 1, "max_nodes": 5000, "max_depth": 200,
             "collapse_symmetries": True, "search_start_step": 1,
             "moves": [move_to_dict(move) for move in (prefix, suffix)],
+            "stats": {"explored_nodes": 2, "generated_nodes": 1, "max_frontier": 1, "path_length": 2},
         }
         initial = replay.FreeCellGame(seed=1)
         self.assertTrue(initial.apply_move(prefix))
@@ -227,12 +228,82 @@ class ReplayTests(unittest.TestCase):
             with patch("replay.verify_trace", return_value=True), patch(
                 "replay.solve", return_value=result,
             ) as solve, redirect_stdout(StringIO()) as output:
-                self.assertEqual(0, replay.main([str(path), "--reproduce-search"]))
+                output_session = Path(tmpdir) / "start.json"
+                self.assertEqual(0, replay.main([str(path), "--reproduce-search", "--check-search-counts",
+                                                 "--save-session", str(output_session), "--at-step", "search-start"]))
+                _, exported, _ = load_session(output_session)
 
+        solve.assert_called_once()
         self.assertEqual(initial.state_key(), solve.call_args.args[0].state_key())
+        self.assertEqual(initial.state_key(), exported.state_key())
         self.assertEqual([suffix], result.moves)
         self.assertIn("search_start_step: 1", output.getvalue())
         self.assertIn("same_path: True", output.getvalue())
+        self.assertIn("same_search_counts: True", output.getvalue())
+
+    def test_search_count_check_requires_matching_path_and_counts_before_writing_a_session(self):
+        moves = [Move(MoveType.COL_TO_HOME, 1)]
+        result = SolveResult(True, moves, 2, 3, 1, "won")
+        counts = {"explored_nodes": 2, "generated_nodes": 3, "max_frontier": 1}
+        trace = {"version": 1, "seed": 1, "moves": list(map(move_to_dict, moves))}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            destination = Path(tmpdir) / "existing.json"
+            preserved = b"existing session"
+            destination.write_bytes(preserved)
+            args = [str(path), "--reproduce-search"]
+            with patch("replay.verify_trace", return_value=True), patch("replay.reproduce_search", return_value=result):
+                for field, expected in counts.items():
+                    with self.subTest(field=field), redirect_stdout(StringIO()) as output:
+                        path.write_text(json.dumps({**trace, "stats": {**counts, field: expected + 1}}), encoding="utf-8")
+                        self.assertEqual(1, replay.main([*args, "--check-search-counts",
+                                                         "--save-session", str(destination)]))
+                        self.assertEqual(preserved, destination.read_bytes())
+                        self.assertIn("same_path: True", output.getvalue())
+                        self.assertIn("same_search_counts: False", output.getvalue())
+                        self.assertIn(f"search_count {field}: recorded={expected + 1}, reproduced={expected}", output.getvalue())
+
+                with redirect_stdout(StringIO()) as output:
+                    self.assertEqual(0, replay.main(args))
+                    self.assertIn("same_path: True", output.getvalue())
+                    self.assertNotIn("same_search_counts", output.getvalue())
+
+            alternative = SolveResult(True, [Move(MoveType.COL_TO_HOME, 2)], 2, 3, 1, "won")
+            path.write_text(json.dumps({**trace, "stats": counts}), encoding="utf-8")
+            with patch("replay.verify_trace", return_value=True), patch(
+                "replay.reproduce_search", return_value=alternative,
+            ), redirect_stdout(StringIO()) as output:
+                self.assertEqual(1, replay.main([*args, "--check-search-counts", "--save-session", str(destination)]))
+                self.assertEqual(preserved, destination.read_bytes())
+                self.assertIn("same_path: False", output.getvalue())
+                self.assertIn("same_search_counts: True", output.getvalue())
+
+    def test_search_count_check_requires_three_nonnegative_integer_fields(self):
+        counts = {"explored_nodes": 2, "generated_nodes": 3, "max_frontier": 1}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "trace.json"
+            for stats, message in (
+                (None, "does not record search counts in stats"),
+                ({"explored_nodes": 2}, "missing search counts: generated_nodes, max_frontier"),
+                ({**counts, "explored_nodes": True, "max_frontier": -1}, "invalid search counts: explored_nodes, max_frontier"),
+                ({**counts, "generated_nodes": 3.0}, "invalid search counts: generated_nodes"),
+            ):
+                with self.subTest(stats=stats), patch("replay.verify_trace", return_value=True), patch(
+                    "replay.reproduce_search",
+                ) as search, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error:
+                    path.write_text(json.dumps({"version": 1, "seed": 1, "moves": [], "stats": stats}), encoding="utf-8")
+                    self.assertEqual(1, replay.main([str(path), "--reproduce-search", "--check-search-counts"]))
+                    self.assertIn(message, error.getvalue())
+                    search.assert_not_called()
+
+    def test_search_count_check_requires_search_reproduction(self):
+        for options in ([], ["--reproduce-policy"]):
+            with self.subTest(options=options), redirect_stderr(StringIO()) as error:
+                with self.assertRaises(SystemExit) as status:
+                    replay.main(["trace.json", "--check-search-counts", *options])
+                self.assertEqual(2, status.exception.code)
+            self.assertIn("--check-search-counts requires --reproduce-search", error.getvalue())
 
     def test_reproduce_policy_restores_extension_and_checks_path_and_counts(self):
         moves = [Move(MoveType.COL_TO_HOME, 1)]

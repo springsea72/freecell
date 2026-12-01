@@ -20,6 +20,9 @@ from trace_io import (
 )
 
 
+SEARCH_COUNT_FIELDS = ("explored_nodes", "generated_nodes", "max_frontier")
+
+
 def reproduce_search(trace):
     if "policy_play" in trace:
         raise ValueError("trace records learned policy play")
@@ -46,6 +49,42 @@ def reproduce_search(trace):
     if prefix and result.solved:
         return replace(result, moves=[*prefix, *result.moves])
     return result
+
+
+def _recorded_search_counts(trace):
+    stats = trace.get("stats")
+    if not isinstance(stats, dict):
+        raise ValueError("trace does not record search counts in stats")
+    missing = [field for field in SEARCH_COUNT_FIELDS if field not in stats]
+    if missing:
+        raise ValueError(f"trace is missing search counts: {', '.join(missing)}")
+    invalid = [field for field in SEARCH_COUNT_FIELDS if type(stats[field]) is not int or stats[field] < 0]
+    if invalid:
+        raise ValueError(f"trace has invalid search counts: {', '.join(invalid)}")
+    return {field: stats[field] for field in SEARCH_COUNT_FIELDS}
+
+
+def _report_search_reproduction(trace, *, check_counts=False):
+    try:
+        counts = _recorded_search_counts(trace) if check_counts else None
+        result = reproduce_search(trace)
+    except ValueError as exc:
+        print(f"cannot reproduce search: {exc}", file=sys.stderr)
+        return False
+
+    same_path = result.solved and result.moves == moves_from_trace(trace)
+    print(f"search_solved: {result.solved}")
+    print(f"search_reason: {result.reason}")
+    print(f"same_path: {same_path}")
+    if counts is None:
+        return same_path
+
+    actual_counts = {field: getattr(result, field) for field in counts}
+    for field, recorded in counts.items():
+        print(f"search_count {field}: recorded={recorded}, reproduced={actual_counts[field]}")
+    same_counts = counts == actual_counts
+    print(f"same_search_counts: {same_counts}")
+    return same_path and same_counts
 
 
 def reproduce_policy(trace, model_path=None, *, device="cpu"):
@@ -121,6 +160,8 @@ def main(argv=None):
         "--reproduce-policy", action="store_true",
         help="Run the recorded policy settings and compare the move sequence and counts.",
     )
+    parser.add_argument("--check-search-counts", action="store_true",
+                        help="With --reproduce-search, also require matching explored, generated, and maximum frontier counts.")
     parser.add_argument("--model", type=Path, help="Checkpoint for --reproduce-policy with learned scoring.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Device for policy reproduction, default CPU.")
     parser.add_argument("--save-session", type=Path, help="Save a playable session at a step of the verified trace.")
@@ -129,6 +170,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.reproduce_policy and (args.model is not None or args.device is not None):
         parser.error("--model and --device are only valid with --reproduce-policy")
+    if args.check_search_counts and not args.reproduce_search:
+        parser.error("--check-search-counts requires --reproduce-search")
     if args.at_step is not None and args.save_session is None:
         parser.error("--at-step requires --save-session")
 
@@ -166,6 +209,8 @@ def main(argv=None):
     print(f"verified: {verified}")
     if not verified:
         return 1
+    if args.check_search_counts and not _report_search_reproduction(trace, check_counts=True):
+        return 1
     if args.save_session is not None:
         try:
             if same_file_path(args.save_session, trace_path):
@@ -202,20 +247,9 @@ def main(argv=None):
         print(f"same_path: {same_path}")
         print(f"same_policy_counts: {same_counts}")
         return 0 if same_path and same_counts else 1
-    if not args.reproduce_search:
+    if not args.reproduce_search or args.check_search_counts:
         return 0
-
-    try:
-        result = reproduce_search(trace)
-    except ValueError as exc:
-        print(f"cannot reproduce search: {exc}", file=sys.stderr)
-        return 1
-
-    same_path = result.solved and result.moves == moves_from_trace(trace)
-    print(f"search_solved: {result.solved}")
-    print(f"search_reason: {result.reason}")
-    print(f"same_path: {same_path}")
-    return 0 if same_path else 1
+    return 0 if _report_search_reproduction(trace) else 1
 
 
 if __name__ == "__main__":

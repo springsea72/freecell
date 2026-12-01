@@ -1,0 +1,158 @@
+{
+  "absent_stats": {
+    "path_only_exit": 0,
+    "strict_exit": 1
+  },
+  "individually_changed_counts": [
+    {
+      "destination_unchanged": true,
+      "field": "explored_nodes",
+      "path_only_exit": 0,
+      "recorded": 8967,
+      "reproduced": 8966,
+      "strict_exit": 1
+    },
+    {
+      "destination_unchanged": true,
+      "field": "generated_nodes",
+      "path_only_exit": 0,
+      "recorded": 10432,
+      "reproduced": 10431,
+      "strict_exit": 1
+    },
+    {
+      "destination_unchanged": true,
+      "field": "max_frontier",
+      "path_only_exit": 0,
+      "recorded": 1122,
+      "reproduced": 1121,
+      "strict_exit": 1
+    }
+  ],
+  "individually_missing_counts": [
+    {
+      "destination_unchanged": true,
+      "missing_field": "explored_nodes",
+      "no_search_reported": true,
+      "path_only_exit": 0,
+      "strict_exit": 1
+    },
+    {
+      "destination_unchanged": true,
+      "missing_field": "generated_nodes",
+      "no_search_reported": true,
+      "path_only_exit": 0,
+      "strict_exit": 1
+    },
+    {
+      "destination_unchanged": true,
+      "missing_field": "max_frontier",
+      "no_search_reported": true,
+      "path_only_exit": 0,
+      "strict_exit": 1
+    }
+  ],
+  "invalid_counts": [
+    {
+      "field": "explored_nodes",
+      "strict_exit": 1,
+      "value": true
+    },
+    {
+      "field": "generated_nodes",
+      "strict_exit": 1,
+      "value": -1
+    },
+    {
+      "field": "max_frontier",
+      "strict_exit": 1,
+      "value": "1121"
+    }
+  ],
+  "matched_archive_traces": [
+    {
+      "counts": {
+        "explored_nodes": 7339,
+        "generated_nodes": 11227,
+        "max_frontier": 3315
+      },
+      "search_priority": "default",
+      "search_start_step": 5,
+      "seed": 4252,
+      "trace": {
+        "path": "../midgame_extended_retry/trace_004252.json",
+        "sha256": "1c6ec6c974a4139bd65fe679f329b123ecc626c18add9e0baaa712ddb5226edd",
+        "size_bytes": 12337
+      }
+    },
+    {
+      "counts": {
+        "explored_nodes": 8966,
+        "generated_nodes": 10431,
+        "max_frontier": 1121
+      },
+      "search_priority": "buried-first",
+      "search_start_step": 7,
+      "seed": 4291,
+      "trace": {
+        "path": "../midgame_extended_retry/trace_004291.json",
+        "sha256": "75ce08b86206f8cc482db5296417378c375a5797963593ef0e8d826e9da67a13",
+        "size_bytes": 10624
+      }
+    },
+    {
+      "counts": {
+        "explored_nodes": 3018,
+        "generated_nodes": 4246,
+        "max_frontier": 1138
+      },
+      "search_priority": "default",
+      "search_start_step": 0,
+      "seed": 4082,
+      "trace": {
+        "path": "../tail_retry_allocations_4051_4150/traces/seed_004082/default-10000.json",
+        "sha256": "2ed26d2a7d02e84e0ed754b5687c21ddd1c5ba3403bd940ed9eafc1542e2a3c3",
+        "size_bytes": 13074
+      }
+    },
+    {
+      "counts": {
+        "explored_nodes": 3260,
+        "generated_nodes": 8130,
+        "max_frontier": 4805
+      },
+      "search_priority": "buried-first",
+      "search_start_step": 0,
+      "seed": 4062,
+      "trace": {
+        "path": "../tail_retry_allocations_4051_4150/traces/seed_004062/buried-first-10000.json",
+        "sha256": "77a9fcd080df51fb0a97788c83f294b714ffcd498ac0d5e77d4f2d49e768d817",
+        "size_bytes": 14115
+      }
+    },
+    {
+      "counts": {
+        "explored_nodes": 651,
+        "generated_nodes": 1616,
+        "max_frontier": 958
+      },
+      "search_priority": "buried-first",
+      "search_start_step": 1,
+      "seed": 4072,
+      "trace": {
+        "path": "../retry_divergence_branches_4051_4200/traces/seed_004072/buried-first-divergent-branch.json",
+        "sha256": "dc81b0797210d890a737cc2ddfd0c198200d3bdadc74934edb68394b88f72705",
+        "size_bytes": 13695
+      }
+    }
+  ],
+  "negative_cases_based_on": {
+    "path": "../midgame_extended_retry/trace_004291.json",
+    "sha256": "75ce08b86206f8cc482db5296417378c375a5797963593ef0e8d826e9da67a13",
+    "size_bytes": 10624
+  },
+  "requires_search_reproduction": true,
+  "sample_original_bytes_preserved": true,
+  "search_start_export_absolute_step": 7,
+  "strict_search_start_export_matches_path_only_export": true
+}

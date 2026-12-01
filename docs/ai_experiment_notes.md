@@ -1453,6 +1453,18 @@ python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-se
 
 终端在 seed 4291 输入 `h2`、`h2+`。seed 4252 使用同目录的 `session_004252.json`，依次输入 `h`、`h+`、`h++`。本次核验另将 seed 4291 的 trace 副本中生成数增加 1，验证现有重跑命令仍以路径是否相同判定成功。两份交付 trace 的实际节点计数已独立核对。
 
+### 可选核对重跑的搜索计数
+
+给 `replay.py --reproduce-search` 加 `--check-search-counts`，会同时比较完整路径和 trace 中的 `explored_nodes`、`generated_nodes`、`max_frontier`。命令逐项打印记录值与重跑值，`same_search_counts: True` 表示三项均匹配。需要三个非负整数计数。使用 `--save-session` 时，开启计数核对的命令通过后才导出。
+
+两份 12,500 节点中途 trace 与三份早期归档均通过核对，覆盖默认排序、低牌压埋优先、从发牌开始、从分支或存档步号开始。seed 4291 从第 7 步重跑，探索 8,966、生成 10,431、最大队列 1,121。从同一步导出的存档与原路径核对模式导出的文件逐字节一致。
+
+逐项把 seed 4291 副本的三个计数各增加 1、删除各个字段、使用无效计数或移除整组统计，开启计数核对都会返回退出码 `1`，已有导出文件保持原样。只重跑路径的老用法在计数改写和缺字段的副本上仍得到相同走法。见 `reports/replay_search_counts/verification.json`。
+
+~~~powershell
+python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-search --check-search-counts --at-step search-start --save-session reports/replay_search_counts_reproduction/search-start.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
