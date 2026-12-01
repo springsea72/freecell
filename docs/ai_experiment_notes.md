@@ -1206,6 +1206,29 @@ python -B -S -m benchmarks.analyze_paused_frontier --verification reports/tail_p
 python -B -S -m benchmarks.compare_tail_progress_probe --frontier-verification reports/paused_frontier_4051_4150/verification.json --historical-verification reports/buried_first_restart_3851_4050/verification.json --output-dir reports/tail_progress_probe_4051_4150_reproduction
 ~~~
 
+### 两种重试排序的等额预算分配
+
+用 seed 4051–4150 中末段分流耗尽预算的 32 局作回查。每局评估默认排序及低牌压埋优先各四档预算，所有搜索均从发牌起点开始，深度为 200，启用对称去重。对照两个单排序 10,000 节点方案，以及两个执行顺序下的 2,500＋7,500、5,000＋5,000、7,500＋2,500 节点分配。首段解出就结束，否则才计入第二段。相同排序和预算的搜索结果跨方案复用，实际展开量只统计该方案执行的搜索。
+
+| 首段 | 次段 | 解出 | 实际展开节点 |
+| --- | --- | ---: | ---: |
+| 默认 10,000 | — | 5/32 | 236,894 |
+| 低牌压埋优先 10,000 | — | 9/32 | 196,455 |
+| 默认 2,500 | 低牌压埋优先 7,500 | 8/32 | 210,706 |
+| 默认 5,000 | 低牌压埋优先 5,000 | 8/32 | 224,279 |
+| 默认 7,500 | 低牌压埋优先 2,500 | 9/32 | 228,281 |
+| 低牌压埋优先 2,500 | 默认 7,500 | 9/32 | 214,140 |
+| 低牌压埋优先 5,000 | 默认 5,000 | 8/32 | 203,848 |
+| 低牌压埋优先 7,500 | 默认 2,500 | 8/32 | 196,407 |
+
+双排序先按解出局数、再按累计展开量排序。最靠前的方案是先用 2,500 节点低牌压埋优先，未解时再用 7,500 节点默认排序。它在首段解出 4 局，次段补回 5 局。相对全额低牌压埋优先，新增 4118、4122、4138，少解 4062、4098、4103，多展开 17,685 个节点，约 9.0%。同样的排序配额若先跑默认 7,500，胜局集合相同，多展开 14,141 个节点。
+
+这批牌已经用于前期验收。后续将冻结最靠前的双排序方案，用新发牌检验覆盖差异。独立用可续搜队列核对了 256 个单次搜索结果，重算了 256 个方案与发牌组合的阶段、预算和结果，并实跑代表性的首段胜局、次段胜局和两段未解。40 份胜局轨迹和报告复跑逐字节一致。见 `reports/tail_retry_allocations_4051_4150/comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_tail_retry_allocations --terminal-verification reports/terminal_tail_retry_4051_4150/verification.json --output-dir reports/tail_retry_allocations_4051_4150_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

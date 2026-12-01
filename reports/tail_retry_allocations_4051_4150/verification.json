@@ -1,0 +1,36 @@
+{
+  "best_observed_single": "buried-first-10000",
+  "best_observed_split": "buried-first-2500_then_default-7500",
+  "best_split_live_stop_checks": [
+    {
+      "executed_stages": 1,
+      "seed": 4072,
+      "winning_stage": 1
+    },
+    {
+      "executed_stages": 2,
+      "seed": 4082,
+      "winning_stage": 2
+    },
+    {
+      "executed_stages": 2,
+      "seed": 4054,
+      "winning_stage": null
+    }
+  ],
+  "byte_identical_reproduction": true,
+  "deals_verified": 32,
+  "independent_trials_verified": 256,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "e9ca01189d863c019e641f96f2639827c3413ff3eddb51bfd58e7f615b9be54d",
+    "size_bytes": 930889
+  },
+  "schedule_rows_verified": 256,
+  "selection_order": [
+    "solved_deals_descending",
+    "expanded_nodes_ascending",
+    "schedule_name"
+  ],
+  "winning_traces_verified": 40
+}
