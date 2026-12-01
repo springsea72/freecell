@@ -484,6 +484,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在 4551–4750 的四批历史对照中，前两批选出固定融合第二类，解出 66/100 局。回顾后两批时，该方案解出 76/100 局，固定第一类和按后继价值名次选类各解出 77/100。 [融合前两类的单分支选类回查](docs/ai_experiment_notes.md#融合前两类的单分支选类回查)
 
+在预留 seed 4751–4800 上，固定融合前两类、后继价值优先选类和三种独立排名均解出首轮的 38 局，直接搜索另解出 4772。 [单分支选类的独立验证](docs/ai_experiment_notes.md#单分支选类的独立-50-局验证)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)

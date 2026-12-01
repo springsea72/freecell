@@ -31,3 +31,4 @@
 /reports/opening_fusion_class_ranks_holdout_4701_4750/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_fusion_class_rank_successors_4701_4750/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_fusion_route_calibration_4551_4750/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_fusion_route_holdout_4751_4800/traces/**/*.json whitespace=cr-at-eol

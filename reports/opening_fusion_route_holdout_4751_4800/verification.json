@@ -1,0 +1,79 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 77,
+  "candidate_mismatch_rejected_before_output": true,
+  "candidate_vs_fusion_first": {
+    "baseline": "fusion_first",
+    "baseline_only_seeds": [],
+    "both_solved": 38,
+    "candidate": "fusion_second",
+    "candidate_only_seeds": [],
+    "different_fallback_seeds": [
+      4753,
+      4756,
+      4759,
+      4760,
+      4763,
+      4772,
+      4775,
+      4781,
+      4783,
+      4787,
+      4792,
+      4793
+    ],
+    "expanded_nodes_delta": 188,
+    "neither_solved": 12
+  },
+  "deals": 50,
+  "fallback_selections": 72,
+  "first_stage_solved": 38,
+  "frozen_candidate": "fusion_second",
+  "fused_class_ranks_verified": 130,
+  "independent_searches": 145,
+  "overlap_rejected_before_output": {
+    "calibration_diagnostic": {
+      "reason": "new deals overlap training or calibration evidence",
+      "seed": 3501
+    },
+    "frozen_validation": {
+      "reason": "new deals overlap checkpoint validation_seeds",
+      "seed": 13
+    },
+    "historical_evaluation": {
+      "reason": "new deals overlap earlier evaluations or the historical archive is incomplete",
+      "seed": 4745
+    },
+    "value_training": {
+      "reason": "new deals overlap checkpoint value_train_seeds",
+      "seed": 3701
+    }
+  },
+  "prefer_value_vs_candidate": {
+    "baseline": "fusion_second",
+    "baseline_only_seeds": [],
+    "both_solved": 38,
+    "candidate": "prefer_value",
+    "candidate_only_seeds": [],
+    "different_fallback_seeds": [
+      4753,
+      4756,
+      4772,
+      4775,
+      4781,
+      4792
+    ],
+    "expanded_nodes_delta": 11,
+    "neither_solved": 12
+  },
+  "prior_archived_deals_verified": 1000,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1e9d35bbc0e0f91e50f0b0bf9d69f3551204acbcd29aa467e75000af3ffe7ee7",
+    "size_bytes": 1272432
+  },
+  "summary_recounted": true,
+  "temporary_duplicate_removed": true,
+  "unique_fallback_searches": 45,
+  "winning_traces_verified": 77
+}

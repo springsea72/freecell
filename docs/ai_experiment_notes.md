@@ -1976,6 +1976,28 @@ python -B -m benchmarks.analyze_opening_fusion_class_ranks --verification report
 python -B -m benchmarks.calibrate_opening_fusion_route --verification reports/opening_fusion_class_rank_successors_4701_4750/verification.json --output-dir reports/opening_fusion_route_calibration_4551_4750_reproduction
 ~~~
 
+### 单分支选类的独立 50 局验证
+
+在首次搜索前固定 seed 4751–4800，并核对此前 1,000 局评估、模型训练、验证与校准发牌的隔离。按前两批历史结果冻结固定第二类作为候选，固定第一类与直接搜索为主对照。另预先加入按后继价值名次在前两类中选类，以及三种独立排名的第二名。沿用两个冻结模型、等权名次和、动作类名次打破并列及动作组合代表。直接搜索用 5,000 节点，两阶段方案用 3,750＋1,250 节点。深度、搜索优先级和对称去重保持实验设置一致。
+
+| 方案 | 解出局数 | 首轮之外补回的 seed | 展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 39/50 | 4772 | 72,090 |
+| 固定融合第一类 | 38/50 | 无 | 70,312 |
+| 固定融合第二类 | 38/50 | 无 | 70,500 |
+| 融合前两类中后继价值名次优先 | 38/50 | 无 | 70,511 |
+| 启发式第二名 | 38/50 | 无 | 70,401 |
+| 动作组合第二名 | 38/50 | 无 | 70,059 |
+| 后继价值第二名 | 38/50 | 无 | 69,774 |
+
+两种固定融合方案在 12 局首轮失败发牌上均选不同的类。后继价值优先在六局选第一类，在另外六局选第二类，三种方案解出同一组首轮胜局。固定第二类比固定第一类多展开 188 个节点，后继价值优先比固定第二类多展开 11 个。4772 的全部已选首步均未解，其余合法坐标留待穷举。
+
+独立重算模型输出、类名次和 72 次选步，核对 145 次搜索。报告及 77 份胜局轨迹复跑逐字节一致。用既有评估、训练、验证及校准发牌替换预留发牌，以及改换冻结候选，均在创建结果目录前被拒绝。见 `reports/opening_fusion_route_holdout_4751_4800/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_fusion_route_holdout --verification reports/opening_fusion_route_calibration_4551_4750/verification.json --output-dir reports/opening_fusion_route_holdout_4751_4800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
