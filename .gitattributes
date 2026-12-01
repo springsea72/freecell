@@ -94,3 +94,4 @@
 /reports/selected_opening_continuation_failures_6101_6200/traces/**/*.json whitespace=cr-at-eol
 /reports/unpromoted_opening_retry_calibration_6101_6200/traces/**/*.json whitespace=cr-at-eol
 /reports/unpromoted_opening_retry_holdout_6201_6250/traces/**/*.json whitespace=cr-at-eol
+/reports/unpromoted_opening_coverage_6101_6250/traces/**/*.json whitespace=cr-at-eol

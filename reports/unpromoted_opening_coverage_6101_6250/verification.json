@@ -1,0 +1,41 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "archived_retry_outcomes_reproduced": 64,
+    "eligible_queues_checked": 88,
+    "exact_winning_traces": 19,
+    "holdout_legal_coordinates": 173,
+    "triggered_deals": 16
+  },
+  "maintenance": {
+    "unpromoted_opening_coverage_6101_6250": {
+      "byte_identical_json_files": 1,
+      "byte_identical_winning_traces": 19
+    },
+    "unpromoted_opening_retry_calibration_6101_6200": {
+      "byte_identical_json_files": 1,
+      "byte_identical_winning_traces": 1,
+      "verification": {
+        "path": "../unpromoted_opening_retry_calibration_6101_6200/verification.json",
+        "sha256": "c22f0ad66f583c99ab76b1e3c1e0481af777b155895c90adf99943cd7161a6ce",
+        "size_bytes": 617
+      }
+    },
+    "unpromoted_opening_retry_holdout_6201_6250": {
+      "byte_identical_json_files": 1,
+      "byte_identical_winning_traces": 41,
+      "verification": {
+        "path": "../unpromoted_opening_retry_holdout_6201_6250/verification.json",
+        "sha256": "e9ffe1d20b7bc5dde967e51bf0cfe16637b78e23adcff2d8c3e62d4b453cdb4a",
+        "size_bytes": 845
+      }
+    }
+  },
+  "report": {
+    "path": "coverage.json",
+    "sha256": "02f55fca845d4ecbb0409f7b5c6bac1b15ef945b6cef7990661a4303bebfc00a",
+    "size_bytes": 605424
+  },
+  "summary_independently_recounted": true,
+  "unverified_receipt_rejected_before_search": true
+}

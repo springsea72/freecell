@@ -3440,6 +3440,24 @@ python -B -m benchmarks.calibrate_unpromoted_opening_retry --verification report
 python -B -m benchmarks.validate_unpromoted_opening_retry --verification reports/unpromoted_opening_retry_calibration_6101_6200/verification.json --output-dir reports/unpromoted_opening_retry_holdout_6201_6250_reproduction
 ~~~
 
+### 未晋级队列的覆盖回查
+
+在 6101–6250 的 16 个失败模型分支，逐条续搜到 20 节点暂停、未晋级且不属于融合首步的 88 条队列，各追加 1,250 节点。原四种补搜的 64 次实际选择均复核了坐标、结局和展开量。每条未晋级队列用独立的累计 1,270 节点搜索核对结局及计数。按同一预算额外检查独立批次 5 局的全部 173 个合法首步。
+
+16 局中有 5 局共 7 条未晋级队列可解，发牌为 6101、6105、6129、6151 和 6233。原两种未晋级选择共同补回 6129，漏过另外 4 局。已选队列续搜和融合首步重搜都没有补回其中的 6101、6105、6129 和 6233。
+
+| 独立批次发牌 | 累计 1,270 节点的回查 |
+| --- | --- |
+| 6233 | 8 个合法首步可解，候选中的 21 可从未晋级队列续搜，额外展开 351 个节点获胜。两条规则分别选中 11 和 29。 |
+| 6235 | 4 个合法首步可解，坐标 24–27 均在候选名单外。 |
+| 6204、6232、6239 | 搜索了全部合法首步，均在该预算内未解。 |
+
+19 份胜局轨迹全部精确重跑，报告和轨迹逐字节复现。集中维护复跑了前两项交付，清理 3 份复跑 JSON 和 61 份重复轨迹。6251–6300 留作后续独立验证。 [逐局覆盖回查](../reports/unpromoted_opening_coverage_6101_6250/coverage.json) · [独立核验](../reports/unpromoted_opening_coverage_6101_6250/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_unpromoted_opening_coverage --verification reports/unpromoted_opening_retry_holdout_6201_6250/verification.json --output-dir reports/unpromoted_opening_coverage_6101_6250_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
