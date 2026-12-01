@@ -1998,6 +1998,23 @@ python -B -m benchmarks.calibrate_opening_fusion_route --verification reports/op
 python -B -m benchmarks.compare_opening_fusion_route_holdout --verification reports/opening_fusion_route_calibration_4551_4750/verification.json --output-dir reports/opening_fusion_route_holdout_4751_4800_reproduction
 ~~~
 
+### 选类验证批次的全首步回查
+
+在 seed 4751–4800 的 12 局首轮失败发牌上，逐一搜索全部 418 个合法坐标。每个首步用 1,250 节点、深度 199、默认优先级和对称去重。找到分属 2 局、6 个对称类的 14 个可解首步。其余 10 局没有在这个预算内可解的首步。按穷举结果计算，能为每局选出胜步时，固定单分支总覆盖上限为 40/50。
+
+| 发牌 | 可解首步 | 回查结果 |
+| --- | ---: | --- |
+| 4772 | 11/35 | 融合第一类是类 3，坐标 9、10、11 未解，仅 12 解出。动作组合代表为 9，后继价值代表为 10。 |
+| 4783 | 3/34 | 唯一可解类排在融合第 9 名，坐标 1、2、3 解出，坐标 4 未解。六种方案均选了其他类。 |
+
+4772 中，固定融合第一类、后继价值优先选类、启发式第二名和动作组合第二名都选了坐标 9。固定融合第二类和独立后继价值第二名均选到了无胜步的类。沿原队列继续时，累计上限 4,248 节点仍未解，4,249 首次解出，比首轮上限多 499 节点。
+
+独立重搜 418 个首步及 24 次初始搜索，复核 45 个已归档分支、130 条类名次和 72 次选步的分类。原队列临界上限与相邻预算均实测。报告和 15 份胜局轨迹复跑逐字节一致。见 `reports/opening_fusion_route_successors_4751_4800/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_fusion_route_holdout --verification reports/opening_fusion_route_holdout_4751_4800/verification.json --output-dir reports/opening_fusion_route_successors_4751_4800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
