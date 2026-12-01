@@ -460,6 +460,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 求解器按成功执行的动作更新牌面键，标准搜索复用已校验的动作，枚举列尾牌组时逐张检查新增的相邻牌。基于同一批 48 局的对照逐局校验完整走法和节点计数。 [增量牌面键](docs/ai_experiment_notes.md#按动作更新单步牌面键) [移动校验复用](docs/ai_experiment_notes.md#复用标准求解已校验的动作) [列尾牌组计时与复现](docs/ai_experiment_notes.md#逐张检查列尾可移动牌组)
 
+在独立的 50 局发牌上，三项优化共减少 29.11% 的本机整批 CPU 时间，400 次搜索的完整结果均一致。用 `benchmarks.measure_retry_scoring` 的 `--seed-start` 和 `--seed-count` 可复跑这一对照。 [50 局明细与复现命令](docs/ai_experiment_notes.md#三次搜索优化的独立-50-局对照)
+
 Git 检出 `reports/` 中已跟踪的 JSON 时保留原始字节。旧归档中按 CRLF 记录的轨迹固定按 CRLF 检出，核验仍使用文件的实际字节数与 SHA-256。
 
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)

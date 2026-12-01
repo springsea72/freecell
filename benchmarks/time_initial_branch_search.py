@@ -98,9 +98,12 @@ def _trial(seed, method, scorer):
                                     "fallback_ns": finished - selected, "total_ns": finished - started}
 
 
+def _result_fields(result):
+    return {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
+
+
 def _check_result(actual, expected):
-    fields = {**asdict(actual), "moves": list(map(move_to_dict, actual.moves))}
-    if fields != {key: value for key, value in expected.items() if key != "trace"}:
+    if _result_fields(actual) != {key: value for key, value in expected.items() if key != "trace"}:
         raise ValueError("search path or counts differ from the accepted report")
 
 

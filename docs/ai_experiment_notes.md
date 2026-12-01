@@ -1371,6 +1371,26 @@ python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_or
 python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --baseline d46418b --rounds 2 --output reports/retry_suffix_scan_4051_4200_reproduction/timings.json
 ~~~
 
+### 三次搜索优化的独立 50 局对照
+
+固定发牌 seed 4201–4250，从每局初始牌面直接求解，与前三项改动验收时的 48 局无重叠。使用已经有牌列评分缓存的 `d109d0a` 作为基线，与 `3c81615` 的求解器和牌局模型比较，度量增量牌面键、复用移动校验和逐张检查列尾牌组的合计收益。
+
+两个版本各用自己的牌局类型。计时前逐局核对初始牌面，搜索使用 10,000 节点、深度 200 和对称判定。每局分别用默认及低牌压埋优先排序，做两轮配对，每个发牌和排序组合都有一轮基线先跑、一轮当前版先跑。CPU 时间和经过时间均从发牌后开始计量，到求解返回时结束。每次计时之外核对完整走法、结束原因、探索数、展开数、生成数和最大队列大小。
+
+| 排序 | 两版各自解出 | 基线整批 CPU 中位数 | 当前版整批 CPU 中位数 | CPU 时间减少 |
+| --- | ---: | ---: | ---: | ---: |
+| 默认 | 39/50 | 11.414 秒 | 8.086 秒 | 29.16% |
+| 低牌压埋优先 | 30/50 | 16.359 秒 | 11.602 秒 | 29.08% |
+| 两种合计 | 69/100 | 27.773 秒 | 19.688 秒 | 29.11% |
+
+Windows 11 和 Python 3.13.14 下，整批经过时间中位数由 27.900 秒降至 19.900 秒。在逐局合计两种排序并取两轮平均后，全部 50 局均节省 CPU 时间，中位数为 140.6 毫秒，第 10 和第 90 百分位分别为 15.6 和 392.2 毫秒。28 局两种排序都解出，11 局仅默认排序解出，2 局仅低牌压埋优先解出，9 局两种排序都用完预算。
+
+400 次计时求解结果逐项一致。69 条胜局在两个版本各回放一次，核对 7,265 步的实际牌面。固定抽取五个发牌，在两种排序和两个版本上另做 20 次不计时重跑，结果均与保存的完整走法和计数一致。原始计时及完整结果见 `reports/search_optimization_holdout_4201_4250/timings.json`，逐局节省分布和核验记录见同目录的 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.measure_retry_scoring --seed-start 4201 --seed-count 50 --baseline d109d0a --rounds 2 --output reports/search_optimization_holdout_4201_4250_reproduction/timings.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

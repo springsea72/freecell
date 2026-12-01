@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，612 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，615 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -443,6 +443,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 求解和策略后继按成功执行的动作增量更新牌面键。54,847 个后继和完整牌面键一致，包含五种移动及空当自动选位。96 次策略游玩和 384 次计时求解与各自基线一致。48 局两种排序的整批 CPU 中位数从 58.719 秒降至 48.133 秒。见 `reports/retry_state_key_optimization_4051_4200/verification.json`。
 - 无观察器的标准求解复用枚举阶段已确认合法的动作。54,847 个候选的执行结果逐项一致，公开移动、观察器、自定义牌局和续搜通过回归。48 局两种排序共 384 次计时求解仍与归档吻合，整批 CPU 中位数从 50.367 秒降至 46.367 秒，减少 7.94%。见 `reports/retry_move_validation_4051_4200/verification.json`。
 - 标准枚举逐张扩展列尾牌组，每次只核对新增的相邻牌对。与前一版逐项核对 3,858 个牌面的 50,862 个候选，五种移动的内容与顺序均一致。48 局两种排序的 384 次求解仍匹配归档，整批 CPU 中位数从 48.734 秒降至 46.727 秒，减少 4.12%。见 `reports/retry_suffix_scan_4051_4200/verification.json`。
+- 在独立的 50 局 seed 4201–4250 上，与近三项优化前的 `d109d0a` 配对计时。整批 CPU 中位数从 27.773 秒降至 19.688 秒，减少 29.11%。两种排序和两轮共 400 次求解的完整结果一致。默认解出 39 局，低牌压埋优先解出 30 局，69 条胜局均在两版重放，9 局两种排序都用完节点预算。见 `reports/search_optimization_holdout_4201_4250/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -466,4 +467,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 最近一次集中维护覆盖单步牌面键、移动校验复用和列尾牌组检查，完成后维护计数归零。已同步 README、实验记录和交接文档，清理 12 份无引用、仅耗时不同的旧 GUI 测试临时日志。Git 保留报告 JSON 的原始字节，四批旧归档中的 CRLF 轨迹按原格式检出，避免自动换行转换改变已记录的指纹。
 
-下一独立交付用独立的 50 个新发牌 seed 4201–4250 验证近三次求解优化的合计效果。沿用默认和低牌压埋优先两种排序、10,000 节点及对称判定，以优化前的 `d109d0a` 为基线，逐局比较完整走法、结束原因和节点计数，按交替顺序配对计时并记录分布。
+独立 50 局性能对照验收后，维护计数为 1/3。
+
+下一独立交付在 seed 4251–4300 上核查节省的时间能否换回更多解局。使用 `d109d0a` 的 10,000 节点作为 CPU 基线，对照当前版 10,000 和 12,500 节点，沿用默认和低牌压埋优先排序、深度 200 及对称判定。逐局记录新增胜局、丢失胜局和耗时分布，为后续调整重试预算提供依据。

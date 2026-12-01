@@ -1,4 +1,4 @@
-"""Profile and time exact 10,000-node retries from the verified 48-deal archive."""
+"""Time 10,000-node searches on verified retries or a fresh range of deals."""
 
 import argparse
 import builtins
@@ -16,7 +16,7 @@ from types import ModuleType
 
 from artifact_integrity import read_file_reference
 from benchmarks.compare_tail_retry_allocations import DEPTH, PRIORITIES, TOTAL_NODES
-from benchmarks.time_initial_branch_search import _check_result
+from benchmarks.time_initial_branch_search import _check_result, _result_fields
 from benchmarks.verify_foundation_routing import _verified_report
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
@@ -102,32 +102,43 @@ def _profile(trials, baseline):
     return result
 
 
-def _timed(run, seed, priority, expected):
+def _timed(run, seed, priority):
     board = run.__globals__["FreeCellGame"](seed=seed)
     cpu = process_time_ns()
     wall = perf_counter_ns()
     result = _search(run, board, priority)
     wall = perf_counter_ns() - wall
     cpu = process_time_ns() - cpu
-    _check_result(result, expected)
-    return {"cpu_ns": cpu, "wall_ns": wall}
+    return {"cpu_ns": cpu, "wall_ns": wall}, result
 
 
 def _timings(trials, baseline, round_count):
     compared = {"baseline": baseline, "current": solve}
     names = tuple(compared)
-    for seed, priority, expected in trials[:2]:
-        for run in compared.values():
-            _timed(run, seed, priority, expected)
+    outcomes = {(seed, priority): expected for seed, priority, expected in trials}
+
+    def measure_pair(seed, priority, order):
+        case = (seed, priority)
+        values = {}
+        for name in order:
+            values[name], result = _timed(compared[name], seed, priority)
+            if outcomes[case] is None:
+                outcomes[case] = _result_fields(result)
+            else:
+                try:
+                    _check_result(result, outcomes[case])
+                except ValueError as exc:
+                    raise ValueError(f"seed {seed}, {priority}, {name}: {exc}") from exc
+        return values
+
+    for seed, priority, _ in trials[:2]:
+        measure_pair(seed, priority, names)
     rounds = []
     for round_index in range(round_count):
         pairs = []
-        for index, (seed, priority, expected) in enumerate(trials):
+        for index, (seed, priority, _) in enumerate(trials):
             order = names if (index + round_index + index // 2) % 2 == 0 else names[::-1]
-            try:
-                values = {name: _timed(compared[name], seed, priority, expected) for name in order}
-            except ValueError as exc:
-                raise ValueError(f"seed {seed}, {priority}: {exc}") from exc
+            values = measure_pair(seed, priority, order)
             pairs.append({"seed": seed, "priority": priority, "first": order[0], **values})
         rounds.append(pairs)
         print(f"verified timing round {round_index + 1}/{round_count}", file=sys.stderr, flush=True)
@@ -141,27 +152,53 @@ def _timings(trials, baseline, round_count):
             summary[priority][metric] = {"round_totals_ns": totals, "median_round_ns": {k: median(v) for k, v in totals.items()},
                                          "paired_median_change_ns": median(row["current"][metric] - row["baseline"][metric]
                                                                             for rows in focused for row in rows)}
-    return {"rounds": rounds, "summary": summary}
+    return {"rounds": rounds, "summary": summary}, outcomes
 
 
-def run(verification, revision, target, *, profile, rounds=ROUNDS):
-    trials, source = _cases(verification, target)
+def run(verification, revision, target, *, profile, rounds=ROUNDS, seed_start=None, seed_count=None):
+    if verification is None:
+        if profile:
+            raise ValueError("profiling requires an archived verification")
+        if seed_start is None or (seed_count is not None and seed_count < 1):
+            raise ValueError("fresh timing requires a starting seed and a positive count")
+        count = 50 if seed_count is None else seed_count
+        seeds = range(seed_start, seed_start + count)
+        trials = [(seed, priority, None) for seed in seeds for priority in PRIORITIES]
+        source = {"seed_start": seed_start, "seed_count": count}
+    else:
+        if seed_start is not None or seed_count is not None:
+            raise ValueError("a seed range cannot be combined with an archived verification")
+        trials, source = _cases(verification, target)
     commit, baseline = _load_baseline(revision)
     result = {"source": source, "baseline_commit": commit, "trial_count": len(trials),
               "baseline_uses_current_game_model": baseline.__globals__["FreeCellGame"] is FreeCellGame,
               "environment": {"python": platform.python_version(), "platform": platform.platform()}}
     if profile:
         return {**result, "profiles": _profile(trials, baseline)}
+    if verification is None:
+        baseline_board = baseline.__globals__["FreeCellGame"]
+        for seed in seeds:
+            if baseline_board(seed=seed).state_key() != FreeCellGame(seed=seed).state_key():
+                raise ValueError(f"seed {seed}: initial deal differs from the baseline")
+        result["settings"] = {"max_nodes": TOTAL_NODES, "max_depth": DEPTH, "collapse_symmetries": True,
+                              "priorities": list(PRIORITIES)}
     current = Path(solve.__code__.co_filename).read_bytes().replace(b"\r\n", b"\n")
     model = Path(sys.modules[FreeCellGame.__module__].__file__).read_bytes().replace(b"\r\n", b"\n")
+    measurements, outcomes = _timings(trials, baseline, rounds)
+    if verification is None:
+        result["outcomes"] = [{"seed": seed, "priority": priority, **outcome}
+                              for (seed, priority), outcome in outcomes.items()]
     return {**result, "current_solver_lf_sha256": sha256(current).hexdigest(),
-            "current_game_model_lf_sha256": sha256(model).hexdigest(), **_timings(trials, baseline, rounds)}
+            "current_game_model_lf_sha256": sha256(model).hexdigest(), **measurements}
 
 
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verification", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--verification", type=Path)
+    source.add_argument("--seed-start", type=int, help="first seed for fresh paired timings")
+    parser.add_argument("--seed-count", type=int, help="number of fresh deals (default: 50)")
     parser.add_argument("--baseline", default=BASELINE)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--rounds", type=int, default=ROUNDS)
@@ -172,7 +209,8 @@ def main(argv=None):
             raise ValueError("output already exists")
         if args.rounds < 1:
             raise ValueError("at least one timing round is required")
-        write_json(args.output, run(args.verification, args.baseline, args.output, profile=args.profile, rounds=args.rounds))
+        write_json(args.output, run(args.verification, args.baseline, args.output, profile=args.profile,
+                                    rounds=args.rounds, seed_start=args.seed_start, seed_count=args.seed_count))
     except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"retry scoring measurement failed: {exc}", file=sys.stderr)
         return 1
