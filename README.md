@@ -474,6 +474,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 回查融合第二类出现并列的 14 局，按动作名次打破并列命中 4 局，按后继价值名次命中 3 局，两者合计覆盖 6 局。4638 的漏解来自选中的对称类。 [并列对称类和实际坐标回查](docs/ai_experiment_notes.md#融合第二类并列的坐标回查)
 
+在预定 seed 4651–4700 上，融合第二类的三种并列规则均解出首轮的 39 局。直接搜索及三种单独排序各解出 40 局，后者各自通过不同首步补回同一局。 [三种融合并列规则的独立对照](docs/ai_experiment_notes.md#三种融合并列规则的独立-50-局对照)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)
