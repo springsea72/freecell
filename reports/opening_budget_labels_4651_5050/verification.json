@@ -1,0 +1,25 @@
+{
+  "archived_winning_traces_replayed": 222,
+  "byte_identical_new_winning_traces": 168,
+  "byte_identical_reproduction": true,
+  "deals": 109,
+  "distinct_coordinates": 3785,
+  "losing_searches_independently_sampled": 7,
+  "manifest": {
+    "path": "manifest.json",
+    "sha256": "79e265eb608f9dc3dd93dd5d3f1b660fec4e7ddb8c676ef022ccf489d14301a6",
+    "size_bytes": 19260
+  },
+  "new_searches_completed": 3514,
+  "new_winning_traces_replayed": 168,
+  "partition_seed_disjointness_verified": true,
+  "reproduced_with_site_packages_disabled": true,
+  "reserved_deals_excluded": 50,
+  "reused_searches_verified": 4056,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "winning_coordinates_by_budget": {
+    "1000": 133,
+    "1250": 257
+  }
+}

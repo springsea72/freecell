@@ -1,0 +1,841 @@
+{
+  "inputs": {
+    "full_opening_scans": [
+      {
+        "report": {
+          "path": "../opening_fusion_tie_successors_4651_4700/successors.json",
+          "sha256": "7ca7f9b7e9c57a45633225b74de0bffc17a9b9c05258e33d4bc5f3ee6f07a642",
+          "size_bytes": 769412
+        },
+        "verification": {
+          "path": "../opening_fusion_tie_successors_4651_4700/verification.json",
+          "sha256": "3e6975d75b494b3c7701d8a505703d7e278c2657e269c9c097d85a62351909ba",
+          "size_bytes": 788
+        }
+      },
+      {
+        "report": {
+          "path": "../opening_fusion_class_rank_successors_4701_4750/successors.json",
+          "sha256": "e627e1a32753480fbd0e6ea43ef52158dac8a3710016e5cab07fdabe4accf3c2",
+          "size_bytes": 1001185
+        },
+        "verification": {
+          "path": "../opening_fusion_class_rank_successors_4701_4750/verification.json",
+          "sha256": "e368801b1ec34ad3b5a6252db1c561c9ffa5cefd994b772d9470740f0ad6964f",
+          "size_bytes": 1045
+        }
+      },
+      {
+        "report": {
+          "path": "../opening_fusion_route_successors_4751_4800/successors.json",
+          "sha256": "dd3bf56a6d168746be1f2e90372400b15f5da6b744d06c71779ec3322c2e71ed",
+          "size_bytes": 515253
+        },
+        "verification": {
+          "path": "../opening_fusion_route_successors_4751_4800/verification.json",
+          "sha256": "f20e9478683b4f50065f6178ee1e1cd9bf8ba17080eaed51e2f6cd1d2bc47e58",
+          "size_bytes": 887
+        }
+      },
+      {
+        "report": {
+          "path": "../opening_queue_route_successors_4801_4850/successors.json",
+          "sha256": "ead06d355338cf53696eb3a11da70e0ba000b644fe9c5f6e406385c257fabcbf",
+          "size_bytes": 750682
+        },
+        "verification": {
+          "path": "../opening_queue_route_successors_4801_4850/verification.json",
+          "sha256": "24894f930a90e0cbe5d57f4c009fe33ca53fd1208d3260e61b503afdcaa7131a",
+          "size_bytes": 1010
+        }
+      },
+      {
+        "report": {
+          "path": "../opening_pending_home_successors_4851_4900/successors.json",
+          "sha256": "73871153441767644361ddbac2a73892015267cecfd334ef7b753e84c9fe1008",
+          "size_bytes": 1349721
+        },
+        "verification": {
+          "path": "../opening_pending_home_successors_4851_4900/verification.json",
+          "sha256": "21ac30dccaa0cc927b643dc27a2ce64c688fbe68e6d292df3b55a3e883756bda",
+          "size_bytes": 1060
+        }
+      },
+      {
+        "report": {
+          "path": "../opening_tail_window_successors_4951_5000/successors.json",
+          "sha256": "1137acfb13203c67afcf303eae34356dbf0afcea12f0f632987ab99396aeded6",
+          "size_bytes": 650326
+        },
+        "verification": {
+          "path": "../opening_tail_window_successors_4951_5000/verification.json",
+          "sha256": "354190ff448f1b09bd5254dbd96e922e5c6ad0ca8c0c60d745fe40e27a1fa3b3",
+          "size_bytes": 1068
+        }
+      }
+    ],
+    "selectors": {
+      "report": {
+        "path": "../opening_budget_selectors_4651_5050/comparison.json",
+        "sha256": "a06af67ac037b82818a4273b4f8592334be4a597db0e7f97ccb9665c47fdeafd",
+        "size_bytes": 1557100
+      },
+      "verification": {
+        "path": "../opening_budget_selectors_4651_5050/verification.json",
+        "sha256": "6b77fb4a543790d316868c9776dbae30621c1ba3c939102cbf5c42610376021f",
+        "size_bytes": 798
+      }
+    },
+    "two_budget_opening_scan": {
+      "report": {
+        "path": "../opening_fusion_probe_successors_5001_5050/successors.json",
+        "sha256": "1ef13e8a1000f50d58425fc9d2ae0f0012eb52ba5de423aaef1cb79977f6fb31",
+        "size_bytes": 1336322
+      },
+      "verification": {
+        "path": "../opening_fusion_probe_successors_5001_5050/verification.json",
+        "sha256": "229a2f436125990d3f0e421b2cadb9715afc19ede609cb33bb8fe0afd17b951e",
+        "size_bytes": 926
+      }
+    }
+  },
+  "partitions": {
+    "review": {
+      "budgets": {
+        "1000": {
+          "classes": 761,
+          "fixed_representative_misses": [
+            4871,
+            4876,
+            4898,
+            4899,
+            4914,
+            4921,
+            4924,
+            4933,
+            4934,
+            4952,
+            5010,
+            5014,
+            5035
+          ],
+          "fixed_representative_wins": [
+            4809,
+            4928,
+            4992
+          ],
+          "mixed_classes": [
+            {
+              "seed": 4876,
+              "symmetry_class": 1,
+              "unsolved_indices": [
+                1,
+                2
+              ],
+              "winning_indices": [
+                3,
+                4
+              ]
+            },
+            {
+              "seed": 4876,
+              "symmetry_class": 8,
+              "unsolved_indices": [
+                26,
+                27
+              ],
+              "winning_indices": [
+                28,
+                29
+              ]
+            },
+            {
+              "seed": 4876,
+              "symmetry_class": 9,
+              "unsolved_indices": [
+                30
+              ],
+              "winning_indices": [
+                31,
+                32,
+                33
+              ]
+            },
+            {
+              "seed": 4899,
+              "symmetry_class": 1,
+              "unsolved_indices": [
+                1
+              ],
+              "winning_indices": [
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "seed": 4921,
+              "symmetry_class": 6,
+              "unsolved_indices": [
+                13,
+                14,
+                15
+              ],
+              "winning_indices": [
+                12
+              ]
+            },
+            {
+              "seed": 4924,
+              "symmetry_class": 2,
+              "unsolved_indices": [
+                2,
+                3
+              ],
+              "winning_indices": [
+                4,
+                5
+              ]
+            },
+            {
+              "seed": 4933,
+              "symmetry_class": 3,
+              "unsolved_indices": [
+                10,
+                11,
+                12
+              ],
+              "winning_indices": [
+                9
+              ]
+            },
+            {
+              "seed": 4934,
+              "symmetry_class": 9,
+              "unsolved_indices": [
+                27
+              ],
+              "winning_indices": [
+                24,
+                25,
+                26
+              ]
+            },
+            {
+              "seed": 5035,
+              "symmetry_class": 12,
+              "unsolved_indices": [
+                30,
+                31
+              ],
+              "winning_indices": [
+                32,
+                33
+              ]
+            }
+          ],
+          "new_searches": 1833,
+          "recoverable_seeds": [
+            4809,
+            4871,
+            4876,
+            4898,
+            4899,
+            4914,
+            4921,
+            4924,
+            4928,
+            4933,
+            4934,
+            4952,
+            4992,
+            5010,
+            5014,
+            5035
+          ],
+          "reused_searches": 632,
+          "winning_classes": 34,
+          "winning_coordinates": 104
+        },
+        "1250": {
+          "classes": 761,
+          "fixed_representative_misses": [
+            4822,
+            4840,
+            4871,
+            4876,
+            4898,
+            4899,
+            4906,
+            4913,
+            4914,
+            4920,
+            4921,
+            4924,
+            4933,
+            4934,
+            4952,
+            4983,
+            5014,
+            5015,
+            5035
+          ],
+          "fixed_representative_wins": [
+            4809,
+            4928,
+            4992,
+            5010
+          ],
+          "mixed_classes": [
+            {
+              "seed": 4809,
+              "symmetry_class": 5,
+              "unsolved_indices": [
+                14,
+                15
+              ],
+              "winning_indices": [
+                16,
+                17
+              ]
+            },
+            {
+              "seed": 4822,
+              "symmetry_class": 2,
+              "unsolved_indices": [
+                2,
+                3,
+                4
+              ],
+              "winning_indices": [
+                5
+              ]
+            },
+            {
+              "seed": 4822,
+              "symmetry_class": 4,
+              "unsolved_indices": [
+                7,
+                8
+              ],
+              "winning_indices": [
+                9,
+                10
+              ]
+            },
+            {
+              "seed": 4840,
+              "symmetry_class": 10,
+              "unsolved_indices": [
+                31,
+                32
+              ],
+              "winning_indices": [
+                33,
+                34
+              ]
+            },
+            {
+              "seed": 4871,
+              "symmetry_class": 1,
+              "unsolved_indices": [
+                2,
+                3,
+                4
+              ],
+              "winning_indices": [
+                1
+              ]
+            },
+            {
+              "seed": 4871,
+              "symmetry_class": 2,
+              "unsolved_indices": [
+                5,
+                6
+              ],
+              "winning_indices": [
+                7,
+                8
+              ]
+            },
+            {
+              "seed": 4876,
+              "symmetry_class": 8,
+              "unsolved_indices": [
+                26,
+                27
+              ],
+              "winning_indices": [
+                28,
+                29
+              ]
+            },
+            {
+              "seed": 4906,
+              "symmetry_class": 3,
+              "unsolved_indices": [
+                9,
+                10,
+                11
+              ],
+              "winning_indices": [
+                12
+              ]
+            },
+            {
+              "seed": 4913,
+              "symmetry_class": 7,
+              "unsolved_indices": [
+                25,
+                26
+              ],
+              "winning_indices": [
+                27,
+                28
+              ]
+            },
+            {
+              "seed": 4914,
+              "symmetry_class": 12,
+              "unsolved_indices": [
+                33
+              ],
+              "winning_indices": [
+                34,
+                35,
+                36
+              ]
+            },
+            {
+              "seed": 4920,
+              "symmetry_class": 5,
+              "unsolved_indices": [
+                11,
+                12
+              ],
+              "winning_indices": [
+                13,
+                14
+              ]
+            },
+            {
+              "seed": 4921,
+              "symmetry_class": 4,
+              "unsolved_indices": [
+                7
+              ],
+              "winning_indices": [
+                8,
+                9,
+                10
+              ]
+            },
+            {
+              "seed": 4921,
+              "symmetry_class": 6,
+              "unsolved_indices": [
+                13,
+                14,
+                15
+              ],
+              "winning_indices": [
+                12
+              ]
+            },
+            {
+              "seed": 4924,
+              "symmetry_class": 2,
+              "unsolved_indices": [
+                2,
+                3
+              ],
+              "winning_indices": [
+                4,
+                5
+              ]
+            },
+            {
+              "seed": 4928,
+              "symmetry_class": 5,
+              "unsolved_indices": [
+                18,
+                19,
+                20
+              ],
+              "winning_indices": [
+                17
+              ]
+            },
+            {
+              "seed": 4933,
+              "symmetry_class": 3,
+              "unsolved_indices": [
+                11,
+                12
+              ],
+              "winning_indices": [
+                9,
+                10
+              ]
+            },
+            {
+              "seed": 4983,
+              "symmetry_class": 5,
+              "unsolved_indices": [
+                14,
+                15
+              ],
+              "winning_indices": [
+                16,
+                17
+              ]
+            },
+            {
+              "seed": 5015,
+              "symmetry_class": 4,
+              "unsolved_indices": [
+                12,
+                13
+              ],
+              "winning_indices": [
+                10,
+                11
+              ]
+            },
+            {
+              "seed": 5015,
+              "symmetry_class": 10,
+              "unsolved_indices": [
+                31,
+                32
+              ],
+              "winning_indices": [
+                33,
+                34
+              ]
+            },
+            {
+              "seed": 5035,
+              "symmetry_class": 12,
+              "unsolved_indices": [
+                30,
+                31
+              ],
+              "winning_indices": [
+                32,
+                33
+              ]
+            }
+          ],
+          "new_searches": 503,
+          "recoverable_seeds": [
+            4809,
+            4822,
+            4840,
+            4871,
+            4876,
+            4898,
+            4899,
+            4906,
+            4913,
+            4914,
+            4920,
+            4921,
+            4924,
+            4928,
+            4933,
+            4934,
+            4952,
+            4983,
+            4992,
+            5010,
+            5014,
+            5015,
+            5035
+          ],
+          "reused_searches": 1962,
+          "winning_classes": 62,
+          "winning_coordinates": 181
+        }
+      },
+      "coordinates": 2465,
+      "file": {
+        "path": "review.jsonl",
+        "sha256": "9a4d4a3c41398a6770c24f14790c1afcefbafebcbbf70a80c8cfc704d702473f",
+        "size_bytes": 8128875
+      },
+      "seeds": [
+        4801,
+        4809,
+        4812,
+        4814,
+        4816,
+        4819,
+        4822,
+        4826,
+        4827,
+        4831,
+        4834,
+        4836,
+        4837,
+        4840,
+        4845,
+        4848,
+        4851,
+        4855,
+        4863,
+        4871,
+        4874,
+        4876,
+        4879,
+        4880,
+        4882,
+        4883,
+        4884,
+        4886,
+        4891,
+        4898,
+        4899,
+        4900,
+        4906,
+        4913,
+        4914,
+        4915,
+        4920,
+        4921,
+        4924,
+        4925,
+        4928,
+        4933,
+        4934,
+        4935,
+        4939,
+        4941,
+        4942,
+        4945,
+        4951,
+        4952,
+        4957,
+        4965,
+        4980,
+        4982,
+        4983,
+        4985,
+        4988,
+        4992,
+        5000,
+        5001,
+        5007,
+        5010,
+        5011,
+        5014,
+        5015,
+        5018,
+        5030,
+        5035,
+        5038,
+        5047,
+        5049
+      ]
+    },
+    "training": {
+      "budgets": {
+        "1000": {
+          "classes": 408,
+          "fixed_representative_misses": [
+            4742,
+            4772
+          ],
+          "fixed_representative_wins": [
+            4687,
+            4701
+          ],
+          "mixed_classes": [
+            {
+              "seed": 4701,
+              "symmetry_class": 4,
+              "unsolved_indices": [
+                14,
+                15,
+                16
+              ],
+              "winning_indices": [
+                13
+              ]
+            },
+            {
+              "seed": 4701,
+              "symmetry_class": 5,
+              "unsolved_indices": [
+                17,
+                18
+              ],
+              "winning_indices": [
+                19,
+                20
+              ]
+            },
+            {
+              "seed": 4772,
+              "symmetry_class": 5,
+              "unsolved_indices": [
+                15,
+                16,
+                17
+              ],
+              "winning_indices": [
+                14
+              ]
+            }
+          ],
+          "new_searches": 1178,
+          "recoverable_seeds": [
+            4687,
+            4701,
+            4742,
+            4772
+          ],
+          "reused_searches": 142,
+          "winning_classes": 10,
+          "winning_coordinates": 29
+        },
+        "1250": {
+          "classes": 408,
+          "fixed_representative_misses": [
+            4667,
+            4742,
+            4772,
+            4783
+          ],
+          "fixed_representative_wins": [
+            4687,
+            4701,
+            4745
+          ],
+          "mixed_classes": [
+            {
+              "seed": 4667,
+              "symmetry_class": 1,
+              "unsolved_indices": [
+                1
+              ],
+              "winning_indices": [
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "seed": 4772,
+              "symmetry_class": 3,
+              "unsolved_indices": [
+                9,
+                10,
+                11
+              ],
+              "winning_indices": [
+                12
+              ]
+            },
+            {
+              "seed": 4783,
+              "symmetry_class": 1,
+              "unsolved_indices": [
+                4
+              ],
+              "winning_indices": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "new_searches": 0,
+          "recoverable_seeds": [
+            4667,
+            4687,
+            4701,
+            4742,
+            4745,
+            4772,
+            4783
+          ],
+          "reused_searches": 1320,
+          "winning_classes": 24,
+          "winning_coordinates": 76
+        }
+      },
+      "coordinates": 1320,
+      "file": {
+        "path": "training.jsonl",
+        "sha256": "b9219eb2f5356bd4863d361082c283e3c536e3c56ff21754c478b830ed69e06b",
+        "size_bytes": 4055131
+      },
+      "seeds": [
+        4652,
+        4653,
+        4661,
+        4667,
+        4671,
+        4676,
+        4682,
+        4685,
+        4687,
+        4693,
+        4699,
+        4701,
+        4713,
+        4714,
+        4715,
+        4716,
+        4720,
+        4721,
+        4726,
+        4727,
+        4734,
+        4737,
+        4741,
+        4742,
+        4745,
+        4748,
+        4753,
+        4756,
+        4759,
+        4760,
+        4763,
+        4772,
+        4775,
+        4781,
+        4783,
+        4787,
+        4792,
+        4793
+      ]
+    }
+  },
+  "ranges": {
+    "reserved_holdout": [
+      5051,
+      5100
+    ],
+    "review": [
+      4801,
+      5050
+    ],
+    "training": [
+      4651,
+      4800
+    ]
+  },
+  "settings": {
+    "collapse_symmetries": true,
+    "opening_budgets": [
+      1000,
+      1250
+    ],
+    "opening_depth": 199,
+    "search_priority": "default"
+  },
+  "version": 1
+}

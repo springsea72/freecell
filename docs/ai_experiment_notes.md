@@ -2316,6 +2316,24 @@ python -B -S -m benchmarks.analyze_opening_fusion_probe_holdout --verification r
 python -B -m benchmarks.calibrate_opening_budget_selectors --verification reports/opening_fusion_probe_successors_5001_5050/verification.json --prior-opening-scan reports/opening_tail_window_successors_4951_5000/verification.json --output-dir reports/opening_budget_selectors_4651_5050_reproduction
 ~~~
 
+### 全部合法首步的两档预算标签
+
+补齐 seed 4651–5050 中 109 局首轮未解发牌的全部合法首步。3,785 个坐标在 1,000 和 1,250 节点各有一条深度 199、默认排序、对称去重的真实搜索结果。共复用 4,056 条同预算结果，新搜 3,514 条。同一档若有两份已有记录，动作、计数和胜局轨迹字节均须一致。1,000 档所有胜步在 1,250 档复现了相同动作和计数。
+
+| 数据分区 | 牌局 | 首步坐标 | 1,000 节点胜步／有胜步发牌 | 1,250 节点胜步／有胜步发牌 |
+| --- | ---: | ---: | ---: | ---: |
+| 训练候选 4651–4800 | 38 | 1,320 | 29／4 | 76／7 |
+| 回顾 4801–5050 | 71 | 2,465 | 104／16 | 181／23 |
+| 合计 | 109 | 3,785 | 133／20 | 257／30 |
+
+两个预算分别有 12 和 23 个对称类出现类内胜负差异。固定融合第一类动作代表只覆盖 5 和 7 个存在胜步的发牌。训练候选文件与回顾文件物理分开，每行附带发牌 seed、动作坐标、对称类、完整后继牌面、冻结模型的类名次、两档实际结果和可用的胜局轨迹摘要。`manifest.json` 记录分区边界及每份文件的 SHA-256。seed 5051–5100 保留作独立验证，未生成标签。
+
+训练候选在 1,000 节点档只有 4 局正例发牌。下一阶段按发牌分组验证模型，确保同局及同类的坐标归在同一折。清单、两份数据文件和 168 份新增轨迹逐字节复跑一致，另有 222 份复用胜局轨迹通过精确重跑。实验归档见 `reports/opening_budget_labels_4651_5050/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.build_opening_budget_labels --verification reports/opening_budget_selectors_4651_5050/verification.json --output-dir reports/opening_budget_labels_4651_5050_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。
