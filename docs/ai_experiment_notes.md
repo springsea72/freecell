@@ -2640,6 +2640,26 @@ python -B -m benchmarks.compare_opening_probe_queue_selectors --labels-verificat
 
 见 `reports/opening_probe_queue_selectors_4801_5050/verification.json`。
 
+### 暂停牌面状态价值的独立 50 局对照
+
+预留 seed 5351–5400，使用与回顾相同的冻结模型。三组共用首轮搜索和融合分流。触发首步分支时，现行方案把 1,250 节点给单个融合首选，另两组各自实际执行八次 50 节点探测，再按归堆峰值或暂停牌面状态价值选择原队列续至 900。两组的起始队列、探测结果和暂停位置逐一相同。另从每个候选的实际坐标独立搜索至 900，测量名单可覆盖的胜局。
+
+| 50 局对照 | 现行融合首步 | 短探测后按归堆峰值 | 短探测后按暂停牌面估值 |
+| --- | ---: | ---: | ---: |
+| 胜局 | 40 | 40 | 40 |
+| 3 局触发首步分支的展开 | 3,031 | 2,160 | 2,150 |
+| 整批展开 | 61,867 | 60,996 | 60,986 |
+
+三组胜局为同一批首轮胜局。5359、5381、5397 触发首步分支，两条探测规则在这三局都选择了不同的队列。名单中 24 个候选在累计 900 节点内均未解出，这批没有可用于比较选中胜路能力的牌局。暂停估值方案比归堆规则少展开 10 个节点，比现行融合首步少展开 881 个节点。现行分流和首步规则继续使用。
+
+执行前核对 1,600 个历史评估发牌及训练、验证隔离。独立复核了 50 局分流、24 个暂停牌面的价值、24 个名单覆盖搜索及 6 次实际原队列续搜。报告和 40 份胜局轨迹复跑逐字节一致。抽出共用探测逻辑后，前一轮 71 局报告及其 12 份轨迹也能逐字节复跑。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_pending_value_holdout --verification reports/opening_probe_queue_selectors_4801_5050/verification.json --output-dir reports/opening_pending_value_holdout_5351_5400_reproduction
+~~~
+
+见 `reports/opening_pending_value_holdout_5351_5400/verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

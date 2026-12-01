@@ -81,27 +81,39 @@ def _score_pending(nodes, value, torch):
     return values
 
 
+def _start_probe(identity, board):
+    stats, pauses = FoundationStats(), []
+    first, queue = solve_with_continuation(
+        board, PROBE_NODES, DEPTH, collapse_symmetries=True, foundation_stats=stats, on_pause=pauses.append,
+    )
+    if bool(pauses) != (queue is not None) or len(pauses) > 1:
+        raise ValueError("probe result disagrees with its pause snapshot")
+    node = node_info = None
+    if queue is not None:
+        pause = pauses[0]
+        if pause.expanded_nodes != first.expanded_nodes:
+            raise ValueError("pause does not match the measured probe")
+        node, role = pause.active, "active"
+        if pause.during_expansion:
+            node, role = (pause.frontier[0], "heap_head") if pause.frontier else (pause.active, "active_remainder")
+        node_info = {"node_id": node.node_id, "depth": node.depth, "source": role,
+                     "state_sha256": sha256(json.dumps(node.state_key, separators=(",", ":")).encode()).hexdigest()}
+    return {**identity, "peak": stats.peak_cards, "first_peak_expansion": stats.first_peak_expansion,
+            "pending": node_info, "probe": _result_fields(first)}, first, queue, node
+
+
+def _add_pending_scores(candidates, pending, value, torch):
+    scores = _score_pending([node for _, node in pending], value, torch)
+    for (index, _), score in zip(pending, scores, strict=True):
+        candidates[index]["pending"]["value"] = score
+
+
 def _probe(seed, choices, value, torch, output, archived=None):
     adjusted = FALLBACK_NODES - (len(choices) - 1) * PROBE_NODES
     candidates, pending = [], []
     for identity, move, board in choices:
-        stats, pauses = FoundationStats(), []
-        first, queue = solve_with_continuation(
-            board, PROBE_NODES, DEPTH, collapse_symmetries=True, foundation_stats=stats, on_pause=pauses.append,
-        )
-        if bool(pauses) != (queue is not None) or len(pauses) > 1:
-            raise ValueError("probe result disagrees with its pause snapshot")
-        peak, first_peak = stats.peak_cards, stats.first_peak_expansion
-        node_info = None
-        if queue is not None:
-            pause = pauses[0]
-            if pause.expanded_nodes != first.expanded_nodes:
-                raise ValueError("pause does not match the measured probe")
-            node, role = pause.active, "active"
-            if pause.during_expansion:
-                node, role = (pause.frontier[0], "heap_head") if pause.frontier else (pause.active, "active_remainder")
-            node_info = {"node_id": node.node_id, "depth": node.depth, "source": role,
-                         "state_sha256": sha256(json.dumps(node.state_key, separators=(",", ":")).encode()).hexdigest()}
+        record, first, queue, node = _start_probe(identity, board)
+        if node is not None:
             pending.append((len(candidates), node))
         final = first if queue is None else queue.resume(adjusted)
         limit = PROBE_NODES if queue is None else adjusted
@@ -114,27 +126,28 @@ def _probe(seed, choices, value, torch, output, archived=None):
                 archived_outcome = {key: item for key, item in previous["outcomes"]["1000"].items() if key != "reused"}
                 _check_result(final, archived_outcome)
         trace = output / "traces" / f"seed_{seed:06d}" / f"move_{index:03d}.json"
-        candidates.append({**identity, "peak": peak, "first_peak_expansion": first_peak, "pending": node_info,
-                           "probe": _result_fields(first), "limit": limit,
+        candidates.append({**record, "limit": limit,
                            "outcome": _result(final, trace, output, seed, limit, DEPTH, prefix=(move,))})
-    scores = _score_pending([node for _, node in pending], value, torch)
-    for (index, _), score in zip(pending, scores, strict=True):
-        candidates[index]["pending"]["value"] = score
+    _add_pending_scores(candidates, pending, value, torch)
     return adjusted, candidates
 
 
-def _select(candidates):
+def _choose(candidates, methods):
     early = next((i for i, row in enumerate(candidates) if row["probe"]["solved"]), None)
     eligible = [i for i, row in enumerate(candidates) if row["pending"] is not None]
     if early is not None or not eligible:
-        chosen = dict.fromkeys(METHODS, early)
-    else:
-        chosen = {
-            "foundation_peak": min(eligible, key=lambda i: (-(candidates[i]["peak"] or 0),
-                                                            candidates[i]["first_peak_expansion"] or sys.maxsize, i)),
-            "opening_value": min(eligible, key=lambda i: (candidates[i]["value_rank"], i)),
-            "pending_value": min(eligible, key=lambda i: (-candidates[i]["pending"]["value"], i)),
-        }
+        return dict.fromkeys(methods, early)
+    keys = {
+        "foundation_peak": lambda i: (-(candidates[i]["peak"] or 0), candidates[i]["first_peak_expansion"] or sys.maxsize, i),
+        "opening_value": lambda i: (candidates[i]["value_rank"], i),
+        "pending_value": lambda i: (-candidates[i]["pending"]["value"], i),
+    }
+    return {name: min(eligible, key=keys[name]) for name in methods}
+
+
+def _select(candidates):
+    chosen = _choose(candidates, METHODS)
+    early = next((i for i, row in enumerate(candidates) if row["probe"]["solved"]), None)
     results = {}
     probes = candidates if early is None else candidates[:early + 1]
     probe_expanded = sum(row["probe"]["expanded_nodes"] for row in probes)
