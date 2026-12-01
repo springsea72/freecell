@@ -1705,6 +1705,30 @@ python -B -m benchmarks.compare_initial_opening_value_holdout compare --manifest
 python -B -m benchmarks.replicate_initial_opening_value_holdout --verification reports/initial_opening_value_holdout_4401_4450/verification.json --output-dir reports/initial_opening_value_holdout_4451_4500_reproduction
 ~~~
 
+### 冻结价值模型两批发牌的全首步回查
+
+取 seed 4401–4500 中首轮未解的 28 局。对 970 个合法首步逐一按实际坐标搜索，每个分支上限为 1,250 节点、深度 199，沿用默认排序及搜索内部的对称去重。与原两批报告中的 188 个分支和 252 次选步核对。970 个首步分属 298 个对称类，32 个获胜坐标分布在 7 局的 11 个类中。若预先知道每局该选哪个获胜首步，单分支方案在这 100 局上的胜局上限为 79 局。
+
+| Seed | 获胜首步数 | 原冻结的首个获胜代表 | 只更新价值头 | 更新共享编码器 |
+| --- | ---: | ---: | ---: | ---: |
+| 4421 | 3 | 无 | 11 | 2 |
+| 4438 | 3 | 无 | 无 | 1 |
+| 4443 | 5 | 1 | 1 | 1 |
+| 4454 | 4 | 5 | 4 | 4 |
+| 4477 | 8 | 4 | 3 | 9 |
+| 4486 | 5 | 7 | 7 | 9 |
+| 4494 | 4 | 7 | 6 | 2 |
+
+表中名次来自三份模型的后继状态价值排序。「无」表示该排序留下的实际坐标代表均未解出。固定方案都漏过 4454、4477 和 4486，这三局在两批的直接搜索中也未解出。直接搜索补回的 4487、4492 的所有首步在分支预算内均未解出。
+
+4421、4438 和 4477 各有一个包含胜负两种坐标的对称类。4421 的原冻结排序保留失败坐标 24，更新共享编码器后保留获胜坐标 25 并排在第二。4438 的原冻结和只更新价值头模型都保留失败坐标 18，共享编码器模型保留获胜坐标 21 并排在第一。4477 的只更新价值头模型为混合类保留获胜坐标，另外两份模型为该类保留失败坐标。同局按实际坐标配对时，原冻结、只更新价值头、更新共享编码器把获胜首步排在失败首步前的次数分别为 541/969、484/969、533/969。按各自保留的代表配对，分别为 36/78、37/96、56/98。
+
+独立复算全部 970 次分支搜索、28 次首轮和 28 次直接搜索，核对 2,910 条模型排名和全部选步。完整报告和 32 份胜局轨迹复跑逐字节一致。结果见 `reports/initial_opening_value_successors_4401_4500/successors.json` 和同目录的 `verification.json`。复跑沿用本地冻结模型及两批核验归档。
+
+~~~powershell
+python -B -m benchmarks.analyze_initial_opening_value_holdouts --verification reports/initial_opening_value_holdout_4451_4500/verification.json --output-dir reports/initial_opening_value_successors_4401_4500_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
