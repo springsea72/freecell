@@ -73,3 +73,4 @@
 /reports/fusion_two_stage_successors_5601_5800/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_first_probe_holdout_5801_5850/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_budgets_5601_5850/traces/**/*.json whitespace=cr-at-eol
+/reports/fusion_two_stage_cli_holdout_5851_5900/traces/**/*.json whitespace=cr-at-eol

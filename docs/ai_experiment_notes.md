@@ -3031,6 +3031,23 @@ python -B -m benchmarks.compare_opening_queue_mean --stage 50 --verification rep
 python -B -m benchmarks.compare_opening_finalist_budgets --verification reports/opening_second_queue_mean_5601_5850/verification.json --output-dir reports/opening_finalist_budgets_5601_5850_reproduction
 ~~~
 
+### 两个融合命令的独立复测
+
+在预留 seed 5851–5900 上，逐局分别调用 `autoplay.py --fusion-tail-routed` 和 `autoplay.py --fusion-two-stage`。流程固定 20→50 节点探测、单牌面估值、现有入口使用的两份权重和 5,000 节点总上限。运行前核对与 2,100 个历史发牌、训练、回顾和校准分区的隔离。
+
+| 方案 | 新 50 局胜局 | 新 50 局展开 | 累计 300 局胜局 | 累计 300 局展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行融合首步 | 39 | 66,460 | 225 | 448,328 |
+| 两档冻结 | 39 | 65,738 | 228 | 441,401 |
+
+新批 8 局进入首步分支，两个命令只有 5887 解出，且使用同一首步。两档冻结在新批少展开 722 个节点。累计数字按发牌合并先前直接搜索对照和两批实际命令行配对，同一发牌只计一次。累计 43 局进入首步分支，两档冻结独有 5679、5734、5764、5812，现行融合首步独有 5763。
+
+100 次独立进程调用的 78 次胜局均按原走法和节点计数重放，报告和 40 份独立轨迹逐字节复现。从六批原始记录独立重算 300 局汇总，并复核新批八个触发局的晋级与选择。当前两个入口继续并列提供。 [逐局报告](../reports/fusion_two_stage_cli_holdout_5851_5900/comparison.json) · [独立核验](../reports/fusion_two_stage_cli_holdout_5851_5900/verification.json)
+
+~~~powershell
+python -B -m benchmarks.replicate_fusion_two_stage_cli_holdout --verification reports/opening_finalist_budgets_5601_5850/verification.json --output-dir reports/fusion_two_stage_cli_holdout_5851_5900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -206,17 +206,22 @@ def _compare(seed, window, output):
     return {"seed": seed, "route": route, "first_stage": progress, "methods": {BASELINE: baseline, CANDIDATE: candidate}}
 
 
-def run(verification, window, output):
-    previous, earlier, refs = _load_inputs(verification, window, output / "comparison.json")
+def _measure_deals(deals, window, output):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_compare(seed, window, output))
         except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, window, output):
+    previous, earlier, refs = _load_inputs(verification, window, output / "comparison.json")
+    rows = _measure_deals(DEALS, window, output)
     pooled = previous + rows
     return {
         "inputs": refs, "deals": DEALS, "prior_archived_deals_verified": earlier,
