@@ -1,0 +1,18 @@
+{
+  "archived_branch_choices_checked": 8,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 7,
+  "class_ranks_independently_checked": 115,
+  "deals": 11,
+  "dual_queue_misses_checked": 3,
+  "independent_coordinate_searches": 379,
+  "independent_ranked_deals": 11,
+  "report": {
+    "path": "successors.json",
+    "sha256": "16bc9ebeb2dab4761c14741211e1c36e5f0b653452834fe9667db69ec4cab284",
+    "size_bytes": 373777
+  },
+  "same_size_source_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "winning_traces_independently_reproduced": 7
+}

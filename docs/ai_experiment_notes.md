@@ -2574,6 +2574,25 @@ python -B -S -m benchmarks.time_fusion_retry_column_cache --verification reports
 python -B -m benchmarks.compare_fusion_alternate_extension_holdout --verification reports/fusion_retry_order_holdout_5201_5250/verification.json --output-dir reports/fusion_alternate_extension_holdout_5251_5300_reproduction
 ~~~
 
+### 两种队列重试后未解牌局的全首步回查
+
+对 seed 5251–5300 最终未解的 11 局，逐个搜索全部 379 个合法首步的实际坐标。每个后继用默认排序、对称去重、1,250 节点和深度 199。8 局融合首步分支失利共试搜 275 个坐标，5265 和 5268 找到 7 个获胜坐标。耗尽两种排序追加预算的三个牌局共试搜 104 个坐标，在此预算内均未找到胜路。
+
+| 发牌 | 获胜坐标 | 最靠前的获胜融合代表 | 最靠前的含胜步价值类 | 最靠前的获胜价值代表 |
+| ---: | --- | ---: | ---: | ---: |
+| 5265 | 14 | 11 | 7 | 7 |
+| 5268 | 10、23–26、34 | 5 | 5 | 7 |
+
+坐标编号沿用每局合法走法的生成顺序，从 1 开始。379 个坐标构成 115 个对称类，其中 4 个类含胜步。5268 的两个类同时含胜步与未解的坐标，后继价值排序第 5 的类能解出的坐标是 34，该类的固定价值代表是 31。按价值代表试搜时，这局最靠前的胜路在第 7 类。
+
+报告复跑逐字节一致。独立重跑 379 次坐标求解，并从冻结权重重算三种排序和代表坐标，核对全部 115 个类、8 条原分支记录和 7 份胜局轨迹。本批用于回顾诊断，下一次候选探测对照采用预留 seed 5301–5350。
+
+~~~powershell
+python -B -m benchmarks.analyze_fusion_alternate_extension_successors --verification reports/fusion_alternate_extension_holdout_5251_5300/verification.json --output-dir reports/fusion_alternate_extension_successors_5251_5300_reproduction
+~~~
+
+详见 `reports/fusion_alternate_extension_successors_5251_5300/verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
