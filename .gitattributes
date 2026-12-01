@@ -13,3 +13,4 @@
 /reports/midgame_extended_retry/trace_*.json whitespace=cr-at-eol
 /reports/initial_fallback_value_holdout_4301_4350/traces/**/*.json whitespace=cr-at-eol
 /reports/initial_fallback_value_successors_4301_4350/traces/**/*.json whitespace=cr-at-eol
+/reports/initial_fallback_state_value_holdout_4351_4400/traces/**/*.json whitespace=cr-at-eol

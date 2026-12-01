@@ -80,6 +80,15 @@ def _load_frozen(verification, target, *, model_names=None, evaluation_deals=())
 
 
 def _search_deal(seed, scorers, output_dir, *, selectors=SELECTORS):
+    def choose_branches(board):
+        for method, (checkpoint, rank) in selectors.items():
+            scorer = None if checkpoint is None else scorers[checkpoint]
+            yield method, _ranked_branch(board, scorer, rank)
+
+    return _search_selected_deal(seed, output_dir, selectors, choose_branches)
+
+
+def _search_selected_deal(seed, output_dir, staged_methods, choose_branches):
     board = FreeCellGame(seed=seed)
     storage = output_dir / "traces" / f"seed_{seed:06d}"
     direct = _search(seed, board, FIRST_STAGE_NODES + FALLBACK_NODES, INITIAL_DEPTH, storage / "direct.json", output_dir)
@@ -87,9 +96,7 @@ def _search_deal(seed, scorers, output_dir, *, selectors=SELECTORS):
     selected, branches = {}, {}
     if not first["solved"]:
         indices = {move: index for index, move in enumerate(board.generate_legal_moves(), 1)}
-        for method, (checkpoint, rank) in selectors.items():
-            scorer = None if checkpoint is None else scorers[checkpoint]
-            move, child = _ranked_branch(board, scorer, rank)
+        for method, (move, child) in choose_branches(board):
             index = indices[move]
             selected[method] = index
             if index not in branches:
@@ -98,7 +105,7 @@ def _search_deal(seed, scorers, output_dir, *, selectors=SELECTORS):
                 branches[index] = {"index": index, "move": move_to_dict(move), "outcome": outcome}
 
     methods = {"direct": {key: direct[key] for key in ("solved", "expanded_nodes")}}
-    for method in selectors:
+    for method in staged_methods:
         index = selected.get(method)
         outcome = first if index is None else branches[index]["outcome"]
         methods[method] = {"solved": outcome["solved"], "fallback_index": index,

@@ -1541,6 +1541,29 @@ python -B -m benchmarks.analyze_initial_fallback_value_holdout --verification re
 python -B -m benchmarks.analyze_initial_fallback_state_value --verification reports/initial_fallback_value_successors_4301_4350/verification.json --output reports/initial_fallback_state_value_4301_4350_reproduction/analysis.json
 ~~~
 
+### 后继状态价值选步的独立 50 局复核
+
+对预先固定的 seed 4351–4400，用同一份原比较 v4 checkpoint 比较两种评分各自的前两个对称不等价后继。训练 seed 为 123，价值损失权重为 0.1，checkpoint SHA-256 与上一批诊断一致。新发牌与监督训练、比较训练、价值训练、验证发牌及 3751–4350 的 600 局归档均无交集。动作组合评分给初始牌面的合法动作排序。后继状态价值直接读取实际落子后牌面上的价值输出，分数并列时保持合法动作原顺序。两种方法均在排序后取每个对称类的第一个实际坐标。
+
+直接搜索使用 5,000 节点和深度 200。五种选步方案共用同一份 3,750 节点首轮，未解时各取一个首步，在其后继上另搜 1,250 节点，余下深度 199。各次搜索使用默认优先级及对称去重。下表累计各方案自己的实际展开节点数。
+
+| 方案 | 解出局数 | 展开节点 |
+| --- | ---: | ---: |
+| 直接搜索 | 39/50 | 67,496 |
+| 启发式第二名 | 38/50 | 64,938 |
+| 动作组合评分第一名 | 38/50 | 65,591 |
+| 动作组合评分第二名 | 39/50 | 65,109 |
+| 后继状态价值第一名 | 38/50 | 65,062 |
+| 后继状态价值第二名 | 38/50 | 65,151 |
+
+首轮解出 38 局，余下 12 局产生 60 次选步和 48 次实际分支搜索。两种评分在各自同名次上逐局都选择了不同的实际坐标。直接搜索补回 4352，动作组合评分第二名补回 4357，其余四种方案保留首轮的 38 局。上一批后继状态价值的排序改善在本批两个预定名次上均未带来额外胜局。
+
+独立复算了 403 个合法后继的排名、60 次选步及 148 次搜索，核对完整走法、计数和逐局配对。训练、验证及已评估发牌的重叠输入均在创建输出目录前被拒绝。另在 PyTorch 2.12.1 CPU 单线程下复跑完整命令，报告和 78 份胜局轨迹逐字节一致。详见 `reports/initial_fallback_state_value_holdout_4351_4400/comparison.json` 和 `verification.json`。复跑需保留本地冻结 checkpoint 和训练归档，并使用新的输出目录。
+
+~~~powershell
+python -B -m benchmarks.compare_initial_fallback_state_value_holdout --verification reports/initial_fallback_state_value_4301_4350/verification.json --output-dir reports/initial_fallback_state_value_holdout_4351_4400_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
