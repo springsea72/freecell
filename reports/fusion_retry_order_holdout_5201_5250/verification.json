@@ -1,0 +1,26 @@
+{
+  "alternate_restarts_verified": 12,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 42,
+  "deals": 50,
+  "default_10000_matches": 4,
+  "live_orders_reexecuted": 12,
+  "live_search_calls_verified": 24,
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "5152": "new deals overlap earlier evaluations or the historical archive is incomplete"
+  },
+  "primary_searches_independently_replayed": 50,
+  "prior_archived_deals_verified": 1450,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "3f94a53eb3e458295be0a0a467a55a7c2ba28b9e886ff8d5a05e92cd2ff5134a",
+    "size_bytes": 1293231
+  },
+  "same_queue_resumes_verified": 12,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "winning_traces_verified": 42
+}
