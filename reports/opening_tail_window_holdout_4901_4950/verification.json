@@ -1,0 +1,156 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 71,
+  "candidate_window": 2500,
+  "deals": 50,
+  "exclusive_window_boundary_verified_on_seed": 4693,
+  "independent_searches": 116,
+  "invalid_windows_rejected_before_search": 4,
+  "opening_selections_verified": 16,
+  "overlap_rejected_before_output": {
+    "calibration_diagnostic": {
+      "reason": "new deals overlap training or calibration evidence",
+      "seed": 3501
+    },
+    "frozen_validation": {
+      "reason": "new deals overlap checkpoint validation_seeds",
+      "seed": 13
+    },
+    "historical_evaluation": {
+      "reason": "new deals overlap earlier evaluations or the historical archive is incomplete",
+      "seed": 4883
+    },
+    "value_training": {
+      "reason": "new deals overlap checkpoint value_train_seeds",
+      "seed": 3701
+    }
+  },
+  "prior_archived_deals_verified": 1150,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "585e6154f78e473935ee27da5de0167fa5e0c41c0978ead49280cb4a5692dac1",
+    "size_bytes": 1138969
+  },
+  "routes": {
+    "tail_250": {
+      "continuation": [
+        4920,
+        4928
+      ],
+      "first_stage": [
+        4901,
+        4902,
+        4903,
+        4904,
+        4905,
+        4907,
+        4908,
+        4909,
+        4910,
+        4911,
+        4912,
+        4916,
+        4917,
+        4918,
+        4919,
+        4922,
+        4923,
+        4926,
+        4927,
+        4929,
+        4930,
+        4931,
+        4932,
+        4936,
+        4937,
+        4938,
+        4940,
+        4943,
+        4944,
+        4946,
+        4947,
+        4948,
+        4949,
+        4950
+      ],
+      "model_branch": [
+        4906,
+        4913,
+        4914,
+        4915,
+        4921,
+        4924,
+        4925,
+        4933,
+        4934,
+        4935,
+        4939,
+        4941,
+        4942,
+        4945
+      ]
+    },
+    "tail_2500": {
+      "continuation": [
+        4906,
+        4913,
+        4920,
+        4924,
+        4928,
+        4934,
+        4935,
+        4942,
+        4945
+      ],
+      "first_stage": [
+        4901,
+        4902,
+        4903,
+        4904,
+        4905,
+        4907,
+        4908,
+        4909,
+        4910,
+        4911,
+        4912,
+        4916,
+        4917,
+        4918,
+        4919,
+        4922,
+        4923,
+        4926,
+        4927,
+        4929,
+        4930,
+        4931,
+        4932,
+        4936,
+        4937,
+        4938,
+        4940,
+        4943,
+        4944,
+        4946,
+        4947,
+        4948,
+        4949,
+        4950
+      ],
+      "model_branch": [
+        4914,
+        4915,
+        4921,
+        4925,
+        4933,
+        4939,
+        4941
+      ]
+    }
+  },
+  "single_route_executions_verified": 100,
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_traces_verified": 71
+}

@@ -2154,6 +2154,25 @@ python -B -m benchmarks.analyze_opening_pending_home_holdout --verification repo
 python -B -m benchmarks.calibrate_opening_tail_windows --verification reports/opening_pending_home_successors_4851_4900/verification.json --output-dir reports/opening_tail_window_calibration_4651_4900_reproduction
 ~~~
 
+### 末段窗口的独立 50 局验证
+
+首次搜索前固定 seed 4901–4950，检查此前 1,150 局评估以及训练、验证、校准发牌的隔离。主配对只改变归堆峰值距暂停的展开次数窗口。两种窗口都使用正峰值、首次达到峰值和严格小于窗口的条件。共用 3,750 节点首轮与 1,250 节点单路线预算，开局沿用同一冻结模型和融合第一类动作代表。
+
+| 方案 | 解出局数 | 首轮之外补回的发牌 | 展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 36/50 | 4920、4928 | 80,195 |
+| 固定融合第一类 | 35/50 | 4928 | 76,070 |
+| 250 次窗口 | 36/50 | 4920、4928 | 75,212 |
+| 2,500 次窗口 | 36/50 | 4920、4928 | 77,918 |
+
+首轮解出 34 局。两个窗口均沿原队列解出 4920 和 4928。扩窗另把 4906、4913、4924、4934、4935、4942、4945 改走原队列，七局均未解，两种窗口胜局发牌完全相同。扩窗相对现行窗口多展开 2,706 个节点，相对直接搜索少展开 2,277 个节点。
+
+两种窗口在每局各自独立执行，核对 100 次执行的搜索调用、116 次基准搜索和 16 次融合首步。用历史 4693 核对严格窗口边界，在 2,217 时走开局分支，在 2,218 时只恢复原队列。报告与 71 份胜局轨迹复跑逐字节一致。见 `reports/opening_tail_window_holdout_4901_4950/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_tail_window_holdout --verification reports/opening_tail_window_calibration_4651_4900/verification.json --output-dir reports/opening_tail_window_holdout_4901_4950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

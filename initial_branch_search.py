@@ -1,6 +1,7 @@
 """Fixed-budget two-stage searches for an initial deal."""
 
 from dataclasses import dataclass
+from functools import partial
 
 from game_model import Move, Suit, symmetric_state_key
 from solver import FoundationStats, SolveResult, solve, solve_with_continuation
@@ -77,8 +78,8 @@ def solve_staged_initial(board, *, cancel_requested=None):
     return first, move, fallback
 
 
-def tail_peak_improved(peak, first_peak_expansion, expanded_nodes):
-    return bool(peak) and first_peak_expansion is not None and expanded_nodes - first_peak_expansion < TAIL_EXPANSIONS
+def tail_peak_improved(peak, first_peak_expansion, expanded_nodes, *, tail_expansions=TAIL_EXPANSIONS):
+    return bool(peak) and first_peak_expansion is not None and expanded_nodes - first_peak_expansion < tail_expansions
 
 
 def pending_head(pause):
@@ -153,13 +154,18 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
     )
 
 
-def solve_tail_progress_initial(board, *, opening_selector=None, use_pending_home=False, cancel_requested=None):
+def solve_tail_progress_initial(board, *, opening_selector=None, use_pending_home=False,
+                                tail_expansions=TAIL_EXPANSIONS, cancel_requested=None):
     """Continue after a late foundation peak, or search the selected opening.
 
     An opening selector receives the initial board and returns a (move, child)
     pair or None. The default selector takes the second heuristic successor.
     The optional queue signal also continues when a pending position can move
     a card home and its foundation count is within one card of the peak.
+    Tail expansions count back from the first-stage pause.
     """
-    return _solve_routed_initial(board, tail_peak_improved, opening_selector=opening_selector, use_pending_home=use_pending_home,
+    if type(tail_expansions) is not int or tail_expansions < 1:
+        raise ValueError("tail_expansions must be a positive integer")
+    should_continue = partial(tail_peak_improved, tail_expansions=tail_expansions)
+    return _solve_routed_initial(board, should_continue, opening_selector=opening_selector, use_pending_home=use_pending_home,
                                  cancel_requested=cancel_requested)

@@ -91,12 +91,13 @@ def _fusion_opening(board, value, scorer, torch):
     return move, child
 
 
-def _check_routed(actual, row, branch_method, branch_route, *, pending_home=False):
+def _check_routed(actual, row, branch_method, branch_route, *, pending_home=False, tail_expansions=search.TAIL_EXPANSIONS):
     first = row["first_stage"]
     _check_result(actual.first, first)
     if first["solved"]:
         route, expected, index = "first_stage", first, None
-    elif pending_home or search.tail_peak_improved(actual.peak_foundation_cards, actual.first_peak_expansion, actual.first.expanded_nodes):
+    elif pending_home or search.tail_peak_improved(actual.peak_foundation_cards, actual.first_peak_expansion,
+                                                  actual.first.expanded_nodes, tail_expansions=tail_expansions):
         route, expected, index = "continuation", row["direct"], None
     else:
         index = row["methods"][branch_method]["fallback_index"]
