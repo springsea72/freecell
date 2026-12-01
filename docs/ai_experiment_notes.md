@@ -2275,6 +2275,25 @@ python -B -S -m benchmarks.compare_opening_fusion_probes --verification reports/
 python -B -m benchmarks.compare_opening_fusion_probe_holdout --verification reports/opening_fusion_probes_4651_5000/verification.json --output-dir reports/opening_fusion_probe_holdout_5001_5050_reproduction
 ~~~
 
+### 组合规则独立批次的两档全首步回查
+
+对 seed 5001–5050 中首轮未解的 12 局，逐个重搜 416 个合法首步。两档均用深度 199、默认排序与对称去重，同一对称类内仍分别搜索各个坐标。1,000 节点发现的胜步在 1,250 节点逐一复现了动作与搜索计数。
+
+| 每个首步的节点上限 | 获胜坐标 | 获胜对称类 | 有胜步的发牌 |
+| ---: | ---: | ---: | --- |
+| 1,000 | 15 | 5 | 5010、5014、5035 |
+| 1,250 | 32 | 11 | 5010、5014、5015、5035 |
+
+组合规则相对现行窗口改走分支的五局中，只有 5010 有预算内的替代首步。该局固定融合首步是第 7 类坐标 16，最低需 **1,016 节点**。把第 6 列最后一张牌移入任一空当，对应第 10 类坐标 25–28，四步均在 1,000 节点内解出。5014 在两档都有替代胜步，但当前两种分流均选择了原队列且未解。5015 的可解首步只出现在全额档。
+
+5035 的原队列从 3,750 节点起逐档扫描，到累计 **4,334 节点**首次解出，即需追加 584 个保留节点，实际追加展开 33 次。该局同样有 1,000 节点的首步胜路，固定融合首步在两档均未解。其第 12 类只有部分坐标可解，后续选步比较需同时看对称类与代表坐标。
+
+完整核验 832 次首步搜索、22 个既有分支、10 次短探测和两条临界路径。禁用第三方包复跑后，报告和 49 份轨迹逐字节一致。见 `reports/opening_fusion_probe_successors_5001_5050/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.analyze_opening_fusion_probe_holdout --verification reports/opening_fusion_probe_holdout_5001_5050/verification.json --output-dir reports/opening_fusion_probe_successors_5001_5050_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。

@@ -1,0 +1,39 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 49,
+  "coordinates_verified_per_budget": 416,
+  "critical_paths_verified": 2,
+  "deals": [
+    5001,
+    5007,
+    5010,
+    5011,
+    5014,
+    5015,
+    5018,
+    5030,
+    5035,
+    5038,
+    5047,
+    5049
+  ],
+  "first_and_resumed_searches_verified": 12,
+  "full_openings_matched": 12,
+  "intermediate_limits_checked": 1599,
+  "minimum_winning_limits": {
+    "5010": 1016,
+    "5035": 4334
+  },
+  "probe_pauses_verified": 10,
+  "reduced_openings_matched": 10,
+  "report": {
+    "path": "successors.json",
+    "sha256": "1ef13e8a1000f50d58425fc9d2ae0f0012eb52ba5de423aaef1cb79977f6fb31",
+    "size_bytes": 1336322
+  },
+  "reproduced_with_site_packages_disabled": true,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "two_budget_opening_searches": 832,
+  "winning_traces_verified": 49
+}
