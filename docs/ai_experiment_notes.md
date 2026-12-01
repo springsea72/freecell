@@ -2192,6 +2192,27 @@ python -B -m benchmarks.compare_opening_tail_window_holdout --verification repor
 python -B -m benchmarks.replicate_opening_tail_window_holdout --verification reports/opening_tail_window_holdout_4901_4950/verification.json --output-dir reports/opening_tail_window_holdout_4951_5000_reproduction
 ~~~
 
+### 融合分流的终端入口
+
+`autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。
+
+| 发牌 | 实际路径 | 展开节点 | 保存的搜索设置 |
+| --- | --- | ---: | --- |
+| 4802 | 首轮解出，85 步 | 91 | 初始牌面，3,750 节点 |
+| 4965 | 原队列续搜解出，115 步 | 2,563 | 第 0 步，5,000 节点，深度 200 |
+| 4809 | 融合首步分支解出，99 步 | 3,575 | 第 1 步，1,250 节点，深度 199 |
+| 4992 | 原队列达到上限 | 3,451 | 保留已有输出文件，空目标路径不生成文件 |
+
+种子 4802 和 4965 均用 `python -S` 实测。另将核验归档复制到独立目录，在两份权重均缺失的情况下复现了 4965，同样条件下 4809 报告缺少权重。4809 正常运行时加载两份权重各一次，融合评分调用一次。两条胜局与历史轨迹逐字节一致，终端回放逐条核对路径及搜索计数。
+
+七个输入文件的同路径和硬链接输出均在启动搜索前被拒绝。独立副本中的改写权重、等长改写报告和四组冲突搜索参数均被拒绝。本次共享评分重构后，100 局配对的两个单批报告和共 152 份胜局轨迹逐字节复跑一致。见 `reports/fusion_tail_routed_cli/verification.json`。
+
+~~~powershell
+python autoplay.py --seed 4965 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json --save-trace traces/seed_004965_fusion.json
+python autoplay.py --seed 4809 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json --save-trace traces/seed_004809_fusion.json
+python replay.py traces/seed_004809_fusion.json --reproduce-search --check-search-counts
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

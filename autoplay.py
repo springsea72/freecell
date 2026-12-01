@@ -8,6 +8,7 @@ from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
 from console_io import configure_console_encoding
+from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_selector
 from game_model import FreeCellGame
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
@@ -99,6 +100,10 @@ def main(argv=None):
         "--tail-progress-routed", action="store_true",
         help="Continue the initial queue if the foundation peak improved in the last 250 expansions.",
     )
+    strategy.add_argument(
+        "--fusion-tail-routed", type=Path, metavar="WINDOW_VERIFICATION",
+        help="Use the verified 2,500-expansion window and the first fused opening on a fresh deal.",
+    )
     parser.add_argument("--model", type=Path, help="Frozen checkpoint for --foundation-routed.")
     parser.add_argument(
         "--collapse-symmetries",
@@ -112,19 +117,24 @@ def main(argv=None):
         return 1
 
     foundation_routed = args.foundation_routed is not None
+    fusion_routed = args.fusion_tail_routed is not None
     if foundation_routed != (args.model is not None):
         print("--foundation-routed and --model must be used together", file=sys.stderr)
         return 1
 
-    routed_strategy = foundation_routed or args.tail_progress_routed
+    routed_strategy = foundation_routed or args.tail_progress_routed or fusion_routed
     initial_strategy = routed_strategy or args.staged_initial
     if initial_strategy and (
         args.resume is not None or args.max_nodes not in (None, FIRST_STAGE_NODES + FALLBACK_NODES)
         or args.max_depth != INITIAL_DEPTH or args.search_priority != DEFAULT_SEARCH_PRIORITY
     ):
         option = "--staged-initial"
-        if routed_strategy:
-            option = "--foundation-routed" if foundation_routed else "--tail-progress-routed"
+        if foundation_routed:
+            option = "--foundation-routed"
+        elif args.tail_progress_routed:
+            option = "--tail-progress-routed"
+        elif fusion_routed:
+            option = "--fusion-tail-routed"
         print(f"{option} requires an initial deal, a 5,000-node total, depth 200 and default priority", file=sys.stderr)
         return 1
 
@@ -133,6 +143,12 @@ def main(argv=None):
             scorer = _foundation_scorer(args.foundation_routed, args.model, args.save_trace)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             print(f"failed to load foundation routing: {exc}", file=sys.stderr)
+            return 1
+    elif fusion_routed:
+        try:
+            opening_selector = fusion_opening_selector(args.fusion_tail_routed, args.save_trace)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            print(f"failed to load fusion tail routing: {exc}", file=sys.stderr)
             return 1
 
     if args.resume is None:
@@ -155,23 +171,31 @@ def main(argv=None):
     max_depth = args.max_depth
     collapse_symmetries = args.collapse_symmetries
     if routed_strategy:
+        strategy_name, label = "tail_progress_routed", "tail progress routing"
         try:
-            routed = solve_foundation_routed_initial(game, scorer) if foundation_routed else solve_tail_progress_initial(game)
+            if foundation_routed:
+                strategy_name, label = "foundation_routed", "foundation routing"
+                routed = solve_foundation_routed_initial(game, scorer)
+            elif fusion_routed:
+                strategy_name, label = "fusion_tail_routed", "fusion tail routing"
+                routed = solve_tail_progress_initial(game, opening_selector=opening_selector, tail_expansions=FUSION_TAIL_EXPANSIONS)
+            else:
+                routed = solve_tail_progress_initial(game)
         except (ImportError, OSError, ValueError, RuntimeError) as exc:
-            label = "foundation routing" if foundation_routed else "tail progress routing"
             print(f"failed to run {label}: {exc}", file=sys.stderr)
             return 1
         result = routed.result
         max_nodes = FIRST_STAGE_NODES
         collapse_symmetries = True
         expanded = result.expanded_nodes
-        strategy_name = "foundation_routed" if foundation_routed else "tail_progress_routed"
         print(f"search_strategy: {strategy_name}")
         print(f"first_stage_nodes: {FIRST_STAGE_NODES}")
         print(f"first_stage_reason: {routed.first.reason}")
         print(f"peak_foundation_cards: {routed.peak_foundation_cards}")
-        if args.tail_progress_routed:
+        if args.tail_progress_routed or fusion_routed:
             print(f"first_peak_expansion: {routed.first_peak_expansion}")
+        if fusion_routed:
+            print(f"tail_expansions: {FUSION_TAIL_EXPANSIONS}")
         print(f"route: {routed.route}")
         if routed.route == "continuation":
             max_nodes += FALLBACK_NODES

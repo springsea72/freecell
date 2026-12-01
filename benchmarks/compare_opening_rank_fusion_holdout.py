@@ -2,23 +2,20 @@
 
 import argparse
 import json
-from math import isfinite
 from pathlib import Path
 import sys
 
 from artifact_integrity import read_file_reference
-from benchmarks.analyze_initial_fallback_state_value import _successor_values
 from benchmarks.analyze_opening_continuation_holdout import _load_inputs as _load_archived_inputs
 from benchmarks.compare_initial_fallback_holdout import _search_selected_deal, _summarize
-from benchmarks.compare_initial_opening_value_holdout import SEARCH_SETTINGS, _opening_children
+from benchmarks.compare_initial_opening_value_holdout import SEARCH_SETTINGS
 from benchmarks.compare_opening_continuation_holdout import DEALS as PREVIOUS_DEALS
 from benchmarks.verify_foundation_routing import _verified_report
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
-from game_model import symmetric_state_key
 from learned_policy import _import_torch
-from learned_policy_eval import _rerank_adjustment
+from opening_fusion import fuse_classes, opening_class_ranks, rank_classes
 
 
 DEALS = list(range(4551, 4601))
@@ -71,43 +68,15 @@ def _load_inputs(verification, target, torch, *, deals):
     return bundle, scorer, len(historical), {**validated, "opening_scan": scan_refs}
 
 
-def _rank_classes(scores, groups):
-    ordered = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
-    representatives = {}
-    for index in ordered:
-        representatives.setdefault(groups[index], index + 1)
-    return {group: (rank, index) for rank, (group, index) in enumerate(representatives.items(), 1)}
-
-
-def _fuse_classes(action, value):
-    if action.keys() != value.keys() or len(action) < 2:
-        raise ValueError("both rankings must contain the same two or more opening classes")
-    groups = sorted(action, key=lambda group: (action[group][0] + value[group][0], action[group][0]))
-    return [{"symmetry_class": group, "action_rank": action[group][0], "value_rank": value[group][0],
-             "action_representative_index": action[group][1], "value_representative_index": value[group][1]}
-            for group in groups]
-
-
 def _rank_board(board, bundle, scorer, torch):
     legal = board.generate_legal_moves()
-    children = _opening_children(board, legal)
-    classes = {}
-    groups = []
-    for child in children:
-        identity = symmetric_state_key(child.state_key())
-        groups.append(classes.setdefault(identity, len(classes) + 1))
-    raw = scorer(board, legal, state_key=board.state_key())
-    if [move for move, _ in raw] != legal or any(not isfinite(score) for _, score in raw):
-        raise ValueError("action scorer returned invalid opening scores")
-    heuristic = [_rerank_adjustment(board, move) for move in legal]
-    action = [score + bonus for (_, score), bonus in zip(raw, heuristic, strict=True)]
-    value = _successor_values(children, bundle, torch)
-    action_classes = _rank_classes(action, groups)
-    value_classes = _rank_classes(value, groups)
-    fused = _fuse_classes(action_classes, value_classes)
+    children, groups, heuristic, action_classes, value_classes = opening_class_ranks(board, legal, bundle, scorer, torch)
+    fused = fuse_classes(action_classes, value_classes)
+    if len(fused) < 2:
+        raise ValueError("both rankings must contain the same two or more opening classes")
     selected = fused[1]
     choices = {
-        "heuristic_second": list(_rank_classes(heuristic, groups).values())[1][1],
+        "heuristic_second": list(rank_classes(heuristic, groups).values())[1][1],
         "action_second": list(action_classes.values())[1][1],
         "value_second": list(value_classes.values())[1][1],
         "fusion_action_representative": selected["action_representative_index"],

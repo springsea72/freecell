@@ -19,6 +19,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, distinct_successors
 from learned_policy import _import_torch, load_checkpoint, prepare_legal_move_scorer, save_model
+from opening_fusion import opening_children as _opening_children
 from solver import DEFAULT_SEARCH_PRIORITY
 from train_policy import _load_value_partitions
 
@@ -174,14 +175,6 @@ def _read_frozen(manifest_path, torch):
                 raise ValueError(f"final training metadata differs from the plan: {arm}")
         bundles[arm] = bundle
     return raw, bundles
-
-
-def _opening_children(board, legal):
-    children = [board.clone() for _ in legal]
-    for child, move in zip(children, legal, strict=True):
-        if not child.apply_move(move):
-            raise ValueError("generated opening move is illegal")
-    return children
 
 
 def _ranked_value_successors(board, legal, children, bundle, torch):

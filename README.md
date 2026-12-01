@@ -137,6 +137,15 @@ python replay.py traces/seed_004088_tail.json --reproduce-search
 
 `first_peak_expansion` 显示首轮首次达到峰值的展开序号，`route` 显示实际分流。续搜的胜局轨迹从原发牌重跑，分支胜局轨迹从首步后的牌面重跑。 [末段分流终端验收](docs/ai_experiment_notes.md#末段归堆分流的终端入口)
 
+用 `--fusion-tail-routed` 和两批配对的核验记录试用融合分流。首轮使用 3,750 节点。未解出时，若在最近 2,500 次展开内首次达到正归堆峰值，则沿原队列追加 1,250 节点。其余走融合第一类的动作组合代表，同样给 1,250 节点。
+
+~~~powershell
+python autoplay.py --seed 4809 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json --save-trace traces/seed_004809_fusion.json
+python replay.py traces/seed_004809_fusion.json --reproduce-search --check-search-counts
+~~~
+
+首轮解出和原队列续搜可以只用 Python 标准依赖。进入融合首步分支时才加载 PyTorch 和两份本地冻结权重 `reports/initial_fallback_ablation_123/original_value/policy.pt`、`reports/initial_opening_value_frozen_4401_4450/shared_encoder/policy.pt`。权重遵循仓库的本地文件约定，重新克隆后需要从既有实验目录恢复。命令用 SHA-256 核对权重，胜局 trace 用 `search_start_step` 记录实际搜索起点。 [融合分流终端验收](docs/ai_experiment_notes.md#融合分流的终端入口) · [PyTorch 依赖](requirements-ml.txt)
+
 可用 `--foundation-routed` 从发牌试用冻结的归堆阈值规则。传入校准核验记录和对应的 `--model` checkpoint，搜索前会校验两者。首轮用 3,750 节点。未解出时，峰值达到 30 张便续搜原队列至总上限 5,000 节点，否则给模型选出的第二个对称不等价后继 1,250 节点。只有实际进入模型分支时才需要 [可选 PyTorch 依赖](requirements-ml.txt) 并加载模型权重。
 
 ~~~powershell

@@ -15,7 +15,6 @@ from benchmarks.compare_initial_fallback_holdout import _search_selected_deal, _
 from benchmarks.compare_initial_opening_value_holdout import SEARCH_SETTINGS
 from benchmarks.compare_opening_fusion_route_holdout import _load_inputs as _load_frozen_models
 from benchmarks.compare_opening_fusion_tie_rules_holdout import _check_model_splits
-from benchmarks.compare_opening_rank_fusion_holdout import _rank_board
 from benchmarks.time_initial_branch_search import _check_result
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
@@ -23,6 +22,7 @@ from dataset_jsonl import write_json
 from game_model import FreeCellGame
 import initial_branch_search as search
 from learned_policy import _import_torch
+from opening_fusion import first_fused_opening as _fusion_opening
 from solver import SearchContinuation
 from trace_io import move_to_dict
 
@@ -79,16 +79,6 @@ def _load_inputs(verification, target, torch):
     _check_model_splits(manifest, raw, evaluation)
     return value, scorer, len(historical), {"calibration": calibration_refs, "previous_comparison": previous_refs,
                                              "frozen_manifest": frozen}
-
-
-def _fusion_opening(board, value, scorer, torch):
-    _, ranking = _rank_board(board, value, scorer, torch)
-    entry = ranking["fused_class_order"][0]
-    move = board.generate_legal_moves()[entry["action_representative_index"] - 1]
-    child = board.clone()
-    if not child.apply_move(move):
-        raise ValueError("the selected first fusion representative is illegal")
-    return move, child
 
 
 def _check_routed(actual, row, branch_method, branch_route, *, pending_home=False, tail_expansions=search.TAIL_EXPANSIONS):

@@ -1,0 +1,62 @@
+{
+  "budget_exhausted_seed": 4992,
+  "checkpoints_loaded_on_model_branch": 2,
+  "existing_trace_preserved_on_miss": true,
+  "first_holdout_winning_traces_matched_after_shared_selector": 71,
+  "first_stage_expanded_nodes": 91,
+  "first_stage_path_length": 85,
+  "first_stage_seed_without_site_packages": 4802,
+  "fusion_scoring_calls_on_model_branch": 1,
+  "hardlink_rejections": 7,
+  "historical_reports_matched_after_shared_selector": 2,
+  "incompatible_argument_sets_rejected_before_loading": 4,
+  "missing_checkpoint_rejected_on_model_branch": true,
+  "new_trace_skipped_on_miss": true,
+  "paired_100_deal_proof": {
+    "path": "../opening_tail_window_holdout_4951_5000/verification.json",
+    "sha256": "a814cec4985bad7f98ee2befe90a74bb3b85371abc7310ef48c421836ccb5258",
+    "size_bytes": 1730
+  },
+  "protected_input_paths": 7,
+  "queue_win_without_checkpoint_files": 4965,
+  "repeated_cli_traces_byte_identical": true,
+  "same_path_rejections": 7,
+  "second_holdout_winning_traces_matched_after_shared_selector": 81,
+  "tampered_checkpoint_rejected": true,
+  "tampered_comparison_rejected": true,
+  "temporary_duplicates_removed": true,
+  "unsolved_exit_code": 0,
+  "window": 2500,
+  "winning_routes": [
+    {
+      "expanded_nodes": 2563,
+      "matches_archived_bytes": true,
+      "path_length": 115,
+      "route": "continuation",
+      "search_start_step": 0,
+      "seed": 4965,
+      "trace": {
+        "path": "traces/seed_004965.json",
+        "sha256": "942957a68a8c500188cdf7c463aa20d0e380615a4ed354db6b0a51211079bd55",
+        "size_bytes": 13106
+      },
+      "trace_reproduced_with_counts": true,
+      "without_site_packages": true
+    },
+    {
+      "expanded_nodes": 3575,
+      "matches_archived_bytes": true,
+      "path_length": 99,
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 4809,
+      "trace": {
+        "path": "traces/seed_004809.json",
+        "sha256": "1b3e9677c2688403056c3fb752d95a2583f7d7a26da595d05df8d1c6a07fb5d9",
+        "size_bytes": 11348
+      },
+      "trace_reproduced_with_counts": true,
+      "without_site_packages": false
+    }
+  ]
+}

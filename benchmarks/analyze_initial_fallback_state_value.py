@@ -12,12 +12,11 @@ from benchmarks.analyze_initial_fallback_value_holdout import _diagnose_ranking
 from benchmarks.rank_divergent_successors import _check_split
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
-from dataset_builder import state_to_dict
 from dataset_jsonl import write_json
 from game_model import FreeCellGame, symmetric_state_key
-from learned_policy import MODEL_TYPE, _import_torch, load_checkpoint, prepare_legal_move_scorer, state_value_scores_from_output
+from learned_policy import MODEL_TYPE, _import_torch, load_checkpoint, prepare_legal_move_scorer
 from learned_policy_eval import _reranked_score
-from policy_features import MOVE_FEATURE_SIZE, state_to_features
+from opening_fusion import successor_values as _successor_values
 from trace_io import move_from_dict
 
 
@@ -64,21 +63,6 @@ def _load_inputs(verification, target):
         "checkpoint": model, "successors": _reference(source, data, target),
         "verification": _reference(verification, proof_data, target),
     }
-
-
-def _successor_values(children, bundle, torch):
-    inputs = torch.tensor(
-        [state_to_features(state_to_dict(child)) + [0.0] * MOVE_FEATURE_SIZE for child in children],
-        dtype=torch.float32, device=bundle.device,
-    )
-    with torch.inference_mode():
-        scores = state_value_scores_from_output(bundle.model(inputs))
-        if scores is None:
-            raise ValueError("checkpoint does not produce state values")
-        values = scores.cpu().tolist()
-    if len(values) != len(children) or any(not isfinite(value) for value in values):
-        raise ValueError("checkpoint returned invalid successor state values")
-    return values
 
 
 def _pairwise(indices, scores, winning):
