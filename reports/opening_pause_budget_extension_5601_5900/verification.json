@@ -1,0 +1,30 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 27,
+  "counts": {
+    "fresh_pause_snapshots_verified": 688,
+    "fresh_target_searches_verified": 344,
+    "frozen_scores_verified": 688
+  },
+  "deals": 43,
+  "legacy_regression": {
+    "byte_identical_manifest_and_data": true,
+    "byte_identical_winning_traces": 42,
+    "verification": {
+      "path": "../opening_pause_budget_labels_4651_5050/verification.json",
+      "sha256": "dd448b1f14c09091aa8c861c2df1abb9b1dc0d905a4514e5c08505a1daa21a41",
+      "size_bytes": 613
+    }
+  },
+  "manifest": {
+    "path": "manifest.json",
+    "sha256": "122bd42c36bb25702aa6836f6b611aa05e0eaa3e1abfb455fe6a8d47d2062ffd",
+    "size_bytes": 5374
+  },
+  "overlapping_reserved_cohort_rejected_before_search": true,
+  "partition_seed_disjointness_verified": true,
+  "reserved_deals_excluded": 50,
+  "snapshot_input_fields_checked": true,
+  "summary_independently_recounted": true,
+  "training_reader_verified": true
+}

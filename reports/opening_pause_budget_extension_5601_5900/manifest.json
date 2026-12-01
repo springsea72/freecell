@@ -1,0 +1,238 @@
+{
+  "inputs": {
+    "all_opening_scan": {
+      "report": {
+        "path": "../fusion_two_stage_successors_5601_5800/successors.json",
+        "sha256": "4874ab395cdbdac2a70350f19bbce905eba2970e1fe8cc520f1c2de1f537d8b5",
+        "size_bytes": 4847596
+      },
+      "verification": {
+        "path": "../fusion_two_stage_successors_5601_5800/verification.json",
+        "sha256": "01a05240ac20721e71dac98e45a05f1602c1bbf4360519022a21c59069e1d0ef",
+        "size_bytes": 705
+      }
+    },
+    "first_probe_holdout": {
+      "report": {
+        "path": "../opening_first_probe_holdout_5801_5850/comparison.json",
+        "sha256": "179860105cf95e24657d8db6b523147496daf31d2ca1cfbb73c353e5980d21d7",
+        "size_bytes": 1476455
+      },
+      "verification": {
+        "path": "../opening_first_probe_holdout_5801_5850/verification.json",
+        "sha256": "9d67172f6e9a3b8b5a80a74b5c891d8fa141e3ba912f7c7935a95db006712baa",
+        "size_bytes": 2009
+      }
+    },
+    "frozen_manifest": {
+      "path": "../initial_opening_value_frozen_4401_4450/manifest.json",
+      "sha256": "0941fac6a8e8d247499869b0dda3cae9d0d1bdb2f075706cfb9b221f2c2d9d9d",
+      "size_bytes": 10909
+    },
+    "original_pause_fit": {
+      "path": "../opening_pause_value_folds_4651_5050/comparison.json",
+      "sha256": "6128f7a8793f73cbd6146e9cad87e200d6edd37d2aa5a4099b424777f1c3eeff",
+      "size_bytes": 155768
+    },
+    "terminal_holdout": {
+      "report": {
+        "path": "../fusion_two_stage_cli_holdout_5851_5900/comparison.json",
+        "sha256": "2522b8ca2bff5820eab3d9663dcc63c88decd8dd0afbb60a5598861b2f3c6f6e",
+        "size_bytes": 91145
+      },
+      "verification": {
+        "path": "../fusion_two_stage_cli_holdout_5851_5900/verification.json",
+        "sha256": "eb41b5d03b0453337efea970747083c4d1ab41dd6a77e95123e726a49d26f125",
+        "size_bytes": 1213
+      }
+    },
+    "window_verification": {
+      "path": "../opening_tail_window_holdout_4951_5000/verification.json",
+      "sha256": "a814cec4985bad7f98ee2befe90a74bb3b85371abc7310ef48c421836ccb5258",
+      "size_bytes": 1730
+    }
+  },
+  "partition_seed_ranges": {
+    "review": [
+      5801,
+      5900
+    ],
+    "training": [
+      5601,
+      5800
+    ]
+  },
+  "partitions": {
+    "review": {
+      "candidates": 160,
+      "file": {
+        "path": "review.jsonl",
+        "sha256": "839072839bc9c52b50166c131175a0b7a9ab32ea78c57c5b84a36d3ac044a501",
+        "size_bytes": 827156
+      },
+      "frozen_top_two_covered_seeds": {
+        "20": [
+          5812,
+          5813,
+          5844,
+          5887
+        ],
+        "50": [
+          5813,
+          5887
+        ]
+      },
+      "mixed_outcome_seeds": [
+        5812,
+        5813,
+        5844,
+        5887
+      ],
+      "positive_snapshots": {
+        "20": 9,
+        "50": 9
+      },
+      "recoverable_seeds": [
+        5812,
+        5813,
+        5844,
+        5887
+      ],
+      "seeds": [
+        5806,
+        5808,
+        5811,
+        5812,
+        5813,
+        5815,
+        5826,
+        5832,
+        5835,
+        5842,
+        5844,
+        5850,
+        5852,
+        5863,
+        5868,
+        5875,
+        5887,
+        5894,
+        5899,
+        5900
+      ],
+      "total_snapshots": {
+        "20": 160,
+        "50": 160
+      },
+      "winning_candidates": 9,
+      "within_deal_pairs": 45
+    },
+    "training": {
+      "candidates": 184,
+      "file": {
+        "path": "training.jsonl",
+        "sha256": "b0795006adb11dda07c28dae3a62e90077ee463ade4ea93f4bcb3e09d75a9327",
+        "size_bytes": 1002624
+      },
+      "frozen_top_two_covered_seeds": {
+        "20": [
+          5641,
+          5679,
+          5734,
+          5764,
+          5794
+        ],
+        "50": [
+          5641,
+          5679,
+          5719,
+          5763,
+          5785
+        ]
+      },
+      "mixed_outcome_seeds": [
+        5616,
+        5641,
+        5675,
+        5679,
+        5719,
+        5734,
+        5763,
+        5764,
+        5785,
+        5794
+      ],
+      "positive_snapshots": {
+        "20": 18,
+        "50": 18
+      },
+      "recoverable_seeds": [
+        5616,
+        5641,
+        5675,
+        5679,
+        5719,
+        5734,
+        5763,
+        5764,
+        5785,
+        5794
+      ],
+      "seeds": [
+        5608,
+        5614,
+        5616,
+        5641,
+        5642,
+        5650,
+        5660,
+        5662,
+        5675,
+        5679,
+        5717,
+        5719,
+        5722,
+        5734,
+        5742,
+        5746,
+        5763,
+        5764,
+        5766,
+        5770,
+        5785,
+        5794,
+        5797
+      ],
+      "total_snapshots": {
+        "20": 184,
+        "50": 184
+      },
+      "winning_candidates": 18,
+      "within_deal_pairs": 104
+    }
+  },
+  "reserved_seed_range": [
+    5901,
+    5950
+  ],
+  "settings": {
+    "candidate_limit": 8,
+    "collapse_symmetries": true,
+    "depth": 199,
+    "pending_state": "active_before_expansion_else_heap_head_or_active_remainder",
+    "probe_limits": [
+      20,
+      50
+    ],
+    "score_tie": "original_probe_order",
+    "search_priority": "default",
+    "shortlist_order": [
+      "fusion_action_representative",
+      "successor_value_representatives_by_class_rank"
+    ],
+    "target_nodes": 1080,
+    "target_queue": "same_queue_as_both_snapshots",
+    "unit_of_partition": "deal_seed"
+  },
+  "version": 1
+}

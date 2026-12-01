@@ -74,12 +74,24 @@ def _measure(seed, archived, value, scorer, torch, output):
     choices = _shortlist(FreeCellGame(seed=seed), value, scorer, torch)
     if len(choices) != SETTINGS["candidate_limit"]:
         raise ValueError("the archived deal does not have the expected fixed shortlist size")
-    rows, nodes = [], {str(FIRST): [], str(SECOND): []}
-    for position, (identity, move, board) in enumerate(choices, 1):
+    for identity, _, board in choices:
         source = archived["rows"][identity["index"] - 1]
         if (source["opening_move"] != identity["move"] or source["symmetry_class"] != identity["symmetry_class"]
                 or source["value_class_rank"] != identity["value_rank"] or source["state"] != state_to_dict(board)):
             raise ValueError("the shortlisted opening differs from the verified labels")
+
+    def check_outcome(identity, result):
+        if result.solved:
+            source = archived["rows"][identity["index"] - 1]
+            old = {key: item for key, item in source["outcomes"]["1250"].items() if key != "reused"}
+            _check_result(result, old)
+
+    return _measure_shortlist(seed, choices, value, torch, output, check_outcome)
+
+
+def _measure_shortlist(seed, choices, value, torch, output, check_outcome):
+    rows, nodes = [], {str(FIRST): [], str(SECOND): []}
+    for position, (identity, move, board) in enumerate(choices, 1):
         pauses = []
         first, result, queue, node = _start_probe(identity, board, probe_nodes=FIRST, pauses=pauses)
         stages = {str(FIRST): first["probe"]}
@@ -95,9 +107,7 @@ def _measure(seed, archived, value, scorer, torch, output):
             if node is not None:
                 nodes[str(SECOND)].append((position - 1, node))
                 result = queue.resume(TARGET_NODES)
-        if result.solved:
-            old = {key: item for key, item in source["outcomes"]["1250"].items() if key != "reused"}
-            _check_result(result, old)
+        check_outcome(identity, result)
         trace = output / "traces" / f"seed_{seed:06d}" / f"move_{identity['index']:03d}.json"
         outcome = _result(result, trace, output, seed, TARGET_NODES, DEPTH, prefix=(move,))
         rows.append({"seed": seed, "probe_order": position, **identity, "snapshots": snapshots,

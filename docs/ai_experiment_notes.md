@@ -3048,6 +3048,23 @@ python -B -m benchmarks.compare_opening_finalist_budgets --verification reports/
 python -B -m benchmarks.replicate_fusion_two_stage_cli_holdout --verification reports/opening_finalist_budgets_5601_5850/verification.json --output-dir reports/fusion_two_stage_cli_holdout_5851_5900_reproduction
 ~~~
 
+### 扩充暂停估值的发牌标签
+
+从 seed 5601–5900 的六批配对档案提取 43 个实际触发首步分支的发牌。固定八候选，记录各原队列在 20、50 节点时的暂停牌面、冻结估值、展开和生成计数，并用同一队列续到 1,080 节点的实际胜负作为两份牌面的共同标签。
+
+| 用途 | 发牌范围 | 触发局 | 候选 | 可解候选 | 同时有正反候选的局 | 同局正反候选对 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 新增训练 | 5601–5800 | 23 | 184 | 18 | 10 | 104 |
+| 历史回顾 | 5801–5900 | 20 | 160 | 9 | 4 | 45 |
+
+扩充集共记录 344 条候选队列、688 份暂停牌面。正反候选对按同一发牌的可解候选与未解候选的组合计数。新增训练组与原 38 个训练发牌并用时，训练来源可覆盖 61 局，其中 14 局同时提供正反候选。历史回顾组独立保存，5901–5950 预留作下一模型的独立验证。
+
+独立实跑两个暂停预算和 1,080 节点目标，逐条核对牌面、冻结估值、搜索计数和 27 份胜局轨迹。既有训练读取器已逐组重算冻结估值。新旧清单、两份分区数据和胜局轨迹均逐字节复现。 [分区清单](../reports/opening_pause_budget_extension_5601_5900/manifest.json) · [独立核验](../reports/opening_pause_budget_extension_5601_5900/verification.json)
+
+~~~powershell
+python -B -m benchmarks.build_opening_pause_budget_extension --verification reports/fusion_two_stage_cli_holdout_5851_5900/verification.json --output-dir reports/opening_pause_budget_extension_5601_5900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
