@@ -60,3 +60,4 @@
 /reports/opening_shortlist_probe_holdout_5301_5350/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_probe_queue_selectors_4801_5050/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_pending_value_holdout_5351_5400/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_probe_holdout_successors_5301_5400/traces/**/*.json whitespace=cr-at-eol

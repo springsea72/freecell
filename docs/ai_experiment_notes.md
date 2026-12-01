@@ -2660,6 +2660,25 @@ python -B -m benchmarks.compare_opening_pending_value_holdout --verification rep
 
 见 `reports/opening_pending_value_holdout_5351_5400/verification.json`。
 
+### 八候选两批独立对照的全首步回查
+
+选取 seed 5301–5350、5351–5400 中实际进入融合首步分支的 9 局和 3 局。逐个搜索 415 个合法首步的实际坐标，分别用累计 900 和 1,250 节点上限、深度 199、默认排序和对称去重。重跑现行融合首选、固定八候选与两条续搜选择，核对已有对照的走法、探测结果和搜索计数。
+
+| 批次 | 分支牌局 | 合法首步 | 900 节点解出 | 1,250 节点解出 |
+| --- | ---: | ---: | --- | --- |
+| 5301–5350 | 9 | 313 | 0 局 | 5309、5340 |
+| 5351–5400 | 3 | 102 | 0 局 | 0 局 |
+
+5309 的第 14 个坐标与 5340 的第 26 个坐标是两条胜路，两步都在八候选名单内。独立从对应坐标试搜，分别在 1,051 和 1,081 个保留节点时复现胜路，低一节点时达到上限，1,110 节点时也复现相同走法和计数。其余 10 局在 1,250 节点内均未找到胜路。本批没有胜路在八候选之外才出现，也没有在 900 节点内可解但被两条选择规则漏掉的牌局。
+
+逐档独立复核 830 次搜索与 96 个暂停牌面估值。报告和两份胜局轨迹复跑逐字节一致。保留 seed 5401–5450 作缩短探测预算的独立对照。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_probe_holdout_successors --verification reports/opening_pending_value_holdout_5351_5400/verification.json --output-dir reports/opening_probe_holdout_successors_5301_5400_reproduction
+~~~
+
+见 `reports/opening_probe_holdout_successors_5301_5400/verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
