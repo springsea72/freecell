@@ -2212,6 +2212,28 @@ python -B -m benchmarks.replicate_opening_tail_window_holdout --verification rep
 python -B -S -m benchmarks.analyze_opening_tail_window_holdout --verification reports/opening_tail_window_holdout_4951_5000/verification.json --output-dir reports/opening_tail_window_successors_4951_5000_reproduction
 ~~~
 
+### 末段窗口叠加归堆峰值门槛的回查
+
+沿用 3,750 节点首轮与 1,250 节点单路线追加预算。首轮未解时，若归堆峰值在最近 2,500 次展开内首次达到，并且峰值张数达到门槛，就续搜原队列。其余发牌沿用融合第一类动作代表。用 seed 4651–4800 的归档逐一对照 1–52 张门槛。先按胜局数排序，再按实际展开量和门槛从小到大排序，选出 14 张。14 和 15 张在校准时逐局使用相同的路径。14 张保留现行窗口的全部 118 个胜局，少展开 1,084 个节点。
+
+固定 14 张门槛后，回顾 seed 4801–5000 的既有结果。
+
+| 发牌 seed | 始终续搜 | 始终融合首步 | 现行 2,500 次窗口 | 窗口加 14 张门槛 |
+| --- | ---: | ---: | ---: | ---: |
+| 4801–4850 | 35 | 35 | 35 | 35 |
+| 4851–4900 | 38 | 34 | 38 | 36 |
+| 4901–4950 | 36 | 35 | 36 | 36 |
+| 4951–5000 | 41 | 40 | 41 | 42 |
+| 合计 | 150 | 144 | 150 | 149 |
+
+相对现行窗口，14 张门槛少展开 1,441 个节点，保留原队列胜局 4965、4985，并用融合首步补回 4992，同时失去原队列胜局 4855、4883。三个有争议的发牌均已处于 2,500 次窗口之内，峰值依次为 4855 的 10 张、4883 的 13 张、4992 的 11 张。要保住 4855，门槛须至多 10 张；要让 4992 走融合首步，门槛须高于 11 张。一道峰值门槛无法同时满足两项。保留现行分流，seed 5001–5050 继续预留。
+
+独立复算 97 次首轮暂停、52 档门槛在校准段的 1,976 个暂停分流决定，以及固定门槛和现行窗口在 350 局的逐局选择。禁用第三方包重跑报告逐字节一致。见 `reports/opening_tail_peak_floor_4651_5000/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.calibrate_opening_tail_peak_floor --verification reports/opening_tail_window_holdout_4951_5000/verification.json --output-dir reports/opening_tail_peak_floor_4651_5000_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。

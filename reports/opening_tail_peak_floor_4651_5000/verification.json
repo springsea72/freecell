@@ -1,0 +1,22 @@
+{
+  "archived_pauses_verified": 97,
+  "baseline_window_decisions_verified": 350,
+  "byte_identical_reproduction": true,
+  "calibration_deals": 150,
+  "calibration_floors": 52,
+  "calibration_paused_decisions_verified": 1976,
+  "deals": 350,
+  "fixed_floor_decisions_verified": 350,
+  "new_deal_searches": 0,
+  "paired_cohort_summaries_verified": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "08043f5c04638655ec4953201649f9ae5512241aba05a754333a97760ae84ed5",
+    "size_bytes": 368584
+  },
+  "reproduced_with_site_packages_disabled": true,
+  "review_deals": 200,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "selected_peak_floor": 14,
+  "summary_independently_recounted": true
+}
