@@ -132,9 +132,9 @@ def _measure(source, case, scan_path, scans, target):
             "continuation": direct, "opening": opening, "routes": routes}
 
 
-def _summary(rows):
+def _summary(rows, *, rules=RULES):
     methods = {}
-    for name in METHODS:
+    for name in (*METHODS[:2], *rules):
         solved = [row["seed"] for row in rows if row["routes"][name]["solved"]]
         queued = [row["seed"] for row in rows if row["routes"][name]["route"] == "continue"]
         opened = [row["seed"] for row in rows if row["routes"][name]["route"] == "fusion_first"]
@@ -145,7 +145,7 @@ def _summary(rows):
         base = methods[baseline]
         base_wins = set(base["solved_seeds"])
         paired[baseline] = {}
-        for name in RULES:
+        for name in rules:
             current = methods[name]
             wins = set(current["solved_seeds"])
             paired[baseline][name] = {"baseline_only_seeds": sorted(base_wins - wins), "rule_only_seeds": sorted(wins - base_wins),
