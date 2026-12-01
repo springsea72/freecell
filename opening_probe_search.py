@@ -57,7 +57,7 @@ def _rank_pending(attempts, budget, score_nodes):
     return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
 
 
-def search_opening_probes(boards, score_nodes, *, cancel_requested=None):
+def search_opening_probes(boards, score_nodes, *, score_first_pauses=None, cancel_requested=None):
     first, second, searches = [], [], []
     spent = expanded = 0
 
@@ -79,7 +79,12 @@ def search_opening_probes(boards, score_nodes, *, cancel_requested=None):
             phase = "first_probe_win" if result.solved else "cancelled"
             return OpeningProbeSearch(first, second, phase, position, FIRST_PROBE_NODES, result, spent, expanded)
 
-    for attempt in _rank_pending(first, FIRST_PROBE_NODES, score_nodes)[:ADVANCE]:
+    def first_scorer(budget, nodes):
+        if score_first_pauses is None:
+            return score_nodes(budget, nodes)
+        return score_first_pauses([pauses[0] for _, pauses in searches if pauses])
+
+    for attempt in _rank_pending(first, FIRST_PROBE_NODES, first_scorer)[:ADVANCE]:
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()

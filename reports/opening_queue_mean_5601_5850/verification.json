@@ -1,0 +1,39 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "existing_cli_routes_reproduced": 2,
+    "independent_final_branches": 105,
+    "independent_first_probes": 280,
+    "independent_second_probes": 210,
+    "winning_trials_replayed": 16
+  },
+  "deals": 35,
+  "distinct_winning_traces_verified": 7,
+  "methods": [
+    "single",
+    "mean_3",
+    "mean_5"
+  ],
+  "report": {
+    "path": "comparison.json",
+    "sha256": "36aef280bbdaf66d7641adccb9662f7d53c1c92c6eaf36eef11ef41fe310d4fa",
+    "size_bytes": 2060974
+  },
+  "reserved_validation_deals_used": false,
+  "scored_positions_by_method": {
+    "mean_3": {
+      "20": 840,
+      "50": 70
+    },
+    "mean_5": {
+      "20": 1400,
+      "50": 70
+    },
+    "single": {
+      "20": 280,
+      "50": 70
+    }
+  },
+  "summary_independently_recounted": true,
+  "synthetic_pause_layouts_checked": 3
+}

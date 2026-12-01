@@ -2977,6 +2977,24 @@ python -B -m benchmarks.compare_opening_first_probe_rankings --verification repo
 python -B -m benchmarks.validate_opening_first_probe_holdout --verification reports/opening_first_probe_rankings_5601_5800/verification.json --output-dir reports/opening_first_probe_holdout_5801_5850_reproduction
 ~~~
 
+### 首档暂停队列的多牌面估值
+
+回放 seed 5601–5850 的 35 个实际首步触发局。固定八候选、两个晋级位、50 节点档冻结估值和 1,250 节点首步上限。首档按原队列顺序取最多 1、3 或 5 个不同牌面，对冻结分数取平均。暂停在展开前时活动牌面排第一，展开途中从堆首取，堆空时使用尚未处理完的活动牌面。各候选按完整牌面去重，整档合并为一个评分批次。
+
+| 首档估值 | 有胜步晋级的牌局 | 解出牌局 | 分支展开 | 首档估值牌面数 |
+| --- | ---: | ---: | ---: | ---: |
+| 单个暂停牌面 | 8 | **6** | **23,855** | 280 |
+| 前 3 个牌面的均值 | 7 | 5 | 24,480 | 840 |
+| 前 5 个牌面的均值 | **9** | 5 | 23,952 | 1,400 |
+
+13 局的八候选内有可解首步。前 3 个均值丢掉 5764。前 5 个均值补回 5785，丢掉 5764 和 5812。两种均值都让 5719 的胜步 13 晋级，第二档均选中 33。前 5 个均值还让 5763 的胜步 3 晋级，最终选择了在 1,080 节点内未解出的 15。现有首档继续使用单个暂停牌面。三组第二档各对 70 个牌面估值。
+
+独立复算 280 次首档探测、210 次第二档探测和 105 次最终分支，核对取样、评分、胜步晋级和实际展开。两次报告逐字节一致，现有命令行的两种策略各复现一条归档胜路。预留 seed 5851–5900 未使用。 [逐局报告](../reports/opening_queue_mean_5601_5850/comparison.json) · [独立核验](../reports/opening_queue_mean_5601_5850/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_queue_mean --verification reports/opening_first_probe_holdout_5801_5850/verification.json --output-dir reports/opening_queue_mean_5601_5850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
