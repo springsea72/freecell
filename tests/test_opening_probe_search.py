@@ -31,9 +31,25 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         self.assertEqual(solve(self.children[0], 1145, PROBE_DEPTH, collapse_symmetries=True), continued)
 
     def test_solved_or_cancelled_branch_does_not_retain_a_queue(self):
-        won = search_opening_probes(self.children[:1], self._score, retain_continuation=True)
+        won = search_opening_probes(self.children[:1], self._score, retain_continuation=True, retain_unpromoted=True)
         self.assertTrue(won.result.solved)
         self.assertIsNone(won.continuation)
-        cancelled = search_opening_probes(self.children, self._score, cancel_requested=lambda: True, retain_continuation=True)
+        self.assertEqual({}, won.unpromoted_continuations)
+        cancelled = search_opening_probes(self.children, self._score, cancel_requested=lambda: True,
+                                         retain_continuation=True, retain_unpromoted=True)
         self.assertEqual("cancelled", cancelled.phase)
         self.assertIsNone(cancelled.continuation)
+        self.assertEqual({}, cancelled.unpromoted_continuations)
+
+    def test_retains_only_untouched_first_probe_queues_when_requested(self):
+        ordinary = search_opening_probes(self.children, self._score)
+        saved = search_opening_probes(self.children, self._score, retain_unpromoted=True)
+        self.assertEqual(ordinary, saved)
+        self.assertEqual({}, ordinary.unpromoted_continuations)
+        self.assertIsNone(saved.continuation)
+        promoted = {attempt.position for attempt in saved.second}
+        expected = {attempt.position for attempt in saved.first if attempt.pending is not None} - promoted
+        self.assertTrue(expected)
+        self.assertEqual(expected, set(saved.unpromoted_continuations))
+        for position, queue in saved.unpromoted_continuations.items():
+            self.assertEqual(solve(self.children[position], 1270, PROBE_DEPTH, collapse_symmetries=True), queue.resume(1270))

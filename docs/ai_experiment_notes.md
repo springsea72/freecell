@@ -3402,6 +3402,25 @@ python -B -m benchmarks.replicate_selected_opening_continuation --verification r
 python -B -m benchmarks.analyze_selected_opening_continuation_failures --verification reports/selected_opening_continuation_holdout_6151_6200/verification.json --output-dir reports/selected_opening_continuation_failures_6101_6200_reproduction
 ~~~
 
+### 未晋级首步队列的历史校准
+
+在 6101–6200 已有的 11 个失败模型分支重跑原两级筛选。保留首轮探测到 20 节点后可续的队列，排除两名晋级者和融合首步。分别按暂停估值最高及原候选顺序最靠前选一条队列，各追加 1,250 节点，累计上限 1,270。暂停估值相同时按原候选顺序取先。两种规则选同一队列时共享一次实际搜索，逐方案按各自的实际展开量对照。
+
+| 等额补搜方案 | 新增胜局 | 历史 100 局解出 | 额外展开 |
+| --- | --- | ---: | ---: |
+| 原已选队列续搜 | 6131、6151、6182 | 80 | 9,032 |
+| 融合首步重搜 | 6151、6182 | 79 | 7,980 |
+| 未晋级队列按暂停估值 | 6129 | 78 | 9,092 |
+| 未晋级队列按候选顺序 | 6129 | 78 | 9,161 |
+
+两种规则在 7 局选同一首步，在 4 局选了不同首步。6129 的共同胜步是第 31 个合法坐标，实际额外展开 235 个节点。按暂停估值比按候选顺序少展开 69 节点。两个未晋级方案均未补回原已选队列续搜补回的 3 局。独立复测把暂停估值定为主方案。
+
+独立核对 22 次已归档补搜和 15 条不同的未晋级队列。5 份历史补搜胜局及 1 份新轨迹均精确重跑，整份校准报告和新胜局轨迹逐字节复现。6201–6250 保留作独立对照。 [逐局校准](../reports/unpromoted_opening_retry_calibration_6101_6200/comparison.json) · [独立核验](../reports/unpromoted_opening_retry_calibration_6101_6200/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_unpromoted_opening_retry --verification reports/selected_opening_continuation_failures_6101_6200/verification.json --output-dir reports/unpromoted_opening_retry_calibration_6101_6200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

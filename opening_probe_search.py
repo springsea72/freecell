@@ -35,6 +35,7 @@ class OpeningProbeSearch:
     spent: int
     expanded: int
     continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
+    unpromoted_continuations: dict[int, SearchContinuation] = field(default_factory=dict, repr=False, compare=False)
 
 
 def paused_opening_node(result, pauses):
@@ -64,7 +65,8 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
 
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
-                          retain_continuation=False):
+                          retain_continuation=False, retain_unpromoted=False):
+    """Optionally retain the selected queue and untouched first-probe queues after final budget exhaustion."""
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
     if type(first_probe_nodes) is not int or first_probe_nodes < 1:
@@ -117,5 +119,12 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     phase = "cancelled" if result.reason == "cancelled" else "continuation"
     continuation = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None
     pauses.clear()
+    unpromoted = {}
+    if retain_unpromoted and result.reason == "max_nodes_exceeded":
+        finalists = {attempt.position for attempt in second}
+        for position, (paused_queue, snapshots) in enumerate(searches):
+            if paused_queue is not None and position not in finalists:
+                snapshots.clear()
+                unpromoted[position] = paused_queue
     return OpeningProbeSearch(first, second, phase, best.position, limit, result, FALLBACK_NODES, expanded,
-                              continuation=continuation)
+                              continuation=continuation, unpromoted_continuations=unpromoted)

@@ -1,0 +1,19 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "archived_retry_outcomes_reproduced": 22,
+    "byte_identical_new_winning_traces": 1,
+    "distinct_retained_queues_independently_checked": 15,
+    "exact_winning_traces": 6,
+    "historical_model_branch_failures": 11,
+    "unpromoted_policy_attempts": 22
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "d929d29abec028b01b30237171413d2e4dbef2252e2f3c0aaf388015f96a8dae",
+    "size_bytes": 217616
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "unverified_receipt_rejected_before_search": true
+}
