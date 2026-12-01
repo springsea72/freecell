@@ -39,9 +39,9 @@ def _load_inputs(verification, target):
     return source, misses, refs
 
 
-def _check_archived_branches(source, case, successors, output):
+def _check_archived_branches(source, case, successors, output, *, methods=STAGED_METHODS):
     archived = {branch["index"]: branch for branch in case["branches"]}
-    choices = {name: case["methods"][name]["fallback_index"] for name in STAGED_METHODS}
+    choices = {name: case["methods"][name]["fallback_index"] for name in methods}
     if (len(archived) != len(case["branches"]) or set(choices.values()) != archived.keys()
             or not archived.keys() <= set(range(1, len(successors) + 1))):
         raise ValueError("archived branch indices differ from the recorded legal choices")

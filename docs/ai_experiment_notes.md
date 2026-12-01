@@ -1925,6 +1925,34 @@ python -B -m benchmarks.analyze_opening_fusion_tie_rules_holdout --verification 
 python -B -m benchmarks.compare_opening_fusion_class_ranks_holdout --verification reports/opening_fusion_tie_successors_4651_4700/verification.json --output-dir reports/opening_fusion_class_ranks_holdout_4701_4750_reproduction
 ~~~
 
+### 融合前两类的全首步回查与双分支预算
+
+对 seed 4701–4750 中首轮失败的 15 局，每个实际坐标按 1,250 节点、深度 199、默认优先级和对称去重搜索。520 个合法首步中有 32 个胜步，分属 3 局的 8 个对称类。预算内同类坐标的胜负一致，全部可补回的牌局都曾被至少一种已归档的单分支方案解出。
+
+| Seed | 可解首步 | 第一融合类已选坐标的最低上限 | 第二融合类已选坐标的最低上限 | 原队列最低累计上限 |
+| --- | ---: | ---: | ---: | ---: |
+| 4701 | 16/33 | 993 | 1,163 | 5,000 节点内未解 |
+| 4742 | 12/34 | 1,250 节点内未解 | 1,010 | 4,221 |
+| 4745 | 4/36 | 1,037 | 1,250 节点内未解 | 5,000 节点内未解 |
+
+4742 的融合第一类、4745 的融合第二类均无预算内可解坐标。两局各自可解的融合分支要求总配额至少为 2,047 节点，因此给这两个分支固定分配 1,250 节点无法同时覆盖它们。4742 的原队列在首轮之外至少需要 471 节点。
+
+在 15 局上分别实搜两个入选坐标的全部五档。按先运行第一类、第一类失败才运行第二类的顺序计算实际展开量。
+
+| 第一类节点 | 第二类节点 | 补回发牌 | 解出局数 | 展开节点 |
+| ---: | ---: | --- | ---: | ---: |
+| 250 | 1,000 | 无 | 35/50 | 73,117 |
+| 500 | 750 | 无 | 35/50 | 72,824 |
+| 625 | 625 | 无 | 35/50 | 72,721 |
+| 750 | 500 | 无 | 35/50 | 72,668 |
+| 1,000 | 250 | 4701 | 36/50 | 72,523 |
+
+独立重搜 520 个全预算首步和 150 个拆分预算分支，核对 70 个既有分支、4 条首步临界路径及 1 条原队列临界路径。报告与 38 份胜局轨迹复跑逐字节一致。见 `reports/opening_fusion_class_rank_successors_4701_4750/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.analyze_opening_fusion_class_ranks --verification reports/opening_fusion_class_ranks_holdout_4701_4750/verification.json --output-dir reports/opening_fusion_class_rank_successors_4701_4750_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

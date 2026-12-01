@@ -58,7 +58,7 @@ def _load_cohort(verification, cohort, target):
     }
 
 
-def _measure_path(source, case, output, branch=None):
+def _measure_path(source, case, output, branch=None, *, trace_suffix=""):
     seed = case["seed"]
     board = FreeCellGame(seed=seed)
     first = case["first_stage"]
@@ -87,7 +87,7 @@ def _measure_path(source, case, output, branch=None):
     if archived["limit"] != upper:
         raise ValueError("source trace uses a different node budget")
     earlier_expanded = first["expanded_nodes"]
-    result = _record(seed, name, route, winner, output, limit, opening=opening,
+    result = _record(seed, name + trace_suffix, route, winner, output, limit, opening=opening,
                      earlier_expanded=earlier_expanded if opening is not None else 0)
     return {
         **result, "depth": depth, "scan_start": start, "unsolved_limits_scanned": limit - start,

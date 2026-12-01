@@ -29,3 +29,4 @@
 /reports/opening_fusion_tie_rules_holdout_4651_4700/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_fusion_tie_successors_4651_4700/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_fusion_class_ranks_holdout_4701_4750/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_fusion_class_rank_successors_4701_4750/traces/**/*.json whitespace=cr-at-eol
