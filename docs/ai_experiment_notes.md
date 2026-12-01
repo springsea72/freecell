@@ -2173,6 +2173,25 @@ python -B -m benchmarks.calibrate_opening_tail_windows --verification reports/op
 python -B -m benchmarks.compare_opening_tail_window_holdout --verification reports/opening_tail_window_calibration_4651_4900/verification.json --output-dir reports/opening_tail_window_holdout_4901_4950_reproduction
 ~~~
 
+### 末段窗口第二批复核与 100 局配对
+
+预留 seed 4951–5000 原样复核两个窗口，运行前核对前 1,200 局评估以及训练、验证、校准发牌的隔离。沿用冻结模型、融合第一类动作代表、首轮 3,750 节点、单路线 1,250 节点及 5,000 节点直接搜索。
+
+| 方案 | 第二批胜局 | 第二批展开节点 | 两批胜局 | 两批展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 直接搜索 | 41/50 | 59,675 | 77/100 | 139,870 |
+| 固定融合第一类 | 40/50 | 57,742 | 75/100 | 133,812 |
+| 250 次窗口 | 40/50 | 57,742 | 76/100 | 132,954 |
+| 2,500 次窗口 | 41/50 | 58,859 | 77/100 | 136,777 |
+
+第二批首轮完成 39 局。250 次窗口未触发续搜，以融合首步补回 4992。2,500 次窗口在六局选择续搜，补回 4965、4985，并漏掉 4992。两批合计时，扩窗让 13 局改走原队列，共同解出 75 局，候选独有 4965、4985，原窗口独有 4992。候选多展开 3,823 个节点，按胜局数优先的事前规则选定 2,500。它与直接搜索逐局胜负相同，少展开 3,093 个节点。
+
+独立复核第二批 100 次单路线执行、111 次基准搜索和 11 个融合首步，逐局复算两批汇总。第二批报告及 81 份胜局轨迹逐字节复跑一致，第一批报告及 71 份轨迹也经回归复跑。见 `reports/opening_tail_window_holdout_4951_5000/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.replicate_opening_tail_window_holdout --verification reports/opening_tail_window_holdout_4901_4950/verification.json --output-dir reports/opening_tail_window_holdout_4951_5000_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

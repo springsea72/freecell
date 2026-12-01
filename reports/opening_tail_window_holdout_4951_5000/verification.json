@@ -1,0 +1,69 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 81,
+  "deals": 50,
+  "first_holdout_report_matched": true,
+  "first_holdout_winning_traces_matched": 71,
+  "independent_searches": 111,
+  "opening_selections_verified": 11,
+  "overlap_rejected_before_output": {
+    "calibration_diagnostic": {
+      "reason": "new deals overlap training or calibration evidence",
+      "seed": 3501
+    },
+    "first_holdout": {
+      "reason": "new deals overlap earlier evaluations or the historical archive is incomplete",
+      "seed": 4920
+    },
+    "frozen_validation": {
+      "reason": "new deals overlap checkpoint validation_seeds",
+      "seed": 13
+    },
+    "value_training": {
+      "reason": "new deals overlap checkpoint value_train_seeds",
+      "seed": 3701
+    }
+  },
+  "pooled_deals": 100,
+  "pooled_head_to_head": {
+    "baseline": "tail_250",
+    "baseline_only_seeds": [
+      4992
+    ],
+    "both_solved": 75,
+    "candidate": "tail_2500",
+    "candidate_only_seeds": [
+      4965,
+      4985
+    ],
+    "different_fallback_seeds": [
+      4906,
+      4913,
+      4924,
+      4934,
+      4935,
+      4942,
+      4945,
+      4951,
+      4965,
+      4980,
+      4983,
+      4985,
+      4992
+    ],
+    "expanded_nodes_delta": 3823,
+    "neither_solved": 22
+  },
+  "pooled_summary_independently_recounted": true,
+  "prior_archived_deals_verified": 1200,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "2d1e89a40c0821bd7ab6fe020b02decbf75171244e8ebfbf6aa5564aace856ed",
+    "size_bytes": 1265478
+  },
+  "selected_window": 2500,
+  "single_route_executions_verified": 100,
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_traces_verified": 81
+}

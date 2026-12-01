@@ -108,27 +108,36 @@ def _measure(seed, value, scorer, output, torch):
             "search_calls": {BASELINE: baseline_calls, CANDIDATE: candidate_calls}}
 
 
-def run(verification, output):
-    torch = _import_torch()
-    torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
-    value, scorer, previous, inputs = _load_inputs(verification, output / "comparison.json", torch)
+def _measure_batch(deals, value, scorer, output, torch):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_measure(seed, value, scorer, output, torch))
         except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def _summarize_windows(rows):
     summary = _summarize(rows, methods=METHODS, pairs=PAIRS)
     summary["routes"] = {
         name: {route: [row["seed"] for row in rows if row["methods"][name]["route"] == route]
                for route in ("first_stage", "continuation", "model_branch")} for name in (BASELINE, CANDIDATE)
     }
+    return summary
+
+
+def run(verification, output):
+    torch = _import_torch()
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    value, scorer, previous, inputs = _load_inputs(verification, output / "comparison.json", torch)
+    rows = _measure_batch(DEALS, value, scorer, output, torch)
     return {"inputs": inputs, "prior_archived_deals_verified": previous, "deals": DEALS, "settings": SETTINGS,
-            "summary": summary, "cases": rows}
+            "summary": _summarize_windows(rows), "cases": rows}
 
 
 def main(argv=None):
