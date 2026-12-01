@@ -1,0 +1,19 @@
+{
+  "archived_traces_verified": 66,
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 66,
+  "first_stage_outcomes_verified": 27,
+  "independent_boundary_searches": 198,
+  "legal_openings_researched_at_625": 930,
+  "minimum_limit_traces_verified": 66,
+  "opening_wins_at_625": 0,
+  "report": {
+    "path": "limits.json",
+    "sha256": "90f4bc3a8fcee5697606201677b9bce3108e6b0204110d2191f98c8a4942b5cc",
+    "size_bytes": 1179360
+  },
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_openings_reevaluated_at_750_and_1000": 128,
+  "winning_paths": 66
+}

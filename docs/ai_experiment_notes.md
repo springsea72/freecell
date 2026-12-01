@@ -1584,6 +1584,27 @@ python -B -m benchmarks.compare_initial_fallback_state_value_holdout --verificat
 python -B -m benchmarks.analyze_initial_fallback_state_value_holdout --verification reports/initial_fallback_state_value_holdout_4351_4400/verification.json --output-dir reports/initial_fallback_state_value_successors_4351_4400_reproduction
 ~~~
 
+### 两批首步的最低获胜节点上限
+
+在 seed 4301–4400 两批已观察的 27 局首轮失败中，扫描全首步诊断记录的 64 个获胜首步和 2 个直接搜索补回局。沿用合法首步的实际坐标、默认排序、对称去重和原深度，分支从 1 个保留节点开始，直接搜索从 3,750 个保留节点开始，各沿原队列逐个增加上限，直到首次解出。保留节点含起点及已生成且入树的节点。每条路径均用独立搜索核对临界值减一、临界值和临界值加一，并与来源报告的完整获胜路径和计数核对。
+
+| 单个首步分支上限 | 获胜首步数 | 可补回的不同发牌 |
+| ---: | ---: | ---: |
+| 625 | 0 | 0 |
+| 750 | 21 | 3 |
+| 1,000 | 28 | 4 |
+| 1,250 | 64 | 10 |
+
+获胜首步需要 683 至 1,247 个保留节点。930 个合法首步各给 625 节点重新搜索，均未解出，因而把额外预算平分给两个首步在这 27 局能补回 0 局。4315 直接搜索首次解出需累计 4,837 个保留节点，4352 需累计 4,543 个，分别比首轮上限多 1,087 和 793 个节点。预先知道每局获胜首步时，追加 250 给原队列再给首步 1,000 的覆盖上限为 4 局，追加 500 再给首步 750 的覆盖上限为 3 局，两种分配的原队列均未达到补回所需的预算。把 1,250 全给原队列可补回 2 局，全给单个首步的覆盖上限为 10 局。这些覆盖上限来自已观察发牌和实际搜索策略。
+
+逐档扫描覆盖 64,293 个未解出的上限。独立重跑 198 次临界搜索，另在 750 和 1,000 两档复查 64 个已知获胜首步。复放并复搜了 66 份来源轨迹及 66 份临界预算轨迹。完整报告与新轨迹的第二次运行逐字节一致。用下列命令可从已入库的两份全首步诊断复跑，无需加载模型。
+
+~~~powershell
+python -B -S -m benchmarks.measure_initial_opening_node_limits --verification reports/initial_fallback_value_successors_4301_4350/verification.json reports/initial_fallback_state_value_successors_4351_4400/verification.json --output-dir reports/initial_opening_node_limits_4301_4400_reproduction
+~~~
+
+结果及核验记录见 `reports/initial_opening_node_limits_4301_4400/limits.json` 和 `verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
