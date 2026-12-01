@@ -1465,6 +1465,16 @@ python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-se
 python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-search --check-search-counts --at-step search-start --save-session reports/replay_search_counts_reproduction/search-start.json
 ~~~
 
+### 批量复核 Git 跟踪的搜索 trace
+
+以提交 `3c83829` 的文件清单为准，从 150 份已跟踪 JSON 中找到 113 份搜索 trace。逐份调用 `replay.py --reproduce-search --check-search-counts`，全部匹配完整路径、探索节点数、生成节点数和最大队列。覆盖默认排序 72 份、低牌压埋优先 41 份，节点上限从 1,250 到 12,500，共 16 档，其中 15 份从正数步号开始续搜。
+
+命令记录每份 trace 的大小、SHA-256、退出状态和诊断。在两种 Git 自动换行设置下，113 份 trace 的检出字节一致，且与工作区复核前后字节相同。另独立比对既有清单中的 137 条文件引用，大小与 SHA-256 均吻合。按同一提交重跑生成的报告逐字节相同。报告见 `reports/tracked_search_trace_audit/verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.verify_tracked_search_traces --revision 3c83829 --output reports/tracked_search_trace_audit_reproduction/verification.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

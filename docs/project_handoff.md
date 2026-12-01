@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，625 个测试通过。接手后应在自己的环境重新运行。
+- 最近一次完整本地测试：`python -B -X faulthandler -m unittest discover -s tests`，627 个测试通过。接手后应在自己的环境重新运行。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -448,6 +448,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 桌面和终端可从任一排序的 10,000 节点档续搜到 12,500 节点，继续各自的队列。真实 Tk 窗口用默认排序播放 seed 4252 的 108 步解法，用低牌压埋优先提示 seed 4291 的 92 步解法。两条 trace 都通过精确重跑和桌面单步核对。实际终端提示、落子清理、桌面取消和换牌通过验证。见 `reports/interactive_extended_retry/verification.json`。
 - 中途存档恢复后的追加续搜已在两个入口验证。seed 4252 从第 5 步得 103 步后缀，seed 4291 从第 7 步得 85 步后缀，两个选定排序均在 10,000 节点档用尽后沿原队列解出。后一局以六轮存档保存七步，撤销和重做会使两种排序的队列失效。两条 trace 可定位到正确的绝对步号，桌面和终端导出的起点存档逐字节一致。见 `reports/midgame_extended_retry/verification.json`。
 - `replay.py --reproduce-search --check-search-counts` 可同时比较完整走法、探索数、生成数及最大队列。两份中途 trace 和三份旧归档通过全部核对。计数单项改写、缺字段和无效值都返回失败，既有导出存档保留原字节。见 `reports/replay_search_counts/verification.json`。
+- 固定 Git 提交 `3c83829` 的 150 份 JSON，113 份搜索 trace 全部通过路径、三项计数和原始字节核对。默认排序 72 份，低牌压埋优先 41 份，15 份从中途开始。另核对了现有清单中的 137 条 SHA-256 引用。见 `reports/tracked_search_trace_audit/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -467,10 +468,8 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 维护时检查 README 的使用方式、交接文档的进度和实验记录的结论，并清理可重建、无引用且无正在运行任务使用的临时产物。用户牌局存档、实验数据、模型、trace 和报告留作复核。README 和文档使用简体中文，运行命令采用项目相对路径。
 
-上一轮集中维护覆盖单步牌面键、移动校验复用和列尾牌组检查，清理了 12 份重复测试日志，并固定了实验归档的检出字节。
+上一轮集中维护覆盖独立 50 局性能对照、追加预算对照和桌面终端续搜，清理了一份无引用的临时轨迹指针。
 
-最近一次集中维护覆盖独立 50 局性能对照、追加预算对照和桌面终端续搜，完成后维护计数归零。已同步 README、实验记录和交接文档，清理一份无引用且仅指向旧 smoke 轨迹的临时 `latest.json`，原轨迹的 SHA-256 核对一致。
+最近一次集中维护覆盖中途存档追加续搜、可选计数核对及批量归档核验，完成后维护计数归零。已同步 README、实验记录和交接文档，清理一份逐字节核对相同的临时复跑报告，保留独立核验所需的存档和轨迹。
 
-中途存档追加续搜和重跑计数核对验收后，维护计数为 2/3。
-
-下一独立交付用新开关批量复核当前 Git 跟踪的搜索 trace，覆盖不同节点档、两种排序及有无续搜起点的轨迹。逐条记录路径、计数或字段差异，核对原始文件指纹，并提供可复跑的汇总。此项验收后达到 3/3，在同一交付内集中更新文档并清理可重建、无引用的临时产物。
+下一独立交付回到状态价值对照。预先固定 seed 4301–4350，与首步比较训练中权重 0 和 0.1 的两份原比较 checkpoint 配对，以原有 3,750 节点首轮加 1,250 节点第二名分支为等预算方案，同时跑 5,000 节点直接求解及纯启发式第二名。先核对 checkpoint 和训练、验证及先前评估的发牌隔离，再报告选步差异、独有胜局和完整复跑记录。

@@ -190,6 +190,8 @@ python replay.py traces/seed_000001.json --reproduce-search
 python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-search --check-search-counts
 ~~~
 
+`benchmarks.verify_tracked_search_traces` 可以按指定 Git 提交逐份重跑归档中的搜索 trace，并生成带原始指纹、路径和计数结果的报告。 [批量核验结果与复跑命令](docs/ai_experiment_notes.md#批量复核-git-跟踪的搜索-trace)
+
 损坏或格式不符的 trace 会在桌面版显示错误，并保留当前牌局。终端核验失败时返回退出码 `1`。
 
 如果误用 `--resume` 打开解法 trace，程序会提示用 `replay.py` 回放，或在桌面选择「加载 trace」。如果把牌局存档传给 `replay.py`，程序会提示用 `main.py --resume` 或 `gui.py --resume` 继续游玩。
