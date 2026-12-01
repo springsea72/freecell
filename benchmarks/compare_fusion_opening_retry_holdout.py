@@ -78,9 +78,7 @@ def _load_inputs(verification, target, torch):
     return value, scorer, len(historical), _historical_pilot(pooled), {**model_refs, "second_probe_comparison": second_refs}
 
 
-def _measure(seed, select_opening, output):
-    board = FreeCellGame(seed=seed)
-    baseline, calls = _routed(board, select_opening, CANDIDATE_WINDOW)
+def _record_primary(seed, baseline, calls, output):
     stage, outcome = baseline.first, baseline.result
     opening = baseline.opening_move
     prefix = (opening,) if opening is not None else ()
@@ -90,6 +88,17 @@ def _measure(seed, select_opening, output):
                                                           INITIAL_DEPTH - len(prefix), prefix=prefix),
                "opening": None if opening is None else move_to_dict(opening), "limit": primary_cap,
                "total_expanded_nodes": outcome.expanded_nodes + (stage.expanded_nodes if prefix else 0), "calls": calls}
+    first = {**asdict(stage), "moves": list(map(move_to_dict, stage.moves))}
+    return {"seed": seed, "first_stage": first, "peak_foundation_cards": baseline.peak_foundation_cards,
+            "first_peak_expansion": baseline.first_peak_expansion, "primary": primary}
+
+
+def _measure(seed, select_opening, output):
+    board = FreeCellGame(seed=seed)
+    baseline, calls = _routed(board, select_opening, CANDIDATE_WINDOW)
+    row = _record_primary(seed, baseline, calls, output)
+    outcome = baseline.result
+    storage = output / "traces" / f"seed_{seed:06d}"
     retries = {}
     if baseline.route == "continuation" and outcome.reason == "max_nodes_exceeded":
         if outcome.solved or outcome.generated_nodes + 1 != TOTAL_NODES:
@@ -109,9 +118,7 @@ def _measure(seed, select_opening, output):
                              "outcome": _result(result, storage / f"{name}.json", output, seed, budget, depth, prefix=start),
                              "selector_calls": selections, "extra_expanded_nodes": result.expanded_nodes,
                              "total_expanded_nodes": outcome.expanded_nodes + result.expanded_nodes}
-    first = {**asdict(stage), "moves": list(map(move_to_dict, stage.moves))}
-    return {"seed": seed, "first_stage": first, "peak_foundation_cards": baseline.peak_foundation_cards,
-            "first_peak_expansion": baseline.first_peak_expansion, "primary": primary, "retries": retries}
+    return {**row, "retries": retries}
 
 
 def _summary(rows):

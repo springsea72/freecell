@@ -2461,6 +2461,25 @@ python gui.py --seed 5104 --fusion-tail-routed reports/opening_tail_window_holdo
 python -B -m benchmarks.verify_fusion_retry_gui --retry-verification reports/fusion_opening_retry_holdout_5101_5150/verification.json --output-dir reports/fusion_retry_gui_reproduction
 ~~~
 
+### 原队列续搜与换排序的独立 50 局对照
+
+在预留 seed 5151–5200 原样执行现行融合分流。初次解出 32 局，展开 81,413 个节点。10 局选择原队列且用完 5,000 节点，在同一队列继续到 10,000，逐局与默认独立重搜的结果、路径和计数完全相同。补回 5152、5155，整批达到 34/50。该阶段追加展开从独立重搜的 76,306 降至 39,831，避免重复展开 36,475 个节点。
+
+对默认 10,000 节点后仍未解的同一组 8 局配对。
+
+| 下一次重试 | 追加展开 | 独有胜局 |
+| --- | ---: | --- |
+| 同一默认队列续到 12,500 节点 | 14,574 | 5156 |
+| 低牌压埋优先，从头搜 10,000 节点 | 55,887 | 5165、5169 |
+
+按第一种失败再用第二种的顺序核算，两种顺序均达到 37/50。先续默认队列，再对未解局换排序，这一阶段追加展开 61,716；反向顺序追加 66,065。当前仍由玩家选择重试顺序。
+
+运行前核对 1,400 个既有评估发牌及训练、验证隔离。50 次初次求解、10 次默认重试、8 次延长及 8 次换排序已独立复核。报告和 37 份轨迹逐字节复现，共享初次求解的归档代码抽出后，上一批报告与 36 份轨迹也逐字节一致。见 `reports/fusion_queue_retry_holdout_5151_5200/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_fusion_queue_retry_holdout --gui-verification reports/fusion_retry_gui/verification.json --output-dir reports/fusion_queue_retry_holdout_5151_5200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

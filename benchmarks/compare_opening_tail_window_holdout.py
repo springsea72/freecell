@@ -74,14 +74,15 @@ def _load_inputs(verification, target, torch):
                                              "frozen_manifest": inputs["frozen_manifest"]}
 
 
-def _routed(board, selector, window):
+def _routed(board, selector, window, *, retain_continuation=False):
     opening_selector = Mock(wraps=selector)
     with (
         patch.object(search, "solve_with_continuation", wraps=search.solve_with_continuation) as first_call,
         patch.object(SearchContinuation, "resume", autospec=True, side_effect=SearchContinuation.resume) as resume_call,
         patch.object(search, "solve", wraps=search.solve) as branch_call,
     ):
-        result = search.solve_tail_progress_initial(board, opening_selector=opening_selector, tail_expansions=window)
+        result = search.solve_tail_progress_initial(board, opening_selector=opening_selector, tail_expansions=window,
+                                                    retain_continuation=retain_continuation)
     counts = {"first": first_call.call_count, "resume": resume_call.call_count, "branch": branch_call.call_count,
               "opening_selector": opening_selector.call_count}
     is_branch = result.route == "model_branch"

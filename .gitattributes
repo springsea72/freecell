@@ -52,3 +52,4 @@
 /reports/fusion_tail_routed_gui/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_opening_retry_holdout_5101_5150/traces/**/*.json whitespace=cr-at-eol
 /reports/fusion_retry_gui/traces/**/*.json whitespace=cr-at-eol
+/reports/fusion_queue_retry_holdout_5151_5200/traces/**/*.json whitespace=cr-at-eol
