@@ -1799,6 +1799,27 @@ python -B -m benchmarks.compare_opening_continuation_holdout --verification repo
 python -B -m benchmarks.analyze_opening_continuation_holdout --verification reports/opening_continuation_holdout_4501_4550/verification.json --output-dir reports/opening_continuation_successors_4501_4550_reproduction
 ~~~
 
+### 融合对称类排名的独立 50 局对照
+
+首次搜索前固定 seed 4551–4600、两份冻结模型和排序规则，并核对训练、验证、校准及截至 seed 4550 的 800 局既有评估发牌。先用原冻结动作组合评分和共享编码器的后继价值各自排序，按每类的首个实际坐标确定类名次。给同一对称类相加两个名次，名次和较小的优先，并列时按原冻结动作组合的类名次。固定取融合后的第二类，分别用两种排序留下的实际代表续搜。直接搜索给 5,000 节点，其余方案共用 3,750 节点首轮，失败时给选定首步 1,250 节点及深度 199。所有搜索启用默认优先级和内部对称去重。
+
+| 方案 | 解出局数 | 首轮之外补回的 seed | 实际展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 36/50 | 4560、4571、4580、4597 | 79,270 |
+| 启发式第二名 | 34/50 | 4554、4566 | 77,256 |
+| 动作组合第二名 | 34/50 | 4554、4597 | 77,573 |
+| 后继价值第二名 | 34/50 | 4564、4575 | 78,748 |
+| 融合第二类，取动作组合代表 | 36/50 | 4554、4564、4566、4575 | 76,840 |
+| 融合第二类，取后继价值代表 | 36/50 | 4554、4564、4566、4575 | 76,795 |
+
+首轮解出 32 局，两种融合方案的四个补回局与直接搜索的四个补回局完全不同。相对原动作组合第二名，融合取动作代表多解 4564、4566、4575，少解 4597。相对原后继价值第二名，融合取价值代表多解 4554、4566。18 局需要分支搜索，8 局的融合第二类存在并列名次和，四个融合补回局均在其中。两种代表选法在 8 局选了同类的不同坐标，胜负逐局相同，其中 4566 和 4575 的两种代表都解出。
+
+独立核对 90 次选步、161 次搜索、完整类排序及代表坐标。报告与 75 份胜局轨迹完整复跑逐字节一致。结果见 `reports/opening_rank_fusion_holdout_4551_4600/comparison.json` 和同目录的 `verification.json`，复跑沿用本地冻结模型和关联归档。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_rank_fusion_holdout --verification reports/opening_continuation_successors_4501_4550/verification.json --output-dir reports/opening_rank_fusion_holdout_4551_4600_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -468,6 +468,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 在该批首轮未解的 16 局上逐一搜索 559 个首步，1,150 节点覆盖 6 局，1,250 节点覆盖 8 局。4536 沿原队列需要累计 4,147 节点，另有四个首步能在短分支预算内解出。 [两档预算的全首步回查](docs/ai_experiment_notes.md#短续搜批次的两档预算全首步回查)
 
+在独立 seed 4551–4600 上，把动作组合与后继价值的对称类名次相加，再取第二类。两种代表选法均解出 36 局，三种单独选步各解出 34 局。 [对称类融合排序的独立对照](docs/ai_experiment_notes.md#融合对称类排名的独立-50-局对照)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)
