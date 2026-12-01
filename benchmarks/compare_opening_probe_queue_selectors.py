@@ -81,23 +81,31 @@ def _score_pending(nodes, value, torch):
     return values
 
 
-def _start_probe(identity, board, *, probe_nodes=PROBE_NODES):
-    stats, pauses = FoundationStats(), []
+def _pause_details(result, pauses):
+    if (result.reason == "max_nodes_exceeded") != bool(pauses) or len(pauses) > 1:
+        raise ValueError("probe result disagrees with its pause snapshot")
+    if not pauses:
+        return None, None
+    pause = pauses[0]
+    if pause.expanded_nodes != result.expanded_nodes:
+        raise ValueError("pause does not match the measured probe")
+    node, role = pause.active, "active"
+    if pause.during_expansion:
+        node, role = (pause.frontier[0], "heap_head") if pause.frontier else (pause.active, "active_remainder")
+    return node, {"node_id": node.node_id, "depth": node.depth, "source": role,
+                  "state_sha256": sha256(json.dumps(node.state_key, separators=(",", ":")).encode()).hexdigest()}
+
+
+def _start_probe(identity, board, *, probe_nodes=PROBE_NODES, pauses=None):
+    stats = FoundationStats()
+    if pauses is None:
+        pauses = []
     first, queue = solve_with_continuation(
         board, probe_nodes, DEPTH, collapse_symmetries=True, foundation_stats=stats, on_pause=pauses.append,
     )
-    if bool(pauses) != (queue is not None) or len(pauses) > 1:
-        raise ValueError("probe result disagrees with its pause snapshot")
-    node = node_info = None
-    if queue is not None:
-        pause = pauses[0]
-        if pause.expanded_nodes != first.expanded_nodes:
-            raise ValueError("pause does not match the measured probe")
-        node, role = pause.active, "active"
-        if pause.during_expansion:
-            node, role = (pause.frontier[0], "heap_head") if pause.frontier else (pause.active, "active_remainder")
-        node_info = {"node_id": node.node_id, "depth": node.depth, "source": role,
-                     "state_sha256": sha256(json.dumps(node.state_key, separators=(",", ":")).encode()).hexdigest()}
+    if bool(pauses) != (queue is not None):
+        raise ValueError("probe result disagrees with its resumable queue")
+    node, node_info = _pause_details(first, pauses)
     return {**identity, "peak": stats.peak_cards, "first_peak_expansion": stats.first_peak_expansion,
             "pending": node_info, "probe": _result_fields(first)}, first, queue, node
 
