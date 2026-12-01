@@ -2772,6 +2772,31 @@ python -B -m benchmarks.compare_opening_two_stage_probe_holdout --verification r
 python -B -m benchmarks.build_opening_pause_budget_labels --labels-verification reports/opening_budget_labels_4651_5050/verification.json --staged-verification reports/opening_two_stage_probe_holdout_5551_5600/verification.json --output-dir reports/opening_pause_budget_labels_4651_5050_reproduction
 ~~~
 
+### 暂停价值输出的四折验证与回顾
+
+冻结原共享编码器、动作头和状态价值头，从原状态价值初始化两条线性输出，分别用于 20、50 节点快照。两种损失各固定 40 轮。二分类先按发牌等权，再平衡正负类。成对排序只比较同局胜负候选，先对局内全部胜负对取平均，再让有胜负对照的发牌等权。四个正例发牌各进入一个验证折，同局的全部坐标和两个快照只在同一侧。
+
+| 38 局折外对照 | 首档前两名覆盖 | 两级选择解出 | 分支展开 |
+| --- | ---: | ---: | ---: |
+| 原冻结状态价值 | 3 | 2 | 26,418 |
+| 逐候选二分类 | 4 | 1 | 26,279 |
+| 同局成对排序 | 4 | 2 | 25,937 |
+
+按折外解出、首档覆盖、固定顺序选中同局成对排序。在全部 38 局重拟合并写出两条线性权重后，才读取 71 局回顾数据。总分支上限仍为 1,250，二档只续首档前两名，最终队列累计上限为 1,080。
+
+| 71 局回顾 | 首档前两名覆盖 | 两级续搜解出 | 分支展开 |
+| --- | ---: | --- | ---: |
+| 原冻结状态价值 | 5 | 4809、5010、5015 | 49,087 |
+| 两档均用学习价值 | 8 | 4928、4952 | 47,247 |
+
+另在回顾归档上交叉使用两档分数。学习 20 档配冻结 50 档解出 4809、4899、4928、4952、5035，冻结 20 档配学习 50 档解出 4809、4933、4952、5010、5015。两组为利用归档实际结果计算的回顾结果，下一批才实际执行这两种组合。
+
+独立核查了 18 次拟合的发牌、76 次折外选择，并从导出的权重复算回顾得分。冻结与两档学习方案各实跑 71 次，复核选中的原队列、走法与展开。报告和权重逐字节复跑一致。seed 5601–5650 仍留作独立验证。见 `reports/opening_pause_value_folds_4651_5050/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.train_opening_pause_budget_values --verification reports/opening_pause_budget_labels_4651_5050/verification.json --output-dir reports/opening_pause_value_folds_4651_5050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,48 @@
+{
+  "byte_identical_reproduction": true,
+  "fits_verified": 18,
+  "fold_predictions_independently_recounted": 76,
+  "partition_seed_disjointness_verified": true,
+  "positive_validation_deals": [
+    4687,
+    4701,
+    4742,
+    4745
+  ],
+  "readout_written_before_review_file_read": true,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "78469ca49359cc6c5982f17b619ca299c11d1c5d75efcbf363b26a39929535bd",
+    "size_bytes": 8593
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "6128f7a8793f73cbd6146e9cad87e200d6edd37d2aa5a4099b424777f1c3eeff",
+    "size_bytes": 155768
+  },
+  "reserved_deals_excluded": 50,
+  "retrospective_stage_swaps_from_archived_outcomes": {
+    "frozen_20_learned_50": [
+      4809,
+      4933,
+      4952,
+      5010,
+      5015
+    ],
+    "learned_20_frozen_50": [
+      4809,
+      4899,
+      4928,
+      4952,
+      5035
+    ]
+  },
+  "review_deals": 71,
+  "review_live_searches_verified": {
+    "frozen": 71,
+    "learned": 71
+  },
+  "review_scores_reconstructed_from_export": 142,
+  "summary_independently_recounted": true,
+  "training_deals": 38
+}
