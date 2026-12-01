@@ -1165,6 +1165,29 @@ python -B -S -m benchmarks.time_tail_progress_routing --verification reports/tai
 python -B -S -m benchmarks.analyze_paused_frontier --verification reports/tail_progress_routing_4051_4150/verification.json --output-dir reports/paused_frontier_4051_4150_reproduction
 ~~~
 
+### 250 节点短探测的同预算回查
+
+沿用首轮 3,750 节点和总上限 5,000。现行末段规则已选择续搜时，沿原队列继续。其余首轮未解发牌先将原队列提高到 4,000 节点。探测解出即返回，探测刷新旧峰值且仍有待续工作时推进到 5,000，其余用 1,000 节点搜索同一个启发式后继。候选仅用于离线回查。
+
+| 已观察的发牌 | 方案 | 解出 | 实际展开节点 |
+| --- | --- | ---: | ---: |
+| seed 4051–4150 的 35 局首轮未解牌 | 直接搜索 | 5/35 | 135,775 |
+| 同上 | 固定两阶段 | 0/35 | 132,167 |
+| 同上 | 现行末段分流 | 3/35 | 130,685 |
+| 同上 | 加 250 节点短探测 | 4/35 | 131,019 |
+| 早期五局已知启发式分支胜局 | 现行末段分流 | 5/5 | 16,112 |
+| 同上 | 加 250 节点短探测 | 2/5 | 16,654 |
+
+新探测在 4082 上把峰值从 15 提高到 33，沿原队列继续后解出。4131 的峰值从 3 提高到 5，继续到上限后仍未解出。4138 的 250 节点探测实际增加 209 次展开，峰值仍为 19，转入分支后未解出。连同原有 65 局首轮胜局，同一百局的四个方案分别解出 70、65、68、69 局。
+
+早期五局专用于检查原有分支胜局能否保留。3856 和 4015 按现行规则直接续搜，两局仍解出。3882、3889、3916 的探测均未刷新峰值，原来的 1,250 节点分支可以解出，缩至 1,000 节点时三局均未解出。三局的已知覆盖损失支持保留现行分流；250 节点探测留作离线对照。历史样本按已知分支胜局筛选，单列结果供复核。
+
+用独立单次搜索重算 40 局的选路、峰值、展开计数和完整走法。逐局核对已分配与实际入树节点，计入每次搜索的起始节点。报告和六份候选胜局轨迹复跑逐字节一致。见 `reports/tail_progress_probe_4051_4150/comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_tail_progress_probe --frontier-verification reports/paused_frontier_4051_4150/verification.json --historical-verification reports/buried_first_restart_3851_4050/verification.json --output-dir reports/tail_progress_probe_4051_4150_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

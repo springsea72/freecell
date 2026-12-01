@@ -1,0 +1,20 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 6,
+  "independent_nonresumable_searches_verified": {
+    "cohort_misses": 35,
+    "historical_branch_wins": 5
+  },
+  "node_allocations_verified": 40,
+  "probe_peak_improvements": [
+    4082,
+    4131
+  ],
+  "recomputed_total_candidate_expansions": 147673,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b1a21f8958771c52c2cc6c5b333ddc34b9e82453dea5255e15c497bc7b5d1732",
+    "size_bytes": 663684
+  },
+  "short_probes_recomputed": 35
+}
