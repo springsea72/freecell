@@ -18,3 +18,4 @@
 /reports/initial_fallback_state_value_successors_4351_4400/traces/**/*.json whitespace=cr-at-eol
 /reports/initial_opening_node_limits_4301_4400/traces/**/*.json whitespace=cr-at-eol
 /reports/initial_opening_value_holdout_4401_4450/traces/**/*.json whitespace=cr-at-eol
+/reports/initial_opening_value_holdout_4451_4500/traces/**/*.json whitespace=cr-at-eol

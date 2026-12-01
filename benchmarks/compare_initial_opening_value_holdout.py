@@ -193,12 +193,7 @@ def _choose_branches(board, bundles, scorers, torch):
         yield f"{arm}_value_second", next(ranked)
 
 
-def _compare(manifest_path, output):
-    target = output / "comparison.json"
-    torch = _import_torch()
-    torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
-    raw, bundles = _read_frozen(manifest_path, torch)
+def _measure_batch(deals, bundles, output, torch):
     scorers = {arm: prepare_legal_move_scorer(bundles[arm]) for arm in ("frozen", "shared_encoder")}
 
     def choose(board):
@@ -206,13 +201,23 @@ def _compare(manifest_path, output):
 
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in RESERVED_HOLDOUT:
+    for seed in deals:
         try:
             rows.append(_search_selected_deal(seed, output, STAGED_METHODS, choose))
         except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(RESERVED_HOLDOUT)} deals", file=sys.stderr, flush=True)
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def _compare(manifest_path, output):
+    target = output / "comparison.json"
+    torch = _import_torch()
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    raw, bundles = _read_frozen(manifest_path, torch)
+    rows = _measure_batch(RESERVED_HOLDOUT, bundles, output, torch)
     return {"inputs": {"frozen_manifest": _reference(manifest_path, raw, target)}, "deals": RESERVED_HOLDOUT,
             "settings": SEARCH_SETTINGS, "selectors": _design()["selectors"],
             "summary": _summarize(rows, methods=METHODS, pairs=PAIRS), "cases": rows}
