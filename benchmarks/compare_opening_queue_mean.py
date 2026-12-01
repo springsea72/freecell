@@ -1,4 +1,4 @@
-"""Compare frozen first-stage scores over one, three, and five pending positions."""
+"""Compare frozen probe scores over one, three, and five pending positions."""
 
 import argparse
 from itertools import chain
@@ -35,6 +35,9 @@ SETTINGS = {
     "scores": {name: {"20": {"frozen_mean": limit}, "50": "frozen"} for name, limit in METHODS.items()},
     "sample_order": "active_before_expansion_else_heap_order_or_active_remainder",
     "unique_by": "exact_state_key",
+}
+SECOND_STAGE_SETTINGS = {
+    **SETTINGS, "scores": {name: {"20": "frozen", "50": {"frozen_mean": limit}} for name, limit in METHODS.items()},
 }
 
 
@@ -92,7 +95,7 @@ def _score_samples(pauses, limit, value, torch):
     return [fmean(record["value"] for record in sample) for sample in samples], samples
 
 
-def _measure(source, row, value, scorer, torch, target):
+def _measure(source, row, value, scorer, torch, target, *, stage):
     seed = row["seed"]
     choices = _shortlist(FreeCellGame(seed=seed), value, scorer, torch)
     if "budgets" in row:
@@ -109,31 +112,35 @@ def _measure(source, row, value, scorer, torch, target):
     shortlist_indices = {item["index"] for item in shortlist}
     winners = sorted(i for i, outcome in covered.items() if outcome["solved"] and i in shortlist_indices)
     methods = {}
+    sample_key = "first_samples" if stage == FIRST_PROBE_NODES else "second_samples"
     for method, limit in METHODS.items():
         scored_nodes = {str(stage): 0 for stage in (FIRST_PROBE_NODES, SECOND_PROBE_NODES)}
         samples = []
 
-        def score(stage, nodes):
-            scored_nodes[str(stage)] += len(nodes)
+        def score(budget, nodes):
+            scored_nodes[str(budget)] += len(nodes)
             return score_pending_openings(nodes, value, torch)
 
-        def score_first(pauses):
+        def score_pauses(pauses):
             means, records = _score_samples(pauses, limit, value, torch)
             samples.extend(records)
-            scored_nodes[str(FIRST_PROBE_NODES)] += sum(map(len, records))
+            scored_nodes[str(stage)] += sum(map(len, records))
             return means
 
-        trial, result, _ = _search_two_stage(choices, value, torch, score_nodes=score, score_first_pauses=score_first)
+        trial, result, _ = _search_two_stage(choices, value, torch, score_nodes=score, pause_scorers={stage: score_pauses})
         if (trial["phase"], trial["selected_limit"], trial["total_node_limit"]) != ("continuation", REDUCED, FALLBACK_NODES):
             raise ValueError("the archived continuation budget changed")
         if method == "single" and any(frozen[key] != current for key, current in trial.items()):
             raise ValueError("sampling one pending position changed the frozen baseline")
+        if stage == SECOND_PROBE_NODES and (trial["first_attempts"] != frozen["first_attempts"]
+                or [item["index"] for item in trial["second_attempts"]] != [item["index"] for item in frozen["second_attempts"]]):
+            raise ValueError("scoring the 50-node snapshots changed the frozen promotions")
         outcome = covered[trial["selected_index"]]
         _check_result(result, outcome)
         if outcome["solved"]:
             outcome = {**outcome, "trace": _reference(*read_file_reference(source, outcome["trace"]), target)}
         advanced = {item["index"] for item in trial["second_attempts"]}
-        methods[method] = {**trial, "outcome": outcome, "first_samples": samples, "scored_nodes": scored_nodes,
+        methods[method] = {**trial, "outcome": outcome, sample_key: samples, "scored_nodes": scored_nodes,
                            "advanced_winning_indices": sorted(advanced.intersection(winners))}
     return {"seed": seed, "shortlist": shortlist, "shortlisted_winning_indices": winners, "methods": methods}
 
@@ -157,7 +164,9 @@ def _summary(rows):
             "methods": results}
 
 
-def run(verification, output):
+def run(verification, output, *, stage=FIRST_PROBE_NODES):
+    if stage not in (FIRST_PROBE_NODES, SECOND_PROBE_NODES):
+        raise ValueError("queue averaging requires the 20- or 50-node stage")
     target = output / "comparison.json"
     routing, cases, refs = _inputs(verification, target)
     value, scorer, torch = routing._opening_models()
@@ -165,10 +174,11 @@ def run(verification, output):
     rows = []
     for source, row in cases:
         try:
-            rows.append(_measure(source, row, value, scorer, torch, target))
+            rows.append(_measure(source, row, value, scorer, torch, target, stage=stage))
         except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {row['seed']}: {exc}") from exc
-    return {"inputs": refs, "settings": SETTINGS, "cases": rows, "deals": [row["seed"] for row in rows],
+    settings = SETTINGS if stage == FIRST_PROBE_NODES else SECOND_STAGE_SETTINGS
+    return {"inputs": refs, "settings": settings, "cases": rows, "deals": [row["seed"] for row in rows],
             "reserved_validation_deals": RESERVED, "summary": _summary(rows)}
 
 
@@ -177,10 +187,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", type=Path, required=True, help="verification of the 5801–5850 holdout")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--stage", type=int, choices=(FIRST_PROBE_NODES, SECOND_PROBE_NODES), default=FIRST_PROBE_NODES,
+                        help="Probe stage at which to average queue values (default: 20).")
     args = parser.parse_args(argv)
     target = args.output_dir / "comparison.json"
     try:
-        write_json(target, run(args.verification, args.output_dir))
+        write_json(target, run(args.verification, args.output_dir, stage=args.stage))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError, ModuleNotFoundError) as exc:
         print(f"opening queue-mean comparison failed: {exc}", file=sys.stderr)
         return 1

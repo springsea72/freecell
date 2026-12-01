@@ -2995,6 +2995,24 @@ python -B -m benchmarks.validate_opening_first_probe_holdout --verification repo
 python -B -m benchmarks.compare_opening_queue_mean --verification reports/opening_first_probe_holdout_5801_5850/verification.json --output-dir reports/opening_queue_mean_5601_5850_reproduction
 ~~~
 
+### 第二档暂停队列的多牌面估值
+
+沿用 35 个归档触发局和原首档单牌面估值。逐局固定八候选及两条晋级队列，仅在 50 节点暂停处按原队列顺序对前 1、3 或 5 个不同牌面取冻结均值。三种方案共用 1,250 节点首步预算，最终所选队列的累计上限均为 1,080。
+
+| 50 节点档估值 | 解出牌局 | 分支展开 | 第二档估值牌面数 |
+| --- | ---: | ---: | ---: |
+| 单个暂停牌面 | **6** | 23,855 | **70** |
+| 前 3 个牌面的均值 | **6** | **23,656** | 210 |
+| 前 5 个牌面的均值 | 4 | 24,665 | 350 |
+
+三种方案固定了同样 8 局的胜步晋级覆盖。两种均值都在 5844 选择可解首步 11，单牌面选择 9。5812 的胜步 31 由单牌面选中，两种均值都改选 1。前 5 个均值另少解 5679 和 5764。5794 的胜步 21 在三种方案下均已晋级，最终都选了 16。现有入口继续使用单牌面。
+
+独立复核了 280 次首档探测、210 次第二档探测、105 次最终分支及胜局重放。实验报告逐字节复跑一致，原 20 节点档报告也原样复现。预留 seed 5851–5900 未使用。下一步在同样的总预算下，对比把两条晋级队列分别续到 100 或 150 节点后再选，检查更长的探测能否改善最终选择，并量化因此少分给最终队列的预算。 [逐局报告](../reports/opening_second_queue_mean_5601_5850/comparison.json) · [独立核验](../reports/opening_second_queue_mean_5601_5850/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_queue_mean --stage 50 --verification reports/opening_first_probe_holdout_5801_5850/verification.json --output-dir reports/opening_second_queue_mean_5601_5850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

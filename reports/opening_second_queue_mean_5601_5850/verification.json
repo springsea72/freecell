@@ -1,0 +1,46 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "independent_first_probes": 280,
+    "independent_second_probes": 210,
+    "independent_selected_searches": 105,
+    "winning_trials_replayed": 16
+  },
+  "deals": 35,
+  "distinct_winning_traces_verified": 9,
+  "first_stage_regression": {
+    "byte_identical_report": true,
+    "verification": {
+      "path": "../opening_queue_mean_5601_5850/verification.json",
+      "sha256": "fe887b04fbd7a756e24fc509f0fd1c74dc988923fea19da9c49845800a360029",
+      "size_bytes": 855
+    }
+  },
+  "fixed_first_probe_rankings_verified": 105,
+  "methods": [
+    "single",
+    "mean_3",
+    "mean_5"
+  ],
+  "report": {
+    "path": "comparison.json",
+    "sha256": "d6d5c2a835bd5a37e1a5bf102ec28910e5904d8ef1aa97f9a4ebccefae3660b4",
+    "size_bytes": 1527437
+  },
+  "reserved_validation_deals_used": false,
+  "scored_positions_by_method": {
+    "mean_3": {
+      "20": 280,
+      "50": 210
+    },
+    "mean_5": {
+      "20": 280,
+      "50": 350
+    },
+    "single": {
+      "20": 280,
+      "50": 70
+    }
+  },
+  "summary_independently_recounted": true
+}

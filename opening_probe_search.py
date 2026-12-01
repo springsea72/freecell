@@ -49,17 +49,22 @@ def paused_opening_node(result, pauses):
     return pause.active, "active"
 
 
-def _rank_pending(attempts, budget, score_nodes):
+def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
     pending = [attempt for attempt in attempts if attempt.pending is not None]
-    scores = score_nodes(budget, [attempt.pending for attempt in pending])
+    pause_scorer = pause_scorers.get(budget)
+    if pause_scorer is None:
+        scores = score_nodes(budget, [attempt.pending for attempt in pending])
+    else:
+        scores = pause_scorer([searches[attempt.position][1][0] for attempt in pending])
     for attempt, value in zip(pending, scores, strict=True):
         attempt.value = value
     return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
 
 
-def search_opening_probes(boards, score_nodes, *, score_first_pauses=None, cancel_requested=None):
+def search_opening_probes(boards, score_nodes, *, pause_scorers=None, cancel_requested=None):
     first, second, searches = [], [], []
     spent = expanded = 0
+    pause_scorers = {} if pause_scorers is None else pause_scorers
 
     for position, board in enumerate(islice(boards, OPENING_CANDIDATE_LIMIT)):
         pauses = []
@@ -79,12 +84,7 @@ def search_opening_probes(boards, score_nodes, *, score_first_pauses=None, cance
             phase = "first_probe_win" if result.solved else "cancelled"
             return OpeningProbeSearch(first, second, phase, position, FIRST_PROBE_NODES, result, spent, expanded)
 
-    def first_scorer(budget, nodes):
-        if score_first_pauses is None:
-            return score_nodes(budget, nodes)
-        return score_first_pauses([pauses[0] for _, pauses in searches if pauses])
-
-    for attempt in _rank_pending(first, FIRST_PROBE_NODES, first_scorer)[:ADVANCE]:
+    for attempt in _rank_pending(first, FIRST_PROBE_NODES, score_nodes, searches, pause_scorers)[:ADVANCE]:
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()
@@ -99,7 +99,7 @@ def search_opening_probes(boards, score_nodes, *, score_first_pauses=None, cance
 
     if not any(attempt.pending is not None for attempt in second):
         return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded)
-    best = _rank_pending(second, SECOND_PROBE_NODES, score_nodes)[0]
+    best = _rank_pending(second, SECOND_PROBE_NODES, score_nodes, searches, pause_scorers)[0]
     queue, _ = searches[best.position]
     limit = SECOND_PROBE_NODES + FALLBACK_NODES - spent
     result = queue.resume(limit, cancel_requested=cancel_requested)
