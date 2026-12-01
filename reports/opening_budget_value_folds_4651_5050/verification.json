@@ -1,0 +1,19 @@
+{
+  "byte_identical_reproduction": true,
+  "fit_calls_with_seed_isolation_verified": 18,
+  "grouped_folds_verified": 4,
+  "out_of_fold_rankings_recounted": 152,
+  "readouts_byte_identical": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "646bef0d5f7fb4e0ac7a6758972bed12a43db0abf31a6c24d07b1abcd8bc12a3",
+    "size_bytes": 600394
+  },
+  "reserved_deals_excluded": 50,
+  "review_deals": 71,
+  "review_rankings_rebuilt_from_exported_readouts": 142,
+  "review_read_after_both_readouts_frozen": true,
+  "same_size_archive_tampering_rejected_before_output": true,
+  "summary_independently_recounted": true,
+  "training_deals": 38
+}

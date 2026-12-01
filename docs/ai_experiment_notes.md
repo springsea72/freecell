@@ -2334,6 +2334,25 @@ python -B -m benchmarks.calibrate_opening_budget_selectors --verification report
 python -B -S -m benchmarks.build_opening_budget_labels --verification reports/opening_budget_selectors_4651_5050/verification.json --output-dir reports/opening_budget_labels_4651_5050_reproduction
 ~~~
 
+### 两档预算后继价值的发牌四折验证
+
+用 seed 4651–4800 的 38 局训练候选做四折，1,000 节点档四局有胜步的发牌各进一个验证折，同一发牌的全部首步始终在同一侧。共享编码器与动作头冻结，1,000 和 1,250 节点各训练一个线性价值输出。先让每局总权重相同、每局内各对称类总权重相同，再分别归一化正负标签，使两类各占最终总权重的一半。训练只读训练分区。按折外首选坐标胜数、选中可胜类数、展开量和固定顺序，在 10、40 轮与三种选法中选优。全训练分区重拟合并冻结两个输出后，才读取 4801–5050 的 71 局回顾数据。
+
+| 预算与分区 | 原冻结后继价值 | 原冻结融合首步 | 新价值评分 |
+| --- | ---: | ---: | ---: |
+| 1,000 节点，38 局折外 | 1 | 2 | 2 |
+| 1,000 节点，71 局回顾 | 3 | 3 | 3 |
+| 1,250 节点，38 局折外 | 2 | 3 | 3 |
+| 1,250 节点，71 局回顾 | 6 | 4 | 5 |
+
+1,000 节点档选 **40 轮、按新价值与动作名次融合后取价值代表**。回顾时相对冻结融合补回 4876、漏掉 4992。4876 当时未转入短探测首步，实际组合分支覆盖从 2 局降为 1 局，整批由 190/250 降至 189/250。1,250 节点档选 **10 轮、单独取新价值最高类的代表**。它相对冻结融合多解一局，仍低于原冻结后继价值。两档都未命中 5010 的低预算可胜类。保留现行窗口和冻结选步。
+
+核对 18 次拟合的 seed 清单、152 次折外排序和从导出权重重建的 142 次回顾排序。报告与两档线性权重逐字节复跑一致。权重文件记录冻结编码器摘要和拟合用的 seed，seed 5051–5100 未进入这轮训练或回顾。见 `reports/opening_budget_value_folds_4651_5050/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.train_opening_budget_values --verification reports/opening_budget_labels_4651_5050/verification.json --output-dir reports/opening_budget_value_folds_4651_5050_reproduction
+~~~
+
 ### 融合分流的终端入口
 
 `autoplay.py --fusion-tail-routed` 接收 4901–5000 两批配对的核验记录，检查窗口选择和所用模型。冻结动作组合评分与后继价值评分共用实验的类名次融合实现，动作名次用于打破并列和选择融合第一类的代表。首轮、原队列和模型分支按各自的固定预算运行。只在开局分支读取并核对权重，再执行一次融合选步。
