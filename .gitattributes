@@ -24,3 +24,4 @@
 /reports/opening_continuation_holdout_4501_4550/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_continuation_successors_4501_4550/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_rank_fusion_holdout_4551_4600/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_rank_fusion_holdout_4601_4650/traces/**/*.json whitespace=cr-at-eol

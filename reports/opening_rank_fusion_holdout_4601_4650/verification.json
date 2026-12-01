@@ -1,0 +1,52 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 64,
+  "deals": 50,
+  "different_fused_representative_outcomes": [],
+  "different_fused_representative_seeds": [
+    4602,
+    4605,
+    4609,
+    4610,
+    4614,
+    4616,
+    4621,
+    4622,
+    4623,
+    4632,
+    4636,
+    4641,
+    4650
+  ],
+  "fallback_selections": 100,
+  "first_batch_report_matched": true,
+  "first_batch_winning_traces_matched": 75,
+  "first_stage_solved": 30,
+  "fused_class_ranks_verified": 207,
+  "fused_rank_sum_ties_at_second": [
+    4602,
+    4614,
+    4622,
+    4623,
+    4624,
+    4636
+  ],
+  "independent_searches": 173,
+  "overlap_rejected_before_output": {
+    "historical_evaluation": "replication deals overlap the preceding fusion holdout",
+    "opening_value_training": "new deals overlap checkpoint value_train_seeds",
+    "original_validation": "new deals overlap checkpoint validation_seeds"
+  },
+  "pooled_deals": 100,
+  "pooled_summary_recounted": true,
+  "prior_archived_deals_verified": 850,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "916a90a6452498755fdd09ca4252fa7f1cf39b10f3b7dd4038f59f032afe91cd",
+    "size_bytes": 1127412
+  },
+  "summary_recounted": true,
+  "temporary_duplicate_removed": true,
+  "unique_fallback_searches": 73,
+  "winning_traces_verified": 64
+}

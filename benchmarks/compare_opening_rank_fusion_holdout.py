@@ -29,9 +29,11 @@ PAIRS = {
     "fusion_value_representative_vs_value_second": ("value_second", "fusion_value_representative"),
     "value_representative_vs_action_representative": ("fusion_action_representative", "fusion_value_representative"),
 }
+SETTINGS = {**SEARCH_SETTINGS, "opening_rank": 2, "action_model": "frozen", "value_model": "shared_encoder",
+            "fusion": {"weights": [1, 1], "order": "ascending_rank_sum", "tie_break": "action_rank"}}
 
 
-def _load_inputs(verification, target, torch):
+def _load_inputs(verification, target, torch, *, deals):
     scan_path, scan, scan_refs = _verified_report(verification, target)
     proof = json.loads(verification.read_bytes())
     if (not proof["summary_independently_recounted"] or proof["deals"] != 16
@@ -53,7 +55,7 @@ def _load_inputs(verification, target, torch):
         raise ValueError("the archived search and analysis use different frozen models")
     manifest = json.loads(manifest_data)
     historical = set(range(3751, 4501)) | set(holdout["deals"])
-    evaluation = set(DEALS)
+    evaluation = set(deals)
     if len(historical) != 800 or len(evaluation) != 50 or historical.intersection(evaluation):
         raise ValueError("new deals overlap historical evaluations or archive coverage is incomplete")
     for ref in manifest["checkpoints"].values():
@@ -128,24 +130,28 @@ def _measure(seed, bundle, scorer, output, torch):
     return {**row, "fusion": fusion}
 
 
-def run(verification, output):
-    target = output / "comparison.json"
-    torch = _import_torch()
-    torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
-    bundle, scorer, previous, inputs = _load_inputs(verification, target, torch)
+def _measure_batch(deals, bundle, scorer, output, torch):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_measure(seed, bundle, scorer, output, torch))
         except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, output):
+    target = output / "comparison.json"
+    torch = _import_torch()
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    bundle, scorer, previous, inputs = _load_inputs(verification, target, torch, deals=DEALS)
+    rows = _measure_batch(DEALS, bundle, scorer, output, torch)
     return {"inputs": inputs, "prior_archived_deals_verified": previous, "deals": DEALS,
-            "settings": {**SEARCH_SETTINGS, "opening_rank": 2, "action_model": "frozen", "value_model": "shared_encoder",
-                         "fusion": {"weights": [1, 1], "order": "ascending_rank_sum", "tie_break": "action_rank"}},
+            "settings": SETTINGS,
             "summary": _summarize(rows, methods=METHODS, pairs=PAIRS), "cases": rows}
 
 
