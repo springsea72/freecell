@@ -2593,6 +2593,31 @@ python -B -m benchmarks.analyze_fusion_alternate_extension_successors --verifica
 
 详见 `reports/fusion_alternate_extension_successors_5251_5300/verification.json`。
 
+### 八候选短探测的独立 50 局对照
+
+预留 seed 5301–5350，保持现行 3,750 节点首轮和末段 2,500 次展开的分流规则。仅在进入融合首步分支时对照两个 1,250 节点方案。短探测先加入融合第一类的动作代表，再按冻结后继价值顺序补齐至八个对称不等价候选。逐个探测到 50 节点，有解即结束。否则在仍可续搜的队列中优先选归堆峰值最高、最早达到峰值者，仍相同则按探测顺序。八个候选都探测后，该队列续至累计 900 节点。
+
+| 50 局对照 | 现行融合首步 | 八候选短探测 |
+| --- | ---: | ---: |
+| 胜局 | 36 | 36 |
+| 9 局实际首步分支的展开 | 8,040 | 5,820 |
+| 整批展开 | 75,438 | 73,218 |
+
+两组胜局为同一批首轮胜局。实际触发的 9 局都未解，短探测在这些分支少展开 2,220 个节点，约 27.6%。这批的分支样本均为失利牌局。下一次用已知同时有成功与失败候选的档案检验如何选续搜队列。
+
+| 回顾发牌 | 本次探测的已知胜步 | 实际续搜坐标 | 独立搜索已知胜步至 900 节点 |
+| ---: | ---: | ---: | --- |
+| 5265 | 14 | 12 | 解出 |
+| 5268 | 23 | 17 | 解出 |
+
+两局回顾与独立批次分开统计。两条获胜坐标都进入短探测，归堆规则续搜的队列均失利。独立重算 50 局分流、88 次探测及 11 次原队列续搜，核对总预算和 1,550 个历史评估发牌及训练验证隔离。报告与 36 份胜局轨迹复跑逐字节一致。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_shortlist_probe_holdout --verification reports/fusion_alternate_extension_successors_5251_5300/verification.json --output-dir reports/opening_shortlist_probe_holdout_5301_5350_reproduction
+~~~
+
+见 `reports/opening_shortlist_probe_holdout_5301_5350/verification.json`。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
