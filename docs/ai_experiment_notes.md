@@ -3458,6 +3458,27 @@ python -B -m benchmarks.validate_unpromoted_opening_retry --verification reports
 python -B -m benchmarks.analyze_unpromoted_opening_coverage --verification reports/unpromoted_opening_retry_holdout_6201_6250/verification.json --output-dir reports/unpromoted_opening_coverage_6101_6250_reproduction
 ~~~
 
+### 未晋级队列的二次探测校准
+
+对 6101–6250 的 16 个历史触发局分别试累计 35、50 节点。把每条符合条件的未晋级队列从 20 节点续到探测上限，再用原冻结状态价值排序，并将剩余额度给最高分队列。探测每条队列分别占追加预算的 15 或 30 节点，全程每局限额 1,250 节点。最终队列的累计上限分别为 1,195–1,210 和 1,120–1,150 节点。
+
+| 等额补搜方案 | 新增胜局 | 16 局额外展开 |
+| --- | --- | ---: |
+| 继续原已选队列 | 6131、6151、6182 | 13,756 |
+| 从融合首步重搜 | 6151、6182 | 12,484 |
+| 按 20 节点暂停估值选未晋级队列 | 6129 | 13,264 |
+| 按原候选顺序选未晋级队列 | 6129 | 13,340 |
+| 探到 35 节点再排序 | 0 | 12,589 |
+| 探到 50 节点再排序 | 6129 | 12,474 |
+
+在两档最终上限下逐条搜索全部符合条件的队列，两档均覆盖 5 个可解局。35 节点方案漏过全部 5 局，50 节点方案漏过 6101、6105、6151、6233。50 节点方案与原暂停估值规则解出同一局，额外少展开 790 个节点，其中二次探测共展开 450 个。按胜局数优先、展开量其次选 50 节点作为独立对照的固定方案。6251–6300 保留作独立对照。
+
+176 次二次探测的暂停快照和计数均与独立搜索一致，32 次方案运行逐局核对追加预算，1 份胜局轨迹精确重跑。报告与轨迹逐字节复现。 [逐局校准](../reports/unpromoted_opening_reprobe_calibration_6101_6250/comparison.json) · [独立核验](../reports/unpromoted_opening_reprobe_calibration_6101_6250/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_unpromoted_reprobe --verification reports/unpromoted_opening_coverage_6101_6250/verification.json --output-dir reports/unpromoted_opening_reprobe_calibration_6101_6250_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -207,6 +207,20 @@ class SolverTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already finished"):
             continuation.resume(30)
 
+    def test_resume_can_replace_and_clear_the_pause_observer(self):
+        game = FreeCellGame(seed=56)
+        original, replacement = [], []
+        settings = {"collapse_symmetries": True}
+        _, continuation = solve_with_continuation(game, 1, on_pause=original.append, **settings)
+
+        self.assertEqual(solve(game, 2, **settings), continuation.resume(2, on_pause=replacement.append))
+        self.assertEqual((1, 1), (len(original), len(replacement)))
+        self.assertEqual(solve(game, 3, **settings), continuation.resume(3))
+        self.assertEqual((1, 2), (len(original), len(replacement)))
+        self.assertEqual(solve(game, 4, **settings), continuation.resume(4, on_pause=None))
+        self.assertEqual(solve(game, 5, **settings), continuation.resume(5))
+        self.assertEqual((1, 2), (len(original), len(replacement)))
+
     def test_finished_search_has_no_continuation(self):
         for limit, depth in ((0, 5), (1, 0), (20, 5)):
             with self.subTest(limit=limit, depth=depth):

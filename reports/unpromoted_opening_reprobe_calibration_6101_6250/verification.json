@@ -1,0 +1,19 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "equal_budget_trials_recounted": 32,
+    "exact_winning_traces": 1,
+    "historical_failed_model_branches": 16,
+    "reprobe_snapshots_and_scores_checked": 176,
+    "residual_limit_counterfactual_searches": 176
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "66db7023bb9802db76c8ef3cdf875a18ab14d788cc00a275fc3c75d2015a5678",
+    "size_bytes": 194107
+  },
+  "reserved_validation_deals_used": false,
+  "selected_reprobe": "reprobe_50",
+  "summary_independently_recounted": true,
+  "unverified_receipt_rejected_before_search": true
+}

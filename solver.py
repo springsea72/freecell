@@ -16,6 +16,7 @@ INTERACTIVE_RETRY_MAX_NODES = 10000
 INTERACTIVE_EXTENDED_MAX_NODES = 12500
 INTERACTIVE_SOLVE_MAX_DEPTH = 200
 COLUMN_SCORE_CACHE_SIZE = 4096
+_KEEP_PAUSE_OBSERVER = object()
 
 
 @dataclass
@@ -103,14 +104,15 @@ class SearchContinuation:
         self._search = search
         self._max_nodes = max_nodes
 
-    def resume(self, max_nodes, *, cancel_requested=None) -> SolveResult:
+    def resume(self, max_nodes, *, cancel_requested=None, on_pause=_KEEP_PAUSE_OBSERVER) -> SolveResult:
+        """Continue to a cumulative limit, optionally replacing or clearing the pause observer."""
         if self._search is None:
             raise ValueError("search has already finished")
         if max_nodes <= self._max_nodes:
             raise ValueError("the continuation requires a greater node limit")
         search = self._search
         self._search = None
-        result, paused = _advance_search(search, (max_nodes, cancel_requested))
+        result, paused = _advance_search(search, (max_nodes, cancel_requested, on_pause))
         if paused:
             self._max_nodes = max_nodes
             self._search = search
@@ -205,10 +207,12 @@ def _search_steps(
             if not resumable:
                 reached_node_limit = True
                 continue
-            max_nodes, cancel_requested = yield _node_limit_result(
+            max_nodes, cancel_requested, next_observer = yield _node_limit_result(
                 nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
                 on_pause=on_pause, active_entry=active_entry, during_expansion=False,
             )
+            if next_observer is not _KEEP_PAUSE_OBSERVER:
+                on_pause = next_observer
             if cancel_requested is not None and cancel_requested():
                 return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
 
@@ -230,10 +234,12 @@ def _search_steps(
                 if not resumable:
                     reached_node_limit = True
                     break
-                max_nodes, cancel_requested = yield _node_limit_result(
+                max_nodes, cancel_requested, next_observer = yield _node_limit_result(
                     nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
                     on_pause=on_pause, active_entry=active_entry, during_expansion=True,
                 )
+                if next_observer is not _KEEP_PAUSE_OBSERVER:
+                    on_pause = next_observer
                 if cancel_requested is not None and cancel_requested():
                     return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
 
