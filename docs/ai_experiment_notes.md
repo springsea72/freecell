@@ -1004,6 +1004,28 @@ python -B -S -m benchmarks.measure_winning_node_limits --verification reports/co
 python -B -S -m benchmarks.compare_heuristic_stage_budgets --verification reports/winning_node_limits_3851_4000/verification.json --output-dir reports/heuristic_stage_budgets_4001_4050_reproduction
 ~~~
 
+### 固定预算换排序重搜的 200 局对照
+
+沿用已核验的四批发牌 seed 3851–4050。默认排序用 3,750 节点解出 144 局。对首轮未解的 56 局，从原发牌换成低牌压埋优先再搜 1,250 节点，深度上限为 200。三种方案均启用对称去重，总上限为 5,000 节点，换排序方案累计两次搜索的实际展开量。
+
+下表每格依次为解出局数与实际展开节点。
+
+| 发牌 seed | 默认排序直接搜索 | 标准启发式两阶段 | 换排序重搜 |
+| --- | ---: | ---: | ---: |
+| 3851–3900 | 31 / 94,273 | 33 / 89,011 | 30 / 89,042 |
+| 3901–3950 | 38 / 64,726 | 39 / 62,017 | 38 / 60,301 |
+| 3951–4000 | 42 / 54,297 | 41 / 53,890 | 41 / 52,754 |
+| 4001–4050 | 37 / 75,018 | 36 / 72,269 | 35 / 71,700 |
+| 合计 | 148 / 288,314 | 149 / 277,187 | 144 / 273,797 |
+
+56 次重搜均未解出。与标准启发式两阶段相比，换排序方案少展开 3,390 个节点，少解出 3856、3882、3889、3916 和 4015。直接搜索和标准两阶段的差异是前者独有 3957、4008，后者独有 3882、3889、3916。
+
+报告独立复跑逐字节一致，复核了 400 个归档结果、56 个首轮结果和 56 次带展开观察器的重搜。换排序阶段未生成新的胜局轨迹，144 个首轮胜局保留已核验的归档轨迹。逐局结果见 `reports/buried_first_restart_3851_4050/`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_buried_first_restart --previous-verification reports/continuation_branch_budgets_3851_4000/verification.json --latest-verification reports/heuristic_stage_budgets_4001_4050/verification.json --output-dir reports/buried_first_restart_3851_4050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
