@@ -440,6 +440,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 选步训练可从隔离的发牌采集首步证据，构造每局等量的比较样本，再分别训练原比较数据与等量替换数据上的 v4 模型。模型清单记录 checkpoint 摘要、训练参数和为后续评估预留的发牌。 [四组配平训练与复现命令](docs/ai_experiment_notes.md#首步比较与价值损失的四组配平训练)
 
+在新发牌 seed 4301–4350 的等预算对照中，价值损失权重为 0 和 0.1 的两个冻结模型均解出同一组 36 局，启发式第二名解出 37 局。 [独立对照与复跑命令](docs/ai_experiment_notes.md#价值损失首步选步的独立-50-局复核)
+
 `python -m benchmarks.compare_initial_fallback_ranks` 用两份冻结的原比较模型，在新发牌上对照第二名和第三名。两个名次均采用 3,750＋1,250 节点预算，并与 5,000 节点直接搜索及启发式第二名配对。 [第三名后继的新发牌验证](docs/ai_experiment_notes.md#第三名后继的新发牌验证)
 
 追加预算实验比较原队列续搜、低牌压埋优先重搜和单分支搜索。归堆达到 30 张时续搜的规则已在预留 50 局上独立核验，该批未触发续搜。 [追加预算对照](docs/ai_experiment_notes.md#首轮失败后追加预算的三种用法) · [归堆阈值验证](docs/ai_experiment_notes.md#冻结归堆阈值的独立-50-局验证)

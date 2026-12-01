@@ -7,7 +7,8 @@
 /reports/tail_retry_allocations_4051_4150/traces/**/*.json text eol=crlf
 /reports/tail_retry_holdout_4151_4200/traces/**/*.json text eol=crlf
 
-# Keep native Windows line endings in the desktop verification traces.
+# Keep native Windows line endings in these recorded traces and sessions.
 /reports/interactive_extended_retry/seed_*.json whitespace=cr-at-eol
 /reports/midgame_extended_retry/session_*.json whitespace=cr-at-eol
 /reports/midgame_extended_retry/trace_*.json whitespace=cr-at-eol
+/reports/initial_fallback_value_holdout_4301_4350/traces/**/*.json whitespace=cr-at-eol

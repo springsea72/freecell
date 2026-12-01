@@ -1,0 +1,290 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 73,
+  "deals": 50,
+  "fallback_selections": 45,
+  "first_stage_solved": 35,
+  "independent_searches": 126,
+  "overlap_rejected_before_output": true,
+  "prior_archived_deals_verified": 550,
+  "raw_action_scores": {
+    "by_seed": [
+      {
+        "candidates": 33,
+        "raw_scores_different": 33,
+        "seed": 4301
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4302
+      },
+      {
+        "candidates": 32,
+        "raw_scores_different": 32,
+        "seed": 4303
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4304
+      },
+      {
+        "candidates": 33,
+        "raw_scores_different": 33,
+        "seed": 4305
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4306
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4307
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4308
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4309
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4310
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4311
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4312
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4313
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4314
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4315
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4316
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4317
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4318
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4319
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4320
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4321
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4322
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4323
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4324
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4325
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4326
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4327
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4328
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4329
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4330
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4331
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4332
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4333
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4334
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4335
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4336
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4337
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4338
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4339
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4340
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4341
+      },
+      {
+        "candidates": 33,
+        "raw_scores_different": 33,
+        "seed": 4342
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4343
+      },
+      {
+        "candidates": 33,
+        "raw_scores_different": 33,
+        "seed": 4344
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4345
+      },
+      {
+        "candidates": 36,
+        "raw_scores_different": 36,
+        "seed": 4346
+      },
+      {
+        "candidates": 37,
+        "raw_scores_different": 37,
+        "seed": 4347
+      },
+      {
+        "candidates": 33,
+        "raw_scores_different": 33,
+        "seed": 4348
+      },
+      {
+        "candidates": 34,
+        "raw_scores_different": 34,
+        "seed": 4349
+      },
+      {
+        "candidates": 35,
+        "raw_scores_different": 35,
+        "seed": 4350
+      }
+    ],
+    "candidates": 1749,
+    "changed": 1749,
+    "max_absolute_difference": 3.9422261714935303,
+    "median_absolute_difference": 1.638742208480835
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "637650dcd95fd18f850befd7abefa4089c7fe3e6dbd67e7432dddf703d9e5907",
+    "size_bytes": 1163524
+  },
+  "summary_recounted": true,
+  "unique_fallback_searches": 26,
+  "value_pair": {
+    "baseline": "original_no_value",
+    "baseline_only_seeds": [],
+    "both_solved": 36,
+    "candidate": "original_value",
+    "candidate_only_seeds": [],
+    "different_fallback_seeds": [
+      4311,
+      4325,
+      4338
+    ],
+    "expanded_nodes_delta": 456,
+    "neither_solved": 14
+  },
+  "winning_traces": 73
+}

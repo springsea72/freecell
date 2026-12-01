@@ -449,6 +449,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 中途存档恢复后的追加续搜已在两个入口验证。seed 4252 从第 5 步得 103 步后缀，seed 4291 从第 7 步得 85 步后缀，两个选定排序均在 10,000 节点档用尽后沿原队列解出。后一局以六轮存档保存七步，撤销和重做会使两种排序的队列失效。两条 trace 可定位到正确的绝对步号，桌面和终端导出的起点存档逐字节一致。见 `reports/midgame_extended_retry/verification.json`。
 - `replay.py --reproduce-search --check-search-counts` 可同时比较完整走法、探索数、生成数及最大队列。两份中途 trace 和三份旧归档通过全部核对。计数单项改写、缺字段和无效值都返回失败，既有导出存档保留原字节。见 `reports/replay_search_counts/verification.json`。
 - 固定 Git 提交 `3c83829` 的 150 份 JSON，113 份搜索 trace 全部通过路径、三项计数和原始字节核对。默认排序 72 份，低牌压埋优先 41 份，15 份从中途开始。另核对了现有清单中的 137 条 SHA-256 引用。见 `reports/tracked_search_trace_audit/verification.json`。
+- 冻结 v4 的新发牌对照 seed 4301–4350 中，5,000 节点直接解出 36 局，启发式两阶段解出 37 局，权重 0 与 0.1 的两个模型均解出同一组 36 局。1,749 个候选的原始分数均变化，实际改选 4311、4325、4338，多展开 456 个节点。启发式独有 seed 4327。126 次搜索、45 次选步和 73 份胜局 trace 已复核，复跑报告和轨迹逐字节一致。见 `reports/initial_fallback_value_holdout_4301_4350/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
 - `gui.py` 启动和 `replay.py` 导出均支持 `--at-step search-start` 和 `--at-step before-intervention`。真实 seed 137 第 5 步、seed 117 第 3 步的存档与数字步号、桌面按钮保存逐字节一致。普通 seed 56 的 `search-start` 对应第 0 步，省略步号仍导出完整胜局。四种无效定位均保留既有目标文件。见 `reports/trace_named_steps/verification.json`。
@@ -472,4 +473,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 最近一次集中维护覆盖中途存档追加续搜、可选计数核对及批量归档核验，完成后维护计数归零。已同步 README、实验记录和交接文档，清理一份逐字节核对相同的临时复跑报告，保留独立核验所需的存档和轨迹。
 
-下一独立交付回到状态价值对照。预先固定 seed 4301–4350，与首步比较训练中权重 0 和 0.1 的两份原比较 checkpoint 配对，以原有 3,750 节点首轮加 1,250 节点第二名分支为等预算方案，同时跑 5,000 节点直接求解及纯启发式第二名。先核对 checkpoint 和训练、验证及先前评估的发牌隔离，再报告选步差异、独有胜局和完整复跑记录。
+冻结模型独立 50 局对照验收后，维护计数为 1/3。
+
+下一独立交付诊断 seed 4301–4350 中首轮未解出的 15 局。保持每个分支 1,250 节点，枚举合法首步并按实际坐标搜索，找出 seed 4327 及其余漏解局的获胜首步。对照启发式和两份冻结模型的名次，并逐局区分候选顺序和对称去重对选步的影响。

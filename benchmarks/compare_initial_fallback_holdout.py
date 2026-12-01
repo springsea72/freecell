@@ -30,7 +30,7 @@ PAIRS = {"replacement_at_zero_value": ("original_no_value", "replacement_no_valu
          "value_on_replacement": ("replacement_no_value", "replacement_value")}
 
 
-def _load_frozen(verification, target):
+def _load_frozen(verification, target, *, model_names=None, evaluation_deals=()):
     proof_data = verification.read_bytes()
     proof = json.loads(proof_data)
     manifest, payload = _read_reference(verification, proof["manifest"])
@@ -43,12 +43,21 @@ def _load_frozen(verification, target):
         raise ValueError("frozen manifest must contain all four planned models and the original reserved deals")
     _, evidence_data = _read_reference(manifest, design["inputs"]["search_evidence"])
     split = json.loads(evidence_data)["split"]
-    if seeds != split["reserved_holdout_seeds"] or seed_set & (set(split["training_seeds"]) | set().union(*split["prior_seeds"].values())):
+    previous = set(split["training_seeds"]) | set().union(*split["prior_seeds"].values())
+    if seeds != split["reserved_holdout_seeds"] or seed_set & previous:
         raise ValueError("reserved deals overlap the training evidence or its prior sources")
+    later = set(evaluation_deals)
+    if later & (seed_set | previous):
+        raise ValueError("new deals overlap the original holdout or training evidence")
+    selected = MODELS.keys() if model_names is None else set(model_names)
+    if not selected or selected - MODELS.keys():
+        raise ValueError("unknown frozen model selection")
 
     scorers, checkpoints = {}, {}
     for run in design["models"]:
         name = run["name"]
+        if name not in selected:
+            continue
         label, weight = MODELS[name]
         checked_path, checked_data = _read_reference(manifest, run["training"])
         details = json.loads(checked_data)
@@ -59,7 +68,7 @@ def _load_frozen(verification, target):
                 or details["validation_accuracy"] != proof["validated_models"][name]["validation_accuracy"]):
             raise ValueError(f"frozen checkpoint does not match its training verification: {name}")
         bundle, digest = load_checkpoint(path, "cpu", expected_sha256=ref["sha256"])
-        fields = _check_split(bundle.metadata, training_seed, seed_set)
+        fields = _check_split(bundle.metadata, training_seed, seed_set | later)
         if (bundle.metadata["model_type"] != MODEL_TYPE or bundle.metadata["value_loss_weight"] != weight
                 or bundle.metadata["data_split"] != details["data_split"] or fields["validation_seeds"] != design["validation_seeds"]):
             raise ValueError(f"checkpoint training split or configuration changed: {name}")

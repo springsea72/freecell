@@ -1475,6 +1475,29 @@ python replay.py reports/midgame_extended_retry/trace_004291.json --reproduce-se
 python -B -S -m benchmarks.verify_tracked_search_traces --revision 3c83829 --output reports/tracked_search_trace_audit_reproduction/verification.json
 ~~~
 
+### 价值损失首步选步的独立 50 局复核
+
+固定 seed 4301–4350，复用原比较数据上的两个 v4 checkpoint，训练随机 seed 均为 123，价值损失权重为 0 和 0.1。核对两份 checkpoint 的 SHA-256、共有训练参数和监督、对比、验证划分。新发牌与两个 checkpoint 记录的训练、验证及辅助数据发牌隔离，也与九份既有归档中 seed 3751–4300 的 550 个评估发牌无重叠。
+
+直接求解使用 5,000 节点。三个分支方案先执行相同的 3,750 节点搜索，失败后从启发式或模型组合评分排名第二的对称不等价后继搜索 1,250 节点。直接与首轮深度为 200，分支深度为 199。首轮解出 35 局，剩余 15 局的 45 次选步对应 26 个不同的实际分支。
+
+| 方案 | 解出 | 累计实际展开 | 相对直接求解独有胜局 |
+| --- | ---: | ---: | --- |
+| 直接求解 | 36/50 | 74,987 | — |
+| 启发式第二名 | 37/50 | 71,094 | 4327 |
+| 原比较模型，价值权重 0 | 36/50 | 71,228 | — |
+| 原比较模型，价值权重 0.1 | 36/50 | 71,684 | — |
+
+两份模型在 50 个初始牌面的 1,749 个合法候选上给出不同的原始分数。价值权重改变了 seed 4311、4325、4338 的分支选择。两组模型解出同一组 36 局，权重 0.1 多展开 456 个节点。启发式保留直接求解的全部胜局，并补回 seed 4327。
+
+独立重跑了 126 次搜索，重新计算了 45 次分支选步、四组逐局结果和配对汇总。73 份胜局 trace 全部验证并精确重跑，完整复跑的报告及轨迹逐字节一致。将既有评估发牌 4300、旧留出发牌 3751 或训练证据发牌 3701 加入新批次时，隔离检查均拒绝。见 `reports/initial_fallback_value_holdout_4301_4350/comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_initial_fallback_value_holdout --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/initial_fallback_value_holdout_4301_4350_reproduction
+~~~
+
+复跑使用本地保存的训练归档、checkpoint 和九份既有评估归档。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
