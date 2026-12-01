@@ -2015,6 +2015,29 @@ python -B -m benchmarks.compare_opening_fusion_route_holdout --verification repo
 python -B -m benchmarks.analyze_opening_fusion_route_holdout --verification reports/opening_fusion_route_holdout_4751_4800/verification.json --output-dir reports/opening_fusion_route_successors_4751_4800_reproduction
 ~~~
 
+### 末段归堆与暂停队列的预算分流回查
+
+利用 seed 4651–4800 三批归档，重放 38 局首轮失败牌的 3,750 节点暂停与原队列续搜，复用已经穷举核验的融合第一类动作代表结果。每局只给选中的一条路线完整追加 1,250 节点。末段规则在首轮最后 250 次展开首次达到正归堆峰值时选择原队列，其余局选择融合第一类。
+
+三条附加信号都检查前 20 个待展开牌面。刚从队列取出且尚未展开的当前牌面进入第一个位置，展开到一半的当前牌面不计入。三条信号分别检查最高归堆超过旧峰值、距峰值至多一张且可立即归堆，以及最高归堆距峰值至多一张。每次只把一条附加信号与末段规则取并集。
+
+| 方案 | 前 100 局解出 | 前 100 局展开节点 | 后 50 局解出 | 后 50 局展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 始终续搜 | 76 | 141,359 | 39 | 72,090 |
+| 始终选融合第一类 | 77 | 135,051 | 38 | 70,312 |
+| 末段规则 | 78 | 134,325 | 39 | 69,634 |
+| 末段规则或待展开新峰值 | 78 | 134,325 | 39 | 69,634 |
+| 末段规则或可立即归堆的近峰牌面 | 78 | 134,697 | 39 | 70,220 |
+| 末段规则或待展开归堆距峰值至多一张 | 76 | 139,847 | 39 | 70,957 |
+
+按前 100 局胜局数、展开量及并列时的预定规则顺序，保留末段规则配合融合第一类。它在前两批沿原队列补回 4742，用融合第一类保住 4687、4701、4745。4693 的归堆峰值早于暂停 2,217 次展开，四种规则均漏过。最后一批回顾中，末段规则选择续搜两次并补回 4772。增加队列新峰值信号时逐局选路一致，另外两条信号均未补回新增胜局。结果来自既有发牌，独立验证留至 seed 4801–4850。
+
+逐局核对 38 次暂停和续搜、760 个待展开牌面及 228 次分流决策。用独立直接搜索记录首次达到归堆峰值的位置，用实际游戏规则复核待展开牌面的归堆动作。核验既有的六份胜局轨迹，报告复跑逐字节一致。见 `reports/opening_queue_route_calibration_4651_4800/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.calibrate_opening_queue_routes --verification reports/opening_fusion_route_successors_4751_4800/verification.json --output-dir reports/opening_queue_route_calibration_4651_4800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
