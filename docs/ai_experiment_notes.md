@@ -986,6 +986,24 @@ python -B -S -m benchmarks.compare_continuation_branch_budgets --pooled-verifica
 python -B -S -m benchmarks.measure_winning_node_limits --verification reports/continuation_branch_budgets_3851_4000/verification.json --output-dir reports/winning_node_limits_3851_4000_reproduction
 ~~~
 
+### 更早切换分支的独立 50 局对照
+
+首次搜索前固定 seed 4001–4050、5,000 节点总上限及两种启发式分配。训练、验证、校准和历史评估归档均与新发牌无交集，本地归档补充扫描也未发现重叠。两种分配在首轮未解时均从发牌选择同一个启发式第二个对称不等价后继，子局面深度上限为 199。其他搜索深度为 200，所有搜索使用默认排序和对称去重。
+
+| 方案 | 首轮解出 | 分支补回 | 总计解出 | 实际展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 直接搜索 | 37 | — | 37/50 | 75,018 |
+| 首轮 3,750，分支 1,250 | 35 | 1 | 36/50 | 72,269 |
+| 首轮 3,500，分支 1,500 | 34 | 1 | 35/50 | 73,818 |
+
+缩短首轮丢失了 4013 的首轮胜局，增加的分支预算未补回这局，也未补回新的发牌。两种启发式分配均由分支补回 4015。直接搜索另外解出了两种分配都漏过的 4008。与标准分配相比，较早切换少解一局，多展开 1,549 个节点。
+
+完整报告与 108 份胜局轨迹独立复跑逐字节一致。逐项复核了 150 个方案结果、100 个首轮和 31 个后继分支。逐局结果及隔离核验见 `reports/heuristic_stage_budgets_4001_4050/`。
+
+~~~powershell
+python -B -S -m benchmarks.compare_heuristic_stage_budgets --verification reports/winning_node_limits_3851_4000/verification.json --output-dir reports/heuristic_stage_budgets_4001_4050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

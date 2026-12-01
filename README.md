@@ -429,6 +429,8 @@ python summarize_policy_comparisons.py --comparison reports/policy_compare_run_a
 
 对其中五个追加阶段胜局逐档复核保留节点上限。3957 沿原队列首次解出需要累计保留 4,482 个节点，四条获胜的启发式分支均需要超过 1,000 个保留节点。 [七条获胜路径的最低节点上限](docs/ai_experiment_notes.md#追加阶段的最低保留节点上限)
 
+在新发牌 seed 4001–4050 上，首轮 3,500 加分支 1,500 解出 35 局，标准启发式分配解出 36 局，直接搜索解出 37 局。 [更早切换分支的独立 50 局对照](docs/ai_experiment_notes.md#更早切换分支的独立-50-局对照)
+
 `initial_branch_search.solve_foundation_routed_initial` 可运行冻结的两阶段规则。首轮同时采集归堆峰值和保留续搜队列，随后只执行选中的追加路径。调用方传入合法动作评分器。 [单路径执行验收](docs/ai_experiment_notes.md#冻结阈值的单路径执行)
 
 `python -m benchmarks.time_initial_branch_search --confirmation <三批汇总> --output-dir <新目录>` 在同一批发牌上重跑四种主方案，轮换计时顺序，并校验每次搜索的走法和节点计数。 [CPU 计时结果与复现命令](docs/ai_experiment_notes.md#三批发牌的-cpu-计时)
