@@ -1229,6 +1229,26 @@ python -B -S -m benchmarks.compare_tail_progress_probe --frontier-verification r
 python -B -S -m benchmarks.compare_tail_retry_allocations --terminal-verification reports/terminal_tail_retry_4051_4150/verification.json --output-dir reports/tail_retry_allocations_4051_4150_reproduction
 ~~~
 
+### 在新发牌上复核双排序重试
+
+首次求解 seed 4151–4200 前，冻结低牌压埋优先 2,500 节点加默认排序 7,500 节点的双排序方案。与两个全额 10,000 节点单排序方案比较，仅对现行末段分流未解的发牌运行重试。正式归档链核对 87 个训练发牌、17 个验证发牌、100 个校准发牌及 650 个既往评估发牌。另复查 143 个可能含相关 seed 或区间的本地文本归档，两项检查均无重叠。检查结果见 `reports/tail_retry_holdout_design_4151_4200/isolation.json`。
+
+末段分流共解出 34/50，包含 31 局首轮胜局、1 局续搜胜局和 2 局分支胜局，合计展开 88,355 个节点。下面的重试展开量只计入 16 个未解发牌上的追加搜索。
+
+| 追加方案 | 重试解出 | 加上末段分流后的总覆盖 | 重试展开节点 |
+| --- | ---: | ---: | ---: |
+| 默认排序 10,000 | 9/16 | 43/50 | 107,098 |
+| 低牌压埋优先 10,000 | 3/16 | 37/50 | 119,353 |
+| 低牌压埋优先 2,500，未解再用默认排序 7,500 | 6/16 | 40/50 | 118,143 |
+
+双排序的首段无胜局，六局均由次段解出。全额默认排序也解出了这六局，并额外解出 4171、4188 和 4200，累计少展开 11,045 个节点。全额低牌压埋优先独有 4182，两种全额单排序合计覆盖 10 个未解发牌。历史 32 局和新批 16 局的两种单排序相对表现不同，当前保留手动排序选择，冻结双排序留作离线对照。
+
+用独立单次搜索复核了 50 个分流结果、64 次追加搜索和 48 个重试方案结果。报告及 52 份胜局轨迹复跑逐字节一致。模拟隔离记录出现重叠时，命令在创建输出目录前拒绝执行。见 `reports/tail_retry_holdout_4151_4200/comparison.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.verify_tail_retry_holdout --calibration-verification reports/tail_retry_allocations_4051_4150/verification.json --isolation reports/tail_retry_holdout_design_4151_4200/isolation.json --output-dir reports/tail_retry_holdout_4151_4200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

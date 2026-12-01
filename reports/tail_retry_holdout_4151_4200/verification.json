@@ -1,0 +1,20 @@
+{
+  "byte_identical_reproduction": true,
+  "independent_counts": {
+    "retry_schedule_records": 48,
+    "retry_trials": 64,
+    "routing_continuation": 1,
+    "routing_first_stage": 31,
+    "routing_heuristic_branch": 18
+  },
+  "independent_routing_cases": 50,
+  "isolation_verified_before_search": true,
+  "recomputed_retry_misses": 16,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c8e4ded043e42c20bedb036e7aec393e2547d9df60abdb347306568c9e7451d8",
+    "size_bytes": 967031
+  },
+  "tampered_isolation_rejected_before_output": true,
+  "winning_traces_verified": 52
+}

@@ -1,0 +1,93 @@
+{
+  "archive_scan_before_search": {
+    "candidate_files_by_format": {
+      ".csv": 1,
+      ".json": 135,
+      ".jsonl": 5,
+      ".txt": 2
+    },
+    "matching_seed_fields_or_ranges": [],
+    "roots": [
+      "reports",
+      "experiments",
+      "models",
+      "benchmarks"
+    ],
+    "selected_by": [
+      "numeric candidate seeds",
+      "explicit seed and deal ranges"
+    ]
+  },
+  "calibration_verification_sha256": "85426e0cf178144d98763cceea9161ffbf08c70855db2553e0769201c284cbc9",
+  "cohort": [
+    4151,
+    4152,
+    4153,
+    4154,
+    4155,
+    4156,
+    4157,
+    4158,
+    4159,
+    4160,
+    4161,
+    4162,
+    4163,
+    4164,
+    4165,
+    4166,
+    4167,
+    4168,
+    4169,
+    4170,
+    4171,
+    4172,
+    4173,
+    4174,
+    4175,
+    4176,
+    4177,
+    4178,
+    4179,
+    4180,
+    4181,
+    4182,
+    4183,
+    4184,
+    4185,
+    4186,
+    4187,
+    4188,
+    4189,
+    4190,
+    4191,
+    4192,
+    4193,
+    4194,
+    4195,
+    4196,
+    4197,
+    4198,
+    4199,
+    4200
+  ],
+  "formal_isolation_groups": {
+    "calibration": {
+      "distinct_deals": 100,
+      "overlap": []
+    },
+    "previous_evaluation": {
+      "distinct_deals": 650,
+      "overlap": []
+    },
+    "training": {
+      "distinct_deals": 87,
+      "overlap": []
+    },
+    "validation": {
+      "distinct_deals": 17,
+      "overlap": []
+    }
+  },
+  "frozen_schedule": "buried-first-2500_then_default-7500"
+}
