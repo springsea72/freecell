@@ -228,7 +228,10 @@ class FreeCellGame:
     def apply_move(self, move: Move) -> bool:
         if not self.can_apply_move(move):
             return False
+        return self._apply_legal_move(move)
 
+    def _apply_legal_move(self, move: Move) -> bool:
+        """Apply a move already validated for this exact position."""
         if move.move_type == MoveType.COL_TO_COL:
             moving = self.columns[move.from_idx][-move.count:]
             del self.columns[move.from_idx][-move.count:]

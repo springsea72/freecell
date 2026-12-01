@@ -1331,6 +1331,26 @@ python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_or
 python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --baseline d109d0a --rounds 2 --output reports/retry_state_key_optimization_4051_4200_reproduction/timings.json
 ~~~
 
+### 复用标准求解已校验的动作
+
+标准牌局枚举候选时已检查牌序、落点和可搬张数。无观察器的标准搜索直接用这些候选构建下一牌面，与公开 `apply_move` 共用移动逻辑。公开调用先校验，观察器可编辑候选的搜索和自定义牌局仍使用公开接口。
+
+从 26 条归档胜局的 3,089 个移动前牌面逐一比较 54,847 个候选执行后的完整牌面键，五种移动均一致，源牌面保持原样。候选包括 8,447 次多张牌移动和 9,662 次空当自动选位。公开接口拒绝 15,445 次跨五种移动类型的无效索引测试，牌面未改动。10 次搜索在 2,500 节点处暂停，上限提高至 10,000 节点后续搜，完整结果与归档一致。4 次带观察器的对照中，18,201 个子节点回调与基线一致，其中 4,782 条为观察器插入后被拒绝的候选。
+
+在 Windows 11、Python 3.13.14 下与 `1a250e2` 配对计时。沿用 48 个归档发牌、两种排序、10,000 节点上限和两轮交替顺序。两版本各使用自己的求解器和牌局模型。表中的 CPU 时间为两轮整批累计值的中位数。
+
+| 排序 | 每轮求解数 | 基线 CPU | 复用校验后 CPU | CPU 时间减少 |
+| --- | ---: | ---: | ---: | ---: |
+| 默认 | 48 | 25.586 秒 | 23.672 秒 | 7.48% |
+| 低牌压埋优先 | 48 | 24.781 秒 | 22.695 秒 | 8.42% |
+| 两种合计 | 96 | 50.367 秒 | 46.367 秒 | 7.94% |
+
+整批经过时间中位数由 50.726 秒降至 46.649 秒。384 次计时求解的完整走法、结束原因和搜索计数均与归档一致。已独立复算计时统计，并核对两份源码的指纹与配对顺序。见 `reports/retry_move_validation_4051_4200/timings.json` 和 `verification.json`。
+
+~~~powershell
+python -B -S -m benchmarks.measure_retry_scoring --verification reports/retry_order_divergence_4051_4200/verification.json --baseline 1a250e2 --rounds 2 --output reports/retry_move_validation_4051_4200_reproduction/timings.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

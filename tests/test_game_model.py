@@ -180,7 +180,7 @@ class FreeCellGameTests(unittest.TestCase):
             reference = game.clone()
             child = game._clone_search_layout(move)
             self.assertTrue(reference.apply_move(move))
-            self.assertTrue(child.apply_move(move))
+            self.assertTrue(child._apply_legal_move(move))
             self.assertEqual(before, game.state_key(), move)
             full_key = child.state_key()
             updated_key = child._state_key_after_search_move(before, move)

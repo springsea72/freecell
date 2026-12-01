@@ -54,6 +54,44 @@ class SolverTests(unittest.TestCase):
         self.assertTrue(result.solved)
         self.assertEqual(before, game.state_key())
 
+    def test_plain_search_reuses_validation_but_observed_search_checks_edited_candidates(self):
+        game = two_step_home_game()
+        with patch.object(FreeCellGame, "apply_move", autospec=True, side_effect=FreeCellGame.apply_move) as apply:
+            plain = solve(game, max_nodes=20, max_depth=5)
+            apply.assert_not_called()
+
+        invalid = Move(MoveType.COL_TO_COL, 0, 0)
+        rejected = []
+
+        def edit_candidates(node_id, state_key, depth, moves):
+            moves.insert(0, invalid)
+
+        def collect_rejected(node_id, move, key, depth, duplicate, applied):
+            if not applied:
+                rejected.append((move, key, duplicate))
+
+        observer = {"on_expand": edit_candidates, "on_child": collect_rejected}
+        observed = solve(game, max_nodes=20, max_depth=5, observer=observer)
+
+        self.assertEqual(plain, observed)
+        self.assertEqual([(invalid, None, False)] * plain.expanded_nodes, rejected)
+
+    def test_custom_game_keeps_its_move_application_rules(self):
+        class RejectingGame(FreeCellGame):
+            def apply_move(self, move):
+                return False
+
+        subclass_game = RejectingGame(seed=1)
+        instance_game = FreeCellGame(seed=1)
+        instance_game.apply_move = lambda move: False
+
+        for game in (subclass_game, instance_game):
+            with self.subTest(game_type=type(game)):
+                self.assertTrue(game.generate_legal_moves())
+                result = solve(game, max_nodes=20, max_depth=5)
+                self.assertEqual("frontier_exhausted", result.reason)
+                self.assertEqual(0, result.generated_nodes)
+
     def test_solver_returned_moves_are_legal_on_clone(self):
         game = two_step_home_game()
         result = solve(game, max_nodes=20, max_depth=5)
@@ -161,7 +199,7 @@ class SolverTests(unittest.TestCase):
         game = two_step_home_game()
         first, continuation = solve_with_continuation(game, max_nodes=2, collapse_symmetries=True)
         self.assertEqual("max_nodes_exceeded", first.reason)
-        with patch.object(FreeCellGame, "apply_move", side_effect=AssertionError("search should be cancelled")):
+        with patch.object(FreeCellGame, "_apply_legal_move", side_effect=AssertionError("search should be cancelled")):
             cancelled = continuation.resume(20, cancel_requested=lambda: True)
         self.assertEqual("cancelled", cancelled.reason)
         self.assertEqual(first.generated_nodes, cancelled.generated_nodes)

@@ -163,6 +163,13 @@ def _search_steps(
     reached_node_limit = False
     reached_depth_limit = False
     share_untouched_piles = observer is None and type(start) is FreeCellGame
+    # Observers can edit the candidate list, and custom games can override validation.
+    use_validated_moves = (
+        share_untouched_piles
+        and len(start.columns) == 8
+        and len(start.free_cells) == 4
+        and vars(start).keys() <= {"columns", "free_cells", "home_cells"}
+    )
 
     while frontier:
         if cancel_requested is not None and cancel_requested():
@@ -233,7 +240,8 @@ def _search_steps(
                 continue
             child = current._clone_search_layout(move) if share_untouched_piles else current._clone_search_layout()
             child_depth = node.depth + 1
-            if not child.apply_move(move):
+            applied = child._apply_legal_move(move) if use_validated_moves else child.apply_move(move)
+            if not applied:
                 _notify(observer, "on_child", node_idx, move, None, child_depth, False, False)
                 continue
 

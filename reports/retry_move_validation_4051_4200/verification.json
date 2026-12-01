@@ -1,0 +1,32 @@
+{
+  "baseline_commit": "1a250e2085fa1daefaa9b6123c448e06dcd9c8c4",
+  "compared_moves_by_type": {
+    "COL_TO_COL": 21923,
+    "COL_TO_FREE": 25150,
+    "COL_TO_HOME": 1901,
+    "FREE_TO_COL": 5611,
+    "FREE_TO_HOME": 262
+  },
+  "continuation_results_matched_to_archive": 10,
+  "current_solver_and_game_model_digests_verified": true,
+  "distinct_timing_cases": 96,
+  "each_variant_first_once_per_case": true,
+  "implicit_free_moves": 9662,
+  "implicit_free_moves_to_nonzero_slot": 6126,
+  "invalid_public_applications_rejected_without_mutation": 15445,
+  "move_applications_matched": 54847,
+  "multi_card_moves": 8447,
+  "observed_searches_matched_to_previous": 4,
+  "observer_child_events_matched": 18201,
+  "observer_injected_invalid_moves_rejected": 4782,
+  "paired_statistics_independently_recomputed": true,
+  "searches_resumed_from_2500_nodes": 10,
+  "source_positions": 3089,
+  "timed_searches_matched_to_archive": 384,
+  "timings": {
+    "path": "timings.json",
+    "sha256": "7ce4f33a16fd62d270fdd9c3765ccaef74defe2752e24a482903b8a44a9770cb",
+    "size_bytes": 58825
+  },
+  "winning_traces_used": 26
+}
