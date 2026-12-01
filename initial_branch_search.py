@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from game_model import Move, symmetric_state_key
+from game_model import Move, Suit, symmetric_state_key
 from solver import FoundationStats, SolveResult, solve, solve_with_continuation
 
 
@@ -11,6 +11,7 @@ FALLBACK_NODES = 1250
 INITIAL_DEPTH = 200
 FOUNDATION_CONTINUATION_THRESHOLD = 30
 TAIL_EXPANSIONS = 250
+TOP_PENDING = 20
 
 
 @dataclass(frozen=True)
@@ -80,16 +81,47 @@ def tail_peak_improved(peak, first_peak_expansion, expanded_nodes):
     return bool(peak) and first_peak_expansion is not None and expanded_nodes - first_peak_expansion < TAIL_EXPANSIONS
 
 
-def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None, cancel_requested=None):
+def pending_head(pause):
+    """Return the first positions still waiting to be expanded."""
+    if pause.during_expansion:
+        return pause.frontier[:TOP_PENDING]
+    return (pause.active, *pause.frontier[:TOP_PENDING - 1])
+
+
+def foundation_cards(state):
+    return sum(map(len, state[2]))
+
+
+def can_move_home(state):
+    columns, free_cells, foundations = state
+    next_rank = {suit.name: len(pile) + 1 for suit, pile in zip(Suit, foundations, strict=True)}
+    exposed = [column[-1] for column in columns if column] + [card for card in free_cells if card is not None]
+    return any(rank == next_rank[suit] for suit, rank in exposed)
+
+
+def pending_near_peak_home(pause, peak):
+    return peak is not None and any(
+        foundation_cards(node.state_key) >= peak - 1 and can_move_home(node.state_key) for node in pending_head(pause)
+    )
+
+
+def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None,
+                          use_pending_home=False, cancel_requested=None):
     stats = FoundationStats()
+    pending_home = False
+
+    def check_pending(pause):
+        nonlocal pending_home
+        pending_home = pending_near_peak_home(pause, stats.peak_cards)
+
     first, queue = solve_with_continuation(
         board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True,
-        cancel_requested=cancel_requested, foundation_stats=stats,
+        cancel_requested=cancel_requested, foundation_stats=stats, on_pause=check_pending if use_pending_home else None,
     )
     peak, first_peak = stats.peak_cards, stats.first_peak_expansion
     if first.solved or queue is None or (cancel_requested is not None and cancel_requested()):
         return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
-    if should_continue(peak, first_peak, first.expanded_nodes):
+    if should_continue(peak, first_peak, first.expanded_nodes) or pending_home:
         result = queue.resume(FIRST_STAGE_NODES + FALLBACK_NODES, cancel_requested=cancel_requested)
         return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak)
 
@@ -121,11 +153,13 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
     )
 
 
-def solve_tail_progress_initial(board, *, opening_selector=None, cancel_requested=None):
+def solve_tail_progress_initial(board, *, opening_selector=None, use_pending_home=False, cancel_requested=None):
     """Continue after a late foundation peak, or search the selected opening.
 
     An opening selector receives the initial board and returns a (move, child)
     pair or None. The default selector takes the second heuristic successor.
+    The optional queue signal also continues when a pending position can move
+    a card home and its foundation count is within one card of the peak.
     """
-    return _solve_routed_initial(board, tail_peak_improved, opening_selector=opening_selector,
+    return _solve_routed_initial(board, tail_peak_improved, opening_selector=opening_selector, use_pending_home=use_pending_home,
                                  cancel_requested=cancel_requested)

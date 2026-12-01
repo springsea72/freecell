@@ -2086,6 +2086,25 @@ python -B -m benchmarks.compare_opening_queue_routes_holdout --verification repo
 python -B -m benchmarks.analyze_opening_queue_routes_holdout --verification reports/opening_queue_route_holdout_4801_4850/verification.json --output-dir reports/opening_queue_route_successors_4801_4850_reproduction
 ~~~
 
+### 近峰归堆信号的独立 50 局验证
+
+首次搜索前固定 seed 4851–4900，核对前 1,100 局评估和训练、验证、校准发牌的隔离。候选在末段规则触发，或前 20 个待展开牌面中存在距已展开归堆峰值至多一张且可立即归堆的牌面时续搜。其余首轮失败发牌走融合第一类的动作组合代表。各方案按原设置使用 3,750 节点首轮和 1,250 节点单路线，直接搜索为 5,000 节点。
+
+| 方案 | 解出局数 | 首轮之后补回的发牌 | 展开节点 |
+| --- | ---: | --- | ---: |
+| 直接搜索 | 38/50 | 4855、4880、4883、4886 | 80,915 |
+| 固定融合第一类 | 34/50 | 无 | 80,558 |
+| 末段规则＋融合第一类 | 36/50 | 4880、4886 | 79,638 |
+| 末段或近峰归堆信号＋融合第一类 | 36/50 | 4880、4886 | 81,726 |
+
+新增信号把 4851、4876、4898、4899 从开局分支改为原队列，四局在两条路线都未解出，合计多展开 2,088 个节点。两种分流共同漏过原队列可解的 4855 和 4883。两局均有待展开牌面归堆数距峰值至多一张，但前 20 个待展开牌面中没有同时满足立即归堆条件的牌面。
+
+执行入口按选中的单路线调用搜索和模型。核对全部 50 局实际调用、100 次基准初始搜索、16 次分支搜索和 320 个待展开牌面。历史 4848 验证了新增信号会恢复原队列并跳过模型选步。旧 150 局校准报告和本批报告均逐字节复跑一致，本批同时核对 72 份胜局轨迹。见 `reports/opening_pending_home_holdout_4851_4900/verification.json`。
+
+~~~powershell
+python -B -m benchmarks.compare_opening_pending_home_holdout --verification reports/opening_queue_route_successors_4801_4850/verification.json --output-dir reports/opening_pending_home_holdout_4851_4900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

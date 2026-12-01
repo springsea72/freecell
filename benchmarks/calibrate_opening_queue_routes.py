@@ -9,7 +9,7 @@ from artifact_integrity import read_file_reference
 from benchmarks import compare_opening_fusion_class_ranks_holdout as rank_holdout
 from benchmarks import compare_opening_fusion_route_holdout as route_holdout
 from benchmarks import compare_opening_fusion_tie_rules_holdout as tie_holdout
-from benchmarks.analyze_paused_frontier import TOP_PENDING, _describe_node
+from benchmarks.analyze_paused_frontier import _describe_node
 from benchmarks.calibrate_opening_fusion_route import _archive, _linked_archive, _read_opening
 from benchmarks.compare_initial_fallback_holdout import _summarize
 from benchmarks.time_initial_branch_search import _check_result
@@ -17,7 +17,10 @@ from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
-from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TAIL_EXPANSIONS, tail_peak_improved
+from initial_branch_search import (
+    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TAIL_EXPANSIONS, TOP_PENDING,
+    pending_head, pending_near_peak_home, tail_peak_improved,
+)
 from solver import DEFAULT_SEARCH_PRIORITY, FoundationStats, solve_with_continuation
 from trace_io import verify_trace
 
@@ -64,12 +67,11 @@ def _pause_signals(pause, stats):
     peak = stats.peak_cards
     peak_at = stats.first_peak_expansion
     active = _describe_node(pause.active)
-    heap_head = [_describe_node(node) for node in pause.frontier[:TOP_PENDING]]
-    ready = heap_head if pause.during_expansion else [active, *heap_head][:TOP_PENDING]
+    ready = [_describe_node(node) for node in pending_head(pause)]
     pending_peak = max((node["foundation_cards"] for node in ready), default=None)
     signals = {"tail_peak": tail_peak_improved(peak, peak_at, pause.expanded_nodes),
                "new_pending_peak": pending_peak is not None and pending_peak > peak,
-               "near_peak_with_home_move": any(node["foundation_cards"] >= peak - 1 and node["can_move_home"] for node in ready),
+               "near_peak_with_home_move": pending_near_peak_home(pause, peak),
                "pending_within_one": pending_peak is not None and pending_peak >= peak - 1}
     return {"first_stage_peak": peak, "first_peak_expansion": peak_at,
             "expansions_since_first_peak": pause.expanded_nodes - peak_at,

@@ -11,29 +11,17 @@ from benchmarks.time_initial_branch_search import _check_result
 from benchmarks.verify_foundation_routing import _verified_report
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
-from game_model import FreeCellGame, Suit
-from initial_branch_search import FIRST_STAGE_NODES, INITIAL_DEPTH, tail_peak_improved
+from game_model import FreeCellGame
+from initial_branch_search import (
+    FIRST_STAGE_NODES, INITIAL_DEPTH, TOP_PENDING, can_move_home, foundation_cards, pending_head, tail_peak_improved,
+)
 from solver import FoundationStats, solve, solve_with_continuation
 from trace_io import move_to_dict
 
 
-TOP_PENDING = 20
-
-
-def _foundation_cards(state):
-    return sum(map(len, state[2]))
-
-
-def _can_move_home(state):
-    columns, free_cells, foundations = state
-    next_rank = {suit.name: len(pile) + 1 for suit, pile in zip(Suit, foundations, strict=True)}
-    exposed = [column[-1] for column in columns if column] + [card for card in free_cells if card is not None]
-    return any(rank == next_rank[suit] for suit, rank in exposed)
-
-
 def _describe_node(node):
     return {"node_id": node.node_id, "depth": node.depth, "priority": list(node.priority),
-            "foundation_cards": _foundation_cards(node.state_key), "can_move_home": _can_move_home(node.state_key)}
+            "foundation_cards": foundation_cards(node.state_key), "can_move_home": can_move_home(node.state_key)}
 
 
 def _resume_milestones(counts, cut, peak):
@@ -101,14 +89,14 @@ def _measure(source, case, target):
     replayed = solve(board, TOTAL_NODES, observer={"on_expand": record}, **options)
     if replayed != final or len(observed) != final.expanded_nodes:
         raise ValueError("expansion observer changed the direct search result")
-    counts = [_foundation_cards(key) for key, _depth in observed]
+    counts = [foundation_cards(key) for key, _depth in observed]
     before = counts[:pause.expanded_nodes]
     if max(before) != peak or before.index(peak) + 1 != peak_at:
         raise ValueError("observed first-stage peak differs from the pause")
 
     heap_head = [_describe_node(node) for node in pause.frontier[:TOP_PENDING]]
     active = _describe_node(pause.active)
-    ready = heap_head if pause.during_expansion else [active, *heap_head][:TOP_PENDING]
+    ready = [_describe_node(node) for node in pending_head(pause)]
     ahead = ready[0]["foundation_cards"] if ready else 0
     signals = {
         "tail_peak": tail_peak_improved(peak, peak_at, pause.expanded_nodes),

@@ -1,0 +1,105 @@
+{
+  "additional_queue_seeds": [
+    4851,
+    4876,
+    4898,
+    4899
+  ],
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 72,
+  "cancelled_before_opening_selector": true,
+  "candidate_routes": {
+    "continuation": [
+      4851,
+      4874,
+      4876,
+      4880,
+      4882,
+      4886,
+      4898,
+      4899
+    ],
+    "first_stage": [
+      4852,
+      4853,
+      4854,
+      4856,
+      4857,
+      4858,
+      4859,
+      4860,
+      4861,
+      4862,
+      4864,
+      4865,
+      4866,
+      4867,
+      4868,
+      4869,
+      4870,
+      4872,
+      4873,
+      4875,
+      4877,
+      4878,
+      4881,
+      4885,
+      4887,
+      4888,
+      4889,
+      4890,
+      4892,
+      4893,
+      4894,
+      4895,
+      4896,
+      4897
+    ],
+    "model_branch": [
+      4855,
+      4863,
+      4871,
+      4879,
+      4883,
+      4884,
+      4891,
+      4900
+    ]
+  },
+  "candidate_search_calls_verified": 50,
+  "deals": 50,
+  "historical_calibration_byte_identical_reproduction": true,
+  "historical_continuation_witness": 4848,
+  "independent_opening_searches": 16,
+  "independent_root_searches": 100,
+  "overlap_rejected_before_output": {
+    "calibration_diagnostic": {
+      "reason": "new deals overlap training or calibration evidence",
+      "seed": 3501
+    },
+    "frozen_validation": {
+      "reason": "new deals overlap checkpoint validation_seeds",
+      "seed": 13
+    },
+    "historical_evaluation": {
+      "reason": "new deals overlap earlier evaluations or the historical archive is incomplete",
+      "seed": 4848
+    },
+    "value_training": {
+      "reason": "new deals overlap checkpoint value_train_seeds",
+      "seed": 3701
+    }
+  },
+  "pause_snapshots_verified": 16,
+  "pending_positions_checked": 320,
+  "prior_archived_deals_verified": 1100,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a60b93264486563f8e2b0a9b3206f8eff7cd6e0a1a11610b2f8c674b6f315f59",
+    "size_bytes": 1258735
+  },
+  "resumed_searches_matched": 16,
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true,
+  "winning_traces_verified": 72
+}
