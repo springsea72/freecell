@@ -1628,6 +1628,26 @@ python -B -S -m benchmarks.measure_initial_opening_node_limits --verification re
 python -B -S -m benchmarks.build_initial_opening_value_dataset --verification reports/initial_fallback_training_3701_3750/verification.json --output-dir reports/initial_opening_value_dataset_3701_3750_reproduction
 ~~~
 
+### 固定预算价值监督的四折训练对照
+
+沿用数据清单的四个发牌折。每折从同一份原比较、价值权重 0.1 的冻结 v4 checkpoint 出发。训练前固定随机 seed 123、CPU 单线程、Adam、20 轮、批大小 32、学习率 0.001 和未加权价值均方误差。两组使用相同的样本顺序和固定轮数，动作与进度输出层均冻结。只更新价值头的一组保留原共享状态编码器，另一组同时更新价值头和共享状态编码器。每个发牌只在所属验证折评分一次，合计 12 局、414 个合法首步。
+
+| 方案 | 后继价值 RMSE | 后继价值同局坐标胜负配对 | 后继价值对称代表胜负配对 | 动作原始分数变化 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结 v4 | 0.5014 | 306/869（35.2%） | 29/77（37.7%） | 0/414 |
+| 只更新价值头 | 0.3120 | 549/869（64.6%） | 49/69（71.0%） | 0/414 |
+| 更新价值头与共享编码器 | 0.3297 | 360/869（41.4%） | 34/77（44.2%） | 414/414 |
+
+胜负配对只来自含正例的 4 局。对称代表使用各自排序后保留的实际坐标，所以代表配对数量可随排序变化。按后继价值选对称代表时，仅更新价值头的第一名和第二名分别命中 3710 和 3740，同时更新编码器的第二名命中 3718，冻结模型的两个名次均未命中。
+
+同时更新编码器后，动作原始分数平均绝对变化为 1.077。加固定启发式调整后，第一代表逐局相同，第二代表仅在 3708 变化，该局全部首步在分支预算内未解出。四个含正例的发牌中，动作组合评分的首个获胜代表名次均保持为 2、3、7、7，三个版本的动作组合评分第二名都命中 3710。
+
+8 份 checkpoint 通过独立复训和张量逐项核对。另重算 1,242 个后继价值、1,242 个动作原始分数和 2,484 条排名。各折的训练与验证发牌、冻结模型原训练拆分及预留 seed 4401–4450 已核对，训练使用各自的发牌集合。完整复跑的报告和 8 份 checkpoint 逐字节一致。结果及核验见 `reports/initial_opening_value_folds_3701_3750/`，复跑需保留原比较的本地冻结 checkpoint 和训练归档。
+
+~~~powershell
+python -B -m benchmarks.train_initial_opening_value_folds --verification reports/initial_opening_value_dataset_3701_3750/verification.json --training-verification reports/initial_fallback_ablation_123/verification.json --output-dir reports/initial_opening_value_folds_3701_3750_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

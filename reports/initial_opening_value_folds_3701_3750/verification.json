@@ -1,0 +1,21 @@
+{
+  "byte_identical_checkpoints": 8,
+  "byte_identical_reproduction": true,
+  "checkpoint_split_overlaps": 0,
+  "folds_verified": 4,
+  "frozen_output_parameter_checks": 8,
+  "held_out_deals_scored": 12,
+  "held_out_openings_scored": 414,
+  "independent_rank_entries": 2484,
+  "independent_raw_action_scores": 1242,
+  "independent_successor_value_scores": 1242,
+  "independently_retrained_parameter_matches": 8,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a314a8eeba8555bc528a64542619e22d59f91d1464ea4d88259ba6238849b3aa",
+    "size_bytes": 816878
+  },
+  "reserved_deals_used": 0,
+  "summary_independently_recounted": true,
+  "temporary_duplicate_removed": true
+}
