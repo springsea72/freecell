@@ -3304,6 +3304,24 @@ python -B -m benchmarks.verify_fusion_two_stage_gui --terminal-verification repo
 python -B -m benchmarks.compare_selected_opening_search_priorities --verification reports/opening_promotion_priorities_5601_6050/verification.json --output-dir reports/selected_opening_priorities_5601_6050_reproduction
 ~~~
 
+### 两级筛选失败后的首步重试
+
+在预留 6051–6100 原样执行 `autoplay.py --fusion-two-stage`，首轮和现有分支流程共用 5,000 节点总上限。仅在模型分支未解时，在同一个冻结融合首步下从新队列运行默认与低牌压埋优先重试。每条重试单独使用额外 1,250 节点，深度 199 并启用对称去重。发牌在运行前与 2,300 个历史评估发牌、模型训练及验证、读出拟合及回顾、校准证据核对隔离。
+
+| 方案 | 解出局数 | 新增胜局 | 额外展开 | 总展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行两级筛选 | 42 | — | 0 | 58,938 |
+| 默认排序重试 | 42 | 0 | 4,869 | 63,807 |
+| 低牌压埋优先重试 | 42 | 0 | 3,840 | 62,778 |
+
+本批有 39 局在首轮结束，6 局续搜原队列，5 局转入模型分支。6058、6062、6072、6074、6098 符合重试条件，两种排序均未解出。历史 60 个触发局中有 53 局符合相同条件，默认重试补回 5763、5976，低牌压埋优先补回 5660、5918。历史结果和独立批次分别统计。现有公开重试选项继续沿用原配置。
+
+50 个终端基线和 10 次重试全部独立复算，42 份胜局轨迹均精确重放。完整报告与轨迹逐字节复现，10 个重叠或越界发牌均在搜索和写盘前被拒绝。 [逐局报告](../reports/selected_opening_retry_holdout_6051_6100/comparison.json) · [独立核验](../reports/selected_opening_retry_holdout_6051_6100/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_selected_opening_retry_priorities --verification reports/selected_opening_priorities_5601_6050/verification.json --output-dir reports/selected_opening_retry_holdout_6051_6100_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

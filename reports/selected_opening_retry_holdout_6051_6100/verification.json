@@ -1,0 +1,33 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 42,
+  "counts": {
+    "primary_console_runs_independently_checked": 50,
+    "retry_searches_independently_replayed": 10
+  },
+  "historical_pilot_independently_recounted": true,
+  "overlap_rejected_before_output": {
+    "13": "new deals overlap checkpoint validation_seeds",
+    "3501": "new deals overlap training or calibration evidence",
+    "3701": "new deals overlap checkpoint value_train_seeds",
+    "4687": "the new deals overlap the extension readout's training or review",
+    "4809": "the new deals overlap the readout training or review split",
+    "5616": "the new deals overlap the extension readout's training or review",
+    "5812": "the new deals overlap the extension readout's training or review",
+    "5918": "the new deals overlap the finalist readout fit",
+    "6050": "new deals overlap historical evaluations or have incomplete coverage",
+    "6101": "expected the reserved 6051–6100 deals in increasing order"
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "940cb61c1da9244bb85d80131e953478502de4efbaf56cb533807c6fb59c5310",
+    "size_bytes": 49547
+  },
+  "routes": {
+    "continuation": 6,
+    "first_stage": 39,
+    "model_branch": 5
+  },
+  "summary_independently_recounted": true,
+  "winning_traces_independently_replayed": 42
+}
