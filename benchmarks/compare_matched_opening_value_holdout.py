@@ -1,4 +1,4 @@
-"""Compare the frozen, 61-deal, and 74-deal first-probe scores on two holdouts."""
+"""Compare the frozen, 61-deal, and 74-deal first-probe scores on three holdouts."""
 
 import argparse
 from collections import Counter
@@ -35,6 +35,7 @@ from trace_io import moves_from_trace
 
 FROZEN, PREVIOUS, MATCHED = METHODS = ("frozen_20", "balanced_61_20", "pairwise_74_20")
 REPLICATION_DEALS = list(range(7251, 7301))
+CONFIRMATION_DEALS = list(range(7301, 7351))
 SETTINGS = {
     **{key: value for key, value in FINALIST_SETTINGS.items() if key not in
        ("first_probe_score", "final_scores", "rank_fusion_weights", "component_rank_tie")},
@@ -251,7 +252,7 @@ def _winning_traces(rows):
     return traces
 
 
-def _first_holdout(verification, target, refs, splits, count):
+def _check_holdout(verification, target, refs, splits, count, deals, *, first=None):
     path, report, archive = _archive(verification, target, summary_key=SUMMARY_KEY)
     proof = json.loads(verification.read_bytes())
     actual = {name: (_reference(*read_file_reference(path, ref), target) if "path" in ref else
@@ -260,37 +261,51 @@ def _first_holdout(verification, target, refs, splits, count):
     rows = report["cases"]
     traces = _winning_traces(rows)
     if (report["settings"] != SETTINGS or report["splits"] != splits or actual != refs
-            or report["historical_deals_isolated"] != count or report["deals"] != DEALS
-            or [row["seed"] for row in rows] != DEALS or report["summary"] != _summary(rows)
-            or "pooled_summary" in report or proof["partition_seed_disjointness_verified"] is not True
+            or report["historical_deals_isolated"] != count or report["deals"] != deals
+            or [row["seed"] for row in rows] != deals or report["summary"] != _summary(rows)
+            or proof["partition_seed_disjointness_verified"] is not True
             or proof["terminal_baselines_reproduced"] != len(rows) or proof["paired_policy_outcomes_reproduced"] != len(METHODS) * len(rows)
             or proof["actual_staged_searches_reproduced"] != len(METHODS) * len(report["summary"]["model_branch_seeds"])
             or proof["exact_replayed_winning_traces"] != len(traces)):
-        raise ValueError("expected the verified first comparison with the same frozen readouts")
+        raise ValueError("expected the verified comparison with the same frozen readouts")
+    if first is None:
+        if "pooled_summary" in report:
+            raise ValueError("expected the single-cohort first comparison")
+    else:
+        joined = first["cases"] + rows
+        if (report["first_summary"] != first["summary"] or report["pooled_deals"] != first["deals"] + deals
+                or report["pooled_summary"] != _summary(joined)
+                or proof["pooled_summary_independently_recounted"] is not True
+                or proof["pooled_policy_outcomes_recounted"] != len(METHODS) * len(joined)
+                or proof["pooled_terminal_baselines_verified"] != len(joined)
+                or proof["pooled_exact_replayed_winning_traces"] != len(traces) + len(_winning_traces(first["cases"]))):
+            raise ValueError("the first two cohorts do not reproduce the verified pooled results")
+        _check_pooled(first["summary"], report["summary"], report["pooled_summary"])
     for row in rows:
         if set(row["methods"]) != set(METHODS):
-            raise ValueError("the first comparison does not cover all methods")
+            raise ValueError("the archived comparison does not cover all methods")
         if row["route"] == "model_branch":
             if set(row["trials"]) != set(METHODS):
-                raise ValueError("a first-cohort model branch lacks a live staged search")
+                raise ValueError("an archived model branch lacks a live staged search")
         elif (row["trials"] or row["shortlist"] or row["shortlist_winning_indices_at_1080"]
               or any(outcome != row["methods"][FROZEN] for outcome in row["methods"].values())):
-            raise ValueError("a first-cohort outcome changed outside the model branch")
+            raise ValueError("an archived outcome changed outside the model branch")
     for trace in traces.values():
         read_file_reference(path, trace)
     return report, archive
 
 
-def _replication_plan(target, refs, splits, count):
-    historical = set(range(3751, 3751 + count)) | set(DEALS)
-    new = set(REPLICATION_DEALS)
+def _replication_plan(target, refs, splits, count, past_deals, new_deals):
+    historical = set(range(3751, 3751 + count)) | set(past_deals)
+    new = set(new_deals)
     fit_and_review = set(splits["previous_training_deals"] + splits["matched_training_deals"] + splits["historical_review_deals"])
-    if (historical != set(range(3751, 7251)) or REPLICATION_DEALS != list(range(7251, 7301))
+    start = 3751 + count + len(past_deals)
+    if (historical != set(range(3751, start)) or new_deals != list(range(start, start + 50))
             or new.intersection(historical | fit_and_review)):
         raise ValueError("the replication deals intersect historical, training, or review deals")
     manifest, raw = read_file_reference(target, refs["frozen_manifest"])
     _check_model_splits(manifest, raw, new)
-    return len(historical), {**splits, "validation_deals": REPLICATION_DEALS}
+    return len(historical), {**splits, "validation_deals": new_deals}
 
 
 def _check_pooled(first, second, combined):
@@ -311,14 +326,20 @@ def _check_pooled(first, second, combined):
         raise ValueError("pooled differences between the two learned readouts do not match")
 
 
-def run(verification, output, *, first_holdout=None):
+def run(verification, output, *, first_holdout=None, second_holdout=None):
+    if second_holdout is not None and first_holdout is None:
+        raise ValueError("the third comparison requires both earlier holdouts")
     target = output / "comparison.json"
     routing, window, models, splits, count, refs = _inputs(verification, target)
-    deals, first = DEALS, None
+    deals, first, second = DEALS, None, None
     if first_holdout is not None:
-        first, refs["first_holdout"] = _first_holdout(first_holdout, target, refs, splits, count)
-        count, splits = _replication_plan(target, refs, splits, count)
+        first, refs["first_holdout"] = _check_holdout(first_holdout, target, refs, splits, count, DEALS)
+        count, splits = _replication_plan(target, refs, splits, count, DEALS, REPLICATION_DEALS)
         deals = REPLICATION_DEALS
+    if second_holdout is not None:
+        second, refs["second_holdout"] = _check_holdout(second_holdout, target, refs, splits, count, REPLICATION_DEALS, first=first)
+        count, splits = _replication_plan(target, refs, splits, count, REPLICATION_DEALS, CONFIRMATION_DEALS)
+        deals = CONFIRMATION_DEALS
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     for seed in deals:
@@ -332,10 +353,14 @@ def run(verification, output, *, first_holdout=None):
     report = {"inputs": refs, "settings": SETTINGS, "splits": splits, "historical_deals_isolated": count, "deals": deals,
               "cases": rows, "summary": summary}
     if first is not None:
-        joined = first["cases"] + rows
+        earlier_rows = first["cases"] if second is None else first["cases"] + second["cases"]
+        earlier_summary = first["summary"] if second is None else second["pooled_summary"]
+        joined = earlier_rows + rows
         pooled = _summary(joined)
-        _check_pooled(first["summary"], summary, pooled)
+        _check_pooled(earlier_summary, summary, pooled)
         report.update(first_summary=first["summary"], pooled_deals=[row["seed"] for row in joined], pooled_summary=pooled)
+    if second is not None:
+        report.update(second_summary=second["summary"], first_two_summary=second["pooled_summary"])
     return report
 
 
@@ -344,11 +369,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", required=True, type=Path, help="verified 74-deal fit")
     parser.add_argument("--first-holdout", type=Path, help="verified 7201–7250 comparison for the 7251–7300 replication")
+    parser.add_argument("--second-holdout", type=Path, help="verified 7251–7300 comparison for the 7301–7350 confirmation")
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(argv)
     target = args.output_dir / "comparison.json"
     try:
-        write_json(target, run(args.verification, args.output_dir, first_holdout=args.first_holdout))
+        write_json(target, run(args.verification, args.output_dir, first_holdout=args.first_holdout, second_holdout=args.second_holdout))
     except (ImportError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         print(f"matched opening value holdout failed: {exc}", file=sys.stderr)
         return 1

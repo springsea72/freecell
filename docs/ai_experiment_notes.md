@@ -4265,6 +4265,24 @@ python -B -m benchmarks.compare_matched_opening_value_holdout --verification rep
 python -B -m benchmarks.compare_matched_opening_value_holdout --verification reports/matched_opening_pause_value_folds_4651_7200/verification.json --first-holdout reports/matched_opening_value_holdout_7201_7250/verification.json --output-dir reports/matched_opening_value_holdout_7251_7300_reproduction
 ~~~
 
+### 扩充首档价值读出的 150 局独立确认
+
+7301–7350 使用前两批冻结的同一读出、初始路由和两级探测配置。入口核对 7201–7250 和 7251–7300 的正式报告、模型引用、逐局结果及胜局轨迹，复算此前百局汇总，并核对第三批与此前 3,550 个评估发牌及模型的训练、校准和回顾分区隔离。
+
+| 首档评分 | 7301–7350 解出 | 该批总展开 | 7201–7350 解出 | 三批总展开 | 三批相对冻结展开差 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 冻结 | 37/50 | 74,983 | 112/150 | 218,489 | 0 |
+| 61 局平衡二分类 | 37/50 | 74,879 | 112/150 | 218,501 | +12 |
+| 74 局同局成对 | 37/50 | 74,853 | 113/150 | 217,820 | −669 |
+
+第三批有 5 个模型分支，只有 7301 的八候选含一个在 1,080 节点内可解的首步，三个方案均未将它送入晋级名单，最终均选择坐标 8。三批共触发 11 个模型分支，三种评分都在 7236 和 7297 晋级至少一个可解首步。61 局和 74 局读出分别改变了 7 局和 9 局的最终首步。74 局读出保留全部 112 个冻结胜局，并独有 7297，较 61 局读出少展开 681 个节点。下一步用显式试用入口复现这组已验证结果。
+
+第三批报告和 37 份胜局轨迹逐字节复跑一致。两次第三批实跑各核对 50 次真实终端基线和 150 个策略结果；另用新搜索核对 40 个固定预算首步与 59 个不同的暂停上限。合并三批独立复算 450 个策略结果并回放 114 份轨迹。 [150 局配对结果](../reports/matched_opening_value_holdout_7301_7350/comparison.json) · [独立验收](../reports/matched_opening_value_holdout_7301_7350/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_matched_opening_value_holdout --verification reports/matched_opening_pause_value_folds_4651_7200/verification.json --first-holdout reports/matched_opening_value_holdout_7201_7250/verification.json --second-holdout reports/matched_opening_value_holdout_7251_7300/verification.json --output-dir reports/matched_opening_value_holdout_7301_7350_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
