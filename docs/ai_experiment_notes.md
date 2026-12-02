@@ -3601,6 +3601,23 @@ python -B -m benchmarks.verify_split_opening_retry_gui --verification reports/au
 python -B -m benchmarks.compare_opening_retry_split_cli --verification reports/opening_retry_split_holdout_6351_6400/verification.json --output-dir reports/opening_retry_split_cli_holdout_6401_6450_reproduction
 ~~~
 
+### 原始队列的追加预算校准
+
+从 6301–6450 的三批归档筛出 26 局。这些发牌在首轮后分流到原初始队列，累计 5,000 节点仍未解出。按原两级筛选的分流门槛复现每局，再用保留的队列逐档增加节点。每局的基线和四档结果都与对应上限的一次性搜索严格匹配，共核对 130 次。新增展开量以每局原有的 5,000 节点搜索为基准。
+
+| 追加上限 | 累计上限 | 新增胜局 | 26 局追加展开 |
+| ---: | ---: | --- | ---: |
+| 500 | 5,500 | 6384 | 9,782 |
+| 750 | 5,750 | 6384 | 14,607 |
+| 1,000 | 6,000 | 6384 | 19,673 |
+| 1,250 | 6,250 | 6384、6427 | 24,473 |
+
+逐节点扫描确认 6384 在累计 5,080 首次解出，较基线多展开 9 个节点。6427 在累计 6,235 首次解出，较基线多展开 349 个节点。两局均核对最低上限的相邻搜索并精确重跑保存的轨迹。按胜局数优先、实际展开量其次的规则，选出追加 1,250 节点供预留的 6451–6500 独立验证。 [逐局归档](../reports/initial_queue_extension_calibration_6301_6450/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_initial_queue_extension --verification reports/opening_retry_split_cli_holdout_6401_6450/verification.json --output-dir reports/initial_queue_extension_calibration_6301_6450_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

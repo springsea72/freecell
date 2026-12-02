@@ -101,3 +101,4 @@
 /reports/opening_retry_split_holdout_6301_6350/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_retry_split_holdout_6351_6400/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_retry_split_cli_holdout_6401_6450/traces/**/*.json whitespace=cr-at-eol
+/reports/initial_queue_extension_calibration_6301_6450/traces/**/*.json whitespace=cr-at-eol
