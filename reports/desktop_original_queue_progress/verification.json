@@ -1,0 +1,84 @@
+{
+  "cancellations": [
+    {
+      "action": "stop",
+      "current_seed": 6564,
+      "worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 6551,
+      "worker_result": "won"
+    }
+  ],
+  "cases": [
+    {
+      "exact_search_and_playback": true,
+      "extra_expanded_nodes": 699,
+      "pending_near_peak_home": false,
+      "recent_peak": true,
+      "search_start_step": 0,
+      "seed": 6564,
+      "solved": true,
+      "total_expanded_nodes": 3369,
+      "trace": {
+        "path": "../original_queue_gate_holdout_6551_6600/traces/seed_006564/extended.json",
+        "sha256": "101f14c368cb9f6e5d43d0779d6accd8d1eacbb431d1ba7ee82572c4eae0b931",
+        "size_bytes": 13980
+      }
+    },
+    {
+      "exact_search_and_playback": true,
+      "extra_expanded_nodes": 429,
+      "pending_near_peak_home": true,
+      "recent_peak": false,
+      "search_start_step": 0,
+      "seed": 6637,
+      "solved": true,
+      "total_expanded_nodes": 4201,
+      "trace": {
+        "path": "../original_queue_gate_holdout_6601_6650/traces/seed_006637/extended.json",
+        "sha256": "fc6f73ebc1623f30eed924282c2380b19cfde8fe0859e2144a03910326504e4a",
+        "size_bytes": 12672
+      }
+    },
+    {
+      "exact_search_and_playback": true,
+      "extra_expanded_nodes": 202,
+      "pending_near_peak_home": true,
+      "recent_peak": true,
+      "search_start_step": 0,
+      "seed": 6640,
+      "solved": true,
+      "total_expanded_nodes": 4354,
+      "trace": {
+        "path": "../original_queue_gate_holdout_6601_6650/traces/seed_006640/extended.json",
+        "sha256": "a4b3a7691442a0bbafec673cf3903649655c8524797907e9a81f32133b348efe",
+        "size_bytes": 16616
+      }
+    },
+    {
+      "deeper_retry_available": true,
+      "extra_expanded_nodes": 931,
+      "pending_near_peak_home": true,
+      "recent_peak": true,
+      "seed": 6554,
+      "solved": false,
+      "total_expanded_nodes": 4054
+    }
+  ],
+  "default_off": true,
+  "model_branch_manual_split_seed": 6471,
+  "skipped": {
+    "manual_expanded_nodes": 5361,
+    "manual_extension_at_6250": true,
+    "seed": 6557,
+    "stopped_at_5000": true
+  },
+  "terminal": {
+    "path": "../autoplay_original_queue_progress/verification.json",
+    "sha256": "f0b6f48b5b05773bc24546b4c4dac92a7d59d3b1bd66a1f893f386356565aca5",
+    "size_bytes": 12419
+  },
+  "verified_at_minimum_width": true
+}

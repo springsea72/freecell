@@ -93,6 +93,10 @@ def _verify_case(app, seed, evidence, source, target, scratch):
                  "the deeper retry differed from a fresh 10,000-node search")
         return {**record, "continued_to_10000": True, "deeper_solved": expected.solved}
 
+    return {**record, **_verify_winning_playback(app, seed, evidence, source, target, scratch)}
+
+
+def _verify_winning_playback(app, seed, evidence, source, target, scratch):
     app.pause_button.invoke()
     archive, raw = read_file_reference(source, evidence["trace"])
     trace = json.loads(raw)
@@ -113,7 +117,7 @@ def _verify_case(app, seed, evidence, source, target, scratch):
         app.seek_step_button.invoke()
     app.step_button.invoke()
     _require(app.game.is_won() and session_moves(app.history) == moves, "the full desktop playback did not win")
-    return {**record, "search_start_step": 0, "exact_search_and_playback": True, "trace": _reference(archive, raw, target)}
+    return {"search_start_step": 0, "exact_search_and_playback": True, "trace": _reference(archive, raw, target)}
 
 
 def _verify_cancel(app, *, replace_deal):

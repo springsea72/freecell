@@ -3731,6 +3731,18 @@ python -B -m benchmarks.validate_original_queue_gate --verification reports/orig
 python -B -m benchmarks.verify_original_queue_progress_cli --verification reports/original_queue_gate_holdout_6601_6650/verification.json --output reports/autoplay_original_queue_progress_reproduction/verification.json
 ~~~
 
+### 原始队列条件续搜的桌面入口
+
+「两级筛选」旁的「按进展自动续搜」可选开启，初始关闭。开启后在原始队列用完 5,000 节点时读取与终端共用的信号，符合条件就从同一队列自动续到 6,250 节点。窗口显示触发原因、追加预算和新增展开。条件不满足时停在 5,000 节点，可手动续到 6,250 或 10,000。
+
+实际 Tk 窗口在最小宽度下复核 6564 仅由近期归堆峰值触发、6637 仅由待展开位置的归堆机会触发、6640 同时满足两条。三局在同一队列依次跑到 5,000 和 6,250 节点，保存的轨迹与终端逐字节一致，从第 0 步精确重跑并完整回放。6554 自动续搜耗尽后仍可续到 10,000。6557 自动跳过后手动从同一队列续到 6,250，结果与一次性搜索一致。6471 的模型分支仍提供手动拆分补搜。
+
+实际点停止会取消续搜。换牌后，后台已经求出的旧胜局被丢弃。另用回归用例核对在首轮结果到达前停止，也会阻止迟到结果启动下一段。验收记录复跑逐字节一致。 [实际窗口验收](../reports/desktop_original_queue_progress/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_original_queue_progress_gui --verification reports/autoplay_original_queue_progress/verification.json --output-dir reports/desktop_original_queue_progress_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

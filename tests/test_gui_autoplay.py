@@ -96,6 +96,8 @@ def make_app(game):
     app.fusion_routing = None
     app.fusion_tail_button = None
     app.fusion_two_stage_button = None
+    app.original_queue_auto_check = None
+    app.original_queue_auto_var = FakeVar(False)
     app.selected_opening_retry_button = None
     app.split_opening_retry_button = None
     app.original_queue_retry_button = None
@@ -872,7 +874,7 @@ class GuiAutoplayTests(unittest.TestCase):
 
                 solve.assert_not_called()
                 continuation.resume.assert_called_once_with(
-                    gui.GUI_RETRY_MAX_NODES, cancel_requested=worker["args"][1].is_set,
+                    gui.GUI_RETRY_MAX_NODES, cancel_requested=worker["args"][1].is_set, on_pause=None,
                 )
                 self.assertEqual({}, app.retry_continuations)
                 self.assertEqual(hint, app.hint_move is not None)
@@ -955,6 +957,29 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertEqual((gui.DEFAULT_SEARCH_PRIORITY,), app.retry_priorities)
             app.retry_search()
             self.assertIs(continuation, thread.call_args.kwargs["kwargs"]["continuation"])
+
+    def test_stopped_two_stage_result_cannot_start_an_automatic_extension(self):
+        app = make_app(FreeCellGame(seed=1))
+        app.fusion_routing = Mock()
+        app.original_queue_auto_var.set(True)
+        first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded", expanded_nodes=2300)
+        limit = SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded", expanded_nodes=2600)
+        queue = Mock()
+        routed = FoundationRoutedResult(first, 24, "continuation", limit, continuation=queue)
+        progress = gui.OriginalQueueProgress(24, 40, True, False)
+        with patch("gui.threading.Thread") as worker:
+            app.solve_fusion_two_stage_and_play()
+            token = app.playback_generation
+            results = worker.call_args.kwargs["args"][2]
+            results.put((gui.RoutedOriginalQueueProgress(routed, progress), None, None))
+            app.stop_playback()
+            app._poll_solve_result(results, token, False, 3750, gui.DEFAULT_SEARCH_PRIORITY, (), {},
+                                   initial_mode="fusion_two_stage")
+
+        worker.assert_called_once()
+        queue.resume.assert_not_called()
+        self.assertFalse(app.is_autoplay_active())
+        self.assertEqual({}, app.retry_continuations)
 
     def test_original_queue_retry_keeps_the_other_priority_at_its_current_budget(self):
         app = make_app(FreeCellGame(seed=1))

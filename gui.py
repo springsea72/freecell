@@ -17,7 +17,10 @@ from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, FoundationRoutedResult, OpeningBranchResult, solve_staged_initial,
     solve_tail_progress_initial,
 )
-from opening_retry import EXTENDED_INITIAL_QUEUE_NODES, RESTART_FUSION, RESUME_SELECTED, SPLIT_RETRY_SHARES, split_opening_retry
+from opening_retry import (
+    EXTENDED_INITIAL_QUEUE_NODES, RESTART_FUSION, RESUME_SELECTED, SPLIT_RETRY_SHARES, OriginalQueueProgress,
+    original_queue_progress, split_opening_retry,
+)
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_EXTENDED_MAX_NODES, INTERACTIVE_RETRY_MAX_NODES,
@@ -60,6 +63,7 @@ FUSION_SOLVE_LABELS = {"fusion_tail": "融合分流求解", "fusion_two_stage": 
 SELECTED_OPENING_RETRY_LABEL = "续搜已选首步"
 SPLIT_RETRY_LABEL = f"拆分补搜 {SPLIT_RETRY_SHARES[0]}/{SPLIT_RETRY_SHARES[1]}"
 ORIGINAL_QUEUE_RETRY_LABEL = f"原队列续搜 {EXTENDED_INITIAL_QUEUE_NODES:,} 节点"
+ORIGINAL_QUEUE_AUTO_LABEL = "按进展自动续搜"
 OPENING_RETRY_STAGES = {RESUME_SELECTED: "已选续搜", RESTART_FUSION: "融合重搜"}
 
 
@@ -95,6 +99,12 @@ class OriginalQueueRetry:
     seed: int
     state_key: tuple
     routed: FoundationRoutedResult
+
+
+@dataclass(frozen=True)
+class RoutedOriginalQueueProgress:
+    routed: FoundationRoutedResult
+    progress: OriginalQueueProgress
 
 
 @dataclass(frozen=True)
@@ -295,6 +305,8 @@ class GameGUI:
         self.tail_progress_button.pack(side=tk.LEFT, padx=4)
         self.fusion_tail_button = None
         self.fusion_two_stage_button = None
+        self.original_queue_auto_check = None
+        self.original_queue_auto_var = tk.BooleanVar(master=self.root, value=False)
         if self.fusion_routing is not None:
             self.fusion_tail_button = tk.Button(
                 deal_controls, text=FUSION_SOLVE_LABELS["fusion_tail"], command=self.solve_fusion_tail_and_play,
@@ -304,6 +316,10 @@ class GameGUI:
                 deal_controls, text=FUSION_SOLVE_LABELS["fusion_two_stage"], command=self.solve_fusion_two_stage_and_play,
             )
             self.fusion_two_stage_button.pack(side=tk.LEFT, padx=4)
+            self.original_queue_auto_check = tk.Checkbutton(
+                deal_controls, text=ORIGINAL_QUEUE_AUTO_LABEL, variable=self.original_queue_auto_var,
+            )
+            self.original_queue_auto_check.pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -769,7 +785,7 @@ class GameGUI:
         state = tk.NORMAL if self.can_start_initial_solve() else tk.DISABLED
         self.staged_solve_button.config(state=state)
         self.tail_progress_button.config(state=state)
-        for button in (self.fusion_tail_button, self.fusion_two_stage_button):
+        for button in (self.fusion_tail_button, self.fusion_two_stage_button, self.original_queue_auto_check):
             if button is not None:
                 button.config(state=state)
 
@@ -787,7 +803,8 @@ class GameGUI:
 
     def solve_fusion_two_stage_and_play(self):
         if self.fusion_routing is not None and self.can_start_initial_solve():
-            self._start_solve(max_nodes=FIRST_STAGE_NODES, initial_mode="fusion_two_stage")
+            self._start_solve(max_nodes=FIRST_STAGE_NODES, initial_mode="fusion_two_stage",
+                              observe_original_queue=self.original_queue_auto_var.get())
 
     def _solution_for_current_position(self):
         solution = self.cached_solution
@@ -842,7 +859,7 @@ class GameGUI:
                 and self.current_seed == retry.seed and self.game.state_key() == retry.state_key
                 and self.retry_continuations.get(DEFAULT_SEARCH_PRIORITY) is retry.routed.continuation)
 
-    def retry_original_queue(self):
+    def retry_original_queue(self, *, trigger=None):
         if not self._can_retry_original_queue():
             return
         retry = self.original_queue_retry
@@ -851,6 +868,7 @@ class GameGUI:
         self._start_solve(
             max_nodes=EXTENDED_INITIAL_QUEUE_NODES, continuation=continuation, remaining_retries=self.retry_priorities,
             remaining_continuations=remaining, original_queue_expanded=retry.routed.result.expanded_nodes,
+            original_queue_trigger=trigger,
         )
 
     def _can_retry_selected_opening(self):
@@ -877,7 +895,7 @@ class GameGUI:
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
         search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), continuation=None,
         remaining_continuations=None, initial_mode=None, retrying=False, opening_retry=None, split_retry=False,
-        original_queue_expanded=None,
+        original_queue_expanded=None, observe_original_queue=False, original_queue_trigger=None,
     ):
         if self.is_autoplay_active():
             return
@@ -916,7 +934,8 @@ class GameGUI:
             action = (f"{SELECTED_OPENING_RETRY_LABEL}（追加 {FALLBACK_NODES:,} 节点，"
                       f"累计上限 {max_nodes:,} 节点）")
         elif original_queue_expanded is not None:
-            action = f"两级筛选 · 原队列续搜（追加 {FALLBACK_NODES:,} 节点，累计上限 {max_nodes:,} 节点）"
+            retry_label = "原队列续搜" if original_queue_trigger is None else f"自动续搜 · {original_queue_trigger}"
+            action = f"两级筛选 · {retry_label}（追加 {FALLBACK_NODES:,} 节点，累计上限 {max_nodes:,} 节点）"
         elif retrying:
             if continuation is None:
                 action = f"{action} · 从当前牌面重搜（上限 {max_nodes:,} 节点）"
@@ -932,6 +951,8 @@ class GameGUI:
         worker_options = {"search_priority": search_priority, "continuation": continuation, "initial_mode": initial_mode}
         if initial_mode in FUSION_SOLVE_LABELS:
             worker_options["fusion_routing"] = self.fusion_routing
+        if observe_original_queue:
+            worker_options["observe_original_queue"] = True
         if split_retry:
             worker_options.update(split_branch=opening_retry.branch, fusion_routing=self.fusion_routing)
         thread = threading.Thread(
@@ -945,12 +966,13 @@ class GameGUI:
             results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations,
             initial_mode=initial_mode, opening_retry=opening_retry, split_retry=split_retry,
             original_queue_expanded=original_queue_expanded, remaining_original_queue=remaining_original_queue,
+            original_queue_trigger=original_queue_trigger,
         ))
 
     @staticmethod
     def _solve_worker(
         game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY, continuation=None,
-        initial_mode=None, fusion_routing=None, split_branch=None,
+        initial_mode=None, fusion_routing=None, split_branch=None, observe_original_queue=False,
     ):
         try:
             next_continuation = None
@@ -973,12 +995,17 @@ class GameGUI:
                     opening = {"opening_search": partial(fusion_routing.search_opening, retain_continuation=True)}
                 else:
                     opening = {"opening_selector": fusion_routing.select_opening}
+                progress = []
+                if observe_original_queue:
+                    opening["on_original_queue_pause"] = lambda pause, stats: progress.append(original_queue_progress(pause, stats))
                 result = solve_tail_progress_initial(
                     game_snapshot, tail_expansions=FUSION_TAIL_EXPANSIONS, cancel_requested=cancel_event.is_set,
                     retain_continuation=True, **opening,
                 )
+                if progress:
+                    result = RoutedOriginalQueueProgress(result, progress[0])
             elif continuation is not None:
-                result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set)
+                result = continuation.resume(max_nodes, cancel_requested=cancel_event.is_set, on_pause=None)
                 if max_nodes < GUI_EXTENDED_MAX_NODES and result.reason == "max_nodes_exceeded":
                     next_continuation = continuation
             elif max_nodes < GUI_EXTENDED_MAX_NODES:
@@ -993,6 +1020,7 @@ class GameGUI:
     def _poll_solve_result(
         self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations, *,
         initial_mode=None, opening_retry=None, split_retry=False, original_queue_expanded=None, remaining_original_queue=None,
+        original_queue_trigger=None,
     ):
         if token != self.playback_generation:
             return
@@ -1009,6 +1037,7 @@ class GameGUI:
                 results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations,
                 initial_mode=initial_mode, opening_retry=opening_retry, split_retry=split_retry,
                 original_queue_expanded=original_queue_expanded, remaining_original_queue=remaining_original_queue,
+                original_queue_trigger=original_queue_trigger,
             ))
             return
         self.solve_cancel_event = None
@@ -1022,9 +1051,12 @@ class GameGUI:
             self.on_tail_progress_solve_finished(result, token)
             return
         if initial_mode in FUSION_SOLVE_LABELS:
+            progress = None
+            if isinstance(result, RoutedOriginalQueueProgress):
+                progress, result = result.progress, result.routed
             self.on_tail_progress_solve_finished(
                 result, token, label=FUSION_SOLVE_LABELS[initial_mode],
-                allow_opening_retry=initial_mode == "fusion_two_stage",
+                allow_opening_retry=initial_mode == "fusion_two_stage", original_queue_progress=progress,
             )
             return
         if opening_retry is not None:
@@ -1073,7 +1105,8 @@ class GameGUI:
             self.on_hint_finished(result, token, max_nodes, search_priority=search_priority)
         elif original_queue_expanded is not None:
             extra = result.expanded_nodes - original_queue_expanded
-            phase = f"两级筛选 · {ORIGINAL_QUEUE_RETRY_LABEL} · 新展开 {extra:,} 节点"
+            trigger = "" if original_queue_trigger is None else f"自动续搜 · {original_queue_trigger} · "
+            phase = f"两级筛选 · {trigger}{ORIGINAL_QUEUE_RETRY_LABEL} · 新展开 {extra:,} 节点"
             self.on_solve_finished(result, token, max_nodes, initial_phase=phase, total_expanded=result.expanded_nodes)
         else:
             self.on_solve_finished(result, token, max_nodes, search_priority=search_priority)
@@ -1095,7 +1128,8 @@ class GameGUI:
                                    search_prefix=(move,), initial_phase="两阶段求解 · 分支",
                                    total_expanded=first.expanded_nodes + fallback.expanded_nodes)
 
-    def on_tail_progress_solve_finished(self, routed, token, *, label="末段分流求解", allow_opening_retry=False):
+    def on_tail_progress_solve_finished(self, routed, token, *, label="末段分流求解", allow_opening_retry=False,
+                                       original_queue_progress=None):
         if token != self.playback_generation:
             return
         result = routed.result
@@ -1111,6 +1145,19 @@ class GameGUI:
         if routed.route == "continuation":
             budget += FALLBACK_NODES
             phase = "续搜"
+            if self.original_queue_retry is not None and original_queue_progress is not None:
+                self.solve_running = False
+                if original_queue_progress.should_extend:
+                    if self._can_retry_original_queue():
+                        signals = []
+                        if original_queue_progress.recent_peak:
+                            signals.append("近期达到归堆峰值")
+                        if original_queue_progress.pending_near_peak_home:
+                            signals.append("待展开位置有近峰归堆机会")
+                        self.retry_original_queue(trigger="、".join(signals))
+                        return
+                else:
+                    phase += f" · {budget:,} 节点处未触发自动续搜"
         elif routed.opening_branch is not None:
             branch = routed.opening_branch
             budget, depth = branch.selected_limit or branch.node_limit, INITIAL_DEPTH - 1
