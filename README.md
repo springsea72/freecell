@@ -238,6 +238,8 @@ python replay.py traces/seed_006347_split.json --reproduce-search --check-search
 
 「两级筛选」耗尽已选首步分支的预算且保有队列时，会出现「续搜已选首步」。点击后可为该首步追加一次 1,250 节点并查看累计上限。用下面的 `6131` 可验证从累计 1,080 续到 2,330 节点，获胜 trace 保留发牌和所选首步。 [实际窗口验收](docs/ai_experiment_notes.md#从桌面续搜已选首步)
 
+同一处也可选「拆分补搜 700/550」。先给原队列追加 700 节点，未解时给融合首步分配 550 节点。两个首步相同时，给原队列追加全部 1,250 节点。窗口显示各段预算，胜局从实际获胜的首步开始回放。点击停止或换牌可取消补搜。 [拆分补搜窗口验收](docs/ai_experiment_notes.md#固定拆分补搜的桌面入口)
+
 ~~~powershell
 python gui.py --seed 6131 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
 ~~~

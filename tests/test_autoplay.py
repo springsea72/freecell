@@ -230,7 +230,7 @@ class AutoplayTests(unittest.TestCase):
                 self.assertEqual({"retain_continuation": True}, opening_search.keywords)
             trace = load_trace(path)
         self.assertEqual(0, code)
-        queue.resume.assert_called_once_with(1780, on_pause=None)
+        queue.resume.assert_called_once_with(1780, on_pause=None, cancel_requested=None)
         self.assertIn("retry_resume_selected_expanded_nodes: 10\n", output.getvalue())
         self.assertIn("retry_final_stage: restart_fusion\n", output.getvalue())
         self.assertIn("retry_total_nodes_allocated: 1250\n", output.getvalue())

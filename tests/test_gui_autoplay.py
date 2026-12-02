@@ -3,6 +3,7 @@ import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from queue import SimpleQueue
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -15,6 +16,7 @@ except ImportError as exc:
 import gui
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from initial_branch_search import FoundationRoutedResult, OpeningBranchResult
+from opening_retry import RESTART_FUSION, RESUME_SELECTED, OpeningRetryStage
 from solver import SolveResult
 
 
@@ -95,6 +97,7 @@ def make_app(game):
     app.fusion_tail_button = None
     app.fusion_two_stage_button = None
     app.selected_opening_retry_button = None
+    app.split_opening_retry_button = None
     app.canvas = Mock()
     app.canvas.bbox.return_value = None
     app.canvas.winfo_width.return_value = gui.CANVAS_WIDTH
@@ -1032,6 +1035,33 @@ class GuiAutoplayTests(unittest.TestCase):
                     self.assertFalse(app._can_retry_selected_opening())
                 else:
                     self.assertIsNone(retry)
+
+    def test_split_retry_fusion_win_uses_the_fused_move_and_budget(self):
+        app = make_app(FreeCellGame(seed=1))
+        selected, fused = app.game.generate_legal_moves()[:2]
+        paused = SolveResult(False, [], 1080, 1079, 20, "max_nodes_exceeded", expanded_nodes=20)
+        resumed = SolveResult(False, [], 1780, 1779, 20, "max_nodes_exceeded", expanded_nodes=30)
+        won = SolveResult(True, [], 7, 12, 5, "won", expanded_nodes=7)
+        branch = OpeningBranchResult(paused, selected, "continuation", 1250, 1080, 30, Mock())
+        retry = gui.SelectedOpeningRetry(1, app.game.state_key(), branch, 100)
+        stages = (
+            OpeningRetryStage(RESUME_SELECTED, selected, 1780, 700, 10, resumed),
+            OpeningRetryStage(RESTART_FUSION, fused, 550, 550, 7, won),
+        )
+        results = SimpleQueue()
+        results.put((stages, None, None))
+
+        with patch.object(app, "on_solve_finished") as finish:
+            app._poll_solve_result(
+                results, app.playback_generation, False, 2330, gui.DEFAULT_SEARCH_PRIORITY, (), {},
+                opening_retry=retry, split_retry=True,
+            )
+
+        args, kwargs = finish.call_args
+        self.assertEqual((won, app.playback_generation, 550), args)
+        self.assertEqual((fused,), kwargs["search_prefix"])
+        self.assertEqual(199, kwargs["max_depth"])
+        self.assertEqual(137, kwargs["total_expanded"])
 
     def test_retry_is_not_offered_after_deeper_search_or_depth_limit(self):
         for max_nodes, reason in (

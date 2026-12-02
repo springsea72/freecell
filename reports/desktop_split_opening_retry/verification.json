@@ -1,0 +1,109 @@
+{
+  "cancellations": [
+    {
+      "action": "stop",
+      "current_seed": 6399,
+      "live_budget_displayed": true,
+      "stage": "resume_selected",
+      "worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 6301,
+      "live_budget_displayed": true,
+      "stage": "restart_fusion",
+      "worker_result": "cancelled"
+    }
+  ],
+  "cases": [
+    {
+      "exact_search_and_playback": true,
+      "same_opening": false,
+      "search_start_step": 1,
+      "seed": 6347,
+      "solved": true,
+      "stages": [
+        {
+          "expanded_nodes": 28,
+          "method": "resume_selected",
+          "move": "列 6 → 空当 1",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "reason": "won"
+        }
+      ],
+      "total_expanded_nodes": 3190,
+      "trace": {
+        "path": "../opening_retry_split_holdout_6301_6350/traces/seed_006347/split_700_550_selected.json",
+        "sha256": "22546e17714ca68b197ec836e399dd7ffb9850c4dea6f72f1747ec1a53b69aa7",
+        "size_bytes": 11790
+      }
+    },
+    {
+      "same_opening": false,
+      "seed": 6399,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 534,
+          "method": "resume_selected",
+          "move": "列 6 → 列 7",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 256,
+          "method": "restart_fusion",
+          "move": "列 6 → 空当 0",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 4356
+    },
+    {
+      "same_opening": true,
+      "seed": 6365,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 1322,
+          "method": "resume_selected",
+          "move": "列 3 → 空当 0",
+          "node_limit": 2330,
+          "nodes_allocated": 1250,
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 5572
+    },
+    {
+      "same_opening": true,
+      "seed": 6382,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 1197,
+          "method": "resume_selected",
+          "move": "列 2 → 空当 0",
+          "node_limit": 2330,
+          "nodes_allocated": 1250,
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 5724
+    }
+  ],
+  "hidden_on_other_routes": [
+    6301,
+    6316
+  ],
+  "terminal": {
+    "path": "../autoplay_split_opening_retry/verification.json",
+    "sha256": "85c6e932eb9cd8463740ffdec28c9b980b79279e0f8da8f14616497468ddd02d",
+    "size_bytes": 4100
+  },
+  "verified_at_minimum_width": true
+}

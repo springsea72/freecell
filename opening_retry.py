@@ -22,9 +22,9 @@ class OpeningRetryStage:
     result: SolveResult
 
 
-def split_opening_retry(branch, fused_choice, *, shares=SPLIT_RETRY_SHARES):
+def split_opening_retry(branch, fused_choice, *, shares=SPLIT_RETRY_SHARES, cancel_requested=None, on_stage=None):
     """Retry a failed model branch from its actual pause and then the fused move."""
-    if branch.result.solved or branch.result.reason == "cancelled":
+    if branch.result.solved or branch.result.reason == "cancelled" or (cancel_requested is not None and cancel_requested()):
         return ()
     selected_share, fused_share = shares
     if selected_share <= 0 or fused_share <= 0 or selected_share + fused_share != FALLBACK_NODES:
@@ -35,15 +35,19 @@ def split_opening_retry(branch, fused_choice, *, shares=SPLIT_RETRY_SHARES):
         same_opening = fused_choice is None or branch.opening_move == fused_choice[0]
         allocated = FALLBACK_NODES if same_opening else selected_share
         limit = branch.selected_limit + allocated
-        result = branch.continuation.resume(limit, on_pause=None)
+        if on_stage is not None:
+            on_stage(RESUME_SELECTED, limit, allocated)
+        result = branch.continuation.resume(limit, on_pause=None, cancel_requested=cancel_requested)
         stages.append(OpeningRetryStage(RESUME_SELECTED, branch.opening_move, limit, allocated,
                                         result.expanded_nodes - branch.result.expanded_nodes, result))
-        if same_opening or result.solved:
+        if same_opening or result.solved or result.reason == "cancelled":
             return tuple(stages)
 
-    if fused_choice is not None:
+    if fused_choice is not None and (cancel_requested is None or not cancel_requested()):
         move, child = fused_choice
         limit = fused_share if stages else FALLBACK_NODES
-        result = solve(child, limit, INITIAL_DEPTH - 1, collapse_symmetries=True)
+        if on_stage is not None:
+            on_stage(RESTART_FUSION, limit, limit)
+        result = solve(child, limit, INITIAL_DEPTH - 1, collapse_symmetries=True, cancel_requested=cancel_requested)
         stages.append(OpeningRetryStage(RESTART_FUSION, move, limit, limit, result.expanded_nodes, result))
     return tuple(stages)

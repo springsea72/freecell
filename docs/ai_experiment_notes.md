@@ -3573,6 +3573,18 @@ python -B -m benchmarks.replicate_opening_retry_split --verification reports/ope
 python -B -m benchmarks.verify_opening_retry_split_cli --verification reports/opening_retry_split_holdout_6351_6400/verification.json --output reports/autoplay_split_opening_retry_reproduction/verification.json
 ~~~
 
+### 固定拆分补搜的桌面入口
+
+桌面仅在「两级筛选」耗尽已选模型分支的节点预算并保有队列时显示「拆分补搜 700/550」，与「续搜已选首步」并列。搜索时显示当段追加量和累计上限，结束时列出用过的各段预算和搜索总展开量。两段均未解时仍可从初始牌面重试。
+
+实际 Tk 窗口在计算出的最小窗口宽度下验收两个入口。6347 追加 700 节点，在累计上限 1,780 内新展开 28 个节点后获胜。保存的轨迹与终端逐字节一致，完成精确重跑并验证跳到第 1 步续搜起点。6399 两段均耗尽，分别新展开 534 和 256 个节点。6365、6382 的两个首步相同，原队列一次追加 1,250 节点，累计上限为 2,330。首轮已解的 6301 和无可续模型队列的 6316 均不显示入口。
+
+实际窗口在第一段点击「停止」，另一次在第二段切换发牌。两次都确认工作线程取消且迟到结果不会改写当前牌面或状态。融合阶段获胜时采用融合首步、550 节点及深度 199 的路径由构造的回归用例覆盖。 [桌面验收记录](../reports/desktop_split_opening_retry/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_split_opening_retry_gui --verification reports/autoplay_split_opening_retry/verification.json --output-dir reports/desktop_split_opening_retry_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

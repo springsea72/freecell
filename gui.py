@@ -14,12 +14,13 @@ from console_io import configure_console_encoding
 from fusion_routing import FUSION_TAIL_EXPANSIONS, load_fusion_routing
 from game_model import FreeCellGame, Card, Move, MoveType
 from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, solve_staged_initial, solve_tail_progress_initial,
+    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, OpeningBranchResult, solve_staged_initial, solve_tail_progress_initial,
 )
+from opening_retry import RESTART_FUSION, RESUME_SELECTED, SPLIT_RETRY_SHARES, split_opening_retry
 from session_io import SESSION_FORMAT, Turn, load_session, save_session, session_moves
 from solver import (
     BURIED_FIRST_SEARCH_PRIORITY, DEFAULT_SEARCH_PRIORITY, INTERACTIVE_EXTENDED_MAX_NODES, INTERACTIVE_RETRY_MAX_NODES,
-    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, SearchContinuation, SolveResult, solve,
+    INTERACTIVE_SOLVE_MAX_DEPTH, INTERACTIVE_SOLVE_MAX_NODES, SolveResult, solve,
     solve_with_continuation,
 )
 from tkinter import filedialog, messagebox, simpledialog
@@ -56,16 +57,35 @@ DRAG_SCROLL_INTERVAL_MS = 80
 DRAG_DISTANCE = 4
 FUSION_SOLVE_LABELS = {"fusion_tail": "融合分流求解", "fusion_two_stage": "两级筛选"}
 SELECTED_OPENING_RETRY_LABEL = "续搜已选首步"
+SPLIT_RETRY_LABEL = f"拆分补搜 {SPLIT_RETRY_SHARES[0]}/{SPLIT_RETRY_SHARES[1]}"
+OPENING_RETRY_STAGES = {RESUME_SELECTED: "已选续搜", RESTART_FUSION: "融合重搜"}
 
 
 @dataclass(frozen=True)
 class SelectedOpeningRetry:
     seed: int
     state_key: tuple
-    move: Move
-    continuation: SearchContinuation
-    max_nodes: int
+    branch: OpeningBranchResult
     other_expanded: int
+
+    @property
+    def move(self):
+        return self.branch.opening_move
+
+    @property
+    def continuation(self):
+        return self.branch.continuation
+
+    @property
+    def max_nodes(self):
+        return self.branch.selected_limit + FALLBACK_NODES
+
+
+@dataclass(frozen=True)
+class OpeningRetryProgress:
+    method: str
+    limit: int
+    additional: int
 
 
 @dataclass(frozen=True)
@@ -292,11 +312,16 @@ class GameGUI:
         )
         self.alternate_retry_button.pack(side=tk.LEFT, padx=4)
         self.selected_opening_retry_button = None
+        self.split_opening_retry_button = None
         if self.fusion_routing is not None:
             self.selected_opening_retry_button = tk.Button(
                 self.playback_controls_frame, text=SELECTED_OPENING_RETRY_LABEL, command=self.retry_selected_opening,
             )
             self.selected_opening_retry_button.pack(side=tk.LEFT, padx=4)
+            self.split_opening_retry_button = tk.Button(
+                self.playback_controls_frame, text=SPLIT_RETRY_LABEL, command=self.retry_split_opening,
+            )
+            self.split_opening_retry_button.pack(side=tk.LEFT, padx=4)
         self.pause_button = tk.Button(self.playback_controls_frame, text="暂停/继续", command=self.toggle_playback_pause)
         self.pause_button.pack(side=tk.LEFT, padx=4)
         self.step_button = tk.Button(self.playback_controls_frame, text="单步", command=self.step_playback_once)
@@ -671,9 +696,10 @@ class GameGUI:
                 action = "续搜" if priority in self.retry_continuations else "重搜"
                 label = f"{order}{action} {budget:,} 节点"
             button.config(state=tk.NORMAL if enabled else tk.DISABLED, text=label)
-        button = self.selected_opening_retry_button
-        if button is not None:
-            enabled = self._can_retry_selected_opening()
+        enabled = self._can_retry_selected_opening()
+        for button in (self.selected_opening_retry_button, self.split_opening_retry_button):
+            if button is None:
+                continue
             button.config(state=tk.NORMAL if enabled else tk.DISABLED)
             if enabled and not button.winfo_manager():
                 button.pack(side=tk.LEFT, padx=4, before=self.pause_button)
@@ -793,18 +819,24 @@ class GameGUI:
                 and self.current_seed == retry.seed and self.game.state_key() == retry.state_key)
 
     def retry_selected_opening(self):
+        self._retry_opening(split=False)
+
+    def retry_split_opening(self):
+        self._retry_opening(split=True)
+
+    def _retry_opening(self, *, split):
         if not self._can_retry_selected_opening():
             return
         retry = self.selected_opening_retry
         self._start_solve(
-            max_nodes=retry.max_nodes, continuation=retry.continuation, opening_retry=retry,
+            max_nodes=retry.max_nodes, continuation=retry.continuation, opening_retry=retry, split_retry=split,
             remaining_retries=self.retry_priorities, remaining_continuations=self.retry_continuations,
         )
 
     def _start_solve(
         self, *, hint=False, max_nodes=GUI_SOLVE_MAX_NODES,
         search_priority=DEFAULT_SEARCH_PRIORITY, remaining_retries=(), continuation=None,
-        remaining_continuations=None, initial_mode=None, retrying=False, opening_retry=None,
+        remaining_continuations=None, initial_mode=None, retrying=False, opening_retry=None, split_retry=False,
     ):
         if self.is_autoplay_active():
             return
@@ -833,7 +865,9 @@ class GameGUI:
             action = f"{action} · 低牌压埋优先"
         elif retrying:
             action = f"{action} · 默认排序"
-        if opening_retry is not None:
+        if split_retry:
+            action = f"两级筛选 · {SPLIT_RETRY_LABEL}（共追加最多 {FALLBACK_NODES:,} 节点）"
+        elif opening_retry is not None:
             action = (f"{SELECTED_OPENING_RETRY_LABEL}（追加 {FALLBACK_NODES:,} 节点，"
                       f"累计上限 {max_nodes:,} 节点）")
         elif retrying:
@@ -851,6 +885,8 @@ class GameGUI:
         worker_options = {"search_priority": search_priority, "continuation": continuation, "initial_mode": initial_mode}
         if initial_mode in FUSION_SOLVE_LABELS:
             worker_options["fusion_routing"] = self.fusion_routing
+        if split_retry:
+            worker_options.update(split_branch=opening_retry.branch, fusion_routing=self.fusion_routing)
         thread = threading.Thread(
             target=self._solve_worker,
             args=(game_snapshot, self.solve_cancel_event, results, max_nodes),
@@ -860,13 +896,13 @@ class GameGUI:
         thread.start()
         self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
             results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations,
-            initial_mode=initial_mode, opening_retry=opening_retry,
+            initial_mode=initial_mode, opening_retry=opening_retry, split_retry=split_retry,
         ))
 
     @staticmethod
     def _solve_worker(
         game_snapshot, cancel_event, results, max_nodes, *, search_priority=DEFAULT_SEARCH_PRIORITY, continuation=None,
-        initial_mode=None, fusion_routing=None,
+        initial_mode=None, fusion_routing=None, split_branch=None,
     ):
         try:
             next_continuation = None
@@ -876,7 +912,11 @@ class GameGUI:
                 cancel_requested=cancel_event.is_set,
                 search_priority=search_priority,
             )
-            if initial_mode == "staged":
+            if split_branch is not None:
+                fused = None if cancel_event.is_set() else fusion_routing.select_opening(game_snapshot)
+                result = split_opening_retry(split_branch, fused, cancel_requested=cancel_event.is_set,
+                                             on_stage=lambda *values: results.put(OpeningRetryProgress(*values)))
+            elif initial_mode == "staged":
                 result = solve_staged_initial(game_snapshot, cancel_requested=cancel_event.is_set)
             elif initial_mode == "tail_progress":
                 result = solve_tail_progress_initial(game_snapshot, cancel_requested=cancel_event.is_set)
@@ -904,17 +944,22 @@ class GameGUI:
 
     def _poll_solve_result(
         self, results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations, *,
-        initial_mode=None, opening_retry=None,
+        initial_mode=None, opening_retry=None, split_retry=False,
     ):
         if token != self.playback_generation:
             return
         self.solve_poll_id = None
         try:
-            result, continuation, error = results.get_nowait()
+            payload = results.get_nowait()
+            while isinstance(payload, OpeningRetryProgress):
+                self.set_status(f"{SPLIT_RETRY_LABEL} · {OPENING_RETRY_STAGES[payload.method]}"
+                                f"（追加 {payload.additional:,} 节点，累计上限 {payload.limit:,} 节点）…")
+                payload = results.get_nowait()
+            result, continuation, error = payload
         except Empty:
             self.solve_poll_id = self.root.after(SOLVE_POLL_INTERVAL_MS, lambda: self._poll_solve_result(
                 results, token, hint, max_nodes, search_priority, remaining_retries, remaining_continuations,
-                initial_mode=initial_mode, opening_retry=opening_retry,
+                initial_mode=initial_mode, opening_retry=opening_retry, split_retry=split_retry,
             ))
             return
         self.solve_cancel_event = None
@@ -934,15 +979,33 @@ class GameGUI:
             )
             return
         if opening_retry is not None:
-            phase = f"两级筛选 · {SELECTED_OPENING_RETRY_LABEL}"
+            move = opening_retry.move
+            if split_retry:
+                if not result:
+                    self.on_solve_error("补搜已取消", token)
+                    return
+                stages = result
+                final = stages[-1]
+                result, max_nodes, move = final.result, final.node_limit, final.move
+                total = opening_retry.other_expanded + opening_retry.branch.result.expanded_nodes
+                total += sum(stage.expanded_nodes for stage in stages)
+                budgets = " · ".join(
+                    f"{OPENING_RETRY_STAGES[s.method]} {s.additional_nodes:,} 节点"
+                    + (f"（累计 {s.node_limit:,}）" if s.method == RESUME_SELECTED else "") for s in stages
+                )
+                phase = f"两级筛选 · {SPLIT_RETRY_LABEL} · {budgets}"
+            else:
+                phase = f"两级筛选 · {SELECTED_OPENING_RETRY_LABEL}"
+                total = opening_retry.other_expanded + result.expanded_nodes
             if not result.solved:
                 self.retry_hint = False
                 self.retry_priorities = remaining_retries
                 self.retry_continuations = remaining_continuations
-                phase += f" · 所选队列上限 {max_nodes:,} 节点"
+                label = "最终队列上限" if split_retry else "所选队列上限"
+                phase += f" · {label} {max_nodes:,} 节点"
             self.on_solve_finished(
-                result, token, max_nodes, max_depth=INITIAL_DEPTH - 1, search_prefix=(opening_retry.move,),
-                initial_phase=phase, total_expanded=opening_retry.other_expanded + result.expanded_nodes,
+                result, token, max_nodes, max_depth=INITIAL_DEPTH - 1, search_prefix=(move,),
+                initial_phase=phase, total_expanded=total,
             )
             return
         if not result.solved:
@@ -1003,8 +1066,7 @@ class GameGUI:
             if (allow_opening_retry and routed.route == "model_branch" and result.reason == "max_nodes_exceeded"
                     and prefix and branch.selected_limit is not None and branch.continuation is not None):
                 self.selected_opening_retry = SelectedOpeningRetry(
-                    self.pending_solve_seed, self.pending_solve_start_key, routed.opening_move, branch.continuation,
-                    budget + FALLBACK_NODES, expanded - result.expanded_nodes,
+                    self.pending_solve_seed, self.pending_solve_start_key, branch, expanded - result.expanded_nodes,
                 )
         elif routed.opening_move is not None:
             budget, depth = FALLBACK_NODES, INITIAL_DEPTH - 1
