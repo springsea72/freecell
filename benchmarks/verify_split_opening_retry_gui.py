@@ -19,7 +19,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from fusion_routing import load_fusion_routing
 from game_model import FreeCellGame
-from gui import GameGUI, OpeningRetryProgress, filedialog, simpledialog
+from gui import SPLIT_OPENING_MODE, GameGUI, OpeningRetryProgress, filedialog, simpledialog
 import opening_retry
 from replay import reproduce_search
 from session_io import session_moves
@@ -54,7 +54,7 @@ def _verify_case(app, report, row, evidence, target, scratch):
                  "split retry did not enter the cancellable busy state")
         _wait_for_solve(app)
         worker.assert_called_once()
-        _require(worker.call_args.kwargs["split_branch"].continuation is retry.continuation,
+        _require(worker.call_args.kwargs["retry_branch"].continuation is retry.continuation,
                  "split retry did not use the actual retained queue")
     status = app.status_var.get()
     _require(_hidden(app) and app.selected_opening_retry is None and not app.history and app.game.state_key() == initial,
@@ -155,7 +155,7 @@ def _verify_cancel(app, row, *, replace_deal):
              and stages[-1].result.reason == "cancelled", "split cancellation ran the wrong stages")
     results.put(payload)
     app._poll_solve_result(results, token, False, retry.max_nodes, app.last_solve_search_priority, (), {},
-                           opening_retry=retry, split_retry=True)
+                           opening_retry=retry, opening_retry_mode=SPLIT_OPENING_MODE)
     app.root.update()
     seed = REPLACEMENT_SEED if replace_deal else row["seed"]
     expected_board = FreeCellGame(seed=seed).state_key() if replace_deal else initial

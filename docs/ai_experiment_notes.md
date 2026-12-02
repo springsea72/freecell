@@ -3950,6 +3950,19 @@ python -B -m benchmarks.validate_original_queue_gate_widening --verification rep
 python -B -m benchmarks.verify_selected_opening_700_cli --verification reports/selected_retry_budget_holdout_6801_6850/verification.json --output reports/autoplay_selected_opening_700_reproduction/verification.json
 ~~~
 
+### 所选队列 700 节点续搜的桌面入口
+
+「两级筛选」的「模型补搜」可选手动、自动 700 或自动 700/550，默认手动。选项与「按进展自动续搜」独立，求解期间锁定。手动模式保留原有的「续搜已选首步」和「拆分补搜 700/550」。
+
+真实 Tk 窗口在最小宽度核对三个模式可见。6828 自动沿所选队列续到累计上限 1,780 后获胜，实际多展开 139 个节点。保存的轨迹与终端逐字节一致，可从第 1 步精确重跑并完整回放。切换到自动 700/550 也复现该局的拆分结果。6365 两个首步相同，沿同一队列使用全部 1,250 节点。6365 和 6751 补搜耗尽后，窗口保留从发牌起点的两种手动重试。
+
+勾选「按进展自动续搜」并选择自动 700 时，6696 仍沿原队列从 5,000 续到 6,250，胜局从第 0 步保存和回放，轨迹与终端逐字节一致。停止取消在途的 700 节点续搜，换牌会丢弃旧牌局已算出的胜局。新模式、原有手动拆分和自动拆分组合均复跑，各自的窗口报告逐字节一致。 [真实窗口验收](../reports/desktop_selected_opening_700/verification.json)
+
+~~~powershell
+python gui.py --seed 6828 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python -B -m benchmarks.verify_selected_opening_700_gui --verification reports/autoplay_selected_opening_700/verification.json --output-dir reports/desktop_selected_opening_700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

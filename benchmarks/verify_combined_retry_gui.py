@@ -24,22 +24,35 @@ from solver import DEFAULT_SEARCH_PRIORITY, SearchContinuation
 from trace_io import move_to_dict
 
 
-def _options(app):
-    return ((app.original_queue_auto_check, app.original_queue_auto_var),
-            (app.split_opening_auto_check, app.split_opening_auto_var))
+def _check_options(app):
+    for widget in (app.original_queue_auto_check, app.opening_retry_menu):
+        _require(widget.winfo_ismapped() and widget.winfo_width() >= widget.winfo_reqwidth(),
+                 "the retry controls were not fully visible at the minimum width")
+    _require(not app.original_queue_auto_var.get() and app.opening_retry_var.get() == gui.MANUAL_OPENING_MODE,
+             "automatic retries were enabled by default")
+
+
+def _start_with_mode(app, seed, *, original, opening_mode):
+    app._reset_game(seed)
+    app.root.update()
+    controls = (app.original_queue_auto_check, app.opening_retry_menu)
+    _require(all(widget.cget("state") == tk.NORMAL for widget in controls), "retry settings were unavailable before search")
+    if app.original_queue_auto_var.get() != original:
+        app.original_queue_auto_check.invoke()
+    menu = app.opening_retry_menu["menu"]
+    choices = [menu.entrycget(index, "label") for index in range(menu.index("end") + 1)]
+    _require(choices == [gui.MANUAL_OPENING_MODE, gui.SHORT_OPENING_MODE, gui.SPLIT_OPENING_MODE],
+             "the menu did not offer the three opening retry modes")
+    menu.invoke(choices.index(opening_mode))
+    _require(app.original_queue_auto_var.get() == original and app.opening_retry_var.get() == opening_mode,
+             "the retry settings did not change independently")
+    app.fusion_two_stage_button.invoke()
+    _require(app.solve_running and all(widget.cget("state") == tk.DISABLED for widget in controls),
+             "search did not lock the automatic retry settings")
 
 
 def _start(app, seed, *, original, split):
-    app._reset_game(seed)
-    app.root.update()
-    for (checkbox, var), wanted in zip(_options(app), (original, split)):
-        _require(checkbox.cget("state") == tk.NORMAL, "retry settings were unavailable before search")
-        if var.get() != wanted:
-            checkbox.invoke()
-    _require(tuple(var.get() for _, var in _options(app)) == (original, split), "the options did not toggle independently")
-    app.fusion_two_stage_button.invoke()
-    _require(app.solve_running and all(button.cget("state") == tk.DISABLED for button, _ in _options(app)),
-             "search did not lock the automatic retry settings")
+    _start_with_mode(app, seed, original=original, opening_mode=gui.SPLIT_OPENING_MODE if split else gui.MANUAL_OPENING_MODE)
 
 
 def _check_idle_board(app, seed, outcome):
@@ -49,6 +62,11 @@ def _check_idle_board(app, seed, outcome):
              and outcome["reason"] in app.status_var.get()
              and f"共展开 {outcome['total_expanded_nodes']:,} 节点" in app.status_var.get(),
              "the desktop outcome or expansion count differed from the terminal")
+
+
+def _stage_fields(stage):
+    return {"method": stage.method, "opening": move_to_dict(stage.move), "node_limit": stage.node_limit,
+            "nodes_allocated": stage.additional_nodes, "expanded_nodes": stage.expanded_nodes, "reason": stage.result.reason}
 
 
 def _primary_only(app, row, *, original, split, offered):
@@ -68,11 +86,11 @@ def _primary_only(app, row, *, original, split, offered):
     return {"seed": seed, "options": [original, split], "manual_offer": offered}
 
 
-def _original_win(app, source, row, target, scratch):
+def _original_win(app, source, row, target, scratch, *, opening_mode=gui.SPLIT_OPENING_MODE):
     seed = row["seed"]
     outcome = row["progress_and_split"]
     with patch.object(SearchContinuation, "resume", autospec=True, side_effect=SearchContinuation.resume) as resume:
-        _start(app, seed, original=True, split=True)
+        _start_with_mode(app, seed, original=True, opening_mode=opening_mode)
         _wait_for_solve(app)
     calls = [call.args for call in resume.call_args_list]
     _require(len(calls) == 2 and calls == [(calls[0][0], 5000), (calls[0][0], 6250)],
@@ -113,11 +131,10 @@ def _split_case(app, source, row, target, scratch, *, original, automatic):
         _wait_for_solve(app)
     _require(len(calls) == 1 and (automatic or calls[0][0] is manual_queue), "the split retry did not use its retained queue")
     _check_idle_board(app, seed, outcome)
-    stages = [{"method": s.method, "opening": move_to_dict(s.move), "node_limit": s.node_limit,
-               "nodes_allocated": s.additional_nodes, "expanded_nodes": s.expanded_nodes, "reason": s.result.reason}
-              for s in calls[0][1]]
+    stages = [_stage_fields(stage) for stage in calls[0][1]]
+    expected = [{key: value for key, value in stage.items() if key != "trace"} for stage in row["split"]["stages"]]
     status = app.status_var.get()
-    _require(stages == row["split"]["stages"] and gui.SPLIT_RETRY_LABEL in status
+    _require(stages == expected and gui.SPLIT_RETRY_LABEL in status
              and app.selected_opening_retry is None and not app.split_opening_retry_button.winfo_manager(),
              "split stages differed from the terminal or left a consumed queue available")
     for stage in stages:
@@ -133,8 +150,8 @@ def _split_case(app, source, row, target, scratch, *, original, automatic):
     return {**record, "whole_deal_retries_available": True}
 
 
-def _cancel(app, *, replace_deal):
-    seed, replacement = 6730, 6701
+def _cancel(app, *, replace_deal, seed=6730, opening_mode=gui.SPLIT_OPENING_MODE):
+    replacement = 6701
     entered, release, finished = Event(), Event(), Event()
     resume, worker = SearchContinuation.resume, app._solve_worker
     pending = []
@@ -148,7 +165,7 @@ def _cancel(app, *, replace_deal):
         return win if win is not None else resume(queue, limit, **options)
 
     def track(*args, **options):
-        branch = options.get("split_branch")
+        branch = options.get("retry_branch")
         if branch is None:
             return worker(*args, **options)
         retry = gui.SelectedOpeningRetry(seed, args[0].state_key(), branch, 0)
@@ -160,10 +177,10 @@ def _cancel(app, *, replace_deal):
 
     with (patch.object(SearchContinuation, "resume", autospec=True, side_effect=gated),
           patch.object(app, "_solve_worker", side_effect=track)):
-        _start(app, seed, original=True, split=True)
+        _start_with_mode(app, seed, original=True, opening_mode=opening_mode)
         try:
             _wait_gate(app, entered)
-            _wait_for_phase(app, "已选续搜（追加 700 节点，累计上限 1,780 节点）")
+            _wait_for_phase(app, f"{gui.OPENING_RETRY_LABELS[opening_mode]} · 已选续搜（追加 700 节点，累计上限 1,780 节点）")
             token, event = app.playback_generation, app.solve_cancel_event
             if replace_deal:
                 with patch.object(gui.simpledialog, "askinteger", return_value=replacement):
@@ -183,7 +200,7 @@ def _cancel(app, *, replace_deal):
     _require(error is None and len(stages) == 1 and stages[0].result.reason == reason, "unexpected late split result")
     results.put(payload)
     app._poll_solve_result(results, token, False, retry.max_nodes, DEFAULT_SEARCH_PRIORITY, (), {},
-                           opening_retry=retry, split_retry=True)
+                           opening_retry=retry, opening_retry_mode=opening_mode)
     app.root.update()
     current = replacement if replace_deal else seed
     _require(not app.is_autoplay_active() and app.current_seed == current and not app.history and not app.can_save_current_trace()
@@ -217,8 +234,7 @@ def run(verification, output):
         width, height = root.minsize()
         root.geometry(f"{width}x{height + 85}+20000+20000")
         root.update()
-        _require(all(not var.get() and checkbox.winfo_ismapped() and checkbox.winfo_width() >= checkbox.winfo_reqwidth()
-                     for checkbox, var in _options(app)), "the default-off options were not visible at the minimum width")
+        _check_options(app)
         offers = [_primary_only(app, rows[seed], original=original, split=split, offered=offer) for seed, original, split, offer in (
             (6723, True, False, "opening"), (6696, False, True, "original"),
             (6733, True, True, "original"), (6701, True, True, None),

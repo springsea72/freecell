@@ -1,0 +1,153 @@
+{
+  "cancellations": [
+    {
+      "action": "stop",
+      "current_seed": 6828,
+      "worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 6701,
+      "worker_result": "won"
+    }
+  ],
+  "default": "手动",
+  "inputs": {
+    "original_queue_archive": {
+      "path": "../combined_retries_cli_holdout_6651_6700/verification.json",
+      "sha256": "29b39a7c6c0ace8c47952fc3aa9fab60895b7aa1f5f5c6dc2ac7328422221ffc",
+      "size_bytes": 120127
+    },
+    "same_opening_archive": {
+      "path": "../opening_retry_split_holdout_6351_6400/comparison.json",
+      "sha256": "09d147207c452e2d4f5dfe7e0c6183b398aa80abbab9b477fd05e67667bb1505",
+      "size_bytes": 55952
+    },
+    "terminal": {
+      "path": "../autoplay_selected_opening_700/verification.json",
+      "sha256": "4e331244cb021eb2be2f708f7b08214b7d291415e92d77f21672558a1f45347d",
+      "size_bytes": 49450
+    }
+  },
+  "manual": {
+    "manual_offer": "opening",
+    "options": [
+      false,
+      false
+    ],
+    "seed": 6828
+  },
+  "original_queue": {
+    "exact_search_and_playback": true,
+    "extra_expanded_nodes": 36,
+    "limits": [
+      5000,
+      6250
+    ],
+    "opening_mode": "自动 700",
+    "search_start_step": 0,
+    "seed": 6696,
+    "trace": {
+      "path": "../combined_retries_cli_holdout_6651_6700/traces/seed_006696/extended.json",
+      "sha256": "35f1b1ff78efe5aefdb59b55ba6f863b67d439d55c5431bcc5976e64afb078fc",
+      "size_bytes": 15411
+    }
+  },
+  "short_cases": [
+    {
+      "exact_search_and_playback": true,
+      "original_auto": false,
+      "search_start_step": 1,
+      "seed": 6828,
+      "stage": {
+        "expanded_nodes": 139,
+        "method": "resume_selected",
+        "node_limit": 1780,
+        "nodes_allocated": 700,
+        "opening": {
+          "count": 1,
+          "from_idx": 4,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "reason": "won"
+      },
+      "total_expanded_nodes": 4256,
+      "trace": {
+        "path": "../selected_retry_budget_holdout_6801_6850/traces/seed_006828/resume_selected_1780.json",
+        "sha256": "17ef77cfa9b05de89834e4cdf818af95992aab0f802467cf44327b38b59cf64a",
+        "size_bytes": 12567
+      }
+    },
+    {
+      "original_auto": true,
+      "seed": 6751,
+      "stage": {
+        "expanded_nodes": 699,
+        "method": "resume_selected",
+        "node_limit": 1780,
+        "nodes_allocated": 700,
+        "opening": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "reason": "max_nodes_exceeded"
+      },
+      "total_expanded_nodes": 4340,
+      "whole_deal_retries_available": true
+    },
+    {
+      "original_auto": false,
+      "seed": 6365,
+      "stage": {
+        "expanded_nodes": 1322,
+        "method": "resume_selected",
+        "node_limit": 2330,
+        "nodes_allocated": 1250,
+        "opening": {
+          "count": 1,
+          "from_idx": 3,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "reason": "max_nodes_exceeded"
+      },
+      "total_expanded_nodes": 5572,
+      "whole_deal_retries_available": true
+    }
+  ],
+  "stock_split": {
+    "exact_search_and_playback": true,
+    "options": [
+      true,
+      true
+    ],
+    "search_start_step": 1,
+    "seed": 6828,
+    "solved": true,
+    "stages": [
+      {
+        "expanded_nodes": 139,
+        "method": "resume_selected",
+        "node_limit": 1780,
+        "nodes_allocated": 700,
+        "opening": {
+          "count": 1,
+          "from_idx": 4,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "reason": "won"
+      }
+    ],
+    "total_expanded_nodes": 4256,
+    "trace": {
+      "path": "../selected_retry_budget_holdout_6801_6850/traces/seed_006828/resume_selected_1780.json",
+      "sha256": "17ef77cfa9b05de89834e4cdf818af95992aab0f802467cf44327b38b59cf64a",
+      "size_bytes": 12567
+    }
+  },
+  "verified_at_minimum_width": true
+}

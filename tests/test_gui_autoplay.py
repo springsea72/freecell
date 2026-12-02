@@ -98,8 +98,8 @@ def make_app(game):
     app.fusion_two_stage_button = None
     app.original_queue_auto_check = None
     app.original_queue_auto_var = FakeVar(False)
-    app.split_opening_auto_check = None
-    app.split_opening_auto_var = FakeVar(False)
+    app.opening_retry_menu = None
+    app.opening_retry_var = FakeVar(gui.MANUAL_OPENING_MODE)
     app.selected_opening_retry_button = None
     app.split_opening_retry_button = None
     app.original_queue_retry_button = None
@@ -1093,10 +1093,10 @@ class GuiAutoplayTests(unittest.TestCase):
                 else:
                     self.assertIsNone(retry)
 
-    def test_stopped_two_stage_result_cannot_start_automatic_split(self):
+    def test_stopped_two_stage_result_cannot_start_short_opening_retry(self):
         app = make_app(FreeCellGame(seed=1))
         app.fusion_routing = Mock()
-        app.split_opening_auto_var.set(True)
+        app.opening_retry_var.set(gui.SHORT_OPENING_MODE)
         move = app.game.generate_legal_moves()[0]
         first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded")
         limit = SolveResult(False, [], 1080, 1079, 20, "max_nodes_exceeded")
@@ -1135,7 +1135,7 @@ class GuiAutoplayTests(unittest.TestCase):
         with patch.object(app, "on_solve_finished") as finish:
             app._poll_solve_result(
                 results, app.playback_generation, False, 2330, gui.DEFAULT_SEARCH_PRIORITY, (), {},
-                opening_retry=retry, split_retry=True,
+                opening_retry=retry, opening_retry_mode=gui.SPLIT_OPENING_MODE,
             )
 
         args, kwargs = finish.call_args
