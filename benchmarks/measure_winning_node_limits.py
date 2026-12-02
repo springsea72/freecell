@@ -42,6 +42,10 @@ def _first_winning_limit(board, depth, start, upper, first_stage_expansions, *, 
     if (result.solved or queue is None
             or (first_stage_expansions is not None and result.expanded_nodes != first_stage_expansions)):
         raise ValueError("the initial scan position does not match the archived failed stage")
+    return _scan_to_win(result, queue, start, upper)
+
+
+def _scan_to_win(result, queue, start, upper):
     for limit in range(start + 1, upper + 1):
         previous = result
         result = queue.resume(limit)

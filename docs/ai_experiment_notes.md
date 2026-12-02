@@ -3497,6 +3497,33 @@ python -B -m benchmarks.calibrate_unpromoted_reprobe --verification reports/unpr
 python -B -m benchmarks.validate_unpromoted_reprobe --verification reports/unpromoted_opening_reprobe_calibration_6101_6250/verification.json --output-dir reports/unpromoted_opening_reprobe_holdout_6251_6300_reproduction
 ~~~
 
+### 两个首步的补搜预算拆分
+
+复现 6101–6300 四批共 25 个触发局的两种全额补搜。沿原队列逐节点扫描到首次获胜，另在临界值减一、临界值及加一分别从对应首步重跑，核对 7 条胜路的最小预算。下表以追加节点计，已选队列所需节点在原 1,080 节点之上计算。[逐局校准](../reports/opening_retry_split_calibration_6101_6300/comparison.json)
+
+| 发牌 | 已选队列至少追加 | 融合首步重搜至少分配 |
+| --- | ---: | ---: |
+| 6131 | 431 | — |
+| 6151 | 636 | 801 |
+| 6182 | 166 | 1,117 |
+| 6283 | — | 853 |
+| 6288 | 681 | — |
+
+两种拆分都先续搜已选队列，失败后再从融合首步搜索。6101、6239、6265 的两个首步相同，直接沿原队列分配全部 1,250 节点。按已测胜路，固定拆分同时保住 6283 和 6288 至少需要两路合计 1,534 节点。
+
+| 补搜方案 | 补回的发牌 | 25 局额外展开 |
+| --- | --- | ---: |
+| 继续原已选队列 1,250 | 6131、6151、6182、6288 | 22,755 |
+| 从融合首步重搜 1,250 | 6151、6182、6283 | 19,170 |
+| 已选续搜 625，融合重搜 625 | 6131、6182 | 19,780 |
+| 已选续搜 700，融合重搜 550 | 6131、6151、6182、6288 | 19,623 |
+
+本轮独立核对 50 个全额结果、50 个拆分结果与 7 个预算边界，精确重跑 13 份新胜局轨迹。报告和轨迹逐字节复现，前两项交付也复跑核对。集中维护清理了 3 份临时报告和 55 份重复轨迹。6301–6350 留作固定 700/550 拆分的独立对照。[独立核验](../reports/opening_retry_split_calibration_6101_6300/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_opening_retry_split --verification reports/unpromoted_opening_reprobe_holdout_6251_6300/verification.json --output-dir reports/opening_retry_split_calibration_6101_6300_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

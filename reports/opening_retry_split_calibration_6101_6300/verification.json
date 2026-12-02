@@ -1,0 +1,45 @@
+{
+  "byte_identical_reproduction": true,
+  "counts": {
+    "adjacent_limit_searches": 21,
+    "exact_new_winning_traces": 13,
+    "full_control_outcomes_checked": 50,
+    "historical_triggers": 25,
+    "split_outcomes_checked": 50,
+    "unsolved_limits_scanned": 4682,
+    "winning_limits_checked": 7
+  },
+  "incomplete_receipt_rejected_before_search": true,
+  "legacy_boundary_calibration_byte_identical": true,
+  "maintenance": {
+    "opening_retry_split_calibration_6101_6300": {
+      "byte_identical_json_files": 1,
+      "byte_identical_winning_traces": 13
+    },
+    "unpromoted_opening_reprobe_calibration_6101_6250": {
+      "byte_identical_json_files": 1,
+      "byte_identical_winning_traces": 1,
+      "verification": {
+        "path": "../unpromoted_opening_reprobe_calibration_6101_6250/verification.json",
+        "sha256": "398398b1c7649445dfc5c59b395a6e43eab9ff39d71e880ac923b114985e4b11",
+        "size_bytes": 608
+      }
+    },
+    "unpromoted_opening_reprobe_holdout_6251_6300": {
+      "byte_identical_json_files": 1,
+      "byte_identical_winning_traces": 41,
+      "verification": {
+        "path": "../unpromoted_opening_reprobe_holdout_6251_6300/verification.json",
+        "sha256": "7adf49474b52460a729586c45a92edee25228eed168cbc413b0dd48fb2a45be3",
+        "size_bytes": 961
+      }
+    }
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "64649280808bbb58e36528f0166d39bd59aba812b27abec520851d69399f2ce1",
+    "size_bytes": 506643
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true
+}
