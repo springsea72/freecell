@@ -3999,6 +3999,27 @@ python -B -m benchmarks.validate_selected_opening_700_cli_holdout --verification
 python -B -m benchmarks.time_selected_opening_700 --verification reports/selected_opening_700_cli_holdout_6901_6950/verification.json --output reports/selected_opening_700_timing_150_deals_reproduction/timings.json
 ~~~
 
+### 原队列补充触发的短续搜预算
+
+回查 6301–6950 的 100 个原队列暂停。命中现有条件的牌局继续到 6,250。现有条件跳过、峰值年龄在 2,000 至 2,999 的牌局分别尝试 5,500、5,600 和 5,750 的累计上限，并与放宽条件下直接续到 6,250 对照。每档从同一保留队列续搜，并用对应上限的一次性搜索独立核对。
+
+| 原队列方案 | 触发局数 | 补回胜局 | 额外展开节点 |
+| --- | ---: | ---: | ---: |
+| 完整续搜 | 100 | 10 | 95,584 |
+| 现有条件续到 6,250 | 46 | 9 | 39,962 |
+| 放宽条件统一续到 6,250 | 76 | 10 | 69,077 |
+| 现有条件 + 补充触发续到 5,500 | 76 | 9 | 51,616 |
+| 现有条件 + 补充触发续到 5,600 | 76 | 10 | 53,730 |
+| 现有条件 + 补充触发续到 5,750 | 76 | 10 | 57,105 |
+
+30 个补充触发局分别核对了三档短续搜，共 90 次。6827 在 5,500 上限时多展开 127 个节点仍未解出，在 5,600 和 5,750 均多展开 134 个节点后获胜，路径与完整续搜一致。5,600 比现有条件多展开 13,768 个节点并多解出 6827，比统一续到 6,250 少展开 15,347 个节点。按保留胜局数、额外展开和较小上限的顺序，冻结 5,600。
+
+完整续搜的 100 局和 10 份既有胜局轨迹均精确核对，报告和两份短续搜轨迹复跑逐字节一致。下一批 6951–7000 已核对与此前 3,200 局及模型训练、回顾发牌隔离。 [逐局回查和冻结方案](../reports/original_queue_short_retry_6301_6950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_original_queue_short_retry --verification reports/selected_opening_700_cli_holdout_6901_6950/verification.json --output-dir reports/original_queue_short_retry_6301_6950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
