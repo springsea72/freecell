@@ -4079,6 +4079,26 @@ python -B -m benchmarks.validate_original_queue_short_retry --verification repor
 python -B -m benchmarks.analyze_model_branch_successors --terminal reports/selected_opening_700_cli_holdout_6901_6950/verification.json --replication reports/original_queue_short_retry_holdout_7001_7050/verification.json --output-dir reports/model_branch_successors_6901_7050_reproduction
 ~~~
 
+### 固定预算下的首档排序复查
+
+固定 6901–7050 归档中的 17 个模型分支失败局、每局八候选、两个晋级位、20／50 节点探测和 1,250 节点分支总分配。第二档始终使用同一冻结评分。首档比较冻结评分、已归档的暂停价值读出，以及两者等权名次和，平分沿用候选顺序。核对读出的 38 个训练 seed、71 个回顾 seed、150 个来源 seed 和 50 个预留 seed 两两隔离，同时验证冻结模型的训练和校准发牌。
+
+在最终队列实际可用的 1,080 节点上限内，136 个候选中只有三个坐标解出。它们分别是 6932 的坐标 7、7007 的坐标 18 和 7041 的坐标 24。
+
+| 首档评分 | 可解首步晋级 | 最终选中可解首步 | 实际获胜 | 分支展开 | 相对冻结增量 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 冻结 | 1 | 0 | 0 | 12,824 | 0 |
+| 学习价值 | 1 | 0 | 0 | 13,509 | 685 |
+| 等权名次融合 | 1 | 0 | 0 | 13,450 | 626 |
+
+三种评分都让 6932 的坐标 7 晋级。冻结和融合最终选坐标 34，学习首档最终选坐标 31。独立重搜冻结方案的两个晋级坐标，坐标 7 获胜，坐标 34 达到节点上限。7007 和 7041 的可解首步在三种评分下均未晋级。保留现行冻结首档。此次回查只覆盖既有失败局，胜局保留和整体胜率留待独立发牌对照。
+
+两次完整运行各复算 136 个固定预算标签和 51 次两级实跑。独立核对各档排序、最终选点和展开量，报告和三份胜局轨迹逐字节一致。 [逐局比较](../reports/model_branch_rankings_6901_7050/comparison.json) · [独立验收](../reports/model_branch_rankings_6901_7050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_model_branch_rankings --verification reports/model_branch_successors_6901_7050/verification.json --fit-verification reports/opening_pause_value_folds_4651_5050/verification.json --output-dir reports/model_branch_rankings_6901_7050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,20 @@
+{
+  "archived_selected_queue_reproduced": 17,
+  "byte_identical_files": 4,
+  "byte_identical_reproduction": true,
+  "exact_replayed_winning_traces": 3,
+  "fixed_budget_labels_reproduced": 136,
+  "partition_seed_disjointness_verified": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b18ff26ec77b28577ee82b7ad7078bc851ed36aa4b9458ad66f63fd9dfa8c05d",
+    "size_bytes": 617077
+  },
+  "reserved_validation_deals_used": false,
+  "seed_6932_frozen_finalists_win_at_1080": {
+    "34": false,
+    "7": true
+  },
+  "staged_searches_reproduced": 51,
+  "summary_independently_recounted": true
+}
