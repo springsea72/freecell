@@ -86,9 +86,13 @@ def _minimum(board, row, candidate, method, full, routing, output):
             "trial": _record_retry(seed, f"minimum_{method}", candidate.move, result, limit, already_expanded, primary, output)}
 
 
-def _split(board, row, routing, selected, fused, full, name, shares, output):
+def _split(board, row, routing, selected_move, fused_move, fused_board, full, name, shares, output):
     primary = row["primary"]
-    if selected.move == fused.move:
+    if full[RESUME] is None:
+        stage = full[RESTART]
+        return {"same_opening": False, "additional_nodes_allocated": FALLBACK_NODES, "stages": {RESTART: stage},
+                "solved": stage["outcome"]["solved"], "extra_expanded_nodes": stage["extra_expanded_nodes"]}
+    if selected_move == fused_move:
         stage = full[RESUME]
         return {"same_opening": True, "additional_nodes_allocated": FALLBACK_NODES, "stages": {RESUME: stage},
                 "solved": stage["outcome"]["solved"], "extra_expanded_nodes": stage["extra_expanded_nodes"]}
@@ -99,13 +103,13 @@ def _split(board, row, routing, selected, fused, full, name, shares, output):
     branch = _reproduce_primary(board, routing, row["first_stage"], primary)
     limit = branch.selected_limit + first
     result = _resume(board, branch, limit)
-    stage = _record_retry(row["seed"], f"{name}_selected", selected.move, result, limit,
+    stage = _record_retry(row["seed"], f"{name}_selected", selected_move, result, limit,
                           branch.result.expanded_nodes, primary, output)
     stages = {RESUME: stage}
     allocated = first
     if not result.solved:
-        result = solve(fused.board, second, PROBE_DEPTH, collapse_symmetries=True)
-        stages[RESTART] = _record_retry(row["seed"], f"{name}_fusion", fused.move, result, second, 0, primary, output)
+        result = solve(fused_board, second, PROBE_DEPTH, collapse_symmetries=True)
+        stages[RESTART] = _record_retry(row["seed"], f"{name}_fusion", fused_move, result, second, 0, primary, output)
         allocated += second
     return {"same_opening": False, "additional_nodes_allocated": allocated, "stages": stages,
             "solved": result.solved, "extra_expanded_nodes": sum(entry["extra_expanded_nodes"] for entry in stages.values())}
@@ -127,7 +131,8 @@ def _measure(source, row, expected, scan, routing, output):
                 RESTART: _baseline(source, output, archived_row, RESTART, fused, restarted, FALLBACK_NODES, 0)}
     boundaries = {method: _minimum(board, row, candidate, method, controls[method], routing, output)
                   for method, candidate in ((RESUME, selected), (RESTART, fused)) if controls[method]["outcome"]["solved"]}
-    trials = {name: _split(board, row, routing, selected, fused, controls, name, amounts, output) for name, amounts in SPLITS.items()}
+    trials = {name: _split(board, row, routing, selected.move, fused.move, fused.board, controls, name, amounts, output)
+              for name, amounts in SPLITS.items()}
     minimums = {method: boundary["minimum_additional_nodes"] for method, boundary in boundaries.items()}
     for name, trial in trials.items():
         amounts = {RESUME: FALLBACK_NODES} if selected.move == fused.move else dict(zip(BASELINES, SPLITS[name], strict=True))

@@ -3524,6 +3524,24 @@ python -B -m benchmarks.validate_unpromoted_reprobe --verification reports/unpro
 python -B -m benchmarks.calibrate_opening_retry_split --verification reports/unpromoted_opening_reprobe_holdout_6251_6300/verification.json --output-dir reports/opening_retry_split_calibration_6101_6300_reproduction
 ~~~
 
+### 固定 700/550 拆分的独立对照
+
+逐局运行预留 6301–6350 的 `autoplay.py --fusion-two-stage`。两级筛选原样解出 43 局，共展开 53,992 个节点。搜索前核对了截至 6300 的 2,550 个评估发牌，以及模型训练、验证、读出拟合和校准用牌。
+
+| 补搜方案 | 补回的发牌 | 解出 | 额外展开 |
+| --- | --- | ---: | ---: |
+| 继续原已选队列 1,250 | 6347 | 44/50 | 28 |
+| 从融合首步重搜 1,250 | 无 | 43/50 | 767 |
+| 已选续搜 700，融合重搜 550 | 6347 | 44/50 | 28 |
+
+6347 是唯一触发局。拆分分配 700 节点后在已选队列获胜，未走到融合重搜阶段。拆分与已选全额续搜的胜局、路径和实际展开量一致，保存轨迹记录各自的累计上限。该批复核了先续搜并在获胜后停止的路径。融合重搜阶段的实际覆盖留待后续样本验证。
+
+50 个终端基线、2 个全额补搜结果、1 个拆分结果和 45 份胜局轨迹通过独立核对。报告和轨迹逐字节复现，8 种不合格发牌清单或校准回执在搜索或写盘前被拒绝。6351–6400 留作同配置的下一批独立对照。[逐局对照](../reports/opening_retry_split_holdout_6301_6350/comparison.json) · [独立核验](../reports/opening_retry_split_holdout_6301_6350/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_opening_retry_split --verification reports/opening_retry_split_calibration_6101_6300/verification.json --output-dir reports/opening_retry_split_holdout_6301_6350_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
