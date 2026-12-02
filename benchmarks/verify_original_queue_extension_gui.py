@@ -96,28 +96,32 @@ def _verify_case(app, seed, evidence, source, target, scratch):
     return {**record, **_verify_winning_playback(app, seed, evidence, source, target, scratch)}
 
 
-def _verify_winning_playback(app, seed, evidence, source, target, scratch):
+def _verify_winning_playback(app, seed, evidence, source, target, scratch, *, search_start_step=0):
     app.pause_button.invoke()
     archive, raw = read_file_reference(source, evidence["trace"])
     trace = json.loads(raw)
     moves = moves_from_trace(trace)
     _require(app.playback_running and app.playback_paused and app.playback_index == 0 and app.playback_moves == moves
-             and app.last_solve_search_start_step == app.playback_search_start_step == 0
-             and "上限 6,250 节点" in app.trace_details_var.get(), "playback did not start from the original deal")
+             and app.last_solve_search_start_step == app.playback_search_start_step == search_start_step
+             and f"上限 {trace['max_nodes']:,} 节点" in app.trace_details_var.get(),
+             "playback did not use the archived search settings")
     destination = scratch / f"seed_{seed:06d}.json"
     with patch.object(filedialog, "asksaveasfilename", return_value=str(destination)):
         app.save_trace_button.invoke()
     _require(destination.read_bytes() == raw and reproduce_search(trace) == app.last_solve_result,
              "saved extension trace did not exactly match and reproduce the terminal win")
     child = FreeCellGame(seed=seed)
-    app.step_button.invoke()
+    if search_start_step == 1:
+        app.search_start_button.invoke()
+    else:
+        app.step_button.invoke()
     _require(child.apply_move(moves[0]) and app.playback_index == 1 and app.game.state_key() == child.state_key(),
              "the first step of playback diverged")
     with patch.object(simpledialog, "askinteger", return_value=len(moves) - 1):
         app.seek_step_button.invoke()
     app.step_button.invoke()
     _require(app.game.is_won() and session_moves(app.history) == moves, "the full desktop playback did not win")
-    return {"search_start_step": 0, "exact_search_and_playback": True, "trace": _reference(archive, raw, target)}
+    return {"search_start_step": search_start_step, "exact_search_and_playback": True, "trace": _reference(archive, raw, target)}
 
 
 def _verify_cancel(app, *, replace_deal):

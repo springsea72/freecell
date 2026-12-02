@@ -282,6 +282,8 @@ python replay.py traces/seed_006637_progress.json --reproduce-search --check-sea
 
 同一处也可选「拆分补搜 700/550」。先给原队列追加 700 节点，未解时给融合首步分配 550 节点。两个首步相同时，给原队列追加全部 1,250 节点。窗口显示各段预算，胜局从实际获胜的首步开始回放。点击停止或换牌可取消补搜。 [拆分补搜窗口验收](docs/ai_experiment_notes.md#固定拆分补搜的桌面入口)
 
+在发牌起点勾选「自动拆分补搜」再点「两级筛选」，模型分支耗尽且保有所选队列时就会自动执行上述补搜。它与「按进展自动续搜」可独立开启，两个开关初始均关闭。用 seed `6723` 可体验模型分支自动补搜，用 `6696` 可体验原队列按进展续搜。 [两个自动补搜选项的窗口验收](docs/ai_experiment_notes.md#两条补搜路线组合的桌面入口)
+
 ~~~powershell
 python gui.py --seed 6131 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
 ~~~

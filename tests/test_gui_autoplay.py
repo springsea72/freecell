@@ -98,6 +98,8 @@ def make_app(game):
     app.fusion_two_stage_button = None
     app.original_queue_auto_check = None
     app.original_queue_auto_var = FakeVar(False)
+    app.split_opening_auto_check = None
+    app.split_opening_auto_var = FakeVar(False)
     app.selected_opening_retry_button = None
     app.split_opening_retry_button = None
     app.original_queue_retry_button = None
@@ -1090,6 +1092,30 @@ class GuiAutoplayTests(unittest.TestCase):
                     self.assertFalse(app._can_retry_selected_opening())
                 else:
                     self.assertIsNone(retry)
+
+    def test_stopped_two_stage_result_cannot_start_automatic_split(self):
+        app = make_app(FreeCellGame(seed=1))
+        app.fusion_routing = Mock()
+        app.split_opening_auto_var.set(True)
+        move = app.game.generate_legal_moves()[0]
+        first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded")
+        limit = SolveResult(False, [], 1080, 1079, 20, "max_nodes_exceeded")
+        queue = Mock()
+        branch = OpeningBranchResult(limit, move, "continuation", 1250, 1080, 920, queue)
+        routed = FoundationRoutedResult(first, 24, "model_branch", limit, move, opening_branch=branch)
+        with patch("gui.threading.Thread") as worker:
+            app.solve_fusion_two_stage_and_play()
+            token = app.playback_generation
+            results = worker.call_args.kwargs["args"][2]
+            results.put((routed, None, None))
+            app.stop_playback()
+            app._poll_solve_result(results, token, False, 3750, gui.DEFAULT_SEARCH_PRIORITY, (), {},
+                                   initial_mode="fusion_two_stage")
+
+        worker.assert_called_once()
+        queue.resume.assert_not_called()
+        self.assertIsNone(app.selected_opening_retry)
+        self.assertFalse(app.is_autoplay_active())
 
     def test_split_retry_fusion_win_uses_the_fused_move_and_budget(self):
         app = make_app(FreeCellGame(seed=1))

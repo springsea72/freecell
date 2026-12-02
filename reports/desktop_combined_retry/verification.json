@@ -1,0 +1,207 @@
+{
+  "cancellations": [
+    {
+      "action": "stop",
+      "current_seed": 6730,
+      "worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 6701,
+      "worker_result": "won"
+    }
+  ],
+  "defaults_off": true,
+  "opening_splits": [
+    {
+      "exact_search_and_playback": true,
+      "options": [
+        false,
+        false
+      ],
+      "search_start_step": 1,
+      "seed": 6723,
+      "solved": true,
+      "stages": [
+        {
+          "expanded_nodes": 11,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "reason": "won"
+        }
+      ],
+      "total_expanded_nodes": 3920,
+      "trace": {
+        "path": "../combined_retries_cli_holdout_6701_6750/traces/seed_006723/split.json",
+        "sha256": "c14a3982f413af5c5b29f84c8cb65855da2d678ea380b9438e233f0e8d2782d7",
+        "size_bytes": 11459
+      }
+    },
+    {
+      "exact_search_and_playback": true,
+      "options": [
+        true,
+        true
+      ],
+      "search_start_step": 1,
+      "seed": 6723,
+      "solved": true,
+      "stages": [
+        {
+          "expanded_nodes": 11,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "reason": "won"
+        }
+      ],
+      "total_expanded_nodes": 3920,
+      "trace": {
+        "path": "../combined_retries_cli_holdout_6701_6750/traces/seed_006723/split.json",
+        "sha256": "c14a3982f413af5c5b29f84c8cb65855da2d678ea380b9438e233f0e8d2782d7",
+        "size_bytes": 11459
+      }
+    },
+    {
+      "exact_search_and_playback": true,
+      "options": [
+        false,
+        true
+      ],
+      "search_start_step": 1,
+      "seed": 6730,
+      "solved": true,
+      "stages": [
+        {
+          "expanded_nodes": 11,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_COL",
+            "to_idx": 3
+          },
+          "reason": "won"
+        }
+      ],
+      "total_expanded_nodes": 3026,
+      "trace": {
+        "path": "../combined_retries_cli_holdout_6701_6750/traces/seed_006730/split.json",
+        "sha256": "e1ce5ffbdd7522649d2b441249e8d252f8f391859b48d97796e5b60fcfbff340",
+        "size_bytes": 11463
+      }
+    },
+    {
+      "options": [
+        true,
+        true
+      ],
+      "seed": 6739,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 629,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 431,
+          "method": "restart_fusion",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 6,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 5209,
+      "whole_deal_retries_available": true
+    }
+  ],
+  "original_queue": {
+    "exact_search_and_playback": true,
+    "extra_expanded_nodes": 36,
+    "limits": [
+      5000,
+      6250
+    ],
+    "options": [
+      true,
+      true
+    ],
+    "search_start_step": 0,
+    "seed": 6696,
+    "trace": {
+      "path": "../combined_retries_cli_holdout_6651_6700/traces/seed_006696/extended.json",
+      "sha256": "35f1b1ff78efe5aefdb59b55ba6f863b67d439d55c5431bcc5976e64afb078fc",
+      "size_bytes": 15411
+    }
+  },
+  "primary_only": [
+    {
+      "manual_offer": "opening",
+      "options": [
+        true,
+        false
+      ],
+      "seed": 6723
+    },
+    {
+      "manual_offer": "original",
+      "options": [
+        false,
+        true
+      ],
+      "seed": 6696
+    },
+    {
+      "manual_offer": "original",
+      "options": [
+        true,
+        true
+      ],
+      "seed": 6733
+    },
+    {
+      "manual_offer": null,
+      "options": [
+        true,
+        true
+      ],
+      "seed": 6701
+    }
+  ],
+  "terminal_holdout": {
+    "path": "../combined_retries_cli_holdout_6701_6750/verification.json",
+    "sha256": "8439274d85b967e01c64a08d67e8a51d7d6e11a2f88c987e59181a8b8328e632",
+    "size_bytes": 131896
+  },
+  "verified_at_minimum_width": true
+}

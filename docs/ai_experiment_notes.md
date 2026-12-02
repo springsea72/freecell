@@ -3830,6 +3830,19 @@ python -B -m benchmarks.validate_combined_retries_cli --verification reports/aut
 python -B -m benchmarks.validate_combined_retries_cli --verification reports/autoplay_original_queue_progress/verification.json --first-holdout reports/combined_retries_cli_holdout_6651_6700/verification.json --output-dir reports/combined_retries_cli_holdout_6701_6750_reproduction
 ~~~
 
+### 两条补搜路线组合的桌面入口
+
+「两级筛选」新增默认关闭的「自动拆分补搜」，与「按进展自动续搜」独立开启。模型分支耗尽且可继续所选队列时，走现有的 `700/550` 流程。窗口最小宽度能完整显示两个开关，求解期间锁定开关。关闭自动拆分时，仍可手动补搜所选分支。
+
+真实 Tk 窗口中，6696 在同一原队列从 5,000 续到 6,250 节点，新增展开 36 个节点，胜局从第 0 步重跑。6723 和 6730 在已选队列各追加展开 11 个节点，胜局从第 1 步重跑。6723 的自动与手动拆分结果相同，三局保存的胜局轨迹均与终端逐字节一致，且完成了整局回放。
+
+6739 两段预算均耗尽，窗口显示实际执行的预算并保留从发牌起点重试的入口。6733 跳过条件续搜后仍可手动续搜。6701 首轮胜局直接播放。停止时在途补搜收到取消信号，换牌时已算出的迟到胜局被丢弃。 [真实窗口验收](../reports/desktop_combined_retry/verification.json)
+
+~~~powershell
+python gui.py --seed 6723 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json
+python -B -m benchmarks.verify_combined_retry_gui --verification reports/combined_retries_cli_holdout_6701_6750/verification.json --output-dir reports/desktop_combined_retry_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -64,6 +64,7 @@ SELECTED_OPENING_RETRY_LABEL = "续搜已选首步"
 SPLIT_RETRY_LABEL = f"拆分补搜 {SPLIT_RETRY_SHARES[0]}/{SPLIT_RETRY_SHARES[1]}"
 ORIGINAL_QUEUE_RETRY_LABEL = f"原队列续搜 {EXTENDED_INITIAL_QUEUE_NODES:,} 节点"
 ORIGINAL_QUEUE_AUTO_LABEL = "按进展自动续搜"
+SPLIT_OPENING_AUTO_LABEL = "自动拆分补搜"
 OPENING_RETRY_STAGES = {RESUME_SELECTED: "已选续搜", RESTART_FUSION: "融合重搜"}
 
 
@@ -307,6 +308,8 @@ class GameGUI:
         self.fusion_two_stage_button = None
         self.original_queue_auto_check = None
         self.original_queue_auto_var = tk.BooleanVar(master=self.root, value=False)
+        self.split_opening_auto_check = None
+        self.split_opening_auto_var = tk.BooleanVar(master=self.root, value=False)
         if self.fusion_routing is not None:
             self.fusion_tail_button = tk.Button(
                 deal_controls, text=FUSION_SOLVE_LABELS["fusion_tail"], command=self.solve_fusion_tail_and_play,
@@ -320,6 +323,10 @@ class GameGUI:
                 deal_controls, text=ORIGINAL_QUEUE_AUTO_LABEL, variable=self.original_queue_auto_var,
             )
             self.original_queue_auto_check.pack(side=tk.LEFT, padx=4)
+            self.split_opening_auto_check = tk.Checkbutton(
+                deal_controls, text=SPLIT_OPENING_AUTO_LABEL, variable=self.split_opening_auto_var,
+            )
+            self.split_opening_auto_check.pack(side=tk.LEFT, padx=4)
 
         self.playback_controls_frame = tk.Frame(self.root)
         self.playback_controls_frame.grid(row=2, column=0, pady=4)
@@ -785,7 +792,8 @@ class GameGUI:
         state = tk.NORMAL if self.can_start_initial_solve() else tk.DISABLED
         self.staged_solve_button.config(state=state)
         self.tail_progress_button.config(state=state)
-        for button in (self.fusion_tail_button, self.fusion_two_stage_button, self.original_queue_auto_check):
+        for button in (self.fusion_tail_button, self.fusion_two_stage_button, self.original_queue_auto_check,
+                       self.split_opening_auto_check):
             if button is not None:
                 button.config(state=state)
 
@@ -1172,6 +1180,11 @@ class GameGUI:
                 self.selected_opening_retry = SelectedOpeningRetry(
                     self.pending_solve_seed, self.pending_solve_start_key, branch, expanded - result.expanded_nodes,
                 )
+                if self.split_opening_auto_var.get():
+                    self.solve_running = False
+                    if self._can_retry_selected_opening():
+                        self.retry_split_opening()
+                        return
         elif routed.opening_move is not None:
             budget, depth = FALLBACK_NODES, INITIAL_DEPTH - 1
             prefix = (routed.opening_move,)
