@@ -3690,6 +3690,22 @@ python -B -m benchmarks.verify_original_queue_extension_gui --verification repor
 python -B -m benchmarks.calibrate_original_queue_gate --verification reports/routed_opening_retry_holdout_6501_6550/verification.json --output reports/original_queue_gate_calibration_6301_6550_reproduction/verification.json
 ~~~
 
+### 原始队列续搜条件的独立 50 局对照
+
+在预留的 6551–6600 冻结历史回查选出的规则。逐局运行原两级筛选的命令和启用 `--extend-original-queue` 的命令。对于能继续的原始队列，提取 5,000 节点暂停状态，再用保留的队列和一次性搜索分别跑到 6,250 节点。条件方案按暂停信号取对应结果。所有被跳过的牌局也完整续搜，以核对是否漏掉胜路。新发牌与训练、回顾及此前 2,800 局对照隔离。
+
+| 方案 | 解出 | 触发续搜 | 较两级筛选追加展开 |
+| --- | ---: | ---: | ---: |
+| 原两级筛选 | 39/50 | 0 | 0 |
+| 每次继续原始队列 | 40/50 | 7 | 8,188 |
+| 按固定条件续搜 | 40/50 | 3 | 2,958 |
+
+两个续搜方案都补回 6564。暂停时的归堆峰值是 26 张，在此前 48 次展开首次达到，符合最近刷新峰值的条件。续搜实际多展开 699 个节点。规则跳过 6557、6589、6594、6596，四局在完整续搜下均未解出，合计少展开 5,230 个节点。50 组实际终端配对、7 次完整续搜和 40 份胜局轨迹均已核对，胜局精确重跑。复跑的报告和 40 份轨迹逐字节一致。 [逐局核验](../reports/original_queue_gate_holdout_6551_6600/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_original_queue_gate --verification reports/original_queue_gate_calibration_6301_6550/verification.json --output-dir reports/original_queue_gate_holdout_6551_6600_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

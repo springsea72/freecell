@@ -100,7 +100,7 @@ def _rules(snapshot):
             **{f"recent_{window}_or_pending_home": passed or near_home for window, passed in recent.items()}}
 
 
-def _measure(source, row, expected, winning, target):
+def _pause_at_base(row):
     seed = row["seed"]
     board = FreeCellGame(seed=seed)
     stats = FoundationStats()
@@ -116,7 +116,12 @@ def _measure(source, row, expected, winning, target):
     if (base.reason != "max_nodes_exceeded" or len(pauses) != 1 or pauses[0].expanded_nodes != base.expanded_nodes
             or stats.peak_cards is None or stats.first_peak_expansion is None):
         raise ValueError("the 5,000-node search did not expose the expected pause")
-    snapshot = _snapshot(pauses.pop(), stats)
+    return board, base, queue, _snapshot(pauses.pop(), stats)
+
+
+def _measure(source, row, expected, winning, target):
+    seed = row["seed"]
+    board, base, queue, snapshot = _pause_at_base(row)
     outcome = queue.resume(EXTENDED_INITIAL_QUEUE_NODES, on_pause=None)
     measured = _result_fields(outcome)
     extra = outcome.expanded_nodes - base.expanded_nodes
