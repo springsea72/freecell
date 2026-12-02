@@ -3761,6 +3761,18 @@ python -B -m benchmarks.verify_original_queue_progress_gui --verification report
 python -B -m benchmarks.time_original_queue_progress --verification reports/autoplay_original_queue_progress/verification.json --output reports/original_queue_progress_timing_6551_6650_reproduction/timings.json
 ~~~
 
+### 原始队列暂停快照的限量采样
+
+条件续搜的桌面和终端入口在 5,000 节点处请求最多 20 个有效队列项，活动位置单独保留。按原堆比较顺序选取队列头部，过滤已经被替换的条目，搜索计数仍包含全部有效条目。观察器可继续请求完整快照。
+
+对照 44 个历史暂停局和 13 个独立暂停局，共 57 局。完整队列含 114–1,811 个有效条目。14 个暂停在开始展开前，43 个在展开中。限量快照逐项等于完整快照的前 20 个队列项，参与规则判定的位置和顺序一致。两种采样的完整续搜均与一次性 6,250 节点搜索一致，7 条已知胜局的走牌路径与归档一致。实际终端的 100 局验收与实际 Tk 验收记录复跑逐字节一致。
+
+在 13 个独立暂停局上轮换先后顺序，执行 4 轮共 52 对。计时包含有效条目计数、快照生成和规则判定。完整快照处理的单次中位数为 0.961 毫秒，限量快照为 0.359 毫秒，配对节省的中位数为 0.586 毫秒。52 对中限量采样均更快。 [暂停顺序与计时记录](../reports/original_queue_pause_prefix_6301_6650/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_original_queue_pause_prefix --verification reports/original_queue_gate_holdout_6601_6650/verification.json --output reports/original_queue_pause_prefix_6301_6650_reproduction/verification.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

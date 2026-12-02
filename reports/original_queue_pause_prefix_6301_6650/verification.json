@@ -1,0 +1,1200 @@
+{
+  "deals": [
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 607,
+      "live_frontier_size": 1084,
+      "progress_matched": false,
+      "seed": 6316,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1258,
+      "live_frontier_size": 506,
+      "progress_matched": true,
+      "seed": 6317,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1215,
+      "live_frontier_size": 114,
+      "progress_matched": true,
+      "seed": 6318,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1238,
+      "live_frontier_size": 124,
+      "progress_matched": false,
+      "seed": 6330,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1087,
+      "live_frontier_size": 696,
+      "progress_matched": true,
+      "seed": 6335,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 751,
+      "live_frontier_size": 1358,
+      "progress_matched": false,
+      "seed": 6349,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1038,
+      "live_frontier_size": 294,
+      "progress_matched": false,
+      "seed": 6355,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 872,
+      "live_frontier_size": 804,
+      "progress_matched": true,
+      "seed": 6363,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 612,
+      "live_frontier_size": 543,
+      "progress_matched": true,
+      "seed": 6366,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1187,
+      "live_frontier_size": 801,
+      "progress_matched": false,
+      "seed": 6368,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1252,
+      "live_frontier_size": 446,
+      "progress_matched": false,
+      "seed": 6370,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 810,
+      "live_frontier_size": 1811,
+      "progress_matched": false,
+      "seed": 6372,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 635,
+      "live_frontier_size": 739,
+      "progress_matched": true,
+      "seed": 6379,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1099,
+      "live_frontier_size": 1370,
+      "progress_matched": false,
+      "seed": 6383,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 9,
+      "live_frontier_size": 1133,
+      "progress_matched": true,
+      "seed": 6384,
+      "solved": true,
+      "trace": {
+        "path": "../initial_queue_extension_calibration_6301_6450/traces/seed_006384/minimum.json",
+        "sha256": "638a97bd1f705e366318ec5ac64c04cacecd00f3ce9eca23e63a653e0db3002f",
+        "size_bytes": 11683
+      }
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1121,
+      "live_frontier_size": 793,
+      "progress_matched": false,
+      "seed": 6397,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1031,
+      "live_frontier_size": 463,
+      "progress_matched": false,
+      "seed": 6400,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1156,
+      "live_frontier_size": 436,
+      "progress_matched": true,
+      "seed": 6411,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 983,
+      "live_frontier_size": 923,
+      "progress_matched": false,
+      "seed": 6417,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 997,
+      "live_frontier_size": 827,
+      "progress_matched": false,
+      "seed": 6424,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 349,
+      "live_frontier_size": 1596,
+      "progress_matched": true,
+      "seed": 6427,
+      "solved": true,
+      "trace": {
+        "path": "../initial_queue_extension_calibration_6301_6450/traces/seed_006427/minimum.json",
+        "sha256": "a366b7602b899b20c1c7514d0bf2306d05c6d6876eb8a7cc45fd8c5c05f8878d",
+        "size_bytes": 15631
+      }
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1057,
+      "live_frontier_size": 1230,
+      "progress_matched": false,
+      "seed": 6435,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1205,
+      "live_frontier_size": 203,
+      "progress_matched": false,
+      "seed": 6439,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 891,
+      "live_frontier_size": 512,
+      "progress_matched": true,
+      "seed": 6440,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1193,
+      "live_frontier_size": 635,
+      "progress_matched": false,
+      "seed": 6443,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 820,
+      "live_frontier_size": 948,
+      "progress_matched": false,
+      "seed": 6448,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1144,
+      "live_frontier_size": 922,
+      "progress_matched": false,
+      "seed": 6453,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 827,
+      "live_frontier_size": 545,
+      "progress_matched": false,
+      "seed": 6468,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1298,
+      "live_frontier_size": 262,
+      "progress_matched": false,
+      "seed": 6470,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1186,
+      "live_frontier_size": 617,
+      "progress_matched": false,
+      "seed": 6478,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1109,
+      "live_frontier_size": 455,
+      "progress_matched": false,
+      "seed": 6481,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 928,
+      "live_frontier_size": 1559,
+      "progress_matched": false,
+      "seed": 6482,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1275,
+      "live_frontier_size": 817,
+      "progress_matched": true,
+      "seed": 6490,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1204,
+      "live_frontier_size": 296,
+      "progress_matched": false,
+      "seed": 6492,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 927,
+      "live_frontier_size": 836,
+      "progress_matched": true,
+      "seed": 6500,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 990,
+      "live_frontier_size": 824,
+      "progress_matched": true,
+      "seed": 6503,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1220,
+      "live_frontier_size": 494,
+      "progress_matched": true,
+      "seed": 6511,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1025,
+      "live_frontier_size": 1174,
+      "progress_matched": false,
+      "seed": 6523,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 789,
+      "live_frontier_size": 1065,
+      "progress_matched": true,
+      "seed": 6524,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 15,
+      "live_frontier_size": 815,
+      "progress_matched": true,
+      "seed": 6530,
+      "solved": true,
+      "trace": {
+        "path": "../routed_opening_retry_holdout_6501_6550/traces/seed_006530/extended_original_queue.json",
+        "sha256": "d8d430f7cc8578b80488c2c8bcb5714d140d8057996d97537c6206e28cde29ff",
+        "size_bytes": 14422
+      }
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 222,
+      "live_frontier_size": 504,
+      "progress_matched": true,
+      "seed": 6541,
+      "solved": true,
+      "trace": {
+        "path": "../routed_opening_retry_holdout_6501_6550/traces/seed_006541/extended_original_queue.json",
+        "sha256": "0f8a869f64fc48db181ae0e2d0ae51c5cabff8cae7e1df73adcdd0d78e3d4517",
+        "size_bytes": 11461
+      }
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1028,
+      "live_frontier_size": 692,
+      "progress_matched": false,
+      "seed": 6542,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 896,
+      "live_frontier_size": 1065,
+      "progress_matched": false,
+      "seed": 6544,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 772,
+      "live_frontier_size": 1197,
+      "progress_matched": true,
+      "seed": 6548,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 931,
+      "live_frontier_size": 1429,
+      "progress_matched": true,
+      "seed": 6554,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1237,
+      "live_frontier_size": 688,
+      "progress_matched": false,
+      "seed": 6557,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 1328,
+      "live_frontier_size": 751,
+      "progress_matched": true,
+      "seed": 6559,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 699,
+      "live_frontier_size": 1535,
+      "progress_matched": true,
+      "seed": 6564,
+      "solved": true,
+      "trace": {
+        "path": "../original_queue_gate_holdout_6551_6600/traces/seed_006564/extended.json",
+        "sha256": "101f14c368cb9f6e5d43d0779d6accd8d1eacbb431d1ba7ee82572c4eae0b931",
+        "size_bytes": 13980
+      }
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1485,
+      "live_frontier_size": 1138,
+      "progress_matched": false,
+      "seed": 6589,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1260,
+      "live_frontier_size": 582,
+      "progress_matched": false,
+      "seed": 6594,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1248,
+      "live_frontier_size": 638,
+      "progress_matched": false,
+      "seed": 6596,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1186,
+      "live_frontier_size": 485,
+      "progress_matched": false,
+      "seed": 6608,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1275,
+      "live_frontier_size": 387,
+      "progress_matched": false,
+      "seed": 6610,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1225,
+      "live_frontier_size": 639,
+      "progress_matched": true,
+      "seed": 6616,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 1228,
+      "live_frontier_size": 662,
+      "progress_matched": false,
+      "seed": 6633,
+      "solved": false
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": false,
+      "extra_expanded_nodes": 429,
+      "live_frontier_size": 1147,
+      "progress_matched": true,
+      "seed": 6637,
+      "solved": true,
+      "trace": {
+        "path": "../original_queue_gate_holdout_6601_6650/traces/seed_006637/extended.json",
+        "sha256": "fc6f73ebc1623f30eed924282c2380b19cfde8fe0859e2144a03910326504e4a",
+        "size_bytes": 12672
+      }
+    },
+    {
+      "bounded_frontier_size": 20,
+      "during_expansion": true,
+      "extra_expanded_nodes": 202,
+      "live_frontier_size": 695,
+      "progress_matched": true,
+      "seed": 6640,
+      "solved": true,
+      "trace": {
+        "path": "../original_queue_gate_holdout_6601_6650/traces/seed_006640/extended.json",
+        "sha256": "a4b3a7691442a0bbafec673cf3903649655c8524797907e9a81f32133b348efe",
+        "size_bytes": 16616
+      }
+    }
+  ],
+  "environment": {
+    "platform": "Windows-11-10.0.26100-SP0",
+    "processor": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+    "python": "3.13.14"
+  },
+  "frontier_limit": 20,
+  "inputs": {
+    "first_holdout": {
+      "path": "../original_queue_gate_holdout_6551_6600/verification.json",
+      "sha256": "e1ec7a25285a94f694d8a0a24298c310c44e8048b6e774c640be9bb01f6e824f",
+      "size_bytes": 114499
+    },
+    "pause_calibration": {
+      "path": "../original_queue_gate_calibration_6301_6550/verification.json",
+      "sha256": "807d0e50b55e472a6131965011e186ad93ea94ef933a17e944dd9a1ee9390243",
+      "size_bytes": 121261
+    },
+    "second_holdout": {
+      "path": "../original_queue_gate_holdout_6601_6650/verification.json",
+      "sha256": "f6ab8ffeff90d8d04d12dcaf0693d808f0b8dbc3ae9455d6fb5ac913f3d6fbec",
+      "size_bytes": 122637
+    },
+    "split_case_archive": {
+      "path": "../routed_opening_retry_holdout_6451_6500/verification.json",
+      "sha256": "0e4486c88d75f64db39d0977623220bc2935a0eea7ec1b7b2658dba8e781daf2",
+      "size_bytes": 105653
+    },
+    "window": {
+      "path": "../opening_tail_window_holdout_4951_5000/verification.json",
+      "sha256": "a814cec4985bad7f98ee2befe90a74bb3b85371abc7310ef48c421836ccb5258",
+      "size_bytes": 1730
+    }
+  },
+  "rounds": [
+    [
+      {
+        "boundary_wall_ns": {
+          "bounded": 639500,
+          "full": 1848600
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6554
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 324600,
+          "full": 957800
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6557
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 368000,
+          "full": 964500
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6559
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 596200,
+          "full": 1886600
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6564
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 499500,
+          "full": 1623100
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6589
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 323100,
+          "full": 851700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6594
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 388900,
+          "full": 899100
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6596
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 234700,
+          "full": 709300
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6608
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 163900,
+          "full": 433700
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6610
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 292800,
+          "full": 736100
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6616
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 295500,
+          "full": 870300
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6633
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 529600,
+          "full": 1322300
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6637
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 326700,
+          "full": 929100
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6640
+      }
+    ],
+    [
+      {
+        "boundary_wall_ns": {
+          "bounded": 560900,
+          "full": 2695700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6554
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 349400,
+          "full": 851800
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6557
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 375700,
+          "full": 996100
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6559
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 826800,
+          "full": 1896300
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6564
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 653000,
+          "full": 1602900
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6589
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 298600,
+          "full": 701200
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6594
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 405000,
+          "full": 877800
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6596
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 337800,
+          "full": 588900
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6608
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 182200,
+          "full": 428500
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6610
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 261800,
+          "full": 744700
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6616
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 405000,
+          "full": 803700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6633
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 395800,
+          "full": 1378800
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6637
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 263400,
+          "full": 809500
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6640
+      }
+    ],
+    [
+      {
+        "boundary_wall_ns": {
+          "bounded": 514300,
+          "full": 2957900
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6554
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 341000,
+          "full": 804700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6557
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 298100,
+          "full": 861400
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6559
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 745300,
+          "full": 1634700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6564
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 519400,
+          "full": 1522900
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6589
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 341700,
+          "full": 2180100
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6594
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 441900,
+          "full": 1093000
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6596
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 287900,
+          "full": 682400
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6608
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 258000,
+          "full": 487200
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6610
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 332000,
+          "full": 983600
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6616
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 333300,
+          "full": 1014800
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6633
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 685400,
+          "full": 1553500
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6637
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 394200,
+          "full": 1233400
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6640
+      }
+    ],
+    [
+      {
+        "boundary_wall_ns": {
+          "bounded": 1341600,
+          "full": 4264600
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6554
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 480800,
+          "full": 1055000
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6557
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 526400,
+          "full": 1332600
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6559
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 1452300,
+          "full": 2755900
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6564
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 794000,
+          "full": 2121500
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6589
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 290000,
+          "full": 864400
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6594
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 500200,
+          "full": 1065700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6596
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 234400,
+          "full": 578400
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6608
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 176800,
+          "full": 436900
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6610
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 262700,
+          "full": 732000
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6616
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 287600,
+          "full": 738700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6633
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 550900,
+          "full": 1457200
+        },
+        "order": [
+          "full",
+          "bounded"
+        ],
+        "seed": 6637
+      },
+      {
+        "boundary_wall_ns": {
+          "bounded": 323500,
+          "full": 735700
+        },
+        "order": [
+          "bounded",
+          "full"
+        ],
+        "seed": 6640
+      }
+    ]
+  ],
+  "scope": "5,000-node pause result including pending count, snapshot construction and rule evaluation",
+  "summary": {
+    "bounded_faster_pairs": 52,
+    "matched_pauses_and_extensions": 57,
+    "median_bounded_ns": 358700.0,
+    "median_full_ns": 961150.0,
+    "median_saved_ns": 585650.0,
+    "timed_pairs": 52,
+    "winning_seeds": [
+      6384,
+      6427,
+      6530,
+      6541,
+      6564,
+      6637,
+      6640
+    ]
+  },
+  "timed_deals": [
+    6554,
+    6557,
+    6559,
+    6564,
+    6589,
+    6594,
+    6596,
+    6608,
+    6610,
+    6616,
+    6633,
+    6637,
+    6640
+  ]
+}

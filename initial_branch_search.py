@@ -121,7 +121,7 @@ def pending_near_peak_home(pause, peak):
 
 def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None, opening_search=None,
                           use_pending_home=False, cancel_requested=None, retain_continuation=False,
-                          on_original_queue_pause=None):
+                          on_original_queue_pause=None, original_queue_pause_frontier_limit=None):
     stats = FoundationStats()
     pending_home = False
 
@@ -140,6 +140,7 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, opening_select
         continuation_options = {"cancel_requested": cancel_requested}
         if on_original_queue_pause is not None:
             continuation_options["on_pause"] = lambda pause: on_original_queue_pause(pause, stats)
+            continuation_options["pause_frontier_limit"] = original_queue_pause_frontier_limit
         result = queue.resume(FIRST_STAGE_NODES + FALLBACK_NODES, **continuation_options)
         saved = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None
         return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak, continuation=saved)
@@ -180,7 +181,7 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
 
 def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=None, use_pending_home=False,
                                 tail_expansions=TAIL_EXPANSIONS, cancel_requested=None, retain_continuation=False,
-                                on_original_queue_pause=None):
+                                on_original_queue_pause=None, original_queue_pause_frontier_limit=None):
     """Continue after a late foundation peak, or search the selected opening.
 
     An opening selector receives the initial board and returns a (move, child)
@@ -192,6 +193,7 @@ def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=
     retain_continuation, a budget-limited original queue remains resumable.
     on_original_queue_pause receives the second pause and live foundation
     statistics when the original queue exhausts the full two-stage budget.
+    Its frontier is complete unless original_queue_pause_frontier_limit is set.
     """
     if type(tail_expansions) is not int or tail_expansions < 1:
         raise ValueError("tail_expansions must be a positive integer")
@@ -201,4 +203,5 @@ def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=
     return _solve_routed_initial(board, should_continue, opening_selector=opening_selector, opening_search=opening_search,
                                  use_pending_home=use_pending_home,
                                  cancel_requested=cancel_requested, retain_continuation=retain_continuation,
-                                 on_original_queue_pause=on_original_queue_pause)
+                                 on_original_queue_pause=on_original_queue_pause,
+                                 original_queue_pause_frontier_limit=original_queue_pause_frontier_limit)

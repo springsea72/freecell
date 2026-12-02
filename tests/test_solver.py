@@ -1,9 +1,10 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Move, MoveType, Suit, symmetric_state_key
 from initial_branch_search import solve_foundation_routed_initial, tail_peak_improved
-from solver import FoundationStats, SolveResult, solve, solve_with_continuation
+from solver import FoundationStats, SolveResult, _node_limit_result, solve, solve_with_continuation
 
 
 def card(suit, value):
@@ -228,6 +229,38 @@ class SolverTests(unittest.TestCase):
                 result, continuation = solve_with_continuation(game, max_nodes=limit, max_depth=depth)
                 self.assertEqual(solve(game, max_nodes=limit, max_depth=depth), result)
                 self.assertIsNone(continuation)
+
+    def test_bounded_pause_preserves_live_heap_order_and_explored_count(self):
+        nodes = [SimpleNamespace(state_key=(i,), superseded=i in (1, 3)) for i in range(6)]
+        frontier = [((0,), 1, 1, 1), ((0,), 2, 3, 0), ((0,), 2, 2, 2), ((1,), 1, 4, 3), ((1,), 3, 5, 4)]
+        active = ((0,), 1, 0, 5)
+        full, limited = [], []
+
+        reference = _node_limit_result(nodes, frontier, 8, 12, 6, 7, on_pause=full.append,
+                                       active_entry=active, during_expansion=False)
+        result = _node_limit_result(nodes, frontier, 8, 12, 6, 7, on_pause=limited.append,
+                                    active_entry=active, during_expansion=False, pause_frontier_limit=2)
+
+        self.assertEqual([2, 0, 4], [node.node_id for node in full[0].frontier])
+        self.assertEqual(full[0].frontier[:2], limited[0].frontier)
+        self.assertEqual(full[0].active, limited[0].active)
+        self.assertEqual(11, result.explored_nodes)
+        self.assertEqual(reference, result)
+
+    def test_continuation_keeps_snapshot_limit_with_its_observer_and_replaces_it(self):
+        game = FreeCellGame(seed=56)
+        limited, full = [], []
+        _, continuation = solve_with_continuation(game, 1, collapse_symmetries=True)
+        with self.assertRaisesRegex(ValueError, "requires a replacement observer"):
+            continuation.resume(30, pause_frontier_limit=2)
+        self.assertEqual(solve(game, 30, collapse_symmetries=True),
+                         continuation.resume(30, on_pause=limited.append, pause_frontier_limit=2))
+        continuation.resume(45)
+        continuation.resume(60, on_pause=full.append)
+        continuation.resume(75, on_pause=None)
+        self.assertEqual([2, 2], [len(pause.frontier) for pause in limited])
+        self.assertEqual(1, len(full))
+        self.assertGreater(len(full[0].frontier), 2)
 
     def test_solver_cancels_before_expanding_the_next_node(self):
         expanded = []

@@ -14,7 +14,7 @@ from console_io import configure_console_encoding
 from fusion_routing import FUSION_TAIL_EXPANSIONS, load_fusion_routing
 from game_model import FreeCellGame, Card, Move, MoveType
 from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, FoundationRoutedResult, OpeningBranchResult, solve_staged_initial,
+    FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TOP_PENDING, FoundationRoutedResult, OpeningBranchResult, solve_staged_initial,
     solve_tail_progress_initial,
 )
 from opening_retry import (
@@ -998,6 +998,7 @@ class GameGUI:
                 progress = []
                 if observe_original_queue:
                     opening["on_original_queue_pause"] = lambda pause, stats: progress.append(original_queue_progress(pause, stats))
+                    opening["original_queue_pause_frontier_limit"] = TOP_PENDING
                 result = solve_tail_progress_initial(
                     game_snapshot, tail_expansions=FUSION_TAIL_EXPANSIONS, cancel_requested=cancel_event.is_set,
                     retain_continuation=True, **opening,

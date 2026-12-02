@@ -287,6 +287,7 @@ class AutoplayTests(unittest.TestCase):
 
         def search(_game, *, on_original_queue_pause, **options):
             self.assertTrue(options["retain_continuation"])
+            self.assertEqual(20, options["original_queue_pause_frontier_limit"])
             on_original_queue_pause(pause, FoundationStats(12, 300))
             return routed
 

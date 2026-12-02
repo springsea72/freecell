@@ -12,7 +12,7 @@ from console_io import configure_console_encoding
 from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_search, fusion_opening_selector, load_fusion_routing
 from game_model import FreeCellGame
 from initial_branch_search import (
-    FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
+    FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH, TOP_PENDING,
     solve_foundation_routed_initial, solve_staged_initial, solve_tail_progress_initial,
 )
 from opening_retry import EXTENDED_INITIAL_QUEUE_NODES, extend_original_queue, original_queue_progress, split_opening_retry
@@ -222,6 +222,7 @@ def main(argv=None):
                 continuation_options = {"retain_continuation": extend_original}
                 if args.extend_original_queue_on_progress:
                     continuation_options["on_original_queue_pause"] = observe_original_queue
+                    continuation_options["original_queue_pause_frontier_limit"] = TOP_PENDING
                 routed = solve_tail_progress_initial(game, opening_selector=opening_selector, opening_search=opening_search,
                                                      tail_expansions=FUSION_TAIL_EXPANSIONS, **continuation_options)
                 if (args.split_opening_retry and routed.route == "model_branch" and routed.opening_branch is not None

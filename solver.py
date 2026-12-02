@@ -52,7 +52,7 @@ class PendingSearchNode:
 
 @dataclass(frozen=True)
 class SearchPause:
-    """The active position and live heap entries in their current pop order."""
+    """The active position and an optionally bounded prefix of live heap entries in pop order."""
 
     expanded_nodes: int
     active: PendingSearchNode
@@ -104,15 +104,24 @@ class SearchContinuation:
         self._search = search
         self._max_nodes = max_nodes
 
-    def resume(self, max_nodes, *, cancel_requested=None, on_pause=_KEEP_PAUSE_OBSERVER) -> SolveResult:
-        """Continue to a cumulative limit, optionally replacing or clearing the pause observer."""
+    def resume(self, max_nodes, *, cancel_requested=None, on_pause=_KEEP_PAUSE_OBSERVER,
+               pause_frontier_limit: int | None = None) -> SolveResult:
+        """Continue to a cumulative limit, optionally replacing or clearing the pause observer.
+
+        A replacement observer receives the full frontier unless a nonnegative
+        frontier limit is supplied. Keeping the observer also keeps its limit.
+        """
         if self._search is None:
             raise ValueError("search has already finished")
         if max_nodes <= self._max_nodes:
             raise ValueError("the continuation requires a greater node limit")
+        if pause_frontier_limit is not None and (
+            type(pause_frontier_limit) is not int or pause_frontier_limit < 0 or not callable(on_pause)
+        ):
+            raise ValueError("a pause frontier limit requires a replacement observer and a nonnegative integer")
         search = self._search
         self._search = None
-        result, paused = _advance_search(search, (max_nodes, cancel_requested, on_pause))
+        result, paused = _advance_search(search, (max_nodes, cancel_requested, on_pause, pause_frontier_limit))
         if paused:
             self._max_nodes = max_nodes
             self._search = search
@@ -130,6 +139,7 @@ def _search_steps(
     game, max_nodes, max_depth, observer, *, collapse_symmetries, cancel_requested, search_priority, resumable,
     foundation_stats=None, on_pause=None,
 ):
+    pause_frontier_limit = None
     if search_priority not in SEARCH_PRIORITIES:
         raise ValueError(f"unsupported search priority: {search_priority}")
     priorities = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score
@@ -207,12 +217,14 @@ def _search_steps(
             if not resumable:
                 reached_node_limit = True
                 continue
-            max_nodes, cancel_requested, next_observer = yield _node_limit_result(
+            max_nodes, cancel_requested, next_observer, next_pause_limit = yield _node_limit_result(
                 nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
                 on_pause=on_pause, active_entry=active_entry, during_expansion=False,
+                pause_frontier_limit=pause_frontier_limit,
             )
             if next_observer is not _KEEP_PAUSE_OBSERVER:
                 on_pause = next_observer
+                pause_frontier_limit = next_pause_limit
             if cancel_requested is not None and cancel_requested():
                 return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
 
@@ -234,12 +246,14 @@ def _search_steps(
                 if not resumable:
                     reached_node_limit = True
                     break
-                max_nodes, cancel_requested, next_observer = yield _node_limit_result(
+                max_nodes, cancel_requested, next_observer, next_pause_limit = yield _node_limit_result(
                     nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes,
                     on_pause=on_pause, active_entry=active_entry, during_expansion=True,
+                    pause_frontier_limit=pause_frontier_limit,
                 )
                 if next_observer is not _KEEP_PAUSE_OBSERVER:
                     on_pause = next_observer
+                    pause_frontier_limit = next_pause_limit
                 if cancel_requested is not None and cancel_requested():
                     return SolveResult(False, [], explored_nodes, generated_nodes, max_frontier, "cancelled", expanded_nodes)
 
@@ -300,13 +314,14 @@ def _search_steps(
 
 def _node_limit_result(
     nodes, frontier, explored_nodes, generated_nodes, max_frontier, expanded_nodes, *,
-    on_pause, active_entry, during_expansion,
+    on_pause, active_entry, during_expansion, pause_frontier_limit=None,
 ):
     # A bounded solve drains these entries without expanding them. Keep them for the continuation.
     pending_nodes = sum(not nodes[node_idx].superseded for _, _, _, node_idx in frontier)
     if on_pause is not None:
-        snapshot = tuple(_pending_search_node(nodes, entry) for entry in sorted(frontier)
-                         if not nodes[entry[3]].superseded)
+        live_entries = (entry for entry in frontier if not nodes[entry[3]].superseded)
+        ordered = sorted(live_entries) if pause_frontier_limit is None else heapq.nsmallest(pause_frontier_limit, live_entries)
+        snapshot = tuple(_pending_search_node(nodes, entry) for entry in ordered)
         on_pause(SearchPause(expanded_nodes, _pending_search_node(nodes, active_entry), during_expansion, snapshot))
     return SolveResult(False, [], explored_nodes + pending_nodes, generated_nodes, max_frontier, "max_nodes_exceeded", expanded_nodes)
 
