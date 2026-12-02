@@ -1,0 +1,35 @@
+{
+  "byte_identical_files": 76,
+  "byte_identical_reproduction": true,
+  "exact_replayed_winning_traces": 75,
+  "failed_model_branches": [
+    6932,
+    6934,
+    6935,
+    6939,
+    6955,
+    6979,
+    6980,
+    6983,
+    6988,
+    6991,
+    6994,
+    7007,
+    7016,
+    7022,
+    7030,
+    7039,
+    7041
+  ],
+  "fixed_budget_searches_reproduced": 1180,
+  "legal_coordinates_checked": 590,
+  "positive_control_seed": 6934,
+  "report": {
+    "path": "successors.json",
+    "sha256": "def0871ffd5116395396c9156b175b38d4bd7820317b428a4323ac2dbe38e33c",
+    "size_bytes": 2486828
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true,
+  "terminal_deals_checked": 150
+}

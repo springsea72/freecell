@@ -4060,6 +4060,25 @@ python -B -m benchmarks.validate_original_queue_short_retry --verification repor
 python -B -m benchmarks.validate_original_queue_short_retry --verification reports/original_queue_short_retry_6301_6950/verification.json --first-holdout reports/original_queue_short_retry_holdout_6951_7000/verification.json --output-dir reports/original_queue_short_retry_holdout_7001_7050_reproduction
 ~~~
 
+### 6901–7050 模型分支的两档全首步回查
+
+从三份 50 局终端归档选出 17 个走模型分支且基线未解的发牌。这批发牌用于回查，7051–7100 保留给后续独立验证。每个合法走牌坐标分别从后继牌面搜索至 1,250 和 2,330 个保留节点，沿用默认排序、对称去重和深度 199。对称类只用于统计，类内的每个实际坐标均单独运行。
+
+复算冻结融合模型的八候选名单、20 节点首档、50 节点第二档及两个晋级位。每局核对最终首步和原终端节点数。基线分给最终队列的实际累计上限为 1,080。两档全首步的胜负描述该档预算下的可解性，挑中某个可解首步后是否能在原上限获胜仍需实测。
+
+| 累计上限 | 有可解首步的发牌 | 可解坐标／对称类 | 八候选含可解坐标 | 晋级名单含可解坐标 | 最终已选首步可解 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1,250 | 5/17 | 20／5 | 4 | 1 | 0 |
+| 2,330 | 7/17 | 55／15 | 7 | 2 | 1 |
+
+在 1,250 档，6955 的可解坐标在八候选之外，6991、7007、7041 的可解坐标未晋级，6932 的可解坐标已晋级但最终选了另一个。到 2,330 档，6934、6935 新增可解首步，全部 7 个可解局的八候选都含可解坐标。6935、6955、6991、7007、7041 止于晋级前，6932 仍止于最终选择。6934 沿原选队列从累计上限 1,080 继续至 2,330，实际追加展开 50 个节点，胜局轨迹与已归档终端解法逐字节一致。
+
+两次扫描各搜索 590 个合法坐标、1,180 次固定预算，并逐条复放 75 条胜局轨迹。独立验收重新核算三份终端归档的入选条件、两档搜索覆盖和筛选分布，确认报告和 75 份胜局轨迹逐字节复现。 [逐局扫描](../reports/model_branch_successors_6901_7050/successors.json) · [独立核验](../reports/model_branch_successors_6901_7050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_model_branch_successors --terminal reports/selected_opening_700_cli_holdout_6901_6950/verification.json --replication reports/original_queue_short_retry_holdout_7001_7050/verification.json --output-dir reports/model_branch_successors_6901_7050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
