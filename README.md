@@ -155,6 +155,13 @@ python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-se
 
 [两级筛选终端验收](docs/ai_experiment_notes.md#两档冻结估值的命令行入口)
 
+用 `--opening-first-probe-readout` 可在两级筛选中试用已验证的 74 局成对读出。参数接收拟合验收记录。20 节点的晋级由该读出评分，50 节点的最终选择沿用冻结评分。终端输出所用评分和读出 SHA-256，可与任一种现有模型补搜以及原队列续搜组合。 [首档读出终端验收](docs/ai_experiment_notes.md#首档成对读出的终端试用入口)
+
+~~~powershell
+python autoplay.py --seed 7297 --fusion-two-stage reports/opening_tail_window_holdout_4951_5000/verification.json --opening-first-probe-readout reports/matched_opening_pause_value_folds_4651_7200/verification.json --save-trace traces/seed_007297_pairwise.json
+python replay.py traces/seed_007297_pairwise.json --reproduce-search --check-search-counts
+~~~
+
 用 `--split-opening-retry` 可在两级筛选的失败模型分支追加一次补搜。先给已选队列追加 700 节点，未解时给融合首步 550 节点。两个首步相同就沿原队列追加全部 1,250 节点。终端报告每阶段的首步、累计上限、当次分配和实际展开量，胜局 trace 用获胜阶段的首步和累计上限复现。 [终端拆分补搜验收](docs/ai_experiment_notes.md#固定拆分补搜的终端入口)
 
 ~~~powershell

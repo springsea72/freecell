@@ -9,7 +9,10 @@ from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
 from console_io import configure_console_encoding
-from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_search, fusion_opening_selector, load_fusion_routing
+from fusion_routing import (
+    FUSION_TAIL_EXPANSIONS, MATCHED_OPENING_READOUT_SHA256, fusion_opening_search, fusion_opening_selector,
+    load_fusion_routing, load_opening_first_probe_readout,
+)
 from game_model import FreeCellGame
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH, TOP_PENDING,
@@ -112,6 +115,10 @@ def main(argv=None):
         "--fusion-two-stage", type=Path, metavar="WINDOW_VERIFICATION",
         help="Use the fusion window and frozen 20- and 50-node opening probes on a fresh deal.",
     )
+    parser.add_argument(
+        "--opening-first-probe-readout", type=Path, metavar="FIT_VERIFICATION",
+        help="Try the verified 74-deal pairwise score at the 20-node probe of --fusion-two-stage.",
+    )
     opening_retry = parser.add_mutually_exclusive_group()
     opening_retry.add_argument("--split-opening-retry", action="store_const", dest="opening_retry", const="split_700_550",
                                help="After a failed --fusion-two-stage model branch, retry with a shared 700/550-node budget.")
@@ -137,6 +144,9 @@ def main(argv=None):
     foundation_routed = args.foundation_routed is not None
     fusion_two_stage = args.fusion_two_stage is not None
     fusion_routed = args.fusion_tail_routed is not None or fusion_two_stage
+    if args.opening_first_probe_readout is not None and not fusion_two_stage:
+        print("--opening-first-probe-readout requires --fusion-two-stage", file=sys.stderr)
+        return 1
     if args.opening_retry is not None and not fusion_two_stage:
         option = "--split-opening-retry" if args.opening_retry == "split_700_550" else "--resume-selected-opening-700"
         print(f"{option} requires --fusion-two-stage", file=sys.stderr)
@@ -176,11 +186,13 @@ def main(argv=None):
         opening_search = opening_selector = None
         label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
         try:
-            if args.opening_retry is not None:
+            if args.opening_retry is not None or args.opening_first_probe_readout is not None:
                 routing = load_fusion_routing(args.fusion_two_stage)
+                if args.opening_first_probe_readout is not None:
+                    routing = load_opening_first_probe_readout(routing, args.opening_first_probe_readout)
                 if args.save_trace is not None:
                     routing.check_output(args.save_trace)
-                opening_search = partial(routing.search_opening, retain_continuation=True)
+                opening_search = partial(routing.search_opening, retain_continuation=args.opening_retry is not None)
             elif fusion_two_stage:
                 opening_search = fusion_opening_search(args.fusion_two_stage, args.save_trace)
             else:
@@ -257,6 +269,9 @@ def main(argv=None):
             print(f"first_peak_expansion: {routed.first_peak_expansion}")
         if fusion_routed:
             print(f"tail_expansions: {FUSION_TAIL_EXPANSIONS}")
+        if args.opening_first_probe_readout is not None:
+            print("opening_first_probe_score: matched_pairwise_74")
+            print(f"opening_first_probe_readout_sha256: {MATCHED_OPENING_READOUT_SHA256}")
         print(f"route: {routed.route}")
         if routed.route == "continuation":
             max_nodes += FALLBACK_NODES

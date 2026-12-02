@@ -29,8 +29,7 @@ from fusion_routing import CHECKPOINT_DIGESTS
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES
 from learned_policy import _import_torch
-from opening_fusion import first_fused_opening, score_pending_openings, state_dict_from_key
-from policy_features import state_to_features
+from opening_fusion import first_fused_opening, score_pending_openings, score_pending_openings_with_readout
 from solver import solve
 
 
@@ -121,14 +120,7 @@ def _load_inputs(verification, target, torch):
 def _score_nodes(mode, stage, nodes, value, heads, torch):
     if mode == "frozen" or not nodes:
         return score_pending_openings(nodes, value, torch)
-    features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
-    with torch.inference_mode():
-        encoded = value.model.state_encoder(features)
-        weights, bias = heads[stage]
-        scores = torch.nn.functional.linear(encoded, weights, bias).flatten().tolist()
-    if len(scores) != len(nodes) or not all(map(isfinite, scores)):
-        raise ValueError("the learned readout did not return a finite value per paused state")
-    return scores
+    return score_pending_openings_with_readout(nodes, value, torch, heads[stage])
 
 
 def _measure(seed, value, scorer, heads, torch, output, *, arms=ARMS, probe_schedules=None):

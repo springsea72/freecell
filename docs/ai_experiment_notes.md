@@ -4283,6 +4283,18 @@ python -B -m benchmarks.compare_matched_opening_value_holdout --verification rep
 python -B -m benchmarks.compare_matched_opening_value_holdout --verification reports/matched_opening_pause_value_folds_4651_7200/verification.json --first-holdout reports/matched_opening_value_holdout_7201_7250/verification.json --second-holdout reports/matched_opening_value_holdout_7251_7300/verification.json --output-dir reports/matched_opening_value_holdout_7301_7350_reproduction
 ~~~
 
+### 首档成对读出的终端试用入口
+
+`--opening-first-probe-readout FIT_VERIFICATION` 与 `--fusion-two-stage` 同用。入口从已验收的 74 局拟合记录取出权重，核对报告引用、接受的权重 SHA-256 及共享编码器。它只在 20 节点探测后改变晋级评分。冻结 50 节点评分、首步分流、搜索限额和补搜按原规则运行。终端显示试用评分及权重指纹。
+
+7201–7350 的 150 次真实终端运行逐局匹配成对读出归档，113 个胜局的轨迹逐字节一致，37 个未解局的已有输出均保留。累计展开量为 217,820。7297 由首步坐标 27 进入搜索，从第 1 步按 1,080 节点精确重现 95 步解法。无参数的 13 个终端对照覆盖全部 11 个模型分支及其余两条初始路线。
+
+7297 组合两种模型补搜均在原预算内获胜。7257 实际触发两种补搜，只续 700 和固定拆分分别追加展开 339、701 个节点。7114 搭配原队列条件续搜，在 6,250 上限内再展开 21 个节点获胜。16 种无效输入都保留已有输出，涵盖不兼容参数、篡改或重新计算摘要后的权重、审核记录、报告和权重自身及各自的硬链接。两次完整验收报告逐字节一致。 [终端验收记录](../reports/opening_first_probe_readout_cli/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_opening_first_probe_readout_cli --verification reports/matched_opening_value_holdout_7301_7350/verification.json --output-dir reports/opening_first_probe_readout_cli_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

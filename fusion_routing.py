@@ -1,7 +1,9 @@
 """Load the verified fusion route for the terminal and desktop solvers."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from hashlib import sha256
 import json
+from math import isfinite
 from pathlib import Path
 from threading import Lock
 
@@ -11,6 +13,7 @@ from solver import DEFAULT_SEARCH_PRIORITY, SolveResult
 
 
 FUSION_TAIL_EXPANSIONS = 2500
+MATCHED_OPENING_READOUT_SHA256 = "49ca86a8f775bd6306d30ab7ecff27e40d9295fc590589f3d5f870cb06853cc3"
 CHECKPOINT_DIGESTS = {
     "frozen": "7caa932773ea853045ac6db79dfe097a5234222c449ee00ca3b837358a7a8c06",
     "shared_encoder": "30f3c79d1fdac77d4b836195ebd44e3d13347c4258dd0e8847981ed29ece62d6",
@@ -22,6 +25,7 @@ class FusionRouting:
     action_checkpoint: Path
     value_checkpoint: Path
     input_paths: tuple[Path, ...]
+    first_probe_readout: tuple[tuple[float, ...], float] | None = None
     _model_lock: Lock = field(default_factory=Lock, init=False, compare=False, repr=False)
     _models: tuple | None = field(default=None, init=False, compare=False, repr=False)
 
@@ -56,15 +60,25 @@ class FusionRouting:
         return first_fused_opening(board, *self._opening_models())
 
     def search_opening(self, board, *, cancel_requested=None, retain_continuation=False):
-        from opening_fusion import opening_probe_candidates, score_pending_openings
-        from opening_probe_search import search_opening_probes
+        from opening_fusion import opening_probe_candidates, score_pending_openings, score_pending_openings_with_readout
+        from opening_probe_search import FIRST_PROBE_NODES, search_opening_probes
 
         value, scorer, torch = self._opening_models()
         choices = opening_probe_candidates(board, value, scorer, torch)
         if not choices:
             return None
 
-        def score(_stage, nodes):
+        readout = None
+        if self.first_probe_readout is not None:
+            weight, bias = self.first_probe_readout
+            if len(weight) != value.model.state_value.in_features:
+                raise ValueError("the opening readout width does not match the shared encoder")
+            readout = (torch.tensor([weight], dtype=torch.float32, device=value.device),
+                       torch.tensor([bias], dtype=torch.float32, device=value.device))
+
+        def score(stage, nodes):
+            if stage == FIRST_PROBE_NODES and readout is not None:
+                return score_pending_openings_with_readout(nodes, value, torch, readout)
             return score_pending_openings(nodes, value, torch)
 
         search = search_opening_probes((choice.board for choice in choices), score, cancel_requested=cancel_requested,
@@ -139,6 +153,42 @@ def load_fusion_routing(verification):
         paths[name] = manifest.parent / ref["path"]
     return FusionRouting(paths["frozen"], paths["shared_encoder"],
                          (verification, comparison, first_verification, first_path, manifest, *paths.values()))
+
+
+def load_opening_first_probe_readout(routing, verification):
+    """Attach the released experimental coefficients from their verified fit."""
+    from opening_probe_search import FIRST_PROBE_NODES
+
+    verification = Path(verification).absolute()
+    proof = json.loads(verification.read_bytes())
+    fit_path, raw = read_file_reference(verification, proof["report"])
+    fit = json.loads(raw)
+    if (proof["summary_independently_recounted"] is not True or proof["byte_identical_reproduction"] is not True
+            or proof["deal_partition_disjointness_verified"] is not True or proof["reserved_validation_deals_used"] is not False
+            or proof["training_deals"] != 74 or proof["selected_learned_method"] != "within_deal_pairwise"
+            or fit["selected_learned_method"] != proof["selected_learned_method"]):
+        raise ValueError("expected the verified 74-deal pairwise opening readout")
+    readout_path, payload = read_file_reference(verification, proof["readouts"])
+    fitted_path, fitted_payload = read_file_reference(fit_path, fit["readouts"])
+    if (fitted_path.resolve() != readout_path.resolve() or payload != fitted_payload
+            or sha256(payload).hexdigest() != MATCHED_OPENING_READOUT_SHA256):
+        raise ValueError("opening readout SHA-256 does not match the accepted fit")
+    manifest, _ = read_file_reference(fit_path, fit["inputs"]["frozen_manifest"])
+    expected_encoder = CHECKPOINT_DIGESTS["shared_encoder"]
+    if (all(manifest.resolve() != path.resolve() for path in routing.input_paths)
+            or file_fingerprint(routing.value_checkpoint)[1] != expected_encoder):
+        raise ValueError("the opening readout does not match the routed shared encoder")
+    exported = json.loads(payload)
+    stage = str(FIRST_PROBE_NODES)
+    if (exported["version"] != 1 or exported["encoder_sha256"] != expected_encoder or exported["method"] != fit["selected_learned_method"]
+            or exported["training_seeds"] != fit["training_seeds"] or len(set(exported["training_seeds"])) != 74
+            or set(exported["stages"]) != {stage}):
+        raise ValueError("the opening readout has incompatible training metadata")
+    weight, bias = exported["stages"][stage]["weight"], exported["stages"][stage]["bias"]
+    if not weight or any(type(x) not in (float, int) or not isfinite(x) for x in (*weight, bias)):
+        raise ValueError("the opening readout has invalid coefficients")
+    return replace(routing, first_probe_readout=(tuple(weight), bias),
+                   input_paths=(*routing.input_paths, verification, fit_path, readout_path))
 
 
 def _checked_routing(verification, trace_path):

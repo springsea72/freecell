@@ -119,3 +119,16 @@ def score_pending_openings(nodes, value, torch):
     if len(values) != len(nodes) or not all(map(isfinite, values)):
         raise ValueError("the frozen checkpoint did not score every pending state")
     return values
+
+
+def score_pending_openings_with_readout(nodes, value, torch, readout):
+    if not nodes:
+        return []
+    features = [state_to_features(state_dict_from_key(node.state_key)) for node in nodes]
+    batch = torch.tensor(features, dtype=torch.float32, device=value.device)
+    with torch.inference_mode():
+        encoded = value.model.state_encoder(batch)
+        scores = torch.nn.functional.linear(encoded, *readout).flatten().cpu().tolist()
+    if len(scores) != len(nodes) or not all(map(isfinite, scores)):
+        raise ValueError("the opening readout did not score every pending state")
+    return scores
