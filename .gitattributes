@@ -106,3 +106,4 @@
 /reports/routed_opening_retry_holdout_6501_6550/traces/**/*.json whitespace=cr-at-eol
 /reports/original_queue_gate_holdout_6551_6600/traces/**/*.json whitespace=cr-at-eol
 /reports/original_queue_gate_holdout_6601_6650/traces/**/*.json whitespace=cr-at-eol
+/reports/combined_retries_cli_holdout_6651_6700/traces/**/*.json whitespace=cr-at-eol

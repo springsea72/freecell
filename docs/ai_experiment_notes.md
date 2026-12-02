@@ -3790,6 +3790,22 @@ python -B -m benchmarks.verify_original_queue_pause_prefix --verification report
 python -B -m benchmarks.verify_opening_probe_pause_prefix --verification reports/original_queue_gate_holdout_6601_6650/verification.json --winning-verification reports/fusion_two_stage_cli_holdout_5851_5900/verification.json --output reports/opening_probe_pause_prefix_6451_6650_reproduction/verification.json
 ~~~
 
+### 两条补搜路线组合的独立终端对照
+
+在预留发牌 6651–6700 逐局实跑三种终端方案。核对新发牌与模型训练、回顾和此前 2,900 局对照隔离。原队列完整跑到 6,250 节点并与一次性搜索核对，拆分补搜的每段也在对应合法首步和累计预算下独立重搜。每局启用补搜的两条命令都核对触发、加搜计数、胜负和保存的轨迹。
+
+| 终端方案 | 解出 | 较基线新增胜局 | 较基线额外展开 |
+| --- | ---: | ---: | ---: |
+| 原两级筛选 | 40/50 | 0 | 0 |
+| 完整原队列续搜加 700/550 | 41/50 | 6696 | 8,684 |
+| 条件原队列续搜加 700/550 | 41/50 | 6696 | 5,922 |
+
+完整方案加搜 6 个原始队列，条件方案加搜 3 个。6696 在 6,250 节点上限内多展开 36 个节点后获胜，轨迹从第 0 步精确重跑。跳过的 6667、6668、6683 完整续搜也均未解出，合计少展开 2,762 个节点。拆分补搜触发 4 次，均未获胜。6656 的首步相同，原选队列获得全部 1,250 节点，其余三局均执行 700、550 两段。150 次实际终端验收通过，各段补搜均与对应的一次性搜索一致，41 份胜局轨迹和报告复跑逐字节一致。 [逐局验收](../reports/combined_retries_cli_holdout_6651_6700/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_combined_retries_cli --verification reports/autoplay_original_queue_progress/verification.json --output-dir reports/combined_retries_cli_holdout_6651_6700_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
