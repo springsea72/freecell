@@ -4348,6 +4348,29 @@ python -B -m benchmarks.compare_opening_first_probe_readout_cli --verification $
 python -B -m benchmarks.verify_opening_first_probe_cli_replication --comparison "$primary/comparison.json" --reproduction "$copy/comparison.json" --output "$copy/verification.json"
 ~~~
 
+### 终端两批复测的全首步回查
+
+从 7351–7450 的两份终端归档取全部 13 个模型分支，逐一搜索 448 个合法首步。固定默认搜索排序、对称去重和深度 199，按当时分给最终队列的 1,080 节点搜索每个坐标。同一对称类的坐标仍分别实搜。共有 5 局、28 个坐标可解，覆盖 10 个对称类。两种设置的 26 个最终选择均与终端的首步、计数及胜路一致。
+
+| 1,080 节点下的结果 | 冻结首档 | 成对读出 |
+| --- | --- | --- |
+| 已解 | 7401 | 7401 |
+| 有可解首步，八候选未覆盖 | 7430 | 7430 |
+| 八候选已有可解首步，均未晋级 | 7438、7441 | 7423、7438、7441 |
+| 可解首步已晋级，最终选了另一条队列 | 7423 | — |
+| 在此上限内无可解首步 | 8 局 | 8 局 |
+
+7423 的可解首步 7 在冻结首档列第二并晋级，在成对读出列第三。7438 的可解首步 32 在冻结首档列第八，在成对读出列第三。7441 的可解首步 5 分别列第六、第七。7430 的唯一可解坐标 26 与入围的一个未解坐标同属一类，说明覆盖统计需要核对实际坐标。
+
+两次全量实跑的报告与 28 份胜局轨迹逐字节一致，全部胜路和节点计数均精确重跑。下一步比较两种首档评分各自使用两个和三个晋级位的实际结果。增加一个晋级位后，需按降低后的 1,050 节点重新核对胜步。预留 7451–7500 未参与本轮。 [逐局回查](../reports/opening_first_probe_readout_cli_successors_7351_7450/successors.json) · [独立核验](../reports/opening_first_probe_readout_cli_successors_7351_7450/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_first_probe_readout_cli_successors_7351_7450'
+$copy = 'reports/opening_first_probe_readout_cli_successors_7351_7450_reproduction'
+python -B -m benchmarks.analyze_opening_first_probe_cli_successors --verification reports/opening_first_probe_readout_cli_holdout_7401_7450/verification.json --output-dir $copy
+python -B -m benchmarks.analyze_opening_first_probe_cli_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

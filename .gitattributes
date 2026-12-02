@@ -131,3 +131,4 @@
 /reports/matched_opening_value_holdout_7301_7350/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_first_probe_readout_cli_holdout_7351_7400/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_first_probe_readout_cli_holdout_7401_7450/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_first_probe_readout_cli_successors_7351_7450/traces/**/*.json whitespace=cr-at-eol

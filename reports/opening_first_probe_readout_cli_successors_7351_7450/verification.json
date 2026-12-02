@@ -1,0 +1,65 @@
+{
+  "byte_identical_files": 29,
+  "byte_identical_reproduction": true,
+  "first_missed_stage": {
+    "frozen_20": {
+      "no_win_at_cap": [
+        7360,
+        7379,
+        7388,
+        7412,
+        7426,
+        7428,
+        7434,
+        7436
+      ],
+      "not_promoted": [
+        7438,
+        7441
+      ],
+      "not_selected": [
+        7423
+      ],
+      "outside_shortlist": [
+        7430
+      ],
+      "solved": [
+        7401
+      ]
+    },
+    "pairwise_74_20": {
+      "no_win_at_cap": [
+        7360,
+        7379,
+        7388,
+        7412,
+        7426,
+        7428,
+        7434,
+        7436
+      ],
+      "not_promoted": [
+        7423,
+        7438,
+        7441
+      ],
+      "not_selected": [],
+      "outside_shortlist": [
+        7430
+      ],
+      "solved": [
+        7401
+      ]
+    }
+  },
+  "fixed_budget_outcomes_reproduced": 448,
+  "report": {
+    "path": "successors.json",
+    "sha256": "60c2a6310239e2c420c0ff9baa45441d7ac48f669fb433cc2f574630c30903be",
+    "size_bytes": 872256
+  },
+  "reservation_disjointness_verified": true,
+  "selected_terminal_outcomes_checked": 26,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 28
+}
