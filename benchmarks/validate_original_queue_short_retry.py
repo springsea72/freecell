@@ -1,4 +1,4 @@
-"""Verify the frozen 5,600-node supplement on independent deals 6951–7000."""
+"""Verify the frozen 5,600-node supplement on two independent cohorts."""
 
 import argparse
 from collections import Counter
@@ -9,11 +9,13 @@ from tempfile import TemporaryDirectory
 
 from artifact_integrity import read_file_reference
 from benchmarks.calibrate_initial_queue_extension import _fresh
-from benchmarks.calibrate_original_queue_gate_widening import _observe
+from benchmarks.calibrate_original_queue_gate import _rules
+from benchmarks.calibrate_original_queue_gate_widening import _observe, _read
 from benchmarks.calibrate_original_queue_short_retry import (
     HISTORY, RESERVED, SHORT_LIMITS, SETTINGS, WIDE_WINDOW, _inputs as _history, _newly_selected, _summary as _historical_summary,
     _trial_record,
 )
+from benchmarks.validate_combined_retries_cli import _inputs as _reserve
 from benchmarks.validate_original_queue_gate import FROZEN_RULE, _case as _terminal_controls
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from benchmarks.verify_original_queue_progress_cli import _check_progress, _trial
@@ -27,6 +29,7 @@ from trace_io import moves_from_trace
 PRIMARY, COMPLETE, EXISTING, WIDE, SHORT = METHODS = (
     "primary", "always_extend", "conditional_extend", "wide_extend", "short_extend",
 )
+REPLICATION_DEALS = list(range(7001, 7051))
 
 
 def _inputs(verification, target):
@@ -135,9 +138,80 @@ def _summary(rows):
     }
 
 
-def run(verification, output):
+def _winning_traces(rows):
+    traces = {}
+    for row in rows:
+        for method in METHODS:
+            outcome = row[method]
+            if outcome["solved"]:
+                ref = outcome["trace"]
+                if traces.setdefault(ref["path"], ref) != ref:
+                    raise ValueError("a winning trace had conflicting fingerprints")
+    return traces
+
+
+def _first_holdout(source, target, refs, plan):
+    raw = source.read_bytes()
+    data = json.loads(raw)
+    for name in ("calibration", "window"):
+        path, payload = read_file_reference(source, data["inputs"][name])
+        if _reference(path, payload, target) != refs[name]:
+            raise ValueError(f"the first cohort used a different {name}")
+    rows = data["cases"]
+    traces = _winning_traces(rows)
+    if (data["holdout_plan"] != plan or data["settings"] != SETTINGS or [row["seed"] for row in rows] != plan["deals"]
+            or data["summary"] != _summary(rows) or data["terminal_trials_checked"] != len(rows) * 3
+            or data["short_trials_checked"] != len(data["summary"]["supplement"]["seeds"])
+            or data["exact_replayed_winning_traces"] != len(traces) or "pooled_summary" in data):
+        raise ValueError("expected the verified first 50-deal short-retry comparison")
+    for row in rows:
+        base, pause = row[PRIMARY], row["pause"]
+        eligible = row["route"] == "continuation" and base["reason"] == "max_nodes_exceeded"
+        current = pause is not None and _rules(pause)[FROZEN_RULE]
+        short = pause is not None and _newly_selected(pause)
+        if ((pause is not None) != eligible or row["gate_passed"] != current or row["short_passed"] != short
+                or row[EXISTING] != (row[COMPLETE] if current else base)
+                or row[WIDE] != (row[COMPLETE] if current or short else base)
+                or (short and (row[SHORT]["node_limit"] != plan["short_limit"] or row[SHORT]["search_start_step"] != 0))
+                or (not short and row[SHORT] != row[EXISTING])):
+            raise ValueError(f"seed {row['seed']}: the archived route, decision or budget changed")
+    for trace in traces.values():
+        read_file_reference(source, trace)
+    return rows, _reference(source, raw, target)
+
+
+def _replication_plan(verification, window, plan, target):
+    archive = json.loads(verification.read_bytes())
+    widening, widening_doc = _read(verification, archive["inputs"]["widening_calibration"])
+    anchor, combined = _read(widening, widening_doc["inputs"]["combined_second"])
+    terminal, _ = read_file_reference(anchor, combined["inputs"]["terminal_verification"])
+    checked, count, _ = _reserve(terminal, target, REPLICATION_DEALS, earlier_holdout=[*range(6651, 6951), *plan["deals"]])
+    if checked.resolve() != window.resolve() or count != plan["historical_deals_isolated"] + len(plan["deals"]):
+        raise ValueError("the second cohort overlaps historical evidence or uses different routing")
+    return {**plan, "deals": REPLICATION_DEALS, "historical_deals_isolated": count}
+
+
+def _check_pooled(first, second, pooled):
+    if pooled["routes"] != dict(Counter(first["routes"]) + Counter(second["routes"])):
+        raise ValueError("pooled route counts differ from the two cohorts")
+    if pooled["eligible_seeds"] != first["eligible_seeds"] + second["eligible_seeds"]:
+        raise ValueError("pooled pauses differ from the two cohorts")
+    for method in METHODS:
+        for key, value in pooled["methods"][method].items():
+            if value != first["methods"][method][key] + second["methods"][method][key]:
+                raise ValueError(f"pooled {method} totals differ from the two cohorts: {key}")
+    for key, value in pooled["supplement"].items():
+        if value != first["supplement"][key] + second["supplement"][key]:
+            raise ValueError(f"pooled short retry totals differ from the two cohorts: {key}")
+
+
+def run(verification, output, *, first_holdout=None):
     target = output / "verification.json"
     window, refs, plan = _inputs(verification, target)
+    prior = []
+    if first_holdout is not None:
+        prior, refs["first_holdout"] = _first_holdout(first_holdout, target, refs, plan)
+        plan = _replication_plan(verification, window, plan, target)
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as directory:
@@ -151,21 +225,27 @@ def run(verification, output):
                 print(f"checked all three terminal controls and both candidates on {len(rows)}/{len(plan['deals'])} deals",
                       file=sys.stderr, flush=True)
     summary = _summary(rows)
-    traces = {row[method]["trace"]["path"] for row in rows for method in METHODS if row[method]["solved"]}
-    return {"inputs": refs, "holdout_plan": plan, "settings": SETTINGS, "cases": rows, "summary": summary,
-            "terminal_trials_checked": 3 * len(rows), "short_trials_checked": len(summary["supplement"]["seeds"]),
-            "exact_replayed_winning_traces": len(traces)}
+    report = {"inputs": refs, "holdout_plan": plan, "settings": SETTINGS, "cases": rows, "summary": summary,
+              "terminal_trials_checked": 3 * len(rows), "short_trials_checked": len(summary["supplement"]["seeds"]),
+              "exact_replayed_winning_traces": len(_winning_traces(rows))}
+    if prior:
+        joined = prior + rows
+        first_summary, pooled = _summary(prior), _summary(joined)
+        _check_pooled(first_summary, summary, pooled)
+        report.update(first_summary=first_summary, pooled_deals=[row["seed"] for row in joined], pooled_summary=pooled)
+    return report
 
 
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", required=True, type=Path, help="verified short original-queue calibration")
+    parser.add_argument("--first-holdout", type=Path, help="verified 6951–7000 report for the 7001–7050 replication")
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(argv)
     target = args.output_dir / "verification.json"
     try:
-        write_json(target, run(args.verification, args.output_dir))
+        write_json(target, run(args.verification, args.output_dir, first_holdout=args.first_holdout))
     except (ImportError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         print(f"short original-queue holdout failed: {exc}", file=sys.stderr)
         return 1

@@ -4040,6 +4040,26 @@ python -B -m benchmarks.calibrate_original_queue_short_retry --verification repo
 python -B -m benchmarks.validate_original_queue_short_retry --verification reports/original_queue_short_retry_6301_6950/verification.json --output-dir reports/original_queue_short_retry_holdout_6951_7000_reproduction
 ~~~
 
+### 原队列 5,600 短续搜的第二批复测
+
+7001–7050 沿用首批冻结的两级筛选路由和短续搜条件。复跑入口先核对 6951–7000 的记录和胜局轨迹，再检查新发牌与此前 3,250 局及模型训练、回顾发牌隔离。两批逐局记录合并后，复算条件跳过、预算漏解和展开量。
+
+| 方案 | 7001–7050 解出 | 该批额外展开 | 6951–7050 解出 | 百局额外展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 原两级筛选 | 39/50 | 0 | 74/100 | 0 |
+| 现有条件续到 6,250 | 40/50 | 1,732 | 76/100 | 4,265 |
+| 现有条件 + 补充触发续到 5,600 | 40/50 | 2,612 | 76/100 | 6,719 |
+| 放宽条件后统一续到 6,250 | 40/50 | 3,166 | 76/100 | 9,362 |
+| 完整续搜 | 40/50 | 4,091 | 76/100 | 11,421 |
+
+第二批 7010 由现有条件触发，多展开 30 个节点后获胜，从第 0 步精确重跑。唯一的补充触发局 7032 在 5,600 内多展开 880 个节点，在 6,250 内多展开 1,434 个节点，两次均未解出。两批所有续搜都只补回 6975 和 7010。现有条件续搜 7 局，四个补充触发局在短预算内共展开 2,454 个节点，完整预算则共展开 5,097 个节点，均未增加胜局。两条候选条件所跳过的牌局在完整续搜内均未解出。
+
+两批合计核对 300 次实际终端运行、四次短续搜和 76 份胜局轨迹，第二批报告及 40 份轨迹复跑逐字节一致。运行方案沿用现有原队列条件，5,600 保留为实验方案。 [百局逐局结果](../reports/original_queue_short_retry_holdout_7001_7050/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_original_queue_short_retry --verification reports/original_queue_short_retry_6301_6950/verification.json --first-holdout reports/original_queue_short_retry_holdout_6951_7000/verification.json --output-dir reports/original_queue_short_retry_holdout_7001_7050_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
