@@ -3659,6 +3659,18 @@ python -B -m benchmarks.validate_routed_opening_retry --verification reports/ini
 python -B -m benchmarks.verify_original_queue_extension_cli --verification reports/routed_opening_retry_holdout_6501_6550/verification.json --output reports/autoplay_original_queue_extension_reproduction/verification.json
 ~~~
 
+### 原始队列续搜的桌面入口
+
+「两级筛选」沿原初始队列续搜到 5,000 节点仍未解且保有暂停队列时，窗口显示「原队列续搜 6,250 节点」，与 10,000 节点的重试并列。运行时显示追加额度和累计上限，结束时显示新增及累计展开。6,250 节点耗尽后还能沿该队列继续至 10,000 节点。先试另一排序且未解时，保留两条队列各自的续搜预算。
+
+实际 Tk 窗口在最小宽度下核对 6530、6541 和 6503。两个胜局分别多展开 15 和 222 个节点，保存的轨迹与终端逐字节一致，从第 0 步精确重跑并完成整局回放。6503 在 6,250 处仍未解，续到 10,000 使用同一队列，结果与一次性搜索完全一致。6451 首轮胜局、6471 已选首步分支失败及 6503 在融合分流入口下均没有显示这一选项。
+
+实际点击停止时，工作线程返回已取消。换牌时，旧搜索已经在后台找到解，迟到的胜局被丢弃，新牌面留在空闲状态。 [桌面验收记录](../reports/desktop_original_queue_extension/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_original_queue_extension_gui --verification reports/autoplay_original_queue_extension/verification.json --output-dir reports/desktop_original_queue_extension_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

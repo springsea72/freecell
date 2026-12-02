@@ -98,6 +98,7 @@ def make_app(game):
     app.fusion_two_stage_button = None
     app.selected_opening_retry_button = None
     app.split_opening_retry_button = None
+    app.original_queue_retry_button = None
     app.canvas = Mock()
     app.canvas.bbox.return_value = None
     app.canvas.winfo_width.return_value = gui.CANVAS_WIDTH
@@ -142,6 +143,7 @@ def make_app(game):
     app.retry_priorities = ()
     app.retry_continuations = {}
     app.selected_opening_retry = None
+    app.original_queue_retry = None
     app.playback_after_id = None
     app.playback_generation = 0
     app.status_var = FakeVar()
@@ -953,6 +955,34 @@ class GuiAutoplayTests(unittest.TestCase):
             self.assertEqual((gui.DEFAULT_SEARCH_PRIORITY,), app.retry_priorities)
             app.retry_search()
             self.assertIs(continuation, thread.call_args.kwargs["kwargs"]["continuation"])
+
+    def test_original_queue_retry_keeps_the_other_priority_at_its_current_budget(self):
+        app = make_app(FreeCellGame(seed=1))
+        first = SolveResult(False, [], 3750, 3749, 20, "max_nodes_exceeded", expanded_nodes=2300)
+        limit = SolveResult(False, [], 5000, 4999, 20, "max_nodes_exceeded", expanded_nodes=2600)
+        default_queue, alternate_queue = Mock(), Mock()
+        routed = FoundationRoutedResult(first, 24, "continuation", limit, continuation=default_queue)
+        app.on_tail_progress_solve_finished(routed, app.playback_generation, allow_opening_retry=True)
+        self.assertTrue(app._can_retry_original_queue())
+
+        with patch("gui.threading.Thread") as thread:
+            app.retry_search_with_alternate_priority()
+            thread.call_args.kwargs["args"][2].put((limit, alternate_queue, None))
+            app.root.run(app.solve_poll_id)
+            self.assertTrue(app._can_retry_original_queue())
+            app.retry_original_queue()
+            args, options = thread.call_args.kwargs["args"], thread.call_args.kwargs["kwargs"]
+            self.assertEqual(6250, args[3])
+            self.assertIs(default_queue, options["continuation"])
+            exhausted = SolveResult(False, [], 6250, 6249, 22, "max_nodes_exceeded", expanded_nodes=2800)
+            args[2].put((exhausted, default_queue, None))
+            app.root.run(app.solve_poll_id)
+
+        self.assertFalse(app._can_retry_original_queue())
+        self.assertEqual(10000, app._retry_node_limit(gui.DEFAULT_SEARCH_PRIORITY))
+        self.assertEqual(12500, app._retry_node_limit(gui.GUI_ALTERNATE_RETRY_PRIORITY))
+        self.assertIs(default_queue, app.retry_continuations[gui.DEFAULT_SEARCH_PRIORITY])
+        self.assertIs(alternate_queue, app.retry_continuations[gui.GUI_ALTERNATE_RETRY_PRIORITY])
 
     def test_tail_retry_requires_a_current_search_that_exhausted_its_node_budget(self):
         for reason, stale, retained, expected in (

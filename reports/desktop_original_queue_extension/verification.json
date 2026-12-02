@@ -1,0 +1,70 @@
+{
+  "cancellations": [
+    {
+      "action": "stop",
+      "current_seed": 6530,
+      "worker_result": "cancelled"
+    },
+    {
+      "action": "new_deal",
+      "current_seed": 6451,
+      "worker_result": "won"
+    }
+  ],
+  "cases": [
+    {
+      "exact_search_and_playback": true,
+      "extra_expanded_nodes": 15,
+      "search_start_step": 0,
+      "seed": 6530,
+      "solved": true,
+      "total_expanded_nodes": 4043,
+      "trace": {
+        "path": "../routed_opening_retry_holdout_6501_6550/traces/seed_006530/extended_original_queue.json",
+        "sha256": "d8d430f7cc8578b80488c2c8bcb5714d140d8057996d97537c6206e28cde29ff",
+        "size_bytes": 14422
+      }
+    },
+    {
+      "exact_search_and_playback": true,
+      "extra_expanded_nodes": 222,
+      "search_start_step": 0,
+      "seed": 6541,
+      "solved": true,
+      "total_expanded_nodes": 4491,
+      "trace": {
+        "path": "../routed_opening_retry_holdout_6501_6550/traces/seed_006541/extended_original_queue.json",
+        "sha256": "0f8a869f64fc48db181ae0e2d0ae51c5cabff8cae7e1df73adcdd0d78e3d4517",
+        "size_bytes": 11461
+      }
+    },
+    {
+      "continued_to_10000": true,
+      "deeper_solved": false,
+      "extra_expanded_nodes": 990,
+      "seed": 6503,
+      "solved": false,
+      "total_expanded_nodes": 4273
+    }
+  ],
+  "guard_cases": [
+    {
+      "mode": "two_stage_win",
+      "seed": 6451
+    },
+    {
+      "mode": "two_stage_branch",
+      "seed": 6471
+    },
+    {
+      "mode": "fusion_tail",
+      "seed": 6503
+    }
+  ],
+  "terminal": {
+    "path": "../autoplay_original_queue_extension/verification.json",
+    "sha256": "e748e5271f620451112776600ee188e870381b02755cb43849392abfc716a584",
+    "size_bytes": 13572
+  },
+  "verified_at_minimum_width": true
+}
