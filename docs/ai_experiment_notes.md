@@ -4209,6 +4209,24 @@ python -B -m benchmarks.validate_other_finalist_split --verification reports/oth
 python -B -m benchmarks.analyze_matched_opening_labels --verification reports/other_finalist_split_holdout_7151_7200/verification.json --output-dir reports/matched_opening_labels_7101_7200_reproduction
 ~~~
 
+### 扩充到 74 局的首档价值四折对照
+
+将原 38 局、第一批扩充的 23 局和 7101–7200 归档的 13 局合并。74 个发牌与 91 个历史回顾发牌及预留 7201–7250 互斥。按发牌和八候选中是否有胜步分层分成四折，含胜步的 22 个发牌按 6、6、5、5 分布。冻结共享编码器、八候选、20／50 节点探测、两个晋级位和最终评分。只训练首档价值线性读出。每折在其他三折分别拟合平衡二分类和同局成对排序，并在留出的发牌上对照冻结首档实搜。
+
+| 首档评分 | 折外胜局 | 可解首步晋级的局数 | 相对冻结新增 | 相对冻结丢失 | 分支展开节点 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 冻结 | 8 | 10 | 0 | 0 | 50,121 |
+| 平衡二分类 | 6 | 9 | 2 | 4 | 51,597 |
+| 同局成对排序 | 8 | 12 | 3 | 3 | 50,012 |
+
+成对排序补回 4687、5719、5785，漏掉冻结解出的 4701、5734、7134。在最新 13 局中，两种学习评分均保留 7152，均漏掉 7134。用于独立对照的学习方法按折外胜局、基线丢失、晋级覆盖、展开量和固定顺序选择。其中成对排序以折外胜局数领先另一种学习方法。用全部 74 个训练发牌重新拟合所选首档读出。现行两级筛选仍使用冻结评分。
+
+两次运行各实搜 222 个折外策略结果，报告与导出读出逐字节一致。独立复算 9 份拟合权重、全部晋级和最终选择，另重搜 164 个不同的已选队列并回放 15 份独立胜局轨迹。 [四折报告](../reports/matched_opening_pause_value_folds_4651_7200/comparison.json) · [冻结读出](../reports/matched_opening_pause_value_folds_4651_7200/readouts.json) · [独立验收](../reports/matched_opening_pause_value_folds_4651_7200/verification.json)
+
+~~~powershell
+python -B -m benchmarks.train_matched_opening_pause_values --previous-fit-verification reports/opening_pause_value_extension_4651_5900/verification.json --labels-verification reports/matched_opening_labels_7101_7200/verification.json --output-dir reports/matched_opening_pause_value_folds_4651_7200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

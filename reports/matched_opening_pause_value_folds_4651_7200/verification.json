@@ -1,0 +1,31 @@
+{
+  "byte_identical_files": 2,
+  "byte_identical_reproduction": true,
+  "deal_partition_disjointness_verified": true,
+  "exact_replayed_winning_traces": 15,
+  "fit_seed_lists_independently_verified": 9,
+  "historical_review_deals_excluded": 91,
+  "independent_distinct_selected_searches": 164,
+  "out_of_fold_live_searches_reproduced": 222,
+  "positive_validation_deals_per_fold": [
+    6,
+    6,
+    5,
+    5
+  ],
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "49ca86a8f775bd6306d30ab7ecff27e40d9295fc590589f3d5f870cb06853cc3",
+    "size_bytes": 4951
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "2e78d9aef82b30ebe1617bca4ce6d012a00c01a5965a420f4811b4e345c80bc5",
+    "size_bytes": 183430
+  },
+  "reserved_validation_deals_used": false,
+  "selected_learned_method": "within_deal_pairwise",
+  "successful_results_rechecked": 22,
+  "summary_independently_recounted": true,
+  "training_deals": 74
+}
