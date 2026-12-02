@@ -4190,6 +4190,25 @@ python -B -m benchmarks.validate_other_finalist_split --verification reports/oth
 python -B -m benchmarks.validate_other_finalist_split --verification reports/other_finalist_split_6901_7100/verification.json --first-holdout reports/other_finalist_split_holdout_7101_7150/verification.json --output-dir reports/other_finalist_split_holdout_7151_7200_reproduction
 ~~~
 
+### 实际最终预算的全首步标签
+
+取 7101–7200 的全部 13 个模型分支，保留已解的 7134、7152 作为基线控制。对 453 个合法首步分别用默认排序、对称去重和深度 199 搜索至 1,080 个保留节点。每个实际坐标单独搜索。结果有 48 个可解坐标、19 个含胜步的对称类，覆盖 9 局。基线在 7134、7152 选中的胜局轨迹与终端归档逐字节一致。
+
+| 固定预算下的结果 | 发牌 |
+| --- | --- |
+| 基线已选中胜步 | 7134、7152 |
+| 有可解首步，八候选未覆盖 | 7102 |
+| 八候选已有可解首步，均未晋级 | 7148、7162、7178、7184、7185、7191 |
+| 全部合法首步在该预算内均未解 | 7113、7139、7141、7169 |
+
+每局八候选均保存 20／50 节点的暂停牌面、搜索计数和冻结价值，共 104 个标签、208 份牌面。20 节点的全名单及 50 节点的实际晋级位同时保存生产评分，共 130 个记录。另在所有八候选上运行 50 节点评估，供后续研究使用。15 个候选可解，覆盖 8 局，形成 77 个同局胜负配对。若让八候选全量探测到 50 节点再按冻结值取前二，7191 会额外覆盖可解首步。此项仅是离线评分覆盖，未计入胜局，也未计入实际分支预算对照。
+
+两次实跑的报告、标签文件和 48 份获胜轨迹逐字节一致。独立从起点复核 208 个探测上限、完整牌面和 130 个生产评分记录，回放全部胜局，并用既有训练读取器重新计算冻结值。7201–7250 继续预留。 [全首步报告](../reports/matched_opening_labels_7101_7200/successors.json) · [暂停标签](../reports/matched_opening_labels_7101_7200/candidate_pauses.jsonl) · [独立验收](../reports/matched_opening_labels_7101_7200/verification.json)
+
+~~~powershell
+python -B -m benchmarks.analyze_matched_opening_labels --verification reports/other_finalist_split_holdout_7151_7200/verification.json --output-dir reports/matched_opening_labels_7101_7200_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
