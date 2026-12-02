@@ -23,10 +23,11 @@ from fusion_routing import load_fusion_routing
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES
 from opening_probe_search import PROBE_DEPTH
+from opening_retry import SPLIT_RETRY_SHARES, split_opening_retry
 from solver import DEFAULT_SEARCH_PRIORITY, solve
 
 
-SPLITS = {"split_625_625": [625, 625], "split_700_550": [700, 550]}
+SPLITS = {"split_625_625": [625, 625], "split_700_550": list(SPLIT_RETRY_SHARES)}
 RESERVED = list(range(6301, 6351))
 BASELINES = (RESUME, RESTART)
 SETTINGS = {"controls": list(BASELINES), "splits": SPLITS, "additional_node_limit": FALLBACK_NODES,
@@ -97,22 +98,22 @@ def _split(board, row, routing, selected_move, fused_move, fused_board, full, na
         return {"same_opening": True, "additional_nodes_allocated": FALLBACK_NODES, "stages": {RESUME: stage},
                 "solved": stage["outcome"]["solved"], "extra_expanded_nodes": stage["extra_expanded_nodes"]}
 
-    first, second = shares
-    if first <= 0 or second <= 0 or first + second != FALLBACK_NODES:
-        raise ValueError("a distinct-opening split must allocate exactly the shared budget")
     branch = _reproduce_primary(board, routing, row["first_stage"], primary)
-    limit = branch.selected_limit + first
-    result = _resume(board, branch, limit)
-    stage = _record_retry(row["seed"], f"{name}_selected", selected_move, result, limit,
-                          branch.result.expanded_nodes, primary, output)
-    stages = {RESUME: stage}
-    allocated = first
-    if not result.solved:
-        result = solve(fused_board, second, PROBE_DEPTH, collapse_symmetries=True)
-        stages[RESTART] = _record_retry(row["seed"], f"{name}_fusion", fused_move, result, second, 0, primary, output)
-        allocated += second
-    return {"same_opening": False, "additional_nodes_allocated": allocated, "stages": stages,
-            "solved": result.solved, "extra_expanded_nodes": sum(entry["extra_expanded_nodes"] for entry in stages.values())}
+    selected_board = board.clone()
+    if not selected_board.apply_move(selected_move):
+        raise ValueError("the selected retry opening is illegal")
+    retries = split_opening_retry(branch, (fused_move, fused_board), shares=shares)
+    stages = {}
+    for stage in retries:
+        is_selected = stage.method == RESUME
+        child = selected_board if is_selected else fused_board
+        if solve(child, stage.node_limit, PROBE_DEPTH, collapse_symmetries=True) != stage.result:
+            raise ValueError("the retained split stage differs from a fresh cumulative search")
+        suffix = "selected" if is_selected else "fusion"
+        stages[stage.method] = _record_retry(row["seed"], f"{name}_{suffix}", stage.move, stage.result, stage.node_limit,
+                                             stage.result.expanded_nodes - stage.expanded_nodes, primary, output)
+    return {"same_opening": False, "additional_nodes_allocated": sum(stage.additional_nodes for stage in retries),
+            "stages": stages, "solved": retries[-1].result.solved, "extra_expanded_nodes": sum(stage.expanded_nodes for stage in retries)}
 
 
 def _measure(source, row, expected, scan, routing, output):

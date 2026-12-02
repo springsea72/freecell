@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import autoplay
 from game_model import Card, FreeCellGame, Move, MoveType, Suit
@@ -196,6 +196,53 @@ class AutoplayTests(unittest.TestCase):
                 self.assertEqual(1, autoplay.main(["--fusion-two-stage", "verification.json", *options]))
                 self.assertIn("--fusion-two-stage requires an initial deal", error.getvalue())
                 load.assert_not_called()
+
+    def test_split_opening_retry_saves_the_fused_winning_prefix_and_limit(self):
+        game = two_step_home_game()
+        selected = Move(MoveType.COL_TO_FREE, 0, 0)
+        fused = Move(MoveType.COL_TO_HOME, 0)
+        child = game.clone()
+        self.assertTrue(child.apply_move(fused))
+        first = SolveResult(False, [], 100, 99, 30, "max_nodes_exceeded", expanded_nodes=70)
+        primary = SolveResult(False, [], 23, 40, 18, "max_nodes_exceeded", expanded_nodes=23)
+        resumed = SolveResult(False, [], 33, 55, 24, "max_nodes_exceeded", expanded_nodes=33)
+        queue = Mock()
+        queue.resume.return_value = resumed
+        branch = OpeningBranchResult(primary, selected, "continuation", 1250, 1080, 40, queue)
+        routed = FoundationRoutedResult(first, 29, "model_branch", primary, selected, 17, opening_branch=branch)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "split.json"
+            with (
+                patch("autoplay.FreeCellGame", return_value=game),
+                patch("autoplay.load_fusion_routing") as load,
+                patch("autoplay.solve_tail_progress_initial", return_value=routed) as search,
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                routing = load.return_value
+                routing.select_opening.return_value = fused, child
+                code = autoplay.main(["--seed", "1", "--fusion-two-stage", "verified.json", "--split-opening-retry",
+                                      "--save-trace", str(path)])
+                routing.check_output.assert_called_once_with(str(path))
+                routing.select_opening.assert_called_once_with(game)
+                opening_search = search.call_args.kwargs["opening_search"]
+                self.assertIs(opening_search.func, routing.search_opening)
+                self.assertEqual({"retain_continuation": True}, opening_search.keywords)
+            trace = load_trace(path)
+        self.assertEqual(0, code)
+        queue.resume.assert_called_once_with(1780, on_pause=None)
+        self.assertIn("retry_resume_selected_expanded_nodes: 10\n", output.getvalue())
+        self.assertIn("retry_final_stage: restart_fusion\n", output.getvalue())
+        self.assertIn("retry_total_nodes_allocated: 1250\n", output.getvalue())
+        self.assertIn(f"fallback_move: {fused}\n", output.getvalue())
+        self.assertEqual((550, 199, 1), (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+        self.assertEqual([fused, fused], moves_from_trace(trace))
+
+    def test_split_opening_retry_requires_two_stage_fusion_before_loading(self):
+        with patch("autoplay.load_fusion_routing") as load, redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(1, autoplay.main(["--seed", "1", "--split-opening-retry"]))
+        load.assert_not_called()
+        self.assertIn("--split-opening-retry requires --fusion-two-stage", error.getvalue())
 
     def test_autoplay_solved_path_verification_success_exits_zero(self):
         game = two_step_home_game()

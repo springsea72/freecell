@@ -2,18 +2,20 @@ import argparse
 import json
 import sys
 from dataclasses import replace
+from functools import partial
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
 from artifact_integrity import read_file_reference, same_file_path
 from console_io import configure_console_encoding
-from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_search, fusion_opening_selector
+from fusion_routing import FUSION_TAIL_EXPANSIONS, fusion_opening_search, fusion_opening_selector, load_fusion_routing
 from game_model import FreeCellGame
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
     solve_foundation_routed_initial, solve_staged_initial, solve_tail_progress_initial,
 )
+from opening_retry import split_opening_retry
 from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
@@ -108,6 +110,8 @@ def main(argv=None):
         "--fusion-two-stage", type=Path, metavar="WINDOW_VERIFICATION",
         help="Use the fusion window and frozen 20- and 50-node opening probes on a fresh deal.",
     )
+    parser.add_argument("--split-opening-retry", action="store_true",
+                        help="After a failed --fusion-two-stage model branch, retry with a shared 700/550-node budget.")
     parser.add_argument("--model", type=Path, help="Frozen checkpoint for --foundation-routed.")
     parser.add_argument(
         "--collapse-symmetries",
@@ -123,6 +127,9 @@ def main(argv=None):
     foundation_routed = args.foundation_routed is not None
     fusion_two_stage = args.fusion_two_stage is not None
     fusion_routed = args.fusion_tail_routed is not None or fusion_two_stage
+    if args.split_opening_retry and not fusion_two_stage:
+        print("--split-opening-retry requires --fusion-two-stage", file=sys.stderr)
+        return 1
     if foundation_routed != (args.model is not None):
         print("--foundation-routed and --model must be used together", file=sys.stderr)
         return 1
@@ -153,7 +160,12 @@ def main(argv=None):
         opening_search = opening_selector = None
         label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
         try:
-            if fusion_two_stage:
+            if args.split_opening_retry:
+                routing = load_fusion_routing(args.fusion_two_stage)
+                if args.save_trace is not None:
+                    routing.check_output(args.save_trace)
+                opening_search = partial(routing.search_opening, retain_continuation=True)
+            elif fusion_two_stage:
                 opening_search = fusion_opening_search(args.fusion_two_stage, args.save_trace)
             else:
                 opening_selector = fusion_opening_selector(args.fusion_tail_routed, args.save_trace)
@@ -182,6 +194,7 @@ def main(argv=None):
     collapse_symmetries = args.collapse_symmetries
     if routed_strategy:
         strategy_name, label = "tail_progress_routed", "tail progress routing"
+        retry = ()
         try:
             if foundation_routed:
                 strategy_name, label = "foundation_routed", "foundation routing"
@@ -191,12 +204,16 @@ def main(argv=None):
                 label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
                 routed = solve_tail_progress_initial(game, opening_selector=opening_selector, opening_search=opening_search,
                                                      tail_expansions=FUSION_TAIL_EXPANSIONS)
+                if (args.split_opening_retry and routed.route == "model_branch" and routed.opening_branch is not None
+                        and not routed.result.solved and routed.result.reason != "cancelled"):
+                    retry = split_opening_retry(routed.opening_branch, routing.select_opening(game))
             else:
                 routed = solve_tail_progress_initial(game)
         except (ImportError, OSError, ValueError, RuntimeError) as exc:
             print(f"failed to run {label}: {exc}", file=sys.stderr)
             return 1
-        result = routed.result
+        result = retry[-1].result if retry else routed.result
+        opening_move = retry[-1].move if retry else routed.opening_move
         max_nodes = FIRST_STAGE_NODES
         collapse_symmetries = True
         expanded = result.expanded_nodes
@@ -211,11 +228,11 @@ def main(argv=None):
         print(f"route: {routed.route}")
         if routed.route == "continuation":
             max_nodes += FALLBACK_NODES
-        elif routed.opening_move is not None:
-            prefix = [routed.opening_move]
+        elif opening_move is not None:
+            prefix = [opening_move]
             max_depth = INITIAL_DEPTH - 1
             max_nodes = FALLBACK_NODES
-            print(f"fallback_move: {routed.opening_move}")
+            print(f"fallback_move: {opening_move}")
         if routed.opening_branch is not None:
             branch = routed.opening_branch
             expanded = routed.first.expanded_nodes + branch.expanded_nodes
@@ -226,6 +243,23 @@ def main(argv=None):
                 print(f"selected_opening_nodes: {max_nodes}")
         elif routed.opening_move is not None:
             expanded += routed.first.expanded_nodes
+        if args.split_opening_retry:
+            print("opening_retry: split_700_550")
+            print(f"opening_retry_attempted: {bool(retry)}")
+        if retry:
+            extra = sum(stage.expanded_nodes for stage in retry)
+            expanded += extra
+            max_nodes = retry[-1].node_limit
+            for stage in retry:
+                key = f"retry_{stage.method}"
+                print(f"{key}_move: {stage.move}")
+                print(f"{key}_node_limit: {stage.node_limit}")
+                print(f"{key}_nodes_allocated: {stage.additional_nodes}")
+                print(f"{key}_expanded_nodes: {stage.expanded_nodes}")
+                print(f"{key}_reason: {stage.result.reason}")
+            print(f"retry_total_nodes_allocated: {sum(stage.additional_nodes for stage in retry)}")
+            print(f"retry_extra_expanded_nodes: {extra}")
+            print(f"retry_final_stage: {retry[-1].method}")
         print(f"search_start_step: {len(prefix)}")
         print(f"total_expanded_nodes: {expanded}")
     elif args.staged_initial:

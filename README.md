@@ -155,6 +155,13 @@ python replay.py traces/seed_005734_two_stage.json --reproduce-search --check-se
 
 [两级筛选终端验收](docs/ai_experiment_notes.md#两档冻结估值的命令行入口)
 
+用 `--split-opening-retry` 可在两级筛选的失败模型分支追加一次补搜。先给已选队列追加 700 节点，未解时给融合首步 550 节点。两个首步相同就沿原队列追加全部 1,250 节点。终端报告每阶段的首步、累计上限、当次分配和实际展开量，胜局 trace 用获胜阶段的首步和累计上限复现。 [终端拆分补搜验收](docs/ai_experiment_notes.md#固定拆分补搜的终端入口)
+
+~~~powershell
+python autoplay.py --seed 6347 --fusion-two-stage reports/opening_tail_window_holdout_4951_5000/verification.json --split-opening-retry --save-trace traces/seed_006347_split.json
+python replay.py traces/seed_006347_split.json --reproduce-search --check-search-counts
+~~~
+
 预留 seed 5751–5800 上，两个命令行入口各解出 39 局。累计 200 局，两级筛选解出 154 局，融合首步解出 152 局，两级筛选少展开 4,284 个节点。两种策略各有独有胜局。 [命令行独立对照](docs/ai_experiment_notes.md#两个融合命令的独立-50-局对照)
 
 回查这 200 局里的 23 个首步分支，802 个合法首步分别在 1,080 和 1,250 节点上限内搜索。两个上限都在同样的 11 局找到可解首步。两级筛选漏掉的 7 局中，有 5 局的可解首步在八候选内但未晋级。 [全首步回查](docs/ai_experiment_notes.md#两级筛选的全首步回查)

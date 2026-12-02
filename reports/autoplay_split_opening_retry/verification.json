@@ -1,0 +1,150 @@
+{
+  "default_deals_checked": 100,
+  "default_traces_byte_identical": 79,
+  "holdout": {
+    "report": {
+      "path": "../opening_retry_split_holdout_6351_6400/comparison.json",
+      "sha256": "09d147207c452e2d4f5dfe7e0c6183b398aa80abbab9b477fd05e67667bb1505",
+      "size_bytes": 55952
+    },
+    "verification": {
+      "path": "../opening_retry_split_holdout_6351_6400/verification.json",
+      "sha256": "e89c9b2763495acdff91ea9165ab6fdbdccf6b4d19f27d1ba25c05a41553861f",
+      "size_bytes": 1341
+    }
+  },
+  "opt_in_cases": [
+    {
+      "route": "first_stage",
+      "search_start_step": 0,
+      "seed": 6301,
+      "solved": true,
+      "stages": [],
+      "total_expanded_nodes": 1346,
+      "trace": {
+        "path": "../opening_retry_split_holdout_6301_6350/traces/seed_006301/primary.json",
+        "sha256": "6a030bc3cf47dd00684f6c8eb88058a6d3fe630dc5080fe9049c5b7d81b36cc5",
+        "size_bytes": 14650
+      },
+      "trace_replayed": true
+    },
+    {
+      "existing_trace_preserved": true,
+      "route": "continuation",
+      "search_start_step": 0,
+      "seed": 6316,
+      "solved": false,
+      "stages": [],
+      "total_expanded_nodes": 2930
+    },
+    {
+      "route": "continuation",
+      "search_start_step": 0,
+      "seed": 6324,
+      "solved": true,
+      "stages": [],
+      "total_expanded_nodes": 3224,
+      "trace": {
+        "path": "../opening_retry_split_holdout_6301_6350/traces/seed_006324/primary.json",
+        "sha256": "06ad366579a0eac13d7ff81f945cbf60073ec175ff8ce7ed20772bd3c1f64fc0",
+        "size_bytes": 12775
+      },
+      "trace_replayed": true
+    },
+    {
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 6347,
+      "solved": true,
+      "stages": [
+        {
+          "expanded_nodes": 28,
+          "method": "resume_selected",
+          "move": "列 6 → 空当 1",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "reason": "won"
+        }
+      ],
+      "total_expanded_nodes": 3190,
+      "trace": {
+        "path": "../opening_retry_split_holdout_6301_6350/traces/seed_006347/split_700_550_selected.json",
+        "sha256": "22546e17714ca68b197ec836e399dd7ffb9850c4dea6f72f1747ec1a53b69aa7",
+        "size_bytes": 11790
+      },
+      "trace_replayed": true
+    },
+    {
+      "existing_trace_preserved": true,
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 6365,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 1322,
+          "method": "resume_selected",
+          "move": "列 3 → 空当 0",
+          "node_limit": 2330,
+          "nodes_allocated": 1250,
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 5572
+    },
+    {
+      "existing_trace_preserved": true,
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 6382,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 1197,
+          "method": "resume_selected",
+          "move": "列 2 → 空当 0",
+          "node_limit": 2330,
+          "nodes_allocated": 1250,
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 5724
+    },
+    {
+      "existing_trace_preserved": true,
+      "route": "model_branch",
+      "search_start_step": 1,
+      "seed": 6399,
+      "solved": false,
+      "stages": [
+        {
+          "expanded_nodes": 534,
+          "method": "resume_selected",
+          "move": "列 6 → 列 7",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 256,
+          "method": "restart_fusion",
+          "move": "列 6 → 空当 0",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "reason": "max_nodes_exceeded"
+        }
+      ],
+      "total_expanded_nodes": 4356
+    }
+  ],
+  "rejected_without_output_changes": [
+    "missing_two_stage",
+    "wrong_strategy",
+    "session",
+    "node_limit",
+    "depth",
+    "priority",
+    "routing_input",
+    "routing_input_hard_link"
+  ]
+}
