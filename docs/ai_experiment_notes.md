@@ -3671,6 +3671,25 @@ python -B -m benchmarks.verify_original_queue_extension_cli --verification repor
 python -B -m benchmarks.verify_original_queue_extension_gui --verification reports/autoplay_original_queue_extension/verification.json --output-dir reports/desktop_original_queue_extension_reproduction
 ~~~
 
+### 原始队列续搜条件的历史回查
+
+从 6301–6550 的五批归档找出 44 个原始队列耗尽局。在累计 5,000 节点处记录迄今归堆峰值、距离首次达到该峰值的展开次数，以及待展开前 20 个位置是否接近峰值或有可归堆牌。44 次补搜均与一次性 6,250 节点搜索完全一致。6384、6427、6530、6541 的存档按各自节点上限从第 0 步精确重跑。
+
+比较 14 条条件和全部续搜、跳过续搜这两个基线，按胜局数优先、追加展开量其次选择。选中的条件是最近 2,000 次展开内首次达到当前的正归堆峰值，或待展开前 20 个位置中至少有一个归堆数达到峰值减一且仍有牌可归堆。
+
+| 条件 | 触发局数 | 补回胜局 | 追加展开 |
+| --- | ---: | --- | ---: |
+| 每局都续搜 | 44 | 6384、6427、6530、6541 | 41,328 |
+| 最近 2,000 次达到峰值 | 13 | 6384、6427、6530 | 10,091 |
+| 待展开位置接近峰值且可归堆 | 9 | 6384、6530、6541 | 6,589 |
+| 两个条件满足其一 | 18 | 6384、6427、6530、6541 | 14,294 |
+
+6427 靠最近达到峰值的条件保留，6541 靠待展开位置的归堆机会保留。组合条件在这批历史牌中少展开 27,034 个节点。整份核验记录复跑逐字节一致。6551–6600 保留用于固定规则的独立验证。 [逐局暂停记录与规则比较](../reports/original_queue_gate_calibration_6301_6550/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_original_queue_gate --verification reports/routed_opening_retry_holdout_6501_6550/verification.json --output reports/original_queue_gate_calibration_6301_6550_reproduction/verification.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
