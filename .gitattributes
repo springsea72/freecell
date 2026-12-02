@@ -113,3 +113,4 @@
 /reports/selected_retry_budget_holdout_6801_6850/traces/**/*.json whitespace=cr-at-eol
 /reports/original_queue_gate_widening_6301_6850/traces/**/*.json whitespace=cr-at-eol
 /reports/original_queue_gate_widening_holdout_6851_6900/traces/**/*.json whitespace=cr-at-eol
+/reports/selected_opening_700_cli_holdout_6901_6950/traces/**/*.json whitespace=cr-at-eol

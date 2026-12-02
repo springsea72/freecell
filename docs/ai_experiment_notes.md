@@ -3963,6 +3963,24 @@ python gui.py --seed 6828 --fusion-tail-routed reports/opening_tail_window_holdo
 python -B -m benchmarks.verify_selected_opening_700_gui --verification reports/autoplay_selected_opening_700/verification.json --output-dir reports/desktop_selected_opening_700_reproduction
 ~~~
 
+### 所选队列 700 节点终端选项的独立对照
+
+预留的 6901–6950 逐局运行三个已发布的终端方案。两组补搜共用现有的原队列条件，模型分支分别使用 `700/550` 拆分与所选队列 700。每条命令开始前都预置输出文件，核对未解出时文件逐字节保留。原队列条件跳过的牌局也检查完整续搜结果，模型补搜各段以对应合法首步和累计上限从头搜索核对。
+
+| 终端方案 | 解出 | 原队列额外展开 | 模型分支额外展开 | 合计额外展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 原两级筛选 | 38/50 | 0 | 0 | 0 |
+| 条件续搜 + 700/550 拆分 | 40/50 | 2,594 | 3,012 | 5,606 |
+| 条件续搜 + 只续所选队列 700 | 40/50 | 2,594 | 2,075 | 4,669 |
+
+两组原队列条件均续搜 3 局。6928 多展开 485 个节点后获胜，从第 0 步按累计上限 6,250 精确重跑。两组模型补搜均触发 4 局。6934 的两个首步相同，复用全部 1,250 的追加预算，多展开 50 个节点后获胜，从第 1 步按累计上限 2,330 精确重跑。拆分方案另外在 6932、6935、6939 执行融合重搜，多展开 937 个节点，均未解出。
+
+原队列条件跳过 5 局，完整续搜均未解出，省下 5,034 次展开。150 次实际终端运行覆盖 32 次失败输出保护，报告和 40 份胜局轨迹复跑逐字节一致。此次新发牌与此前 3,150 局及训练、回顾发牌隔离。 [逐局验收](../reports/selected_opening_700_cli_holdout_6901_6950/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_selected_opening_700_cli_holdout --verification reports/original_queue_gate_widening_holdout_6851_6900/verification.json --terminal reports/autoplay_selected_opening_700/verification.json --output-dir reports/selected_opening_700_cli_holdout_6901_6950_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

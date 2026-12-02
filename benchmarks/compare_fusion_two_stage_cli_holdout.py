@@ -124,7 +124,7 @@ def _replay_winner(path, seed, budget, offset, outcome):
         raise ValueError("the CLI opening and saved first move disagree")
 
 
-def _measure(seed, method, window, path):
+def _measure(seed, method, window, path, *, existing_output=None):
     flag, strategy = COMMANDS[method]
     process = subprocess.run(
         [sys.executable, "-B", str(AUTOPLAY), "--seed", str(seed), flag, str(window), "--save-trace", str(path)],
@@ -169,15 +169,16 @@ def _measure(seed, method, window, path):
     elif "opening_nodes_allocated" in fields:
         raise ValueError("CLI allocated probes outside the staged opening")
     outcome["node_limit"] = budget
-    if (not 0 <= outcome["generated_nodes"] < budget
-            or outcome["total_expanded_nodes"] < outcome["expanded_nodes"] or path.is_file() != outcome["solved"]):
-        raise ValueError("CLI result exceeded its budget or did not match its recorded output")
+    if not 0 <= outcome["generated_nodes"] < budget or outcome["total_expanded_nodes"] < outcome["expanded_nodes"]:
+        raise ValueError("CLI result exceeded its budget or reported inconsistent counts")
     if outcome["solved"]:
-        if fields.get("verified_won") != "True":
-            raise ValueError("CLI did not verify its winning path")
+        if not path.is_file() or fields.get("verified_won") != "True":
+            raise ValueError("CLI did not save and verify its winning path")
         _replay_winner(path, seed, budget, offset, outcome)
-    elif outcome["path_length"] != 0:
-        raise ValueError("CLI returned a path for a failed search")
+    else:
+        preserved = not path.is_file() if existing_output is None else path.read_bytes() == existing_output
+        if not preserved or outcome["path_length"] != 0 or "verified_won" in fields:
+            raise ValueError("a failed CLI search produced a path or changed its output")
     progress = {key: fields[key] for key in ("first_stage_reason", "peak_foundation_cards", "first_peak_expansion")}
     return route, progress, outcome
 

@@ -1,0 +1,5092 @@
+{
+  "cases": [
+    {
+      "first_stage": {
+        "first_peak_expansion": "722",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "7"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 898,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 4687,
+          "explored_nodes": 5596,
+          "generated_nodes": 6249,
+          "max_frontier": 1178,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4687
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 3789,
+          "explored_nodes": 4458,
+          "generated_nodes": 4999,
+          "max_frontier": 1075,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3789
+        },
+        "split_700_550": {
+          "expanded_nodes": 3789,
+          "explored_nodes": 4458,
+          "generated_nodes": 4999,
+          "max_frontier": 1075,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3789
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": false,
+          "foundation_cards": 7
+        },
+        "during_expansion": true,
+        "expanded_nodes": 3789,
+        "expansions_since_peak": 3067,
+        "first_peak_expansion": 722,
+        "frontier_size": 669,
+        "peak_foundation_cards": 7,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 7
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 7
+      },
+      "primary": {
+        "expanded_nodes": 3789,
+        "explored_nodes": 4458,
+        "generated_nodes": 4999,
+        "max_frontier": 1075,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3789
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6901
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "205",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 205,
+          "explored_nodes": 205,
+          "generated_nodes": 1021,
+          "max_frontier": 817,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 103,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 205,
+          "trace": {
+            "path": "traces/seed_006902/primary.json",
+            "sha256": "2858e0ba62efec8c8b8c1048b6f273c9e4d073d382de38d2a347c8456eb96108",
+            "size_bytes": 11800
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 205,
+          "explored_nodes": 205,
+          "generated_nodes": 1021,
+          "max_frontier": 817,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 103,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 205,
+          "trace": {
+            "path": "traces/seed_006902/primary.json",
+            "sha256": "2858e0ba62efec8c8b8c1048b6f273c9e4d073d382de38d2a347c8456eb96108",
+            "size_bytes": 11800
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 205,
+        "explored_nodes": 205,
+        "generated_nodes": 1021,
+        "max_frontier": 817,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 103,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 205,
+        "trace": {
+          "path": "traces/seed_006902/primary.json",
+          "sha256": "2858e0ba62efec8c8b8c1048b6f273c9e4d073d382de38d2a347c8456eb96108",
+          "size_bytes": 11800
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6902
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "697",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 697,
+          "explored_nodes": 697,
+          "generated_nodes": 1979,
+          "max_frontier": 1283,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 95,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 697,
+          "trace": {
+            "path": "traces/seed_006903/primary.json",
+            "sha256": "68eee0dbe1e59f19686b4aa30606b623f9d1ed4ef8c6aa82c174cd9d5b3bbe4e",
+            "size_bytes": 10916
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 697,
+          "explored_nodes": 697,
+          "generated_nodes": 1979,
+          "max_frontier": 1283,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 95,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 697,
+          "trace": {
+            "path": "traces/seed_006903/primary.json",
+            "sha256": "68eee0dbe1e59f19686b4aa30606b623f9d1ed4ef8c6aa82c174cd9d5b3bbe4e",
+            "size_bytes": 10916
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 697,
+        "explored_nodes": 697,
+        "generated_nodes": 1979,
+        "max_frontier": 1283,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 95,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 697,
+        "trace": {
+          "path": "traces/seed_006903/primary.json",
+          "sha256": "68eee0dbe1e59f19686b4aa30606b623f9d1ed4ef8c6aa82c174cd9d5b3bbe4e",
+          "size_bytes": 10916
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6903
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "3004",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "27"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 3030,
+          "explored_nodes": 3030,
+          "generated_nodes": 4206,
+          "max_frontier": 1132,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 128,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 3030,
+          "trace": {
+            "path": "traces/seed_006904/primary.json",
+            "sha256": "b7cff7c7ee89cc76b1606ff5389274f2aee18b15c05048af7d2196fd36cfac77",
+            "size_bytes": 14533
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 3030,
+          "explored_nodes": 3030,
+          "generated_nodes": 4206,
+          "max_frontier": 1132,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 128,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 3030,
+          "trace": {
+            "path": "traces/seed_006904/primary.json",
+            "sha256": "b7cff7c7ee89cc76b1606ff5389274f2aee18b15c05048af7d2196fd36cfac77",
+            "size_bytes": 14533
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 3030,
+        "explored_nodes": 3030,
+        "generated_nodes": 4206,
+        "max_frontier": 1132,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 128,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 3030,
+        "trace": {
+          "path": "traces/seed_006904/primary.json",
+          "sha256": "b7cff7c7ee89cc76b1606ff5389274f2aee18b15c05048af7d2196fd36cfac77",
+          "size_bytes": 14533
+        }
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6904
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "163",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 163,
+          "explored_nodes": 163,
+          "generated_nodes": 1039,
+          "max_frontier": 877,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 107,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 163,
+          "trace": {
+            "path": "traces/seed_006905/primary.json",
+            "sha256": "b5db8817a126d4e3b49c6364a549d3486d858522de769c71429f01cabb342f43",
+            "size_bytes": 12228
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 163,
+          "explored_nodes": 163,
+          "generated_nodes": 1039,
+          "max_frontier": 877,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 107,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 163,
+          "trace": {
+            "path": "traces/seed_006905/primary.json",
+            "sha256": "b5db8817a126d4e3b49c6364a549d3486d858522de769c71429f01cabb342f43",
+            "size_bytes": 12228
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 163,
+        "explored_nodes": 163,
+        "generated_nodes": 1039,
+        "max_frontier": 877,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 107,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 163,
+        "trace": {
+          "path": "traces/seed_006905/primary.json",
+          "sha256": "b5db8817a126d4e3b49c6364a549d3486d858522de769c71429f01cabb342f43",
+          "size_bytes": 12228
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6905
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "134",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 134,
+          "explored_nodes": 134,
+          "generated_nodes": 1042,
+          "max_frontier": 909,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 134,
+          "trace": {
+            "path": "traces/seed_006906/primary.json",
+            "sha256": "e7e863af872e88c95b9f792f61fc1883646dde9bd773159f917b7f607c399fef",
+            "size_bytes": 10800
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 134,
+          "explored_nodes": 134,
+          "generated_nodes": 1042,
+          "max_frontier": 909,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 134,
+          "trace": {
+            "path": "traces/seed_006906/primary.json",
+            "sha256": "e7e863af872e88c95b9f792f61fc1883646dde9bd773159f917b7f607c399fef",
+            "size_bytes": 10800
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 134,
+        "explored_nodes": 134,
+        "generated_nodes": 1042,
+        "max_frontier": 909,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 94,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 134,
+        "trace": {
+          "path": "traces/seed_006906/primary.json",
+          "sha256": "e7e863af872e88c95b9f792f61fc1883646dde9bd773159f917b7f607c399fef",
+          "size_bytes": 10800
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6906
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "768",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "5"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 1005,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 5076,
+          "explored_nodes": 5898,
+          "generated_nodes": 6249,
+          "max_frontier": 984,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 5076
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 4071,
+          "explored_nodes": 4704,
+          "generated_nodes": 4999,
+          "max_frontier": 740,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4071
+        },
+        "split_700_550": {
+          "expanded_nodes": 4071,
+          "explored_nodes": 4704,
+          "generated_nodes": 4999,
+          "max_frontier": 740,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4071
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": false,
+          "foundation_cards": 5
+        },
+        "during_expansion": false,
+        "expanded_nodes": 4071,
+        "expansions_since_peak": 3303,
+        "first_peak_expansion": 768,
+        "frontier_size": 632,
+        "peak_foundation_cards": 5,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 5
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 5
+      },
+      "primary": {
+        "expanded_nodes": 4071,
+        "explored_nodes": 4704,
+        "generated_nodes": 4999,
+        "max_frontier": 740,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4071
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6907
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "366",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 366,
+          "explored_nodes": 366,
+          "generated_nodes": 1224,
+          "max_frontier": 858,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 366,
+          "trace": {
+            "path": "traces/seed_006908/primary.json",
+            "sha256": "21750a1e3d73d168e281f8ed89d77c6b7bf1e92d206eaa031a2e243804b24af7",
+            "size_bytes": 12115
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 366,
+          "explored_nodes": 366,
+          "generated_nodes": 1224,
+          "max_frontier": 858,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 366,
+          "trace": {
+            "path": "traces/seed_006908/primary.json",
+            "sha256": "21750a1e3d73d168e281f8ed89d77c6b7bf1e92d206eaa031a2e243804b24af7",
+            "size_bytes": 12115
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 366,
+        "explored_nodes": 366,
+        "generated_nodes": 1224,
+        "max_frontier": 858,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 106,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 366,
+        "trace": {
+          "path": "traces/seed_006908/primary.json",
+          "sha256": "21750a1e3d73d168e281f8ed89d77c6b7bf1e92d206eaa031a2e243804b24af7",
+          "size_bytes": 12115
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6908
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "163",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 163,
+          "explored_nodes": 163,
+          "generated_nodes": 1018,
+          "max_frontier": 856,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 104,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 163,
+          "trace": {
+            "path": "traces/seed_006909/primary.json",
+            "sha256": "c368fd118463cf1e0c37f9f91c813d436f551f4717fd560e5aa75fedca748faa",
+            "size_bytes": 11903
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 163,
+          "explored_nodes": 163,
+          "generated_nodes": 1018,
+          "max_frontier": 856,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 104,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 163,
+          "trace": {
+            "path": "traces/seed_006909/primary.json",
+            "sha256": "c368fd118463cf1e0c37f9f91c813d436f551f4717fd560e5aa75fedca748faa",
+            "size_bytes": 11903
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 163,
+        "explored_nodes": 163,
+        "generated_nodes": 1018,
+        "max_frontier": 856,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 163,
+        "trace": {
+          "path": "traces/seed_006909/primary.json",
+          "sha256": "c368fd118463cf1e0c37f9f91c813d436f551f4717fd560e5aa75fedca748faa",
+          "size_bytes": 11903
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6909
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "104",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "6"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 891,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 3957,
+          "explored_nodes": 5322,
+          "generated_nodes": 6249,
+          "max_frontier": 2089,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3957
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 3066,
+          "explored_nodes": 4462,
+          "generated_nodes": 4999,
+          "max_frontier": 1759,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3066
+        },
+        "split_700_550": {
+          "expanded_nodes": 3066,
+          "explored_nodes": 4462,
+          "generated_nodes": 4999,
+          "max_frontier": 1759,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3066
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": false,
+          "foundation_cards": 6
+        },
+        "during_expansion": true,
+        "expanded_nodes": 3066,
+        "expansions_since_peak": 2962,
+        "first_peak_expansion": 104,
+        "frontier_size": 1396,
+        "peak_foundation_cards": 6,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 6
+      },
+      "primary": {
+        "expanded_nodes": 3066,
+        "explored_nodes": 4462,
+        "generated_nodes": 4999,
+        "max_frontier": 1759,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3066
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6910
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "561",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 561,
+          "explored_nodes": 561,
+          "generated_nodes": 1644,
+          "max_frontier": 1062,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 122,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 561,
+          "trace": {
+            "path": "traces/seed_006911/primary.json",
+            "sha256": "e0b197a472f3dc513848510db70b0f8070af1d3b9631802ebae0c697c7e8a1df",
+            "size_bytes": 13870
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 561,
+          "explored_nodes": 561,
+          "generated_nodes": 1644,
+          "max_frontier": 1062,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 122,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 561,
+          "trace": {
+            "path": "traces/seed_006911/primary.json",
+            "sha256": "e0b197a472f3dc513848510db70b0f8070af1d3b9631802ebae0c697c7e8a1df",
+            "size_bytes": 13870
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 561,
+        "explored_nodes": 561,
+        "generated_nodes": 1644,
+        "max_frontier": 1062,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 122,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 561,
+        "trace": {
+          "path": "traces/seed_006911/primary.json",
+          "sha256": "e0b197a472f3dc513848510db70b0f8070af1d3b9631802ebae0c697c7e8a1df",
+          "size_bytes": 13870
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6911
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "434",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 434,
+          "explored_nodes": 434,
+          "generated_nodes": 1385,
+          "max_frontier": 952,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 118,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 434,
+          "trace": {
+            "path": "traces/seed_006912/primary.json",
+            "sha256": "00a54296bb9d15c63ff1009f3d1fbb4c43e8da0721db536f79cb63353bc6dac8",
+            "size_bytes": 13437
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 434,
+          "explored_nodes": 434,
+          "generated_nodes": 1385,
+          "max_frontier": 952,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 118,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 434,
+          "trace": {
+            "path": "traces/seed_006912/primary.json",
+            "sha256": "00a54296bb9d15c63ff1009f3d1fbb4c43e8da0721db536f79cb63353bc6dac8",
+            "size_bytes": 13437
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 434,
+        "explored_nodes": 434,
+        "generated_nodes": 1385,
+        "max_frontier": 952,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 118,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 434,
+        "trace": {
+          "path": "traces/seed_006912/primary.json",
+          "sha256": "00a54296bb9d15c63ff1009f3d1fbb4c43e8da0721db536f79cb63353bc6dac8",
+          "size_bytes": 13437
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6912
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "649",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 649,
+          "explored_nodes": 649,
+          "generated_nodes": 1873,
+          "max_frontier": 1222,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 649,
+          "trace": {
+            "path": "traces/seed_006913/primary.json",
+            "sha256": "b5335826f7da84cc58ce86cf432d256ee7bbc1b0331c118e6e855dd320e546e0",
+            "size_bytes": 12122
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 649,
+          "explored_nodes": 649,
+          "generated_nodes": 1873,
+          "max_frontier": 1222,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 649,
+          "trace": {
+            "path": "traces/seed_006913/primary.json",
+            "sha256": "b5335826f7da84cc58ce86cf432d256ee7bbc1b0331c118e6e855dd320e546e0",
+            "size_bytes": 12122
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 649,
+        "explored_nodes": 649,
+        "generated_nodes": 1873,
+        "max_frontier": 1222,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 106,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 649,
+        "trace": {
+          "path": "traces/seed_006913/primary.json",
+          "sha256": "b5335826f7da84cc58ce86cf432d256ee7bbc1b0331c118e6e855dd320e546e0",
+          "size_bytes": 12122
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6913
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "85",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 85,
+          "explored_nodes": 85,
+          "generated_nodes": 948,
+          "max_frontier": 864,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 82,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 85,
+          "trace": {
+            "path": "traces/seed_006914/primary.json",
+            "sha256": "bd6bfa84cc20971e65d9a958bca33af9ff7dbea73d5ab28357c6687da96d1326",
+            "size_bytes": 9486
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 85,
+          "explored_nodes": 85,
+          "generated_nodes": 948,
+          "max_frontier": 864,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 82,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 85,
+          "trace": {
+            "path": "traces/seed_006914/primary.json",
+            "sha256": "bd6bfa84cc20971e65d9a958bca33af9ff7dbea73d5ab28357c6687da96d1326",
+            "size_bytes": 9486
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 85,
+        "explored_nodes": 85,
+        "generated_nodes": 948,
+        "max_frontier": 864,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 82,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 85,
+        "trace": {
+          "path": "traces/seed_006914/primary.json",
+          "sha256": "bd6bfa84cc20971e65d9a958bca33af9ff7dbea73d5ab28357c6687da96d1326",
+          "size_bytes": 9486
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6914
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "167",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 167,
+          "explored_nodes": 167,
+          "generated_nodes": 1026,
+          "max_frontier": 858,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 81,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 167,
+          "trace": {
+            "path": "traces/seed_006915/primary.json",
+            "sha256": "e4991f3329a940fc696ed9314e737a59f42b7c61a7e2d2345963f53a593b0752",
+            "size_bytes": 9381
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 167,
+          "explored_nodes": 167,
+          "generated_nodes": 1026,
+          "max_frontier": 858,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 81,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 167,
+          "trace": {
+            "path": "traces/seed_006915/primary.json",
+            "sha256": "e4991f3329a940fc696ed9314e737a59f42b7c61a7e2d2345963f53a593b0752",
+            "size_bytes": 9381
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 167,
+        "explored_nodes": 167,
+        "generated_nodes": 1026,
+        "max_frontier": 858,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 81,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 167,
+        "trace": {
+          "path": "traces/seed_006915/primary.json",
+          "sha256": "e4991f3329a940fc696ed9314e737a59f42b7c61a7e2d2345963f53a593b0752",
+          "size_bytes": 9381
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6915
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "878",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "23"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 1189,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 5720,
+          "explored_nodes": 6219,
+          "generated_nodes": 6249,
+          "max_frontier": 544,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 5720
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 4531,
+          "explored_nodes": 4983,
+          "generated_nodes": 4999,
+          "max_frontier": 525,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4531
+        },
+        "split_700_550": {
+          "expanded_nodes": 4531,
+          "explored_nodes": 4983,
+          "generated_nodes": 4999,
+          "max_frontier": 525,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4531
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": false,
+          "foundation_cards": 21
+        },
+        "during_expansion": true,
+        "expanded_nodes": 4531,
+        "expansions_since_peak": 3653,
+        "first_peak_expansion": 878,
+        "frontier_size": 452,
+        "peak_foundation_cards": 23,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 19
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 19
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 21
+      },
+      "primary": {
+        "expanded_nodes": 4531,
+        "explored_nodes": 4983,
+        "generated_nodes": 4999,
+        "max_frontier": 525,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4531
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6916
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "235",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "6"
+      },
+      "gate_passed": true,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 794,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 3743,
+          "explored_nodes": 5436,
+          "generated_nodes": 6249,
+          "max_frontier": 2351,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3743
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 3743,
+          "explored_nodes": 5436,
+          "generated_nodes": 6249,
+          "max_frontier": 2351,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3743
+        },
+        "split_700_550": {
+          "expanded_nodes": 3743,
+          "explored_nodes": 5436,
+          "generated_nodes": 6249,
+          "max_frontier": 2351,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3743
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": false,
+          "foundation_cards": 6
+        },
+        "during_expansion": false,
+        "expanded_nodes": 2949,
+        "expansions_since_peak": 937,
+        "first_peak_expansion": 2012,
+        "frontier_size": 1346,
+        "peak_foundation_cards": 7,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 6
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 6
+      },
+      "primary": {
+        "expanded_nodes": 2949,
+        "explored_nodes": 4296,
+        "generated_nodes": 4999,
+        "max_frontier": 1885,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 2949
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6917
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "235",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 235,
+          "explored_nodes": 235,
+          "generated_nodes": 1012,
+          "max_frontier": 778,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 116,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 235,
+          "trace": {
+            "path": "traces/seed_006918/primary.json",
+            "sha256": "42a1a408adf828b99c2ca6aea8e430bac37e9ed5afd93c5c9d032c30c0ec226e",
+            "size_bytes": 13211
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 235,
+          "explored_nodes": 235,
+          "generated_nodes": 1012,
+          "max_frontier": 778,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 116,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 235,
+          "trace": {
+            "path": "traces/seed_006918/primary.json",
+            "sha256": "42a1a408adf828b99c2ca6aea8e430bac37e9ed5afd93c5c9d032c30c0ec226e",
+            "size_bytes": 13211
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 235,
+        "explored_nodes": 235,
+        "generated_nodes": 1012,
+        "max_frontier": 778,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 116,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 235,
+        "trace": {
+          "path": "traces/seed_006918/primary.json",
+          "sha256": "42a1a408adf828b99c2ca6aea8e430bac37e9ed5afd93c5c9d032c30c0ec226e",
+          "size_bytes": 13211
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6918
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "2762",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "45"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 2768,
+          "explored_nodes": 2768,
+          "generated_nodes": 3790,
+          "max_frontier": 905,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 107,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 2768,
+          "trace": {
+            "path": "traces/seed_006919/primary.json",
+            "sha256": "9e237f821f2e6c40f0ca8554bc601a8fe5c730ce484399a9c270000bfc84c299",
+            "size_bytes": 12227
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 2768,
+          "explored_nodes": 2768,
+          "generated_nodes": 3790,
+          "max_frontier": 905,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 107,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 2768,
+          "trace": {
+            "path": "traces/seed_006919/primary.json",
+            "sha256": "9e237f821f2e6c40f0ca8554bc601a8fe5c730ce484399a9c270000bfc84c299",
+            "size_bytes": 12227
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 2768,
+        "explored_nodes": 2768,
+        "generated_nodes": 3790,
+        "max_frontier": 905,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 107,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 2768,
+        "trace": {
+          "path": "traces/seed_006919/primary.json",
+          "sha256": "9e237f821f2e6c40f0ca8554bc601a8fe5c730ce484399a9c270000bfc84c299",
+          "size_bytes": 12227
+        }
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6919
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "441",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 441,
+          "explored_nodes": 441,
+          "generated_nodes": 1421,
+          "max_frontier": 980,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 97,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 441,
+          "trace": {
+            "path": "traces/seed_006920/primary.json",
+            "sha256": "0c105de123b5a1d0ed0b4320f2752e3bfc0c435f3b28f0c648f41d621e2ad382",
+            "size_bytes": 11133
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 441,
+          "explored_nodes": 441,
+          "generated_nodes": 1421,
+          "max_frontier": 980,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 97,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 441,
+          "trace": {
+            "path": "traces/seed_006920/primary.json",
+            "sha256": "0c105de123b5a1d0ed0b4320f2752e3bfc0c435f3b28f0c648f41d621e2ad382",
+            "size_bytes": 11133
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 441,
+        "explored_nodes": 441,
+        "generated_nodes": 1421,
+        "max_frontier": 980,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 97,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 441,
+        "trace": {
+          "path": "traces/seed_006920/primary.json",
+          "sha256": "0c105de123b5a1d0ed0b4320f2752e3bfc0c435f3b28f0c648f41d621e2ad382",
+          "size_bytes": 11133
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6920
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "97",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 97,
+          "explored_nodes": 97,
+          "generated_nodes": 832,
+          "max_frontier": 736,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 88,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 97,
+          "trace": {
+            "path": "traces/seed_006921/primary.json",
+            "sha256": "a6806b52208a020a734f3c02b39caa371975a612c63a95d15288ad1e2fd5a441",
+            "size_bytes": 10156
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 97,
+          "explored_nodes": 97,
+          "generated_nodes": 832,
+          "max_frontier": 736,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 88,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 97,
+          "trace": {
+            "path": "traces/seed_006921/primary.json",
+            "sha256": "a6806b52208a020a734f3c02b39caa371975a612c63a95d15288ad1e2fd5a441",
+            "size_bytes": 10156
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 97,
+        "explored_nodes": 97,
+        "generated_nodes": 832,
+        "max_frontier": 736,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 88,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 97,
+        "trace": {
+          "path": "traces/seed_006921/primary.json",
+          "sha256": "a6806b52208a020a734f3c02b39caa371975a612c63a95d15288ad1e2fd5a441",
+          "size_bytes": 10156
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6921
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "204",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 204,
+          "explored_nodes": 204,
+          "generated_nodes": 1155,
+          "max_frontier": 952,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 111,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 204,
+          "trace": {
+            "path": "traces/seed_006922/primary.json",
+            "sha256": "d53f692113b80b953e66137aa746331b68fb9cc5a5e64049d36416ff423fa7c6",
+            "size_bytes": 12664
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 204,
+          "explored_nodes": 204,
+          "generated_nodes": 1155,
+          "max_frontier": 952,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 111,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 204,
+          "trace": {
+            "path": "traces/seed_006922/primary.json",
+            "sha256": "d53f692113b80b953e66137aa746331b68fb9cc5a5e64049d36416ff423fa7c6",
+            "size_bytes": 12664
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 204,
+        "explored_nodes": 204,
+        "generated_nodes": 1155,
+        "max_frontier": 952,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 204,
+        "trace": {
+          "path": "traces/seed_006922/primary.json",
+          "sha256": "d53f692113b80b953e66137aa746331b68fb9cc5a5e64049d36416ff423fa7c6",
+          "size_bytes": 12664
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6922
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "112",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 112,
+          "explored_nodes": 112,
+          "generated_nodes": 1007,
+          "max_frontier": 896,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 112,
+          "trace": {
+            "path": "traces/seed_006923/primary.json",
+            "sha256": "2f8ad320824baf399e0717b9b49b46f014cec3f563e56d565468e2aed310068c",
+            "size_bytes": 10802
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 112,
+          "explored_nodes": 112,
+          "generated_nodes": 1007,
+          "max_frontier": 896,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 112,
+          "trace": {
+            "path": "traces/seed_006923/primary.json",
+            "sha256": "2f8ad320824baf399e0717b9b49b46f014cec3f563e56d565468e2aed310068c",
+            "size_bytes": 10802
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 112,
+        "explored_nodes": 112,
+        "generated_nodes": 1007,
+        "max_frontier": 896,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 94,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 112,
+        "trace": {
+          "path": "traces/seed_006923/primary.json",
+          "sha256": "2f8ad320824baf399e0717b9b49b46f014cec3f563e56d565468e2aed310068c",
+          "size_bytes": 10802
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6923
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "558",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 558,
+          "explored_nodes": 558,
+          "generated_nodes": 1788,
+          "max_frontier": 1217,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 115,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 558,
+          "trace": {
+            "path": "traces/seed_006924/primary.json",
+            "sha256": "89ef39e7cf3627b246ba776bec2f9c459b6bdae789c9526dd7e72a953f878607",
+            "size_bytes": 13109
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 558,
+          "explored_nodes": 558,
+          "generated_nodes": 1788,
+          "max_frontier": 1217,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 115,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 558,
+          "trace": {
+            "path": "traces/seed_006924/primary.json",
+            "sha256": "89ef39e7cf3627b246ba776bec2f9c459b6bdae789c9526dd7e72a953f878607",
+            "size_bytes": 13109
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 558,
+        "explored_nodes": 558,
+        "generated_nodes": 1788,
+        "max_frontier": 1217,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 115,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 558,
+        "trace": {
+          "path": "traces/seed_006924/primary.json",
+          "sha256": "89ef39e7cf3627b246ba776bec2f9c459b6bdae789c9526dd7e72a953f878607",
+          "size_bytes": 13109
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6924
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "319",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 319,
+          "explored_nodes": 319,
+          "generated_nodes": 1154,
+          "max_frontier": 836,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 319,
+          "trace": {
+            "path": "traces/seed_006925/primary.json",
+            "sha256": "8a72b9f174c127a52b981cb559152dcb453dfd3a725f47351f4112f73233defa",
+            "size_bytes": 10804
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 319,
+          "explored_nodes": 319,
+          "generated_nodes": 1154,
+          "max_frontier": 836,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 319,
+          "trace": {
+            "path": "traces/seed_006925/primary.json",
+            "sha256": "8a72b9f174c127a52b981cb559152dcb453dfd3a725f47351f4112f73233defa",
+            "size_bytes": 10804
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 319,
+        "explored_nodes": 319,
+        "generated_nodes": 1154,
+        "max_frontier": 836,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 94,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 319,
+        "trace": {
+          "path": "traces/seed_006925/primary.json",
+          "sha256": "8a72b9f174c127a52b981cb559152dcb453dfd3a725f47351f4112f73233defa",
+          "size_bytes": 10804
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6925
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "101",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 101,
+          "explored_nodes": 101,
+          "generated_nodes": 821,
+          "max_frontier": 721,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 87,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 101,
+          "trace": {
+            "path": "traces/seed_006926/primary.json",
+            "sha256": "4db24db49db9a1d5232c349940bab70ea231ac17979043eb81179002782819c6",
+            "size_bytes": 10034
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 101,
+          "explored_nodes": 101,
+          "generated_nodes": 821,
+          "max_frontier": 721,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 87,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 101,
+          "trace": {
+            "path": "traces/seed_006926/primary.json",
+            "sha256": "4db24db49db9a1d5232c349940bab70ea231ac17979043eb81179002782819c6",
+            "size_bytes": 10034
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 101,
+        "explored_nodes": 101,
+        "generated_nodes": 821,
+        "max_frontier": 721,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 87,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 101,
+        "trace": {
+          "path": "traces/seed_006926/primary.json",
+          "sha256": "4db24db49db9a1d5232c349940bab70ea231ac17979043eb81179002782819c6",
+          "size_bytes": 10034
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6926
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "1995",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 1995,
+          "explored_nodes": 1995,
+          "generated_nodes": 3495,
+          "max_frontier": 1484,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 152,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 1995,
+          "trace": {
+            "path": "traces/seed_006927/primary.json",
+            "sha256": "1eb75e1222d6c3c6c483a9fb5ffff5fa00ddf751bb5b0aba02334364d63238a9",
+            "size_bytes": 17165
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 1995,
+          "explored_nodes": 1995,
+          "generated_nodes": 3495,
+          "max_frontier": 1484,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 152,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 1995,
+          "trace": {
+            "path": "traces/seed_006927/primary.json",
+            "sha256": "1eb75e1222d6c3c6c483a9fb5ffff5fa00ddf751bb5b0aba02334364d63238a9",
+            "size_bytes": 17165
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 1995,
+        "explored_nodes": 1995,
+        "generated_nodes": 3495,
+        "max_frontier": 1484,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 152,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1995,
+        "trace": {
+          "path": "traces/seed_006927/primary.json",
+          "sha256": "1eb75e1222d6c3c6c483a9fb5ffff5fa00ddf751bb5b0aba02334364d63238a9",
+          "size_bytes": 17165
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6927
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "2185",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "13"
+      },
+      "gate_passed": true,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 485,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 4290,
+          "explored_nodes": 4290,
+          "generated_nodes": 6120,
+          "max_frontier": 1698,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 130,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 4290,
+          "trace": {
+            "path": "traces/seed_006928/extended.json",
+            "sha256": "c7a1447b8e1118a7a5f18d03c911ed590399deaaf819cbf056d6cbb3e89daf15",
+            "size_bytes": 14745
+          }
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 4290,
+          "explored_nodes": 4290,
+          "generated_nodes": 6120,
+          "max_frontier": 1698,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 130,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 4290,
+          "trace": {
+            "path": "traces/seed_006928/extended.json",
+            "sha256": "c7a1447b8e1118a7a5f18d03c911ed590399deaaf819cbf056d6cbb3e89daf15",
+            "size_bytes": 14745
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 4290,
+          "explored_nodes": 4290,
+          "generated_nodes": 6120,
+          "max_frontier": 1698,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 130,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 4290,
+          "trace": {
+            "path": "traces/seed_006928/extended.json",
+            "sha256": "c7a1447b8e1118a7a5f18d03c911ed590399deaaf819cbf056d6cbb3e89daf15",
+            "size_bytes": 14745
+          }
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": true,
+          "foundation_cards": 11
+        },
+        "during_expansion": true,
+        "expanded_nodes": 3805,
+        "expansions_since_peak": 1620,
+        "first_peak_expansion": 2185,
+        "frontier_size": 948,
+        "peak_foundation_cards": 13,
+        "pending_head": [
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 11
+          },
+          {
+            "can_move_home": true,
+            "foundation_cards": 11
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 11
+      },
+      "primary": {
+        "expanded_nodes": 3805,
+        "explored_nodes": 4753,
+        "generated_nodes": 4999,
+        "max_frontier": 1077,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3805
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6928
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "366",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 366,
+          "explored_nodes": 366,
+          "generated_nodes": 1407,
+          "max_frontier": 1042,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 366,
+          "trace": {
+            "path": "traces/seed_006929/primary.json",
+            "sha256": "ec9a00c678dc002d35f744a181eedb53761b0956d3fe31656146511f4f89654b",
+            "size_bytes": 12118
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 366,
+          "explored_nodes": 366,
+          "generated_nodes": 1407,
+          "max_frontier": 1042,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 366,
+          "trace": {
+            "path": "traces/seed_006929/primary.json",
+            "sha256": "ec9a00c678dc002d35f744a181eedb53761b0956d3fe31656146511f4f89654b",
+            "size_bytes": 12118
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 366,
+        "explored_nodes": 366,
+        "generated_nodes": 1407,
+        "max_frontier": 1042,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 106,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 366,
+        "trace": {
+          "path": "traces/seed_006929/primary.json",
+          "sha256": "ec9a00c678dc002d35f744a181eedb53761b0956d3fe31656146511f4f89654b",
+          "size_bytes": 12118
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6929
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "523",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 523,
+          "explored_nodes": 523,
+          "generated_nodes": 1417,
+          "max_frontier": 893,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 523,
+          "trace": {
+            "path": "traces/seed_006930/primary.json",
+            "sha256": "d6dadc2ca20d13ba5568117eacbf2649e7e2d746154fd11a8d158b4cae8f2cc1",
+            "size_bytes": 10808
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 523,
+          "explored_nodes": 523,
+          "generated_nodes": 1417,
+          "max_frontier": 893,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 94,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 523,
+          "trace": {
+            "path": "traces/seed_006930/primary.json",
+            "sha256": "d6dadc2ca20d13ba5568117eacbf2649e7e2d746154fd11a8d158b4cae8f2cc1",
+            "size_bytes": 10808
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 523,
+        "explored_nodes": 523,
+        "generated_nodes": 1417,
+        "max_frontier": 893,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 94,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 523,
+        "trace": {
+          "path": "traces/seed_006930/primary.json",
+          "sha256": "d6dadc2ca20d13ba5568117eacbf2649e7e2d746154fd11a8d158b4cae8f2cc1",
+          "size_bytes": 10808
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6930
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "293",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 293,
+          "explored_nodes": 293,
+          "generated_nodes": 1292,
+          "max_frontier": 993,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 113,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 293,
+          "trace": {
+            "path": "traces/seed_006931/primary.json",
+            "sha256": "173ef241b1535b227ff73eb857518e29a471c69d308bd2ab730f74b6dedb9610",
+            "size_bytes": 12886
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 293,
+          "explored_nodes": 293,
+          "generated_nodes": 1292,
+          "max_frontier": 993,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 113,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 293,
+          "trace": {
+            "path": "traces/seed_006931/primary.json",
+            "sha256": "173ef241b1535b227ff73eb857518e29a471c69d308bd2ab730f74b6dedb9610",
+            "size_bytes": 12886
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 293,
+        "explored_nodes": 293,
+        "generated_nodes": 1292,
+        "max_frontier": 993,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 113,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 293,
+        "trace": {
+          "path": "traces/seed_006931/primary.json",
+          "sha256": "173ef241b1535b227ff73eb857518e29a471c69d308bd2ab730f74b6dedb9610",
+          "size_bytes": 12886
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6931
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "167",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "23"
+      },
+      "gate_passed": false,
+      "opening_trials": {
+        "selected_700": {
+          "additional_nodes_allocated": 700,
+          "extra_expanded_nodes": 816,
+          "outcome": {
+            "expanded_nodes": 1459,
+            "explored_nodes": 1778,
+            "generated_nodes": 1779,
+            "max_frontier": 439,
+            "node_limit": 1780,
+            "opening": {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 1
+            },
+            "path_length": 0,
+            "reason": "max_nodes_exceeded",
+            "search_start_step": 1,
+            "solved": false,
+            "total_expanded_nodes": 4283
+          },
+          "stages": [
+            {
+              "expanded_nodes": 816,
+              "method": "resume_selected",
+              "node_limit": 1780,
+              "nodes_allocated": 700,
+              "opening": {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 1
+              },
+              "reason": "max_nodes_exceeded"
+            }
+          ]
+        },
+        "split_700_550": {
+          "additional_nodes_allocated": 1250,
+          "extra_expanded_nodes": 1021,
+          "outcome": {
+            "expanded_nodes": 205,
+            "explored_nodes": 548,
+            "generated_nodes": 549,
+            "max_frontier": 345,
+            "node_limit": 550,
+            "opening": {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            "path_length": 0,
+            "reason": "max_nodes_exceeded",
+            "search_start_step": 1,
+            "solved": false,
+            "total_expanded_nodes": 4488
+          },
+          "stages": [
+            {
+              "expanded_nodes": 816,
+              "method": "resume_selected",
+              "node_limit": 1780,
+              "nodes_allocated": 700,
+              "opening": {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 1
+              },
+              "reason": "max_nodes_exceeded"
+            },
+            {
+              "expanded_nodes": 205,
+              "method": "restart_fusion",
+              "node_limit": 550,
+              "nodes_allocated": 550,
+              "opening": {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              "reason": "max_nodes_exceeded"
+            }
+          ]
+        }
+      },
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 1459,
+          "explored_nodes": 1778,
+          "generated_nodes": 1779,
+          "max_frontier": 439,
+          "node_limit": 1780,
+          "opening": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 1,
+          "solved": false,
+          "total_expanded_nodes": 4283
+        },
+        "split_700_550": {
+          "expanded_nodes": 205,
+          "explored_nodes": 548,
+          "generated_nodes": 549,
+          "max_frontier": 345,
+          "node_limit": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 1,
+          "solved": false,
+          "total_expanded_nodes": 4488
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 643,
+        "explored_nodes": 1078,
+        "generated_nodes": 1079,
+        "max_frontier": 438,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 7,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 1
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 3467
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6932
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "1885",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "16"
+      },
+      "gate_passed": true,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 1315,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 4997,
+          "explored_nodes": 6058,
+          "generated_nodes": 6249,
+          "max_frontier": 1363,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4997
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 4997,
+          "explored_nodes": 6058,
+          "generated_nodes": 6249,
+          "max_frontier": 1363,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4997
+        },
+        "split_700_550": {
+          "expanded_nodes": 4997,
+          "explored_nodes": 6058,
+          "generated_nodes": 6249,
+          "max_frontier": 1363,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4997
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": false,
+          "foundation_cards": 15
+        },
+        "during_expansion": true,
+        "expanded_nodes": 3682,
+        "expansions_since_peak": 1797,
+        "first_peak_expansion": 1885,
+        "frontier_size": 1129,
+        "peak_foundation_cards": 16,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 15
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 15
+      },
+      "primary": {
+        "expanded_nodes": 3682,
+        "explored_nodes": 4811,
+        "generated_nodes": 4999,
+        "max_frontier": 1363,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3682
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6933
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "336",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "16"
+      },
+      "gate_passed": false,
+      "opening_trials": {
+        "selected_700": {
+          "additional_nodes_allocated": 1250,
+          "extra_expanded_nodes": 50,
+          "outcome": {
+            "expanded_nodes": 718,
+            "explored_nodes": 718,
+            "generated_nodes": 1717,
+            "max_frontier": 973,
+            "node_limit": 2330,
+            "opening": {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            "path_length": 117,
+            "reason": "won",
+            "search_start_step": 1,
+            "solved": true,
+            "total_expanded_nodes": 3765,
+            "trace": {
+              "path": "traces/seed_006934/resume_selected_2330.json",
+              "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+              "size_bytes": 13328
+            }
+          },
+          "stages": [
+            {
+              "expanded_nodes": 50,
+              "method": "resume_selected",
+              "node_limit": 2330,
+              "nodes_allocated": 1250,
+              "opening": {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              "reason": "won",
+              "trace": {
+                "path": "traces/seed_006934/resume_selected_2330.json",
+                "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+                "size_bytes": 13328
+              }
+            }
+          ]
+        },
+        "split_700_550": {
+          "additional_nodes_allocated": 1250,
+          "extra_expanded_nodes": 50,
+          "outcome": {
+            "expanded_nodes": 718,
+            "explored_nodes": 718,
+            "generated_nodes": 1717,
+            "max_frontier": 973,
+            "node_limit": 2330,
+            "opening": {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            "path_length": 117,
+            "reason": "won",
+            "search_start_step": 1,
+            "solved": true,
+            "total_expanded_nodes": 3765,
+            "trace": {
+              "path": "traces/seed_006934/resume_selected_2330.json",
+              "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+              "size_bytes": 13328
+            }
+          },
+          "stages": [
+            {
+              "expanded_nodes": 50,
+              "method": "resume_selected",
+              "node_limit": 2330,
+              "nodes_allocated": 1250,
+              "opening": {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              "reason": "won",
+              "trace": {
+                "path": "traces/seed_006934/resume_selected_2330.json",
+                "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+                "size_bytes": 13328
+              }
+            }
+          ]
+        }
+      },
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 718,
+          "explored_nodes": 718,
+          "generated_nodes": 1717,
+          "max_frontier": 973,
+          "node_limit": 2330,
+          "opening": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "path_length": 117,
+          "reason": "won",
+          "search_start_step": 1,
+          "solved": true,
+          "total_expanded_nodes": 3765,
+          "trace": {
+            "path": "traces/seed_006934/resume_selected_2330.json",
+            "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+            "size_bytes": 13328
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 718,
+          "explored_nodes": 718,
+          "generated_nodes": 1717,
+          "max_frontier": 973,
+          "node_limit": 2330,
+          "opening": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "path_length": 117,
+          "reason": "won",
+          "search_start_step": 1,
+          "solved": true,
+          "total_expanded_nodes": 3765,
+          "trace": {
+            "path": "traces/seed_006934/resume_selected_2330.json",
+            "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+            "size_bytes": 13328
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 668,
+        "explored_nodes": 1053,
+        "generated_nodes": 1079,
+        "max_frontier": 385,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 3715
+      },
+      "route": "model_branch",
+      "same_opening": true,
+      "seed": 6934
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "401",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "16"
+      },
+      "gate_passed": false,
+      "opening_trials": {
+        "selected_700": {
+          "additional_nodes_allocated": 700,
+          "extra_expanded_nodes": 658,
+          "outcome": {
+            "expanded_nodes": 1410,
+            "explored_nodes": 1666,
+            "generated_nodes": 1779,
+            "max_frontier": 341,
+            "node_limit": 1780,
+            "opening": {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_COL",
+              "to_idx": 0
+            },
+            "path_length": 0,
+            "reason": "max_nodes_exceeded",
+            "search_start_step": 1,
+            "solved": false,
+            "total_expanded_nodes": 4913
+          },
+          "stages": [
+            {
+              "expanded_nodes": 658,
+              "method": "resume_selected",
+              "node_limit": 1780,
+              "nodes_allocated": 700,
+              "opening": {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_COL",
+                "to_idx": 0
+              },
+              "reason": "max_nodes_exceeded"
+            }
+          ]
+        },
+        "split_700_550": {
+          "additional_nodes_allocated": 1250,
+          "extra_expanded_nodes": 988,
+          "outcome": {
+            "expanded_nodes": 330,
+            "explored_nodes": 541,
+            "generated_nodes": 549,
+            "max_frontier": 217,
+            "node_limit": 550,
+            "opening": {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            "path_length": 0,
+            "reason": "max_nodes_exceeded",
+            "search_start_step": 1,
+            "solved": false,
+            "total_expanded_nodes": 5243
+          },
+          "stages": [
+            {
+              "expanded_nodes": 658,
+              "method": "resume_selected",
+              "node_limit": 1780,
+              "nodes_allocated": 700,
+              "opening": {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_COL",
+                "to_idx": 0
+              },
+              "reason": "max_nodes_exceeded"
+            },
+            {
+              "expanded_nodes": 330,
+              "method": "restart_fusion",
+              "node_limit": 550,
+              "nodes_allocated": 550,
+              "opening": {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              "reason": "max_nodes_exceeded"
+            }
+          ]
+        }
+      },
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 1410,
+          "explored_nodes": 1666,
+          "generated_nodes": 1779,
+          "max_frontier": 341,
+          "node_limit": 1780,
+          "opening": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_COL",
+            "to_idx": 0
+          },
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 1,
+          "solved": false,
+          "total_expanded_nodes": 4913
+        },
+        "split_700_550": {
+          "expanded_nodes": 330,
+          "explored_nodes": 541,
+          "generated_nodes": 549,
+          "max_frontier": 217,
+          "node_limit": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 3,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 1,
+          "solved": false,
+          "total_expanded_nodes": 5243
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 752,
+        "explored_nodes": 1010,
+        "generated_nodes": 1079,
+        "max_frontier": 304,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_COL",
+          "to_idx": 0
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 4255
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6935
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "2203",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 2203,
+          "explored_nodes": 2203,
+          "generated_nodes": 3236,
+          "max_frontier": 1000,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 104,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 2203,
+          "trace": {
+            "path": "traces/seed_006936/primary.json",
+            "sha256": "e57c6da75b081ed356c5dabd7c536c9c300a3aedc581d29b722d21b4a7d6b7f3",
+            "size_bytes": 11907
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 2203,
+          "explored_nodes": 2203,
+          "generated_nodes": 3236,
+          "max_frontier": 1000,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 104,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 2203,
+          "trace": {
+            "path": "traces/seed_006936/primary.json",
+            "sha256": "e57c6da75b081ed356c5dabd7c536c9c300a3aedc581d29b722d21b4a7d6b7f3",
+            "size_bytes": 11907
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 2203,
+        "explored_nodes": 2203,
+        "generated_nodes": 3236,
+        "max_frontier": 1000,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 2203,
+        "trace": {
+          "path": "traces/seed_006936/primary.json",
+          "sha256": "e57c6da75b081ed356c5dabd7c536c9c300a3aedc581d29b722d21b4a7d6b7f3",
+          "size_bytes": 11907
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6936
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "1198",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 1198,
+          "explored_nodes": 1198,
+          "generated_nodes": 2503,
+          "max_frontier": 1267,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 115,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 1198,
+          "trace": {
+            "path": "traces/seed_006937/primary.json",
+            "sha256": "613237ffdbe6dfdddda4e1824961a49d15c708ee354cc35593ed19af445b61aa",
+            "size_bytes": 13106
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 1198,
+          "explored_nodes": 1198,
+          "generated_nodes": 2503,
+          "max_frontier": 1267,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 115,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 1198,
+          "trace": {
+            "path": "traces/seed_006937/primary.json",
+            "sha256": "613237ffdbe6dfdddda4e1824961a49d15c708ee354cc35593ed19af445b61aa",
+            "size_bytes": 13106
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 1198,
+        "explored_nodes": 1198,
+        "generated_nodes": 2503,
+        "max_frontier": 1267,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 115,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1198,
+        "trace": {
+          "path": "traces/seed_006937/primary.json",
+          "sha256": "613237ffdbe6dfdddda4e1824961a49d15c708ee354cc35593ed19af445b61aa",
+          "size_bytes": 13106
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6937
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "1698",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 1698,
+          "explored_nodes": 1698,
+          "generated_nodes": 2996,
+          "max_frontier": 1178,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 104,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 1698,
+          "trace": {
+            "path": "traces/seed_006938/primary.json",
+            "sha256": "737b6029a7a294a39eaca42d93c480e045a3d0c2c453e08edbb49304ae4e45c2",
+            "size_bytes": 11905
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 1698,
+          "explored_nodes": 1698,
+          "generated_nodes": 2996,
+          "max_frontier": 1178,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 104,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 1698,
+          "trace": {
+            "path": "traces/seed_006938/primary.json",
+            "sha256": "737b6029a7a294a39eaca42d93c480e045a3d0c2c453e08edbb49304ae4e45c2",
+            "size_bytes": 11905
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 1698,
+        "explored_nodes": 1698,
+        "generated_nodes": 2996,
+        "max_frontier": 1178,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1698,
+        "trace": {
+          "path": "traces/seed_006938/primary.json",
+          "sha256": "737b6029a7a294a39eaca42d93c480e045a3d0c2c453e08edbb49304ae4e45c2",
+          "size_bytes": 11905
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6938
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "934",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "13"
+      },
+      "gate_passed": false,
+      "opening_trials": {
+        "selected_700": {
+          "additional_nodes_allocated": 700,
+          "extra_expanded_nodes": 551,
+          "outcome": {
+            "expanded_nodes": 1467,
+            "explored_nodes": 1762,
+            "generated_nodes": 1779,
+            "max_frontier": 308,
+            "node_limit": 1780,
+            "opening": {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            "path_length": 0,
+            "reason": "max_nodes_exceeded",
+            "search_start_step": 1,
+            "solved": false,
+            "total_expanded_nodes": 4964
+          },
+          "stages": [
+            {
+              "expanded_nodes": 551,
+              "method": "resume_selected",
+              "node_limit": 1780,
+              "nodes_allocated": 700,
+              "opening": {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 3
+              },
+              "reason": "max_nodes_exceeded"
+            }
+          ]
+        },
+        "split_700_550": {
+          "additional_nodes_allocated": 1250,
+          "extra_expanded_nodes": 953,
+          "outcome": {
+            "expanded_nodes": 402,
+            "explored_nodes": 549,
+            "generated_nodes": 549,
+            "max_frontier": 164,
+            "node_limit": 550,
+            "opening": {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            "path_length": 0,
+            "reason": "max_nodes_exceeded",
+            "search_start_step": 1,
+            "solved": false,
+            "total_expanded_nodes": 5366
+          },
+          "stages": [
+            {
+              "expanded_nodes": 551,
+              "method": "resume_selected",
+              "node_limit": 1780,
+              "nodes_allocated": 700,
+              "opening": {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 3
+              },
+              "reason": "max_nodes_exceeded"
+            },
+            {
+              "expanded_nodes": 402,
+              "method": "restart_fusion",
+              "node_limit": 550,
+              "nodes_allocated": 550,
+              "opening": {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              "reason": "max_nodes_exceeded"
+            }
+          ]
+        }
+      },
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 1467,
+          "explored_nodes": 1762,
+          "generated_nodes": 1779,
+          "max_frontier": 308,
+          "node_limit": 1780,
+          "opening": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 1,
+          "solved": false,
+          "total_expanded_nodes": 4964
+        },
+        "split_700_550": {
+          "expanded_nodes": 402,
+          "explored_nodes": 549,
+          "generated_nodes": 549,
+          "max_frontier": 164,
+          "node_limit": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 1,
+          "solved": false,
+          "total_expanded_nodes": 5366
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 916,
+        "explored_nodes": 1076,
+        "generated_nodes": 1079,
+        "max_frontier": 169,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 7,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 4413
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6939
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "445",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 445,
+          "explored_nodes": 445,
+          "generated_nodes": 1541,
+          "max_frontier": 1095,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 134,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 445,
+          "trace": {
+            "path": "traces/seed_006940/primary.json",
+            "sha256": "e46a6cbe2adeece336a9791cbf31171ac7cd8bcb40e9c6943ddb62321400b1bd",
+            "size_bytes": 15192
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 445,
+          "explored_nodes": 445,
+          "generated_nodes": 1541,
+          "max_frontier": 1095,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 134,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 445,
+          "trace": {
+            "path": "traces/seed_006940/primary.json",
+            "sha256": "e46a6cbe2adeece336a9791cbf31171ac7cd8bcb40e9c6943ddb62321400b1bd",
+            "size_bytes": 15192
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 445,
+        "explored_nodes": 445,
+        "generated_nodes": 1541,
+        "max_frontier": 1095,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 134,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 445,
+        "trace": {
+          "path": "traces/seed_006940/primary.json",
+          "sha256": "e46a6cbe2adeece336a9791cbf31171ac7cd8bcb40e9c6943ddb62321400b1bd",
+          "size_bytes": 15192
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6940
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "337",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "21"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": {
+        "extra_expanded_nodes": 1051,
+        "nodes_allocated": 1250,
+        "outcome": {
+          "expanded_nodes": 4578,
+          "explored_nodes": 5779,
+          "generated_nodes": 6249,
+          "max_frontier": 1539,
+          "node_limit": 6250,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 4578
+        }
+      },
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 3527,
+          "explored_nodes": 4533,
+          "generated_nodes": 4999,
+          "max_frontier": 1539,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3527
+        },
+        "split_700_550": {
+          "expanded_nodes": 3527,
+          "explored_nodes": 4533,
+          "generated_nodes": 4999,
+          "max_frontier": 1539,
+          "node_limit": 5000,
+          "opening": null,
+          "path_length": 0,
+          "reason": "max_nodes_exceeded",
+          "search_start_step": 0,
+          "solved": false,
+          "total_expanded_nodes": 3527
+        }
+      },
+      "pause": {
+        "active": {
+          "can_move_home": true,
+          "foundation_cards": 20
+        },
+        "during_expansion": true,
+        "expanded_nodes": 3527,
+        "expansions_since_peak": 3190,
+        "first_peak_expansion": 337,
+        "frontier_size": 1006,
+        "peak_foundation_cards": 21,
+        "pending_head": [
+          {
+            "can_move_home": false,
+            "foundation_cards": 21
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          },
+          {
+            "can_move_home": false,
+            "foundation_cards": 20
+          }
+        ],
+        "pending_near_peak_home": false,
+        "pending_peak": 21
+      },
+      "primary": {
+        "expanded_nodes": 3527,
+        "explored_nodes": 4533,
+        "generated_nodes": 4999,
+        "max_frontier": 1539,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3527
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6941
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "86",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 86,
+          "explored_nodes": 86,
+          "generated_nodes": 643,
+          "max_frontier": 558,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 82,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 86,
+          "trace": {
+            "path": "traces/seed_006942/primary.json",
+            "sha256": "e39571b191d7bb565aa4b173ce5caea88997a03ff379ab04cdc3a56fca5c7b03",
+            "size_bytes": 9488
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 86,
+          "explored_nodes": 86,
+          "generated_nodes": 643,
+          "max_frontier": 558,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 82,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 86,
+          "trace": {
+            "path": "traces/seed_006942/primary.json",
+            "sha256": "e39571b191d7bb565aa4b173ce5caea88997a03ff379ab04cdc3a56fca5c7b03",
+            "size_bytes": 9488
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 86,
+        "explored_nodes": 86,
+        "generated_nodes": 643,
+        "max_frontier": 558,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 82,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 86,
+        "trace": {
+          "path": "traces/seed_006942/primary.json",
+          "sha256": "e39571b191d7bb565aa4b173ce5caea88997a03ff379ab04cdc3a56fca5c7b03",
+          "size_bytes": 9488
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6942
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "570",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 570,
+          "explored_nodes": 570,
+          "generated_nodes": 1510,
+          "max_frontier": 940,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 125,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 570,
+          "trace": {
+            "path": "traces/seed_006943/primary.json",
+            "sha256": "eeeda8bd68bddb916fa59a5a53582dae4119ce404af0f3bb780db9884098d158",
+            "size_bytes": 14208
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 570,
+          "explored_nodes": 570,
+          "generated_nodes": 1510,
+          "max_frontier": 940,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 125,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 570,
+          "trace": {
+            "path": "traces/seed_006943/primary.json",
+            "sha256": "eeeda8bd68bddb916fa59a5a53582dae4119ce404af0f3bb780db9884098d158",
+            "size_bytes": 14208
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 570,
+        "explored_nodes": 570,
+        "generated_nodes": 1510,
+        "max_frontier": 940,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 125,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 570,
+        "trace": {
+          "path": "traces/seed_006943/primary.json",
+          "sha256": "eeeda8bd68bddb916fa59a5a53582dae4119ce404af0f3bb780db9884098d158",
+          "size_bytes": 14208
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6943
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "458",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 458,
+          "explored_nodes": 458,
+          "generated_nodes": 1526,
+          "max_frontier": 1067,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 123,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 458,
+          "trace": {
+            "path": "traces/seed_006944/primary.json",
+            "sha256": "a8a0f60dc27f549ba6b9a7d688ffc39be16050df0baf4174a9ba49a17ed174be",
+            "size_bytes": 13987
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 458,
+          "explored_nodes": 458,
+          "generated_nodes": 1526,
+          "max_frontier": 1067,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 123,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 458,
+          "trace": {
+            "path": "traces/seed_006944/primary.json",
+            "sha256": "a8a0f60dc27f549ba6b9a7d688ffc39be16050df0baf4174a9ba49a17ed174be",
+            "size_bytes": 13987
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 458,
+        "explored_nodes": 458,
+        "generated_nodes": 1526,
+        "max_frontier": 1067,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 123,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 458,
+        "trace": {
+          "path": "traces/seed_006944/primary.json",
+          "sha256": "a8a0f60dc27f549ba6b9a7d688ffc39be16050df0baf4174a9ba49a17ed174be",
+          "size_bytes": 13987
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6944
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "193",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 193,
+          "explored_nodes": 193,
+          "generated_nodes": 851,
+          "max_frontier": 659,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 80,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 193,
+          "trace": {
+            "path": "traces/seed_006945/primary.json",
+            "sha256": "5c9390ed1688c2578a76b8783dd77f4854f423618aaf31514a3f32fecdfa9ae1",
+            "size_bytes": 9271
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 193,
+          "explored_nodes": 193,
+          "generated_nodes": 851,
+          "max_frontier": 659,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 80,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 193,
+          "trace": {
+            "path": "traces/seed_006945/primary.json",
+            "sha256": "5c9390ed1688c2578a76b8783dd77f4854f423618aaf31514a3f32fecdfa9ae1",
+            "size_bytes": 9271
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 193,
+        "explored_nodes": 193,
+        "generated_nodes": 851,
+        "max_frontier": 659,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 80,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 193,
+        "trace": {
+          "path": "traces/seed_006945/primary.json",
+          "sha256": "5c9390ed1688c2578a76b8783dd77f4854f423618aaf31514a3f32fecdfa9ae1",
+          "size_bytes": 9271
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6945
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "166",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 166,
+          "explored_nodes": 166,
+          "generated_nodes": 1013,
+          "max_frontier": 848,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 166,
+          "trace": {
+            "path": "traces/seed_006946/primary.json",
+            "sha256": "a2e12c3e34e9766a8b2ffd9a4d917fb9d93a602ba604809c9b2e26914c1e0c2a",
+            "size_bytes": 12117
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 166,
+          "explored_nodes": 166,
+          "generated_nodes": 1013,
+          "max_frontier": 848,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 106,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 166,
+          "trace": {
+            "path": "traces/seed_006946/primary.json",
+            "sha256": "a2e12c3e34e9766a8b2ffd9a4d917fb9d93a602ba604809c9b2e26914c1e0c2a",
+            "size_bytes": 12117
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 166,
+        "explored_nodes": 166,
+        "generated_nodes": 1013,
+        "max_frontier": 848,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 106,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 166,
+        "trace": {
+          "path": "traces/seed_006946/primary.json",
+          "sha256": "a2e12c3e34e9766a8b2ffd9a4d917fb9d93a602ba604809c9b2e26914c1e0c2a",
+          "size_bytes": 12117
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6946
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "81",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 81,
+          "explored_nodes": 81,
+          "generated_nodes": 754,
+          "max_frontier": 674,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 77,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 81,
+          "trace": {
+            "path": "traces/seed_006947/primary.json",
+            "sha256": "a1d0ae0bf0003db048207e9b19d05ebb2552a67af34b39f14a6fbe799435dfd1",
+            "size_bytes": 8943
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 81,
+          "explored_nodes": 81,
+          "generated_nodes": 754,
+          "max_frontier": 674,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 77,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 81,
+          "trace": {
+            "path": "traces/seed_006947/primary.json",
+            "sha256": "a1d0ae0bf0003db048207e9b19d05ebb2552a67af34b39f14a6fbe799435dfd1",
+            "size_bytes": 8943
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 81,
+        "explored_nodes": 81,
+        "generated_nodes": 754,
+        "max_frontier": 674,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 77,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 81,
+        "trace": {
+          "path": "traces/seed_006947/primary.json",
+          "sha256": "a1d0ae0bf0003db048207e9b19d05ebb2552a67af34b39f14a6fbe799435dfd1",
+          "size_bytes": 8943
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6947
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "171",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 171,
+          "explored_nodes": 171,
+          "generated_nodes": 888,
+          "max_frontier": 718,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 95,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 171,
+          "trace": {
+            "path": "traces/seed_006948/primary.json",
+            "sha256": "b806d00fd11a385dbe4098b11e32524648a62dd1563aeb0ff254cb4d68bc0403",
+            "size_bytes": 10912
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 171,
+          "explored_nodes": 171,
+          "generated_nodes": 888,
+          "max_frontier": 718,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 95,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 171,
+          "trace": {
+            "path": "traces/seed_006948/primary.json",
+            "sha256": "b806d00fd11a385dbe4098b11e32524648a62dd1563aeb0ff254cb4d68bc0403",
+            "size_bytes": 10912
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 171,
+        "explored_nodes": 171,
+        "generated_nodes": 888,
+        "max_frontier": 718,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 95,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 171,
+        "trace": {
+          "path": "traces/seed_006948/primary.json",
+          "sha256": "b806d00fd11a385dbe4098b11e32524648a62dd1563aeb0ff254cb4d68bc0403",
+          "size_bytes": 10912
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6948
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "355",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 355,
+          "explored_nodes": 355,
+          "generated_nodes": 1134,
+          "max_frontier": 780,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 95,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 355,
+          "trace": {
+            "path": "traces/seed_006949/primary.json",
+            "sha256": "d625bf34a14343a81735627e106fb850c103290b82a7dbe47739e871498a3307",
+            "size_bytes": 10919
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 355,
+          "explored_nodes": 355,
+          "generated_nodes": 1134,
+          "max_frontier": 780,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 95,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 355,
+          "trace": {
+            "path": "traces/seed_006949/primary.json",
+            "sha256": "d625bf34a14343a81735627e106fb850c103290b82a7dbe47739e871498a3307",
+            "size_bytes": 10919
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 355,
+        "explored_nodes": 355,
+        "generated_nodes": 1134,
+        "max_frontier": 780,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 95,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 355,
+        "trace": {
+          "path": "traces/seed_006949/primary.json",
+          "sha256": "d625bf34a14343a81735627e106fb850c103290b82a7dbe47739e871498a3307",
+          "size_bytes": 10919
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6949
+    },
+    {
+      "first_stage": {
+        "first_peak_expansion": "324",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "gate_passed": false,
+      "opening_trials": {},
+      "original_queue_extension": null,
+      "outcomes": {
+        "selected_700": {
+          "expanded_nodes": 324,
+          "explored_nodes": 324,
+          "generated_nodes": 1239,
+          "max_frontier": 910,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 107,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 324,
+          "trace": {
+            "path": "traces/seed_006950/primary.json",
+            "sha256": "910867c7ef4d04de7d17ddeae785b8701af4bfc66a3fd1f386260bccf469fe33",
+            "size_bytes": 12226
+          }
+        },
+        "split_700_550": {
+          "expanded_nodes": 324,
+          "explored_nodes": 324,
+          "generated_nodes": 1239,
+          "max_frontier": 910,
+          "node_limit": 3750,
+          "opening": null,
+          "path_length": 107,
+          "reason": "won",
+          "search_start_step": 0,
+          "solved": true,
+          "total_expanded_nodes": 324,
+          "trace": {
+            "path": "traces/seed_006950/primary.json",
+            "sha256": "910867c7ef4d04de7d17ddeae785b8701af4bfc66a3fd1f386260bccf469fe33",
+            "size_bytes": 12226
+          }
+        }
+      },
+      "pause": null,
+      "primary": {
+        "expanded_nodes": 324,
+        "explored_nodes": 324,
+        "generated_nodes": 1239,
+        "max_frontier": 910,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 107,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 324,
+        "trace": {
+          "path": "traces/seed_006950/primary.json",
+          "sha256": "910867c7ef4d04de7d17ddeae785b8701af4bfc66a3fd1f386260bccf469fe33",
+          "size_bytes": 12226
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6950
+    }
+  ],
+  "deals": [
+    6901,
+    6902,
+    6903,
+    6904,
+    6905,
+    6906,
+    6907,
+    6908,
+    6909,
+    6910,
+    6911,
+    6912,
+    6913,
+    6914,
+    6915,
+    6916,
+    6917,
+    6918,
+    6919,
+    6920,
+    6921,
+    6922,
+    6923,
+    6924,
+    6925,
+    6926,
+    6927,
+    6928,
+    6929,
+    6930,
+    6931,
+    6932,
+    6933,
+    6934,
+    6935,
+    6936,
+    6937,
+    6938,
+    6939,
+    6940,
+    6941,
+    6942,
+    6943,
+    6944,
+    6945,
+    6946,
+    6947,
+    6948,
+    6949,
+    6950
+  ],
+  "exact_replayed_winning_traces": 40,
+  "historical_deals_isolated": 3150,
+  "inputs": {
+    "previous_holdout": {
+      "path": "../original_queue_gate_widening_holdout_6851_6900/verification.json",
+      "sha256": "06fe4c4c6cd1517728e3507e036d19001d844343dac2787a846d59e2fcd70d0b",
+      "size_bytes": 143446
+    },
+    "terminal": {
+      "path": "../autoplay_selected_opening_700/verification.json",
+      "sha256": "4e331244cb021eb2be2f708f7b08214b7d291415e92d77f21672558a1f45347d",
+      "size_bytes": 49450
+    },
+    "window": {
+      "path": "../opening_tail_window_holdout_4951_5000/verification.json",
+      "sha256": "a814cec4985bad7f98ee2befe90a74bb3b85371abc7310ef48c421836ccb5258",
+      "size_bytes": 1730
+    }
+  },
+  "settings": {
+    "command": "--fusion-two-stage",
+    "options": {
+      "primary": [],
+      "selected_700": [
+        "--extend-original-queue-on-progress",
+        "--resume-selected-opening-700"
+      ],
+      "split_700_550": [
+        "--extend-original-queue-on-progress",
+        "--split-opening-retry"
+      ]
+    },
+    "original_queue_rule": "recent_2000_or_pending_home",
+    "same_opening_budget": 1250,
+    "split_shares": [
+      700,
+      550
+    ]
+  },
+  "summary": {
+    "failed_outputs_preserved": {
+      "primary": 12,
+      "selected_700": 10,
+      "split_700_550": 10
+    },
+    "methods": {
+      "primary": {
+        "additional_wins": [],
+        "extra_expanded_nodes": 0,
+        "model_branch": {
+          "attempted_seeds": [],
+          "extra_expanded_nodes": 0,
+          "winning_seeds": []
+        },
+        "original_queue": {
+          "attempted_seeds": [],
+          "extra_expanded_nodes": 0,
+          "winning_seeds": []
+        },
+        "solved": 38,
+        "total_expanded_nodes": 67884,
+        "winning_seeds": [
+          6902,
+          6903,
+          6904,
+          6905,
+          6906,
+          6908,
+          6909,
+          6911,
+          6912,
+          6913,
+          6914,
+          6915,
+          6918,
+          6919,
+          6920,
+          6921,
+          6922,
+          6923,
+          6924,
+          6925,
+          6926,
+          6927,
+          6929,
+          6930,
+          6931,
+          6936,
+          6937,
+          6938,
+          6940,
+          6942,
+          6943,
+          6944,
+          6945,
+          6946,
+          6947,
+          6948,
+          6949,
+          6950
+        ]
+      },
+      "selected_700": {
+        "additional_wins": [
+          6928,
+          6934
+        ],
+        "extra_expanded_nodes": 4669,
+        "model_branch": {
+          "attempted_seeds": [
+            6932,
+            6934,
+            6935,
+            6939
+          ],
+          "extra_expanded_nodes": 2075,
+          "winning_seeds": [
+            6934
+          ]
+        },
+        "original_queue": {
+          "attempted_seeds": [
+            6917,
+            6928,
+            6933
+          ],
+          "extra_expanded_nodes": 2594,
+          "winning_seeds": [
+            6928
+          ]
+        },
+        "solved": 40,
+        "total_expanded_nodes": 72553,
+        "winning_seeds": [
+          6902,
+          6903,
+          6904,
+          6905,
+          6906,
+          6908,
+          6909,
+          6911,
+          6912,
+          6913,
+          6914,
+          6915,
+          6918,
+          6919,
+          6920,
+          6921,
+          6922,
+          6923,
+          6924,
+          6925,
+          6926,
+          6927,
+          6928,
+          6929,
+          6930,
+          6931,
+          6934,
+          6936,
+          6937,
+          6938,
+          6940,
+          6942,
+          6943,
+          6944,
+          6945,
+          6946,
+          6947,
+          6948,
+          6949,
+          6950
+        ]
+      },
+      "split_700_550": {
+        "additional_wins": [
+          6928,
+          6934
+        ],
+        "extra_expanded_nodes": 5606,
+        "model_branch": {
+          "attempted_seeds": [
+            6932,
+            6934,
+            6935,
+            6939
+          ],
+          "extra_expanded_nodes": 3012,
+          "winning_seeds": [
+            6934
+          ]
+        },
+        "original_queue": {
+          "attempted_seeds": [
+            6917,
+            6928,
+            6933
+          ],
+          "extra_expanded_nodes": 2594,
+          "winning_seeds": [
+            6928
+          ]
+        },
+        "solved": 40,
+        "total_expanded_nodes": 73490,
+        "winning_seeds": [
+          6902,
+          6903,
+          6904,
+          6905,
+          6906,
+          6908,
+          6909,
+          6911,
+          6912,
+          6913,
+          6914,
+          6915,
+          6918,
+          6919,
+          6920,
+          6921,
+          6922,
+          6923,
+          6924,
+          6925,
+          6926,
+          6927,
+          6928,
+          6929,
+          6930,
+          6931,
+          6934,
+          6936,
+          6937,
+          6938,
+          6940,
+          6942,
+          6943,
+          6944,
+          6945,
+          6946,
+          6947,
+          6948,
+          6949,
+          6950
+        ]
+      }
+    },
+    "opening_stages": {
+      "selected_700": {
+        "restart_fusion": {
+          "attempted_seeds": [],
+          "expanded_nodes": 0,
+          "winning_seeds": []
+        },
+        "resume_selected": {
+          "attempted_seeds": [
+            6932,
+            6934,
+            6935,
+            6939
+          ],
+          "expanded_nodes": 2075,
+          "winning_seeds": [
+            6934
+          ]
+        }
+      },
+      "split_700_550": {
+        "restart_fusion": {
+          "attempted_seeds": [
+            6932,
+            6935,
+            6939
+          ],
+          "expanded_nodes": 937,
+          "winning_seeds": []
+        },
+        "resume_selected": {
+          "attempted_seeds": [
+            6932,
+            6934,
+            6935,
+            6939
+          ],
+          "expanded_nodes": 2075,
+          "winning_seeds": [
+            6934
+          ]
+        }
+      }
+    },
+    "original_queue": {
+      "avoided_expanded_nodes": 5034,
+      "eligible_seeds": [
+        6901,
+        6907,
+        6910,
+        6916,
+        6917,
+        6928,
+        6933,
+        6941
+      ],
+      "skipped_seeds": [
+        6901,
+        6907,
+        6910,
+        6916,
+        6941
+      ],
+      "skipped_wins": []
+    },
+    "paired_against_split": {
+      "both": [
+        6902,
+        6903,
+        6904,
+        6905,
+        6906,
+        6908,
+        6909,
+        6911,
+        6912,
+        6913,
+        6914,
+        6915,
+        6918,
+        6919,
+        6920,
+        6921,
+        6922,
+        6923,
+        6924,
+        6925,
+        6926,
+        6927,
+        6928,
+        6929,
+        6930,
+        6931,
+        6934,
+        6936,
+        6937,
+        6938,
+        6940,
+        6942,
+        6943,
+        6944,
+        6945,
+        6946,
+        6947,
+        6948,
+        6949,
+        6950
+      ],
+      "candidate_only": [],
+      "control_only": []
+    },
+    "routes": {
+      "continuation": 10,
+      "first_stage": 36,
+      "model_branch": 4
+    },
+    "same_opening_seeds": [
+      6934
+    ]
+  },
+  "terminal_trials_checked": 150
+}
