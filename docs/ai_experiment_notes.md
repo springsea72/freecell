@@ -4295,6 +4295,23 @@ python -B -m benchmarks.compare_matched_opening_value_holdout --verification rep
 python -B -m benchmarks.verify_opening_first_probe_readout_cli --verification reports/matched_opening_value_holdout_7301_7350/verification.json --output-dir reports/opening_first_probe_readout_cli_reproduction
 ~~~
 
+### 首档成对读出的终端独立对照
+
+7351–7400 逐局运行默认冻结首档和显式成对读出命令。两组共用初始路由、两级预算和最终冻结评分，均关闭追加补搜。新发牌与此前 3,600 个评估发牌及训练、校准、回顾发牌隔离。终端验收同时核对 7201–7350 的逐局归档和已发布试用参数的复现结果，按发牌合并两种评分的胜局和展开量。
+
+| 发牌范围 | 冻结首档解出 | 成对读出解出 | 冻结首档展开量 | 成对读出展开量 |
+| --- | ---: | ---: | ---: | ---: |
+| 7351–7400 | 43/50 | 43/50 | 50,923 | 51,168 |
+| 7201–7400 | 155/200 | 156/200 | 269,412 | 268,988 |
+
+新批次有 3 局触发模型分支并改选首步，两种设置解出同样的 43 局，成对读出多展开 245 个节点。合计 200 局中有 14 局触发模型分支，其中 12 局改选首步。成对读出保留全部冻结首档胜局，单独解出 7297，累计少展开 424 个节点。
+
+独立复跑的 100 次终端调用得到逐字节相同的报告和 43 份胜局轨迹。每次运行中，两组各有 7 次未解并均保留已有输出。汇总独立复算 400 个求解结果并精确重跑 157 份胜局轨迹。 [逐局对照](../reports/opening_first_probe_readout_cli_holdout_7351_7400/comparison.json) · [独立核验](../reports/opening_first_probe_readout_cli_holdout_7351_7400/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_first_probe_readout_cli --verification reports/opening_first_probe_readout_cli/verification.json --output-dir reports/opening_first_probe_readout_cli_holdout_7351_7400_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

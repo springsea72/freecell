@@ -124,16 +124,18 @@ def _replay_winner(path, seed, budget, offset, outcome):
         raise ValueError("the CLI opening and saved first move disagree")
 
 
-def _measure(seed, method, window, path, *, existing_output=None):
+def _measure(seed, method, window, path, *, existing_output=None, options=(), extra_fields=None):
     flag, strategy = COMMANDS[method]
     process = subprocess.run(
-        [sys.executable, "-B", str(AUTOPLAY), "--seed", str(seed), flag, str(window), "--save-trace", str(path)],
+        [sys.executable, "-B", str(AUTOPLAY), "--seed", str(seed), flag, str(window), *map(str, options), "--save-trace", str(path)],
         capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     )
     if process.returncode != 0 or process.stderr:
         raise ValueError(f"{flag} exited with {process.returncode}: {process.stderr.strip()}")
     fields = dict(line.split(": ", 1) for line in process.stdout.splitlines()
                   if ": " in line and not line.split(": ", 1)[0].isdigit())
+    if extra_fields is not None and any(fields.get(key) != value for key, value in extra_fields.items()):
+        raise ValueError("CLI returned different option metadata than expected")
     route = fields["route"]
     if (fields["search_strategy"] != strategy or int(fields["first_stage_nodes"]) != FIRST_STAGE_NODES
             or int(fields["tail_expansions"]) != FUSION_TAIL_EXPANSIONS or fields["solved"] not in ("True", "False")):
