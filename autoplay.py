@@ -15,7 +15,7 @@ from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH,
     solve_foundation_routed_initial, solve_staged_initial, solve_tail_progress_initial,
 )
-from opening_retry import EXTENDED_INITIAL_QUEUE_NODES, extend_original_queue, split_opening_retry
+from opening_retry import EXTENDED_INITIAL_QUEUE_NODES, extend_original_queue, original_queue_progress, split_opening_retry
 from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
@@ -112,8 +112,11 @@ def main(argv=None):
     )
     parser.add_argument("--split-opening-retry", action="store_true",
                         help="After a failed --fusion-two-stage model branch, retry with a shared 700/550-node budget.")
-    parser.add_argument("--extend-original-queue", action="store_true",
-                        help="After --fusion-two-stage exhausts its original queue, continue to 6,250 nodes.")
+    original_queue = parser.add_mutually_exclusive_group()
+    original_queue.add_argument("--extend-original-queue", action="store_true",
+                                help="After --fusion-two-stage exhausts its original queue, continue to 6,250 nodes.")
+    original_queue.add_argument("--extend-original-queue-on-progress", action="store_true",
+                                help="Continue to 6,250 nodes only if the original queue is making foundation progress.")
     parser.add_argument("--model", type=Path, help="Frozen checkpoint for --foundation-routed.")
     parser.add_argument(
         "--collapse-symmetries",
@@ -132,8 +135,10 @@ def main(argv=None):
     if args.split_opening_retry and not fusion_two_stage:
         print("--split-opening-retry requires --fusion-two-stage", file=sys.stderr)
         return 1
-    if args.extend_original_queue and not fusion_two_stage:
-        print("--extend-original-queue requires --fusion-two-stage", file=sys.stderr)
+    extend_original = args.extend_original_queue or args.extend_original_queue_on_progress
+    if extend_original and not fusion_two_stage:
+        option = "--extend-original-queue-on-progress" if args.extend_original_queue_on_progress else "--extend-original-queue"
+        print(f"{option} requires --fusion-two-stage", file=sys.stderr)
         return 1
     if foundation_routed != (args.model is not None):
         print("--foundation-routed and --model must be used together", file=sys.stderr)
@@ -201,6 +206,12 @@ def main(argv=None):
         strategy_name, label = "tail_progress_routed", "tail progress routing"
         retry = ()
         extension = None
+        extension_progress = None
+
+        def observe_original_queue(pause, stats):
+            nonlocal extension_progress
+            extension_progress = original_queue_progress(pause, stats)
+
         try:
             if foundation_routed:
                 strategy_name, label = "foundation_routed", "foundation routing"
@@ -208,13 +219,15 @@ def main(argv=None):
             elif fusion_routed:
                 strategy_name = "fusion_two_stage" if fusion_two_stage else "fusion_tail_routed"
                 label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
+                continuation_options = {"retain_continuation": extend_original}
+                if args.extend_original_queue_on_progress:
+                    continuation_options["on_original_queue_pause"] = observe_original_queue
                 routed = solve_tail_progress_initial(game, opening_selector=opening_selector, opening_search=opening_search,
-                                                     tail_expansions=FUSION_TAIL_EXPANSIONS,
-                                                     retain_continuation=args.extend_original_queue)
+                                                     tail_expansions=FUSION_TAIL_EXPANSIONS, **continuation_options)
                 if (args.split_opening_retry and routed.route == "model_branch" and routed.opening_branch is not None
                         and not routed.result.solved and routed.result.reason != "cancelled"):
                     retry = split_opening_retry(routed.opening_branch, routing.select_opening(game))
-                elif args.extend_original_queue:
+                elif args.extend_original_queue or (extension_progress is not None and extension_progress.should_extend):
                     extension = extend_original_queue(routed)
             else:
                 routed = solve_tail_progress_initial(game)
@@ -254,7 +267,15 @@ def main(argv=None):
                 print(f"selected_opening_nodes: {max_nodes}")
         elif routed.opening_move is not None:
             expanded += routed.first.expanded_nodes
-        if args.extend_original_queue:
+        if args.extend_original_queue_on_progress:
+            print("original_queue_extension_policy: progress")
+            if extension_progress is not None:
+                print(f"original_queue_extension_peak_foundation_cards: {extension_progress.peak_foundation_cards}")
+                print(f"original_queue_extension_expansions_since_peak: {extension_progress.expansions_since_peak}")
+                print(f"original_queue_extension_recent_peak: {extension_progress.recent_peak}")
+                print(f"original_queue_extension_pending_near_peak_home: {extension_progress.pending_near_peak_home}")
+                print(f"original_queue_extension_progress_matched: {extension_progress.should_extend}")
+        if extend_original:
             print(f"original_queue_extension_attempted: {extension is not None}")
         if extension is not None:
             max_nodes = EXTENDED_INITIAL_QUEUE_NODES

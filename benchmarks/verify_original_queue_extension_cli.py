@@ -47,19 +47,21 @@ def _inputs(verification, target):
     }
 
 
-def _check_case(window, source, row, mode, path, target):
+def _check_case(window, source, row, mode, path, target, *, flags=None, extra_fields=None):
     seed, primary = row["seed"], row["primary"]
     extension = row["original_queue_extension"] if mode != "primary" else None
     stages = row["stages"] if mode == "combined" else []
     outcome = row["combined"] if mode == "combined" else extension["outcome"] if extension else primary
     path.write_bytes(SENTINEL)
-    run = _invoke("--seed", seed, SETTINGS["command"], window, *MODES[mode], "--save-trace", path)
+    run = _invoke("--seed", seed, SETTINGS["command"], window, *(MODES[mode] if flags is None else flags), "--save-trace", path)
     if run.returncode or run.stderr:
         raise ValueError(f"seed {seed} {mode}: CLI failed: {run.stderr.strip()}")
     fields = _fields(run.stdout)
     expected = {"search_strategy": "fusion_two_stage", "first_stage_nodes": SETTINGS["first_stage_nodes"],
                 "tail_expansions": SETTINGS["tail_expansions"], "route": row["route"], **row["first_stage"]}
     expected.update({key: primary.get(key) for key in PROBE_FIELDS})
+    if extra_fields is not None:
+        expected.update(extra_fields)
     expected.update({key: outcome[key] for key in (*SEARCH_COUNT_FIELDS, "expanded_nodes", "total_expanded_nodes",
                                                    "solved", "reason", "path_length", "search_start_step")})
     expected["fallback_move"] = str(move_from_dict(outcome["opening"])) if outcome["opening"] is not None else None
@@ -98,7 +100,7 @@ def _check_case(window, source, row, mode, path, target):
     return {**record, "trace": _reference(archived, raw, target)}
 
 
-def _check_rejections(window, scratch):
+def _check_rejections(window, scratch, *, flag=EXTEND):
     seeded = ("--seed", 6530)
     routed = (*seeded, SETTINGS["command"], window)
     cases = {"missing_two_stage": seeded, "wrong_strategy": (*seeded, "--fusion-tail-routed", window),
@@ -108,7 +110,7 @@ def _check_rejections(window, scratch):
     path = scratch / "protected.json"
     path.write_bytes(SENTINEL)
     for name, args in cases.items():
-        result = _invoke(*args, EXTEND, "--save-trace", path)
+        result = _invoke(*args, flag, "--save-trace", path)
         if result.returncode != 1 or not result.stderr or result.stdout or path.read_bytes() != SENTINEL:
             raise ValueError(f"invalid extension option changed the output: {name}")
     with TemporaryDirectory(dir=window.parent) as folder:
@@ -121,7 +123,7 @@ def _check_rejections(window, scratch):
         alias = scratch / "routing-hardlink.json"
         alias.hardlink_to(proof_path)
         for output in (proof_path, alias):
-            run = _invoke(*seeded, SETTINGS["command"], proof_path, EXTEND, "--save-trace", output)
+            run = _invoke(*seeded, SETTINGS["command"], proof_path, flag, "--save-trace", output)
             if (run.returncode != 1 or run.stdout or "different path" not in run.stderr
                     or output.read_bytes() != before or not alias.samefile(proof_path)):
                 raise ValueError("the extension CLI failed to protect the routing input or its hard link")

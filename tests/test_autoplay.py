@@ -11,7 +11,7 @@ from game_model import Card, FreeCellGame, Move, MoveType, Suit
 from initial_branch_search import FoundationRoutedResult, OpeningBranchResult
 from replay import reproduce_search
 from session_io import Turn, save_session
-from solver import SolveResult
+from solver import FoundationStats, PendingSearchNode, SearchPause, SolveResult
 from trace_io import load_trace, moves_from_trace, verify_trace
 
 
@@ -268,13 +268,37 @@ class AutoplayTests(unittest.TestCase):
                 load.return_value.select_opening.assert_not_called()
             trace = load_trace(path)
         self.assertEqual(0, code)
-        queue.resume.assert_called_once_with(6250, cancel_requested=None)
+        queue.resume.assert_called_once_with(6250, cancel_requested=None, on_pause=None)
         self.assertIn("original_queue_extension_attempted: True\n", output.getvalue())
         self.assertIn("original_queue_extension_expanded_nodes: 8\n", output.getvalue())
         self.assertIn("opening_retry_attempted: False\n", output.getvalue())
         self.assertIn("total_expanded_nodes: 88\n", output.getvalue())
         self.assertEqual((6250, 200, 0), (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
         self.assertEqual(moves, moves_from_trace(trace))
+
+    def test_original_queue_progress_stops_at_the_strict_recency_boundary(self):
+        game = FreeCellGame(seed=6557)
+        first = SolveResult(False, [], 2000, 3749, 11, "max_nodes_exceeded", expanded_nodes=2000)
+        base = SolveResult(False, [], 3100, 4999, 14, "max_nodes_exceeded", expanded_nodes=2300)
+        queue = Mock()
+        routed = FoundationRoutedResult(first, 12, "continuation", base, first_peak_expansion=300, continuation=queue)
+        active = PendingSearchNode(0, game.state_key(), 0, ())
+        pause = SearchPause(base.expanded_nodes, active, False, ())
+
+        def search(_game, *, on_original_queue_pause, **options):
+            self.assertTrue(options["retain_continuation"])
+            on_original_queue_pause(pause, FoundationStats(12, 300))
+            return routed
+
+        with (patch("autoplay.fusion_opening_search"), patch("autoplay.FreeCellGame", return_value=game),
+              patch("autoplay.solve_tail_progress_initial", side_effect=search), redirect_stdout(io.StringIO()) as output):
+            code = autoplay.main(["--seed", "6557", "--fusion-two-stage", "verified.json", "--extend-original-queue-on-progress"])
+        self.assertEqual(0, code)
+        queue.resume.assert_not_called()
+        self.assertIn("original_queue_extension_expansions_since_peak: 2000\n", output.getvalue())
+        self.assertIn("original_queue_extension_progress_matched: False\n", output.getvalue())
+        self.assertIn("original_queue_extension_attempted: False\n", output.getvalue())
+        self.assertIn("generated_nodes: 4999\n", output.getvalue())
 
     def test_autoplay_solved_path_verification_success_exits_zero(self):
         game = two_step_home_game()
