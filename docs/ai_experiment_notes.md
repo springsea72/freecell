@@ -4099,6 +4099,24 @@ python -B -m benchmarks.analyze_model_branch_successors --terminal reports/selec
 python -B -m benchmarks.compare_model_branch_rankings --verification reports/model_branch_successors_6901_7050/verification.json --fit-verification reports/opening_pause_value_folds_4651_5050/verification.json --output-dir reports/model_branch_rankings_6901_7050_reproduction
 ~~~
 
+### 最终价值评分的独立 50 局对照
+
+使用预留 seed 7051–7100。核对与此前 3,300 个评估 seed、读出的 38 个训练和 71 个回顾 seed，以及冻结模型的训练与校准发牌隔离。每局实跑现有终端基线，使用相同的初始路由、八候选、冻结首档、两个晋级位及 1,250 节点分支总预算。三种方案共用未触发模型分支的结果，均关闭追加补搜。只有两个晋级队列之间的最终评分不同。融合按同局各自降序名次等权相加，单项平分沿用晋级探测顺序，最终平分沿用原八候选顺序。
+
+| 最终评分 | 解出 | 独有胜局 | 基线独有胜局 | 改选局数 | 总展开 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 冻结 50 节点评分 | 38/50 | 0 | 0 | 0 | 74,497 |
+| 学习 50 节点评分 | 38/50 | 0 | 0 | 1 | 74,090 |
+| 等权名次融合 | 38/50 | 0 | 0 | 1 | 74,090 |
+
+50 局中 36 局走首轮路线，10 局续原队列，4 局走模型分支。7054 是学习和融合唯一改选局，从坐标 20 改为 26，最终队列实际展开量从 846 降为 439，两次都达到节点上限。三种方案的胜局集合相同。样本只提供一次改选的开销差异，现行最终评分继续保留。
+
+历史对照 6932 的两个晋级候选在 1,080 节点内分别胜负分明，坐标 7 获胜，坐标 34 耗尽上限。本轮三种最终评分均选坐标 34。历史对照单独记录。两次运行各核对 50 局真实终端基线和 150 份配对结果，独立复算预算、分流、评分名次与配对汇总，完整报告和 38 份轨迹逐字节复现。 [逐局报告](../reports/finalist_value_holdout_7051_7100/comparison.json) · [独立验收](../reports/finalist_value_holdout_7051_7100/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_finalist_value_holdout --verification reports/model_branch_rankings_6901_7050/verification.json --output-dir reports/finalist_value_holdout_7051_7100_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

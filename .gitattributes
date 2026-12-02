@@ -119,3 +119,4 @@
 /reports/original_queue_short_retry_holdout_7001_7050/traces/**/*.json whitespace=cr-at-eol
 /reports/model_branch_successors_6901_7050/traces/**/*.json whitespace=cr-at-eol
 /reports/model_branch_rankings_6901_7050/traces/**/*.json whitespace=cr-at-eol
+/reports/finalist_value_holdout_7051_7100/traces/**/*.json whitespace=cr-at-eol
