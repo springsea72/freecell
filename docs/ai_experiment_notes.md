@@ -4324,6 +4324,30 @@ python -B -m benchmarks.compare_opening_first_probe_readout_cli --verification r
 python -B -m benchmarks.verify_opening_first_probe_readout_gui --terminal-verification reports/opening_first_probe_readout_cli/verification.json --output-dir reports/opening_first_probe_readout_gui_reproduction
 ~~~
 
+### 首档成对读出的 250 局终端复测
+
+在预留 7401–7450 用两种终端命令逐局配对，沿用同一权重、首轮路由、两级预算和最终冻结评分。两组关闭自动补搜，并在每次调用前写入待保护内容。新发牌与此前 3,650 个评估发牌、读出训练和回顾发牌、模型训练及校准清单隔离。
+
+逐局回查模型分支的合法首步坐标、首档分数、进入第二档的队列顺序和最终首步。回查重跑与真实终端逐局核对预算和计数，并用两种评分的共同暂停牌面核对搜索路径。共享的第二档队列使用相同冻结评分。验收从五批逐局结果独立复算 250 局对照，重跑归档胜局并核对复跑文件。
+
+| 发牌范围 | 冻结首档解出 | 成对读出解出 | 冻结首档展开量 | 成对读出展开量 |
+| --- | ---: | ---: | ---: | ---: |
+| 7401–7450 | 34/50 | 34/50 | 87,852 | 88,055 |
+| 7201–7450 | 189/250 | 190/250 | 357,264 | 357,043 |
+
+新批次触发 10 个模型分支，成对读出让 9 局的第二档队列成员发生变化，并让 6 局改选最终首步。这 6 局均未解出。两种设置都从坐标 36 解出 7401。新批次成对读出多展开 203 个节点。合并后 24 局触发模型分支，18 局改选最终首步。成对读出保留全部冻结胜局，唯一新增胜局仍是 7297，累计少展开 221 个节点。 [逐局对照](../reports/opening_first_probe_readout_cli_holdout_7401_7450/comparison.json) · [独立核验](../reports/opening_first_probe_readout_cli_holdout_7401_7450/verification.json)
+
+两次实跑的报告和 34 份新胜局轨迹逐字节一致，两组各 16 个未解调用均保留已有输出。独立核验复算了 500 个求解结果，精确重跑合计 191 份胜局轨迹。
+
+~~~powershell
+$terminal = 'reports/opening_first_probe_readout_cli/verification.json'
+$previous = 'reports/opening_first_probe_readout_cli_holdout_7351_7400/verification.json'
+$primary = 'reports/opening_first_probe_readout_cli_holdout_7401_7450'
+$copy = 'reports/opening_first_probe_readout_cli_holdout_7401_7450_reproduction'
+python -B -m benchmarks.compare_opening_first_probe_readout_cli --verification $terminal --previous-holdout $previous --output-dir $copy
+python -B -m benchmarks.verify_opening_first_probe_cli_replication --comparison "$primary/comparison.json" --reproduction "$copy/comparison.json" --output "$copy/verification.json"
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

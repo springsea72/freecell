@@ -1,0 +1,145 @@
+{
+  "byte_identical_files": 35,
+  "byte_identical_reproduction": true,
+  "changed_promotion_members_seeds": [
+    7401,
+    7412,
+    7423,
+    7426,
+    7428,
+    7430,
+    7434,
+    7436,
+    7441
+  ],
+  "changed_promotion_order_seeds": [
+    7401,
+    7412,
+    7423,
+    7426,
+    7428,
+    7430,
+    7434,
+    7436,
+    7441
+  ],
+  "failed_outputs_preserved": {
+    "frozen_20": 16,
+    "pairwise_74_20": 16
+  },
+  "input_references_verified": 20,
+  "new_winning_traces_exact_replayed": 34,
+  "partition_seed_disjointness_verified": true,
+  "pooled_policy_outcomes_recounted": 500,
+  "pooled_summary_independently_recounted": true,
+  "pooled_winning_traces_exact_replayed": 191,
+  "promotions": {
+    "7401": {
+      "frozen_20": [
+        7,
+        36
+      ],
+      "pairwise_74_20": [
+        36,
+        22
+      ]
+    },
+    "7412": {
+      "frozen_20": [
+        7,
+        14
+      ],
+      "pairwise_74_20": [
+        7,
+        1
+      ]
+    },
+    "7423": {
+      "frozen_20": [
+        17,
+        7
+      ],
+      "pairwise_74_20": [
+        11,
+        27
+      ]
+    },
+    "7426": {
+      "frozen_20": [
+        10,
+        9
+      ],
+      "pairwise_74_20": [
+        34,
+        10
+      ]
+    },
+    "7428": {
+      "frozen_20": [
+        27,
+        33
+      ],
+      "pairwise_74_20": [
+        27,
+        31
+      ]
+    },
+    "7430": {
+      "frozen_20": [
+        10,
+        9
+      ],
+      "pairwise_74_20": [
+        15,
+        4
+      ]
+    },
+    "7434": {
+      "frozen_20": [
+        34,
+        28
+      ],
+      "pairwise_74_20": [
+        16,
+        26
+      ]
+    },
+    "7436": {
+      "frozen_20": [
+        20,
+        9
+      ],
+      "pairwise_74_20": [
+        21,
+        33
+      ]
+    },
+    "7438": {
+      "frozen_20": [
+        20,
+        24
+      ],
+      "pairwise_74_20": [
+        20,
+        24
+      ]
+    },
+    "7441": {
+      "frozen_20": [
+        28,
+        30
+      ],
+      "pairwise_74_20": [
+        14,
+        27
+      ]
+    }
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "9dc143ba55e689fde12ddc9a889238e9f3e3384eae2629921cb2122d49e0aab4",
+    "size_bytes": 165771
+  },
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100
+}
