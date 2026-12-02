@@ -3773,6 +3773,23 @@ python -B -m benchmarks.time_original_queue_progress --verification reports/auto
 python -B -m benchmarks.verify_original_queue_pause_prefix --verification reports/original_queue_gate_holdout_6601_6650/verification.json --output reports/original_queue_pause_prefix_6301_6650_reproduction/verification.json
 ~~~
 
+### 两级筛选的首步探测快照优化
+
+常规评分在 20 和 50 节点暂停时仅采集排序后的第一个有效堆条目，活动位置仍单独保留。指定完整暂停评分回调的档位提供完整快照。最终选中的队列续搜时移除探测观察器。两个档位分别配置自定义评分的回归测试核对了输入与独立完整快照一致。
+
+对 6451–6650 的 21 个归档模型分支做四轮交替配对。每轮核对 168 个首档和 42 个第二档评分项的待评分位置及得分，晋级顺序、最终分支与展开量也均一致。两条历史分支胜局 5764、5887 另行验收，通过实际终端逐字节保存轨迹，并从第 1 步、累计上限 1,080 节点精确重跑。条件续搜百局终端记录、桌面自动续搜及拆分补搜记录复跑逐字节一致。
+
+| 84 对计时 | 原采集方式中位数 | 限量采集中位数 | 配对节省中位数 |
+| --- | ---: | ---: | ---: |
+| 暂停处理 | 0.611 毫秒 | 0.175 毫秒 | 0.435 毫秒 |
+| 探测与评分全段 | 61.340 毫秒 | 59.610 毫秒 | 1.490 毫秒 |
+
+84 对暂停处理全部更快，探测与评分全段有 56 对更快。每个分支生成的堆条目快照中位数从 501 减到 10。84 次最终预算耗尽均省去一次未被评分读取的快照。计时从候选名单生成后开始，归档检查在计时外执行。 [配对计时与胜局核验](../reports/opening_probe_pause_prefix_6451_6650/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_opening_probe_pause_prefix --verification reports/original_queue_gate_holdout_6601_6650/verification.json --winning-verification reports/fusion_two_stage_cli_holdout_5851_5900/verification.json --output reports/opening_probe_pause_prefix_6451_6650_reproduction/verification.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

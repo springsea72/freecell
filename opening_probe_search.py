@@ -77,6 +77,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     first, second, searches = [], [], []
     spent = expanded = 0
     pause_scorers = {} if pause_scorers is None else pause_scorers
+    first_frontier_limit = 1 if pause_scorers.get(first_probe_nodes) is None else None
+    second_frontier_limit = 1 if pause_scorers.get(second_probe_nodes) is None else None
 
     for position, board in enumerate(islice(boards, OPENING_CANDIDATE_LIMIT)):
         pauses = []
@@ -84,6 +86,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         result, queue = solve_with_continuation(
             board, first_probe_nodes, PROBE_DEPTH, collapse_symmetries=True,
             foundation_stats=stats, on_pause=pauses.append, cancel_requested=cancel_requested,
+            pause_frontier_limit=first_frontier_limit,
         )
         if bool(pauses) != (queue is not None):
             raise ValueError("probe result disagrees with its resumable queue")
@@ -100,7 +103,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()
-        result = queue.resume(second_probe_nodes, cancel_requested=cancel_requested)
+        result = queue.resume(second_probe_nodes, cancel_requested=cancel_requested, on_pause=pauses.append,
+                              pause_frontier_limit=second_frontier_limit)
         node, source = paused_opening_node(result, pauses)
         second.append(OpeningProbe(position, result, node, source))
         spent += second_probe_nodes - first_probe_nodes
@@ -114,7 +118,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     best = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers)[0]
     queue, pauses = searches[best.position]
     limit = second_probe_nodes + FALLBACK_NODES - spent
-    result = queue.resume(limit, cancel_requested=cancel_requested)
+    result = queue.resume(limit, cancel_requested=cancel_requested, on_pause=None)
     expanded += result.expanded_nodes - best.result.expanded_nodes
     phase = "cancelled" if result.reason == "cancelled" else "continuation"
     continuation = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None

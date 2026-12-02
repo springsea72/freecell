@@ -88,12 +88,14 @@ def solve_with_continuation(
     collapse_symmetries=False, cancel_requested=None, search_priority=DEFAULT_SEARCH_PRIORITY,
     foundation_stats: FoundationStats | None = None,
     on_pause: Callable[[SearchPause], None] | None = None,
+    pause_frontier_limit: int | None = None,
 ) -> tuple[SolveResult, Optional["SearchContinuation"]]:
-    """Keep pending work and optionally report a snapshot at each node-limit pause."""
+    """Keep pending work and optionally report a full or bounded snapshot at each pause."""
+    _check_pause_frontier_limit(on_pause, pause_frontier_limit)
     search = _search_steps(
         game, max_nodes, max_depth, None, collapse_symmetries=collapse_symmetries,
         cancel_requested=cancel_requested, search_priority=search_priority, resumable=True,
-        foundation_stats=foundation_stats, on_pause=on_pause,
+        foundation_stats=foundation_stats, on_pause=on_pause, pause_frontier_limit=pause_frontier_limit,
     )
     result, paused = _advance_search(search, None)
     return result, SearchContinuation(search, max_nodes) if paused else None
@@ -115,10 +117,7 @@ class SearchContinuation:
             raise ValueError("search has already finished")
         if max_nodes <= self._max_nodes:
             raise ValueError("the continuation requires a greater node limit")
-        if pause_frontier_limit is not None and (
-            type(pause_frontier_limit) is not int or pause_frontier_limit < 0 or not callable(on_pause)
-        ):
-            raise ValueError("a pause frontier limit requires a replacement observer and a nonnegative integer")
+        _check_pause_frontier_limit(on_pause, pause_frontier_limit)
         search = self._search
         self._search = None
         result, paused = _advance_search(search, (max_nodes, cancel_requested, on_pause, pause_frontier_limit))
@@ -126,6 +125,11 @@ class SearchContinuation:
             self._max_nodes = max_nodes
             self._search = search
         return result
+
+
+def _check_pause_frontier_limit(on_pause, limit):
+    if limit is not None and (type(limit) is not int or limit < 0 or not callable(on_pause)):
+        raise ValueError("a pause frontier limit requires an observer and a nonnegative integer")
 
 
 def _advance_search(search, request):
@@ -137,9 +141,8 @@ def _advance_search(search, request):
 
 def _search_steps(
     game, max_nodes, max_depth, observer, *, collapse_symmetries, cancel_requested, search_priority, resumable,
-    foundation_stats=None, on_pause=None,
+    foundation_stats=None, on_pause=None, pause_frontier_limit=None,
 ):
-    pause_frontier_limit = None
     if search_priority not in SEARCH_PRIORITIES:
         raise ValueError(f"unsupported search priority: {search_priority}")
     priorities = _state_score if search_priority == DEFAULT_SEARCH_PRIORITY else _buried_first_state_score

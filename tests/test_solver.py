@@ -251,7 +251,7 @@ class SolverTests(unittest.TestCase):
         game = FreeCellGame(seed=56)
         limited, full = [], []
         _, continuation = solve_with_continuation(game, 1, collapse_symmetries=True)
-        with self.assertRaisesRegex(ValueError, "requires a replacement observer"):
+        with self.assertRaisesRegex(ValueError, "requires an observer"):
             continuation.resume(30, pause_frontier_limit=2)
         self.assertEqual(solve(game, 30, collapse_symmetries=True),
                          continuation.resume(30, on_pause=limited.append, pause_frontier_limit=2))
