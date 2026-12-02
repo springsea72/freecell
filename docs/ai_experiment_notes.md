@@ -3981,6 +3981,24 @@ python -B -m benchmarks.verify_selected_opening_700_gui --verification reports/a
 python -B -m benchmarks.validate_selected_opening_700_cli_holdout --verification reports/original_queue_gate_widening_holdout_6851_6900/verification.json --terminal reports/autoplay_selected_opening_700/verification.json --output-dir reports/selected_opening_700_cli_holdout_6901_6950_reproduction
 ~~~
 
+### 两种模型补搜的 150 局配对计时
+
+使用已归档的 6751–6850 和 6901–6950 共 150 局。在同一进程加载冻结模型，使用单线程 CPU，每次从新发牌计时到最后一段搜索结束。模型加载和暖机单列，归档核对和轨迹写入在计时之外。原两级筛选、条件续搜加 700/550、条件续搜加 700 在同一局配对，六轮轮换全部执行顺序。每次均核对胜负、补搜阶段、节点上限、展开量与胜局路径。
+
+| 方案 | 解出 | 150 局总展开 | 整轮 CPU 中位数 | 整轮实际用时中位数 |
+| --- | ---: | ---: | ---: | ---: |
+| 原两级筛选 | 109/150 | 220,068 | 14.445 秒 | 14.483 秒 |
+| 条件续搜 + 700/550 拆分 | 112/150 | 243,873 | 16.094 秒 | 16.226 秒 |
+| 条件续搜 + 只续所选队列 700 | 112/150 | 239,622 | 15.961 秒 | 16.008 秒 |
+
+相对拆分，700 方案少展开 4,251 个节点。按轮配对，整批 CPU 和实际用时中位节省分别为 0.109 和 0.190 秒，实际用时六轮都更短，节省范围为 0.066–0.928 秒。14 个模型补搜触发局的整局 CPU 和实际用时中位节省为 0.273 和 0.303 秒，单计补搜阶段分别为 0.281 和 0.277 秒。两种方案执行相同的 12 次原队列补搜，该批子集的配对时间差随轮次双向波动。
+
+本机为 Windows 11，Python 3.13.14，PyTorch 2.12.1 CPU 版。导入和配置约用 1.215 秒，加载权重和准备评分器约用 0.856 秒。三个暖机发牌和各轮原始样本均已记录，独立复算通过全部 2,700 次计时组成的 900 组配对。 [计时原始样本和汇总](../reports/selected_opening_700_timing_150_deals/timings.json)
+
+~~~powershell
+python -B -m benchmarks.time_selected_opening_700 --verification reports/selected_opening_700_cli_holdout_6901_6950/verification.json --output reports/selected_opening_700_timing_150_deals_reproduction/timings.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
