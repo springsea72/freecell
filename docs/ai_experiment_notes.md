@@ -4152,6 +4152,25 @@ python -B -m benchmarks.compare_other_finalist_retry --verification reports/fina
 python -B -m benchmarks.compare_other_finalist_split --verification reports/other_finalist_retry_6901_7100/verification.json --output-dir reports/other_finalist_split_6901_7100_reproduction
 ~~~
 
+### 另一晋级队列拆分的独立 50 局对照
+
+使用预留 seed 7101–7150，核对与既有 3,350 个评估发牌及模型训练、校准和回顾发牌隔离。不补搜的基线、只续 700 和现行 700／550 逐局实跑真实终端，300／950 使用同一求解器的实验入口。三个补搜方案共用现行原队列触发规则。模型分支遇到相同首步时仍将整笔预算给已选队列；另一晋级队列无法继续时沿用现行拆分。本批胜率仅统计预留的 50 局。
+
+| 方案 | 解出 | 相对基线补回 | 实际追加展开 | 模型补搜未分配 | 模型补搜已分配但未用 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 两级筛选基线 | 37/50 | 无 | 0 | — | — |
+| 只续 700 | 39/50 | 7114、7141 | 8,746 | 1,100 | 1,006 |
+| 现行 700／550 | 39/50 | 7114、7141 | 9,358 | 0 | 1,006 |
+| 另一晋级队列 300／950 | 39/50 | 7114、7141 | 9,316 | 0 | 1,006 |
+
+原队列 8 局暂停、6 局触发，共追加展开 5,817 个节点。7114 由这条路线多展开 21 个节点获胜。模型补搜触发 5 局，其中 7141 走相同首步的整笔续搜，多展开 24 个节点获胜。候选在 7102、7139 分别使用另一晋级队列，两局均未解出。三个补搜方案保留全部基线胜局，胜局集合一致。候选比现行拆分少展开 42 个节点，比只续 700 多展开 570 个。
+
+历史控制 6932、6934 原样复现并单列。两次运行各核对 150 次真实终端调用和 200 个配对结果，另用新搜索核对 26 个模型阶段上限。报告、39 份独立胜局轨迹及两份历史轨迹均逐字节一致。现行入口保留，候选继续在下一批独立发牌复测。 [逐局报告](../reports/other_finalist_split_holdout_7101_7150/comparison.json) · [独立验收](../reports/other_finalist_split_holdout_7101_7150/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_other_finalist_split --verification reports/other_finalist_split_6901_7100/verification.json --output-dir reports/other_finalist_split_holdout_7101_7150_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
