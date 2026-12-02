@@ -3743,6 +3743,24 @@ python -B -m benchmarks.verify_original_queue_progress_cli --verification report
 python -B -m benchmarks.verify_original_queue_progress_gui --verification reports/autoplay_original_queue_progress/verification.json --output-dir reports/desktop_original_queue_progress_reproduction
 ~~~
 
+### 原始队列条件续搜的 CPU 配对计时
+
+在 Windows 11、Python 3.13.14、单线程 PyTorch 2.12.1 CPU 环境，依次执行 6551–6650 的三轮配对计时。每个发牌的三种方式各占每个运行位置一次，共 900 次。计时从发牌开始，到最后一次搜索结束，模型初始化、热身、归档检查、轨迹写入和界面交互单独排除。各次均核对分流、暂停信号、搜索计数及胜局逐步路径。
+
+| 方案 | 百局 CPU 中位数（秒） | 百局实际用时中位数（秒） | 13 个暂停局 CPU（秒） | 13 个暂停局实际用时（秒） |
+| --- | ---: | ---: | ---: | ---: |
+| 原两级筛选 | 12.688 | 12.784 | 3.781 | 3.818 |
+| 每次续到 6,250 | 13.266 | 13.540 | 4.891 | 4.969 |
+| 按条件续到 6,250 | 13.016 | 13.413 | 4.625 | 4.717 |
+
+按同轮配对做差，在 13 个暂停局上，条件续搜三轮的 CPU 用时分别少 0.281、0.266 和 0.313 秒，差值中位数为少 0.281 秒，实际用时的配对差值中位数为少 0.214 秒。百局 CPU 差值从少 0.250 秒到多 0.094 秒，实际用时也随轮次双向波动。三种策略的每轮胜局数分别为 75、78 和 78，与档案一致。
+
+在相同 5,000 节点暂停处，直接计时整理待展开位置和计算信号的处理过程。39 个配对暂停样本中，带信号采集的处理比完整续搜多用 0.944 毫秒，范围为 0.455–7.305 毫秒，均按实际用时计。规则判定本身的单次中位数为 0.060 毫秒。 [原始样本与汇总](../reports/original_queue_progress_timing_6551_6650/timings.json)
+
+~~~powershell
+python -B -m benchmarks.time_original_queue_progress --verification reports/autoplay_original_queue_progress/verification.json --output reports/original_queue_progress_timing_6551_6650_reproduction/timings.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

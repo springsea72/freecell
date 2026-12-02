@@ -565,6 +565,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 在 6601–6650，原两级筛选解出 36 局，两种续搜均补回 6637 和 6640。合并两批 100 局，原两级筛选解出 75 局，两种续搜均解出 78 局。规则只续搜 6 个暂停局，完全核对 7 个跳过局后共少展开 8,919 个节点。见 `reports/original_queue_gate_holdout_6601_6650/verification.json`。
 - `autoplay.py --fusion-two-stage` 提供 `--extend-original-queue-on-progress`。在 6551–6650 实跑逐局吻合固定规则，6 个原始队列续搜、7 个跳过，78 份胜局轨迹精确重跑。组合拆分补搜、完整续搜及已有输出保护通过验证。见 `reports/autoplay_original_queue_progress/verification.json`。
 - 桌面「两级筛选」可勾选「按进展自动续搜」。实际窗口复核 6564、6637、6640 的触发信号与第 0 步回放、6557 跳过后手动续搜、6554 耗尽后仍可选择 10,000 节点续搜，以及停止和换牌时拒收迟到结果。见 `reports/desktop_original_queue_progress/verification.json`。
+- 6551–6650 的 900 次配对计时逐局匹配归档。在 13 个暂停局中，条件续搜比完整续搜的配对 CPU 中位数少 0.281 秒，整批 100 局的差值随轮次双向波动。39 个暂停处理配对的实际用时开销中位数是 0.944 毫秒。见 `reports/original_queue_progress_timing_6551_6650/timings.json`。
 - `gui.py --fusion-tail-routed` 使用相同核验记录，在初始牌面提供融合分流。真实窗口保存的 4965、4809 胜局与终端逐字节一致。已核对首步定位、取消和迟到结果丢弃。4992 的 10,000 节点重试与直接搜索一致，核验输入的同路径及硬链接保存均被拒绝。见 `reports/fusion_tail_routed_gui/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
@@ -665,4 +666,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖条件续搜第二批独立复测、终端入口和桌面入口。已核对三个正式归档与复跑记录，清理逐字节一致的 3 份临时报告和 38 份胜局轨迹副本，并同步项目文档。维护计数归零。
 
-下一独立交付对 6551–6650 的原两级筛选、完整续搜和条件续搜做 CPU 配对计时。轮换运行顺序，逐局核对搜索结果，分别报告全批用时和 13 个原队列暂停局的用时，并测量采集暂停信号的开销。
+原始队列条件续搜的百局 CPU 计时已验收，本轮维护计数为 1/3。
+
+下一独立交付优化条件续搜采集暂停信号的路径，只选取判定所需的前 20 个有效待展开位置，并给需要完整队列的观察器保留完整快照。对照历史暂停和百局归档，逐项核对位置顺序、判定、展开量及胜局，配对测量同一暂停局限量采样的开销。
