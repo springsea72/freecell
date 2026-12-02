@@ -3902,6 +3902,27 @@ python -B -m benchmarks.validate_selected_retry_budget --verification reports/se
 python -B -m benchmarks.validate_selected_retry_budget --verification reports/selected_retry_budget_calibration_6301_6750/verification.json --first-holdout reports/selected_retry_budget_holdout_6751_6800/verification.json --output-dir reports/selected_retry_budget_holdout_6801_6850_reproduction
 ~~~
 
+### 原队列漏判与续搜条件放宽
+
+从 6301–6850 的 550 局归档回查 87 个原队列暂停。逐局核对 5,000 节点上限处的快照、完整队列中第一个接近峰值且可归堆的位置，以及续到 6,250 节点上限的结果。放宽方案固定比较峰值时窗 2,000、2,500、3,000、3,500 与待展开位置前 20、40、80、160 的 16 种组合。按保留胜局数优先、额外展开量其次，再依次选择观察范围较小、峰值时窗较短的组合。
+
+| 原队列续搜条件 | 触发局数 | 补回胜局 | 额外展开 |
+| --- | ---: | ---: | ---: |
+| 完整续搜 | 87 | 9 | 83,018 |
+| 现有条件 2,000 / 前 20 | 40 | 8 | 34,516 |
+| 2,000 / 前 160 | 44 | 8 | 39,143 |
+| 2,500 / 前 20 | 52 | 8 | 46,850 |
+| 3,000 / 前 20 | 68 | 9 | 61,787 |
+| 3,500 / 前 20 | 81 | 9 | 75,969 |
+
+6827 在暂停时有 23 张归堆牌，距首次达到峰值已展开 2,783 个节点。1,617 个待展开位置中，第 1,184 个位置才是第一个可归堆且距峰值不超过一张的位置。沿原队列逐个预算扫描，5,001–5,548 均未解出，5,549 获胜。相邻上限的一次性搜索核对通过，胜局在 5,549、5,550 和 6,250 的路径及搜索计数相同。从原暂停点实际多展开 134 个节点。
+
+3,000 / 前 20 是保留全部 9 个胜局的组合中展开量最少的，较现有条件多触发 28 次、展开 27,271 个节点。相较完整续搜，它少触发 19 次、少展开 21,231 个节点。87 次续搜均与对应的一次性搜索一致，9 份既有胜局轨迹和新保存的最小上限轨迹精确重跑。报告和最小上限轨迹复跑逐字节一致。该方案在 6851–6900 与现有条件和完整续搜对照，新发牌已核对与此前 3,100 局及训练、回顾发牌隔离。 [逐局回查](../reports/original_queue_gate_widening_6301_6850/verification.json)
+
+~~~powershell
+python -B -m benchmarks.calibrate_original_queue_gate_widening --verification reports/selected_retry_budget_holdout_6801_6850/verification.json --output-dir reports/original_queue_gate_widening_6301_6850_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
