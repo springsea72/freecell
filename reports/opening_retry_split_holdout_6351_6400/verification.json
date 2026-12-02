@@ -1,0 +1,56 @@
+{
+  "byte_identical_reproduction": true,
+  "byte_identical_winning_traces": 36,
+  "counts": {
+    "first": {
+      "control_outcomes_checked": {
+        "restart_fusion": 1,
+        "resume_selected": 1
+      },
+      "exact_winning_traces": 45,
+      "primary_searches_checked": 50,
+      "routes": {
+        "continuation": 7,
+        "first_stage": 42,
+        "model_branch": 1
+      },
+      "split_outcomes_checked": 1
+    },
+    "replication": {
+      "control_outcomes_checked": {
+        "restart_fusion": 3,
+        "resume_selected": 3
+      },
+      "exact_winning_traces": 36,
+      "primary_searches_checked": 50,
+      "routes": {
+        "continuation": 11,
+        "first_stage": 36,
+        "model_branch": 3
+      },
+      "split_outcomes_checked": 3
+    }
+  },
+  "independently_checked_fusion_fallback_seeds": [
+    6399
+  ],
+  "invalid_inputs_rejected_before_search_or_write": [
+    "13",
+    "5812",
+    "6101",
+    "6350",
+    "6352",
+    "6401",
+    "reversed",
+    "incomplete_first_holdout"
+  ],
+  "pooled_deal_count": 100,
+  "pooled_summary_independently_recounted": true,
+  "prior_archived_deals_verified": 2600,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "09d147207c452e2d4f5dfe7e0c6183b398aa80abbab9b477fd05e67667bb1505",
+    "size_bytes": 55952
+  },
+  "summary_independently_recounted": true
+}

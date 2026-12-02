@@ -3542,6 +3542,25 @@ python -B -m benchmarks.calibrate_opening_retry_split --verification reports/unp
 python -B -m benchmarks.validate_opening_retry_split --verification reports/opening_retry_split_calibration_6101_6300/verification.json --output-dir reports/opening_retry_split_holdout_6301_6350_reproduction
 ~~~
 
+### 固定拆分的第二批独立对照
+
+预留 6351–6400 逐局运行 `autoplay.py --fusion-two-stage`，两级筛选解出 36/50。三个失败模型分支触发补搜，三个方案均未新增胜局。搜索前核对了截至 6350 的 2,600 个评估发牌，以及模型训练、验证、读出拟合和校准用牌。
+
+6365 和 6382 的已选首步与融合首步相同，固定拆分把全部 1,250 节点追加到原队列。6399 实际进入第二阶段。已选队列追加 700 节点并展开 534，随后从融合首步分配 550 节点并展开 256。两段都耗尽预算，共额外展开 790，比已选队列全额续搜少 187，比融合首步全额重搜多 88。
+
+| 6301–6400 合并结果 | 补回的发牌 | 解出 | 额外展开 | 含基线总展开 |
+| --- | --- | ---: | ---: | ---: |
+| 不追加补搜 | 无 | 79/100 | 0 | 128,371 |
+| 继续原已选队列 1,250 | 6347 | 80/100 | 3,524 | 131,895 |
+| 从融合首步重搜 1,250 | 无 | 79/100 | 3,464 | 131,835 |
+| 已选续搜 700，融合重搜 550 | 6347 | 80/100 | 3,337 | 131,708 |
+
+两批逐局复核 100 个终端基线、12 项补搜结果和 81 份胜局轨迹。第二批报告和 36 份胜局轨迹逐字节复现，首批 46 个生成文件也逐字节复现。8 种不合格输入在搜索或写盘前被拒绝。两批只有四个触发局，其中仅 6399 进入融合重搜阶段。[两批逐局汇总](../reports/opening_retry_split_holdout_6351_6400/comparison.json) · [独立核验](../reports/opening_retry_split_holdout_6351_6400/verification.json)
+
+~~~powershell
+python -B -m benchmarks.replicate_opening_retry_split --verification reports/opening_retry_split_holdout_6301_6350/verification.json --output-dir reports/opening_retry_split_holdout_6351_6400_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

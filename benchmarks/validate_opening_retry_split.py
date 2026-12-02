@@ -32,7 +32,8 @@ SHARES = SPLITS[CANDIDATE]
 SETTINGS = {**CALIBRATION_SETTINGS, "splits": {CANDIDATE: SHARES}, "no_retained_queue": RESTART}
 
 
-def _inputs(verification, target):
+def _inputs(verification, target, *, deals=None, earlier_holdout=()):
+    deals = DEALS if deals is None else deals
     source, calibration, calibration_refs = _archive(verification, target, summary_key=SUMMARY_KEY)
     receipt = json.loads(verification.read_bytes())
     previous_proof, _ = read_file_reference(source, calibration["inputs"]["latest_holdout"]["verification"])
@@ -57,10 +58,14 @@ def _inputs(verification, target):
     first, first_bytes = read_file_reference(prior, earlier["inputs"]["first_holdout"]["report"])
     scan, _ = read_file_reference(first, json.loads(first_bytes)["inputs"]["opening_scan"]["verification"])
     historical = json.loads(paired_bytes)["pooled_deals"] + earlier["deals"] + json.loads(latest_bytes)["deals"]
-    checked_window, count, _, _ = _original_inputs(scan, target, deals=DEALS, earlier_holdout=historical)
-    if (DEALS != RESERVED or historical != list(range(6101, 6301)) or count != 2550
+    if earlier_holdout and list(earlier_holdout) != RESERVED:
+        raise ValueError("the earlier split holdout does not cover the original reserved deals")
+    checked_window, count, _, _ = _original_inputs(scan, target, deals=deals, earlier_holdout=[*historical, *earlier_holdout])
+    first_seed = RESERVED[0] + len(earlier_holdout)
+    if (deals != list(range(first_seed, first_seed + len(RESERVED))) or historical != list(range(6101, 6301))
+            or count != 2550 + len(earlier_holdout)
             or checked_window.resolve() != window.resolve()):
-        raise ValueError("expected the isolated 6301–6350 deals and the verified routing")
+        raise ValueError(f"expected the isolated {first_seed}–{first_seed + len(RESERVED) - 1} deals and the verified routing")
     return window, count, {"split_calibration": calibration_refs, **refs}
 
 
