@@ -1,0 +1,15 @@
+{
+  "baseline_terminal_arms_checked": 48,
+  "byte_identical_files": 11,
+  "byte_identical_reproduction": true,
+  "fixed_cap_searches_reproduced": 384,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1c9616dec6501d93af038d3e7da4a3366db13cfa59c134362cbba378e111fbfe",
+    "size_bytes": 1955702
+  },
+  "reservation_disjointness_verified": true,
+  "selected_arms_checked": 96,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 10
+}

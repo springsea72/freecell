@@ -4345,7 +4345,7 @@ $previous = 'reports/opening_first_probe_readout_cli_holdout_7351_7400/verificat
 $primary = 'reports/opening_first_probe_readout_cli_holdout_7401_7450'
 $copy = 'reports/opening_first_probe_readout_cli_holdout_7401_7450_reproduction'
 python -B -m benchmarks.compare_opening_first_probe_readout_cli --verification $terminal --previous-holdout $previous --output-dir $copy
-python -B -m benchmarks.verify_opening_first_probe_cli_replication --comparison "$primary/comparison.json" --reproduction "$copy/comparison.json" --output "$copy/verification.json"
+python -B -m benchmarks.verify_opening_first_probe_cli_replication --comparison "$copy/comparison.json" --reproduction "$primary/comparison.json" --output "$copy/verification.json"
 ~~~
 
 ### 终端两批复测的全首步回查
@@ -4369,6 +4369,28 @@ $primary = 'reports/opening_first_probe_readout_cli_successors_7351_7450'
 $copy = 'reports/opening_first_probe_readout_cli_successors_7351_7450_reproduction'
 python -B -m benchmarks.analyze_opening_first_probe_cli_successors --verification reports/opening_first_probe_readout_cli_holdout_7401_7450/verification.json --output-dir $copy
 python -B -m benchmarks.analyze_opening_first_probe_cli_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
+### 两种首档与两个或三个晋级位的交叉对照
+
+取 7201–7450 中全部 24 个历史模型分支。在每局固定八候选、20／50 节点探测、最终冻结评分与 1,250 节点总分支预算，交叉比较两种首档评分和两个或三个晋级位。第三个晋级位多分配 30 个探测节点，最终队列累计上限从 1,080 降到 1,050。八候选逐个按两个上限实搜，并将四种配置实际选择的队列与新队列搜索比较。
+
+| 首档 | 晋级位 | 有可解队列晋级 | 实际解出 | 分支展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结 | 2 | 4 | 2 | 17,016 |
+| 冻结 | 3 | 4 | 2 | 16,714 |
+| 74 局成对读出 | 2 | 3 | 3 | 16,795 |
+| 74 局成对读出 | 3 | 5 | 4 | 15,962 |
+
+成对读出使用三个晋级位后，从首步 7 解出 7423 的 108 步解法，保留 7236、7297、7401，分支累计少展开 833 个节点。7438 的首步 32 晋级且在 1,050 节点内可解，最终冻结评分仍选择首步 20。冻结首档使用三个晋级位后解出原有两局，分支累计少展开 302 个节点。7451–7500 保留作独立对照。
+
+独立验收核对 384 次固定上限搜索、96 个最终选择和 48 个与终端归档匹配的两晋级结果。报告及 10 份胜局轨迹逐字节一致，全部轨迹精确重跑。 [逐局对照](../reports/matched_opening_finalist_counts_7201_7450/comparison.json) · [独立核验](../reports/matched_opening_finalist_counts_7201_7450/verification.json)
+
+~~~powershell
+$primary = 'reports/matched_opening_finalist_counts_7201_7450'
+$copy = 'reports/matched_opening_finalist_counts_7201_7450_reproduction'
+python -B -m benchmarks.compare_matched_opening_finalist_counts --verification reports/opening_first_probe_readout_cli_successors_7351_7450/verification.json --output-dir $copy
+python -B -m benchmarks.compare_matched_opening_finalist_counts --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
 ### 三批发牌的 CPU 计时
