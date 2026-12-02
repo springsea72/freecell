@@ -3923,6 +3923,23 @@ python -B -m benchmarks.validate_selected_retry_budget --verification reports/se
 python -B -m benchmarks.calibrate_original_queue_gate_widening --verification reports/selected_retry_budget_holdout_6801_6850/verification.json --output-dir reports/original_queue_gate_widening_6301_6850_reproduction
 ~~~
 
+### 放宽原队列续搜条件的独立对照
+
+在预留的 6851–6900 逐局实跑原两级筛选、完整原队列续搜、现有 2,000 / 前 20 三种终端命令。3,000 / 前 20 候选用相同的两级筛选路由，在 5,000 节点暂停时以限量快照重新判定，需要时从保留队列续到 6,250。原队列续搜结果与一次性搜索核对，胜局路径和搜索计数精确重跑。
+
+| 方案 | 解出 | 原队列续搜次数 | 额外展开 |
+| --- | ---: | ---: | ---: |
+| 原两级筛选 | 34/50 | 0 | 0 |
+| 现有条件 2,000 / 前 20 | 34/50 | 3 | 2,852 |
+| 放宽条件 3,000 / 前 20 | 34/50 | 4 | 3,805 |
+| 完整原队列续搜 | 34/50 | 5 | 4,938 |
+
+五个原队列暂停局均核对了前 20 个待展开位置。现有条件续搜 6856、6873、6878。放宽条件再续搜 6882，多展开 953 个节点。两条条件均跳过 6900，完整续搜该局额外展开 1,133 个节点。所有续搜都未带来新增胜局。150 次实际终端运行通过核对，报告和 34 份胜局轨迹复跑逐字节一致。现有原队列条件继续作为运行方案，模型分支的 700 节点终端选项进入下一交付。 [逐局对照](../reports/original_queue_gate_widening_holdout_6851_6900/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_original_queue_gate_widening --verification reports/original_queue_gate_widening_6301_6850/verification.json --output-dir reports/original_queue_gate_widening_holdout_6851_6900_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
