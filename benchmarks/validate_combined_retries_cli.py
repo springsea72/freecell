@@ -1,4 +1,4 @@
-"""Run both combined terminal retries and their baseline on reserved deals 6651–6700."""
+"""Run both combined terminal retries and their baseline on reserved 50-deal cohorts."""
 
 import argparse
 from collections import Counter
@@ -29,11 +29,12 @@ from trace_io import move_to_dict, save_trace
 
 
 DEALS = list(range(6651, 6701))
+REPLICATION_DEALS = list(range(6701, 6751))
 METHODS = ("primary", "always_and_split", "progress_and_split")
 SETTINGS = {**PAUSE_SETTINGS, "frozen_rule": FROZEN_RULE, "split_shares": list(SPLIT_RETRY_SHARES)}
 
 
-def _inputs(verification, target):
+def _inputs(verification, target, deals, *, earlier_holdout=()):
     raw = verification.read_bytes()
     terminal = json.loads(raw)
     second, report_bytes = read_file_reference(verification, terminal["inputs"]["second_holdout"])
@@ -45,8 +46,8 @@ def _inputs(verification, target):
             or read_file_reference(verification, terminal["inputs"]["window"])[0].resolve() != prior_window.resolve()):
         raise ValueError("the terminal receipt did not verify the prior two holdouts")
     calibration, _ = read_file_reference(second, json.loads(report_bytes)["inputs"]["calibration"])
-    window, count, frozen = _check_isolation(calibration, target, DEALS, earlier_holdout=earlier)
-    if count != 2900 or window.resolve() != prior_window.resolve():
+    window, count, frozen = _check_isolation(calibration, target, deals, earlier_holdout=[*earlier, *earlier_holdout])
+    if count != 2900 + len(earlier_holdout) or window.resolve() != prior_window.resolve():
         raise ValueError("the combined holdout must follow the isolated evaluation deals and frozen rules")
     return window, count, {"terminal_verification": _reference(verification, raw, target), "prior_holdouts": refs, **frozen}
 
@@ -143,35 +144,120 @@ def _summary(rows):
             "avoided_expanded_nodes": difference}
 
 
-def run(verification, output):
+def _winning_traces(rows):
+    return [row[method]["trace"] for row in rows for method in METHODS if row[method]["solved"]]
+
+
+def _load_first_holdout(source, verification, target):
+    raw = source.read_bytes()
+    report = json.loads(raw)
+    terminal, _ = read_file_reference(source, report["inputs"]["terminal_verification"])
+    if terminal.resolve() != verification.resolve():
+        raise ValueError("the first holdout used a different terminal verification")
+    rows = report["cases"]
+    traces = _winning_traces(rows)
+    if (report["settings"] != SETTINGS or report["deals"] != DEALS or [row["seed"] for row in rows] != DEALS
+            or report["historical_deals_verified"] != 2900 or report["summary"] != _summary(rows)
+            or report["terminal_trials_checked"] != len(rows) * len(METHODS)
+            or report["exact_replayed_winning_traces"] != len({ref["path"] for ref in traces}) or "pooled_summary" in report):
+        raise ValueError("expected the first verified 50-deal combined retry comparison")
+    for row in rows:
+        pause, split, base = (row[key] for key in ("pause", "split", "primary"))
+        eligible = row["route"] == "continuation" and base["reason"] == "max_nodes_exceeded"
+        decision = eligible and pause is not None and _rules(pause)[FROZEN_RULE]
+        branch = split["outcome"] if split is not None else base
+        if (eligible != (pause is not None) or decision != row["gate_passed"]
+                or (split is not None and (row["route"] != "model_branch" or base["solved"]))
+                or (not eligible and row["always_and_split"] != branch)
+                or row["progress_and_split"] != (row["always_and_split"] if decision else branch)):
+            raise ValueError("an archived retry differed from its original queue or model branch")
+    for trace in traces:
+        read_file_reference(source, trace)
+    window, window_raw = read_file_reference(source, report["inputs"]["window"])
+    return rows, _reference(source, raw, target), _reference(window, window_raw, target)
+
+
+def _retry_routes(rows, summary):
+    results = {}
+    for method in METHODS[1:]:
+        selections = {
+            "original_queue": [r for r in rows if r["pause"] is not None and (method == "always_and_split" or r["gate_passed"])],
+            "opening_split": [r for r in rows if r["split"] is not None],
+        }
+        stats = {}
+        for route, selected in selections.items():
+            stats[route] = {"attempted_seeds": [r["seed"] for r in selected],
+                            "additional_wins": [r["seed"] for r in selected if r[method]["solved"]],
+                            "extra_expanded_nodes": sum(r[method]["total_expanded_nodes"] - r["primary"]["total_expanded_nodes"]
+                                                        for r in selected)}
+        expected = summary["methods"][method]
+        if (sum(r["extra_expanded_nodes"] for r in stats.values()) != expected["extra_expanded_nodes"]
+                or sorted(seed for route in stats.values() for seed in route["additional_wins"]) != expected["additional_wins"]):
+            raise ValueError("each retry route's wins and expansions did not add up to the terminal total")
+        results[method] = stats
+    return results
+
+
+def _check_pooled(first, second, pooled):
+    if pooled["routes"] != dict(Counter(first["routes"]) + Counter(second["routes"])):
+        raise ValueError("pooled route counts differ from the two cohorts")
+    for key in ("original_queue_attempts", "split_attempts", "split_wins", "skipped_original_queues", "skipped_wins",
+                "avoided_expanded_nodes"):
+        if pooled[key] != first[key] + second[key]:
+            raise ValueError(f"pooled retry outcomes differ from the two cohorts: {key}")
+    for method in METHODS:
+        for key, value in pooled["methods"][method].items():
+            if value != first["methods"][method][key] + second["methods"][method][key]:
+                raise ValueError(f"pooled {method} outcomes differ from the two cohorts: {key}")
+
+
+def run(verification, output, *, first_holdout=None):
     target = output / "verification.json"
-    window, count, refs = _inputs(verification, target)
+    deals = DEALS if first_holdout is None else REPLICATION_DEALS
+    prior_rows = []
+    if first_holdout is not None:
+        prior_rows, prior_ref, prior_window = _load_first_holdout(first_holdout, verification, target)
+    earlier = [row["seed"] for row in prior_rows]
+    window, count, refs = _inputs(verification, target, deals, earlier_holdout=earlier)
+    if prior_rows:
+        if refs["window"] != prior_window:
+            raise ValueError("the first holdout used a different routing archive")
+        refs["first_holdout"] = prior_ref
     routing = load_fusion_routing(window)
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder) / "terminal.json"
-        for seed in DEALS:
+        for seed in deals:
             try:
                 rows.append(_case(seed, window, routing, output, scratch))
             except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
                 raise ValueError(f"seed {seed}: {exc}") from exc
             if len(rows) % 10 == 0:
-                print(f"verified all three terminal runs on {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
-    traces = {r[m]["trace"]["path"] for r in rows for m in METHODS if r[m]["solved"]}
-    return {"inputs": refs, "settings": SETTINGS, "deals": DEALS, "historical_deals_verified": count,
-            "cases": rows, "summary": _summary(rows), "terminal_trials_checked": len(rows) * len(METHODS),
-            "exact_replayed_winning_traces": len(traces)}
+                print(f"verified all three terminal runs on {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    traces = {ref["path"] for ref in _winning_traces(rows)}
+    summary = _summary(rows)
+    report = {"inputs": refs, "settings": SETTINGS, "deals": deals, "historical_deals_verified": count,
+              "cases": rows, "summary": summary, "terminal_trials_checked": len(rows) * len(METHODS),
+              "exact_replayed_winning_traces": len(traces)}
+    if prior_rows:
+        joined = prior_rows + rows
+        first_summary, pooled = _summary(prior_rows), _summary(joined)
+        _check_pooled(first_summary, summary, pooled)
+        report.update(first_summary=first_summary, pooled_deals=earlier + deals, pooled_summary=pooled,
+                      retry_routes=_retry_routes(rows, summary), pooled_retry_routes=_retry_routes(joined, pooled))
+    return report
 
 
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", required=True, type=Path, help="verified conditional extension CLI receipt")
+    parser.add_argument("--first-holdout", type=Path, help="verified 6651–6700 receipt for the 6701–6750 replication")
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
-        write_json(args.output_dir / "verification.json", run(args.verification, args.output_dir))
+        write_json(args.output_dir / "verification.json", run(args.verification, args.output_dir, first_holdout=args.first_holdout))
     except (ImportError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         print(f"combined terminal holdout failed: {exc}", file=sys.stderr)
         return 1

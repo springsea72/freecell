@@ -3806,6 +3806,30 @@ python -B -m benchmarks.verify_opening_probe_pause_prefix --verification reports
 python -B -m benchmarks.validate_combined_retries_cli --verification reports/autoplay_original_queue_progress/verification.json --output-dir reports/combined_retries_cli_holdout_6651_6700_reproduction
 ~~~
 
+### 两条补搜路线组合的第二批复测
+
+在预留的 6701–6750 沿用同一个路由归档、原队列续搜条件和 `700/550` 预算，评估前核对与此前 2,950 局及模型训练、回顾发牌隔离。复测命令核对首批报告及其胜局轨迹的指纹，然后在新发牌上逐局运行三种终端方案，最后从两批逐局记录分别汇总两条补搜路线。 [首批记录](../reports/combined_retries_cli_holdout_6651_6700/verification.json) [复测和百局汇总](../reports/combined_retries_cli_holdout_6701_6750/verification.json)
+
+| 终端方案 | 6701–6750 解出 | 该批额外展开 | 6651–6750 解出 | 两批额外展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 原两级筛选 | 39/50 | 0 | 79/100 | 0 |
+| 完整原队列续搜加 700/550 | 41/50 | 10,003 | 82/100 | 18,687 |
+| 条件原队列续搜加 700/550 | 41/50 | 8,730 | 82/100 | 14,652 |
+
+第二批拆分补搜触发 6 次，共额外展开 4,403 个节点。6723 和 6730 在首段的所选队列上各追加展开 11 个节点后解出，轨迹均从第 1 步精确重跑。6734、6735 的融合首步与已选首步相同，沿所选队列使用全部补搜预算。6739、6746 用尽两段预算。原队列完整续搜 5 次、额外展开 5,600 个节点，均未解出。条件方案跳过 6733，少展开 1,273 个节点。
+
+| 百局补搜路线 | 方案 | 触发局数 | 新增胜局 | 额外展开 |
+| --- | --- | ---: | --- | ---: |
+| 原队列续搜 | 完整 | 11 | 6696 | 10,485 |
+| 原队列续搜 | 条件 | 7 | 6696 | 6,450 |
+| 700/550 拆分补搜 | 两种组合相同 | 10 | 6723、6730 | 8,202 |
+
+条件续搜跳过 6667、6668、6683、6733。四局在完整续搜上限内均未解出，合计少展开 4,035 个节点。两批记录合计核对 300 次终端运行和 82 份唯一胜局轨迹。第二批报告及 41 份轨迹复跑逐字节一致。
+
+~~~powershell
+python -B -m benchmarks.validate_combined_retries_cli --verification reports/autoplay_original_queue_progress/verification.json --first-holdout reports/combined_retries_cli_holdout_6651_6700/verification.json --output-dir reports/combined_retries_cli_holdout_6701_6750_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
