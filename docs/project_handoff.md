@@ -8,7 +8,7 @@
 - 离线求解器能按预算搜索、回放和验证解法。GUI 可后台求解并逐步播放，也可以只显示当前牌局的第一步建议。求解器不保证解出所有牌局。
 - 已建立 `trace -> 监督 JSONL -> 训练 -> 离线/直接游玩评估` 流程，以及 solver observer、preference、outcome、value 数据工具。
 - PyTorch 是可选依赖。`candidate_mlp_v4` 的动作评分和状态价值共享状态编码器，trace 进度与状态价值各用独立的输出。新模型屏蔽实时游玩时不可得的解法剩余步数，加载器支持特征版本匹配的 v2、v3 checkpoint。
-- `python -B -X faulthandler -m unittest discover -s tests` 在本机通过 647 项测试。
+- `python -B -X faulthandler -m unittest discover -s tests` 在本机通过 648 项测试。
 - v4 的 value 模型在独立的 seed 51–100 有两局胜利，换训练随机 seed 和新的一组牌局后没有复现。复现命令和胜局记录见 AI 实验记录。
 
 ## 项目如何组成
@@ -558,6 +558,7 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 - 三批中有 26 局沿原初始队列续搜至 5,000 节点仍未解出。追加 500 节点补回 6384，追加 1,250 节点另补回 6427。最低累计上限分别为 5,080 和 6,235。130 次逐档结果与从头搜索一致，两份最小预算轨迹精确重跑。见 `reports/initial_queue_extension_calibration_6301_6450/verification.json`。
 - 6451–6500 上原两级筛选解出 37 局，700/550 和按失败路线组合均解出 38 局。新增胜局 6471 来自已选队列续搜。原初始队列额外续搜 9 局，共展开 9,898 个节点，未新增胜局，逐局与一次性搜索一致。见 `reports/routed_opening_retry_holdout_6451_6500/verification.json`。
 - 6501–6550 上原两级筛选和 700/550 均解出 36 局，组合续搜补回 6530、6541，解出 38 局。合并两批 100 局，三种方案依次解出 73、74、76 局。延长原始队列 18 次额外展开 16,855 个节点。见 `reports/routed_opening_retry_holdout_6501_6550/verification.json`。
+- `autoplay.py --fusion-two-stage` 可显式使用 `--extend-original-queue`，并可与 `--split-opening-retry` 同用。结合两个选项实跑 6451–6550，逐局符合归档，76 份胜局轨迹逐字节一致且精确重跑。见 `reports/autoplay_original_queue_extension/verification.json`。
 - `gui.py --fusion-tail-routed` 使用相同核验记录，在初始牌面提供融合分流。真实窗口保存的 4965、4809 胜局与终端逐字节一致。已核对首步定位、取消和迟到结果丢弃。4992 的 10,000 节点重试与直接搜索一致，核验输入的同路径及硬链接保存均被拒绝。见 `reports/fusion_tail_routed_gui/verification.json`。
 - 桌面加载含 `search_start_step` 的解法后可「跳到续搜起点」。真实 Tk 窗口从 seed 137 的 107 步解法定位到第 5 步，存档与终端导出逐字节一致，继续播放落到第 6 步，播完后也可再定位。切换普通 seed 56 解法时入口停用，进度条重置后正常播放。见 `reports/gui_search_start_jump/audit.json`。
 - 桌面可「跳到干预前」。真实 seed 117 策略 trace 在第 3 步暂停，单步后 J♠ 进入空当 1。第 3、4 步存档与终端导出均逐字节一致，播完后仍可回看。干预标记与路径不符的副本可播放合法路径，跳转入口停用。seed 137 续搜起点、seed 56 普通播放及 seed 117 的 255 步策略精确重跑通过回归。见 `reports/gui_intervention_jump/audit.json`。
@@ -652,6 +653,6 @@ python dataset_builder.py --trace traces/seed_000001.json --output datasets/seed
 
 本轮集中维护覆盖桌面拆分补搜、6401–6450 终端独立对照及原始队列的追加预算校准。已同步 README、实验记录及交接文档。三项正式归档均核对复跑结果，清理逐字节一致的 3 份临时报告及 37 份胜局轨迹副本。维护计数归零。
 
-按失败路线补搜的两批独立对照已验收，本轮维护计数为 2/3。
+本轮集中维护覆盖按失败路线补搜的两批独立对照和原始队列续搜的终端入口。已同步 README、实验记录及交接文档。核对三项正式归档与复跑入口，清理逐字节一致的 3 份临时报告和 76 份胜局轨迹副本。维护计数归零。
 
-下一独立交付把原始队列累计 6,250 节点的续搜接入 `autoplay.py`，作为两级筛选的显式选项，可单独使用或与 `--split-opening-retry` 组合。终端显示触发状态、额外展开与累计节点上限。以两批独立归档核对实际命令，重点验证 6530、6541 从第 0 步精确保存回放、6471 仅由已选首步续搜补回，以及失败时保留已有文件。验收后完成第三次交付触发的集中清理和文档同步。
+下一独立交付把原始队列 6,250 节点续搜接入桌面「两级筛选」，只在 5,000 节点的原始队列仍可继续时显示。与现有 10,000 节点的重试入口并列，实际窗口验证 6530、6541 的保存与回放、先试 6,250 后仍可续到 10,000，以及停止和换牌时旧任务正确失效。

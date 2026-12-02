@@ -3649,6 +3649,16 @@ python -B -m benchmarks.validate_routed_opening_retry --verification reports/ini
 python -B -m benchmarks.validate_routed_opening_retry --verification reports/initial_queue_extension_calibration_6301_6450/verification.json --first-holdout reports/routed_opening_retry_holdout_6451_6500/verification.json --output-dir reports/routed_opening_retry_holdout_6501_6550_reproduction
 ~~~
 
+### 原始队列续搜的终端入口
+
+在 `autoplay.py --fusion-two-stage` 加 `--extend-original-queue`。原初始队列用完 5,000 节点并保有队列时，再续搜到 6,250 节点。输出 `original_queue_extension_attempted`，触发时同时报告累计节点上限、追加的预算和实际展开量。与 `--split-opening-retry` 同用时，按原分流路线选择补搜。
+
+实际终端命令启用两个选项后，逐局复现 6451–6550 的 100 个结果，76 份胜局轨迹逐字节一致并精确重跑，24 个失败局保留已有输出。总展开量为 162,382。6530、6541 从第 0 步按 6,250 节点重跑；6471 从第 1 步按所选队列的 1,780 节点重跑。另复核 5 个代表发牌分别单独使用新选项和使用原命令。6 种不兼容参数、核验副本同路径及硬链接均在写入前被拒绝。 [实际终端验收](../reports/autoplay_original_queue_extension/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_original_queue_extension_cli --verification reports/routed_opening_retry_holdout_6501_6550/verification.json --output reports/autoplay_original_queue_extension_reproduction/verification.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,15 +1,23 @@
-"""Spend one shared budget retrying the selected and fused opening moves."""
+"""Spend an additional budget on the retained original queue or opening moves."""
 
 from dataclasses import dataclass
 
 from game_model import Move
-from initial_branch_search import FALLBACK_NODES, INITIAL_DEPTH
+from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH
 from solver import SolveResult, solve
 
 
 SPLIT_RETRY_SHARES = (700, 550)
 RESUME_SELECTED = "resume_selected"
 RESTART_FUSION = "restart_fusion"
+EXTENDED_INITIAL_QUEUE_NODES = FIRST_STAGE_NODES + 2 * FALLBACK_NODES
+
+
+def extend_original_queue(routed, *, cancel_requested=None):
+    """Resume the original queue after it reaches the two-stage limit."""
+    if routed.route == "continuation" and routed.result.reason == "max_nodes_exceeded" and routed.continuation is not None:
+        return routed.continuation.resume(EXTENDED_INITIAL_QUEUE_NODES, cancel_requested=cancel_requested)
+    return None
 
 
 @dataclass(frozen=True)

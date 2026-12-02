@@ -175,7 +175,8 @@ class AutoplayTests(unittest.TestCase):
             ):
                 code = autoplay.main(["--seed", "1", "--fusion-two-stage", "verification.json", "--save-trace", str(path)])
             load.assert_called_once_with(Path("verification.json"), str(path))
-            search.assert_called_once_with(game, opening_selector=None, opening_search=load.return_value, tail_expansions=2500)
+            search.assert_called_once_with(game, opening_selector=None, opening_search=load.return_value, tail_expansions=2500,
+                                           retain_continuation=False)
             trace = load_trace(path)
         self.assertEqual(0, code)
         self.assertIn("opening_nodes_allocated: 1250\n", output.getvalue())
@@ -243,6 +244,37 @@ class AutoplayTests(unittest.TestCase):
             self.assertEqual(1, autoplay.main(["--seed", "1", "--split-opening-retry"]))
         load.assert_not_called()
         self.assertIn("--split-opening-retry requires --fusion-two-stage", error.getvalue())
+
+    def test_original_queue_extension_saves_the_cumulative_budget_and_initial_trace(self):
+        game = two_step_home_game()
+        moves = [Move(MoveType.COL_TO_HOME, 0)] * 2
+        first = SolveResult(False, [], 65, 3749, 11, "max_nodes_exceeded", expanded_nodes=65)
+        base = SolveResult(False, [], 80, 4999, 14, "max_nodes_exceeded", expanded_nodes=80)
+        won = SolveResult(True, moves, 88, 5201, 19, "won", expanded_nodes=88)
+        queue = Mock()
+        queue.resume.return_value = won
+        routed = FoundationRoutedResult(first, 30, "continuation", base, first_peak_expansion=17, continuation=queue)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "extended.json"
+            with (
+                patch("autoplay.FreeCellGame", return_value=game),
+                patch("autoplay.load_fusion_routing") as load,
+                patch("autoplay.solve_tail_progress_initial", return_value=routed) as search,
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                code = autoplay.main(["--seed", "1", "--fusion-two-stage", "verified.json", "--extend-original-queue",
+                                      "--split-opening-retry", "--save-trace", str(path)])
+                self.assertTrue(search.call_args.kwargs["retain_continuation"])
+                load.return_value.select_opening.assert_not_called()
+            trace = load_trace(path)
+        self.assertEqual(0, code)
+        queue.resume.assert_called_once_with(6250, cancel_requested=None)
+        self.assertIn("original_queue_extension_attempted: True\n", output.getvalue())
+        self.assertIn("original_queue_extension_expanded_nodes: 8\n", output.getvalue())
+        self.assertIn("opening_retry_attempted: False\n", output.getvalue())
+        self.assertIn("total_expanded_nodes: 88\n", output.getvalue())
+        self.assertEqual((6250, 200, 0), (trace["max_nodes"], trace["max_depth"], trace["search_start_step"]))
+        self.assertEqual(moves, moves_from_trace(trace))
 
     def test_autoplay_solved_path_verification_success_exits_zero(self):
         game = two_step_home_game()
