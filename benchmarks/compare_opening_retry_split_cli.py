@@ -30,14 +30,18 @@ SETTINGS = {"command": "--fusion-two-stage", "split_flag": FLAG, "shares": list(
             "max_depth": INITIAL_DEPTH, "tail_expansions": FUSION_TAIL_EXPANSIONS}
 
 
-def _inputs(verification, target):
-    window, cases, refs = _prior_inputs(verification, target)
-    archived_deals = [row["seed"] for _, row in cases]
+def _scan_source(verification):
     report, raw = read_file_reference(verification, json.loads(verification.read_bytes())["report"])
     prior, prior_raw = read_file_reference(report, json.loads(raw)["inputs"]["holdout"]["report"])
     first, first_raw = read_file_reference(prior, json.loads(prior_raw)["inputs"]["first_holdout"]["report"])
     scan, _ = read_file_reference(first, json.loads(first_raw)["inputs"]["opening_scan"]["verification"])
-    expected, count, _, _ = _check_isolation(scan, target, deals=DEALS,
+    return scan
+
+
+def _inputs(verification, target):
+    window, cases, refs = _prior_inputs(verification, target)
+    archived_deals = [row["seed"] for _, row in cases]
+    expected, count, _, _ = _check_isolation(_scan_source(verification), target, deals=DEALS,
                                              earlier_holdout=[*range(6101, 6301), *archived_deals])
     if expected.resolve() != window.resolve() or count != 2650 or archived_deals != list(range(6301, 6401)):
         raise ValueError("the reserved deals do not follow the frozen and disjoint prior comparison")
