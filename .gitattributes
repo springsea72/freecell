@@ -109,3 +109,4 @@
 /reports/combined_retries_cli_holdout_6651_6700/traces/**/*.json whitespace=cr-at-eol
 /reports/combined_retries_cli_holdout_6701_6750/traces/**/*.json whitespace=cr-at-eol
 /reports/selected_retry_budget_calibration_6301_6750/traces/**/*.json whitespace=cr-at-eol
+/reports/selected_retry_budget_holdout_6751_6800/traces/**/*.json whitespace=cr-at-eol

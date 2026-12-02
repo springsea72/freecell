@@ -146,7 +146,7 @@ def _stage_record(board, stage, seed, output, traces):
     return record
 
 
-def _compare(source, row, routing, output):
+def _retry_trials(row, routing, output):
     seed, primary = row["seed"], row["primary"]
     board = FreeCellGame(seed=seed)
     branch = _reproduce_primary(board, routing, row["first_stage"], primary)
@@ -154,24 +154,31 @@ def _compare(source, row, routing, output):
     same = fused is not None and branch.opening_move == fused[0]
     split = split_opening_retry(branch, fused)
     if not split:
-        raise ValueError("an archived model-branch failure had no legal split retry")
+        return same, {}, {}
     control = _reproduce_primary(board, routing, row["first_stage"], primary)
     methods = {SPLIT: split, **_selected_controls(control, fused, same, split)}
     if methods[SPLIT][0] != methods[SHORT][0]:
         raise ValueError("the first split stage differed from its isolated selected-queue control")
     traces = {}
     trials = {name: [_stage_record(board, stage, seed, output, traces) for stage in stages] for name, stages in methods.items()}
+    return same, methods, trials
+
+
+def _compare(source, row, routing, output):
+    same, methods, trials = _retry_trials(row, routing, output)
+    if not trials:
+        raise ValueError("an archived model-branch failure had no legal split retry")
     archived, archived_trace = _archived_stages(row)
     if archived is not None:
         live = [{key: value for key, value in stage.items() if key != "trace"} for stage in trials[SPLIT]]
-        if live != archived or (archived_trace is not None) != split[-1].result.solved:
+        if live != archived or (archived_trace is not None) != methods[SPLIT][-1].result.solved:
             raise ValueError("the split stages changed from their archive")
         if archived_trace is not None:
             _, raw = read_file_reference(source, archived_trace)
             _, actual = read_file_reference(output / "verification.json", trials[SPLIT][-1]["trace"])
             if raw != actual:
                 raise ValueError("the split winner trace changed from its archive")
-    return {"seed": seed, "primary": primary, "same_opening": same, "split_archive_matched": archived is not None,
+    return {"seed": row["seed"], "primary": row["primary"], "same_opening": same, "split_archive_matched": archived is not None,
             "trials": trials}
 
 
@@ -198,6 +205,12 @@ def _summary(all_rows, rows):
             "paired_against_split": {method: _paired(set(methods[method]["additional_wins"]), split_wins) for method in (SHORT, FULL)}}
 
 
+def _candidate(summary):
+    methods = summary["methods"]
+    return min(METHODS, key=lambda name: (-methods[name]["solved"], methods[name]["extra_expanded_nodes"],
+                                          methods[name]["nodes_allocated"], METHODS.index(name)))
+
+
 def run(verification, output):
     target = output / "verification.json"
     window, cohorts, refs, isolated = _history(verification, target)
@@ -218,9 +231,7 @@ def run(verification, output):
         print(f"checked opening retries through seed {doc['deals'][-1]}", file=sys.stderr, flush=True)
     all_rows = [row for _, doc in cohorts for row in doc["cases"]]
     summary = _summary(all_rows, rows)
-    methods = summary["methods"]
-    candidate = min(METHODS, key=lambda name: (-methods[name]["solved"], methods[name]["extra_expanded_nodes"],
-                                              methods[name]["nodes_allocated"], METHODS.index(name)))
+    candidate = _candidate(summary)
     traces = {s["trace"]["path"] for row in rows for trial in row["trials"].values() for s in trial if "trace" in s}
     return {"inputs": refs, "settings": SETTINGS, "historical_deals": HISTORY,
             "routes": dict(Counter(row["route"] for row in all_rows)), "cases": rows, "summary": summary,

@@ -3862,6 +3862,25 @@ python -B -m benchmarks.verify_combined_retry_gui --verification reports/combine
 python -B -m benchmarks.calibrate_selected_retry_budget --verification reports/combined_retries_cli_holdout_6701_6750/verification.json --output-dir reports/selected_retry_budget_calibration_6301_6750_reproduction
 ~~~
 
+### 所选队列补搜预算的独立 50 局对照
+
+按冻结报告在 6751–6800 逐局运行原两级筛选、按进展续搜加 `700/550` 的实际终端命令。两个只续所选队列的方案使用同一个原队列续搜条件，并从与拆分相同的模型选择和暂停点执行。每段与该合法首步下的累计上限直接搜索核对。原队列的所有暂停局也续到 6,250 节点，用于独立核对条件跳过的代价和胜负。
+
+| 方案 | 解出 | 原队列额外展开 | 模型分支额外展开 | 合计额外展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 原两级筛选 | 36/50 | 0 | 0 | 0 |
+| 条件续搜 + 700/550 拆分 | 36/50 | 4,393 | 4,230 | 8,623 |
+| 条件续搜 + 只续所选队列 700 | 36/50 | 4,393 | 2,679 | 7,072 |
+| 条件续搜 + 只续所选队列 1,250 | 36/50 | 4,393 | 4,751 | 9,144 |
+
+6751、6756、6760、6792 触发模型分支补搜，三种预算均未解出。拆分的四次所选队列续搜共展开 2,679 个节点，四次融合重搜共展开 1,551 个节点。只续 700 保留了相同的胜局集合，比拆分少展开 1,551 个节点。1,250 候选比拆分多展开 521 个节点。这批未复现历史回查中出现的 1,250 节点新增胜局。
+
+原队列耗尽 10 次，条件续搜 4 次，追加展开 4,393 个节点。跳过的 6 局在完整续搜下均未解出，少展开 5,669 个节点。100 次终端运行全部核对，报告和 36 份胜局轨迹复跑逐字节一致。 [逐局对照](../reports/selected_retry_budget_holdout_6751_6800/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_selected_retry_budget --verification reports/selected_retry_budget_calibration_6301_6750/verification.json --output-dir reports/selected_retry_budget_holdout_6751_6800_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
