@@ -1,0 +1,21 @@
+{
+  "actual_staged_searches_reproduced": 15,
+  "byte_identical_files": 39,
+  "byte_identical_reproduction": true,
+  "distinct_pause_limits_independently_checked": 61,
+  "exact_replayed_winning_traces": 38,
+  "fixed_shortlist_searches_independently_rechecked": 40,
+  "paired_policy_outcomes_reproduced": 150,
+  "partition_seed_disjointness_verified": true,
+  "pooled_exact_replayed_winning_traces": 77,
+  "pooled_policy_outcomes_recounted": 300,
+  "pooled_summary_independently_recounted": true,
+  "pooled_terminal_baselines_verified": 100,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "3aa8e48114545eb329cfbc3d4a4d24a7c02e14549b10f175dc288003c7be54a0",
+    "size_bytes": 285219
+  },
+  "summary_independently_recounted": true,
+  "terminal_baselines_reproduced": 50
+}

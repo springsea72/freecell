@@ -127,3 +127,4 @@
 /reports/other_finalist_split_holdout_7151_7200/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_opening_labels_7101_7200/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_opening_value_holdout_7201_7250/traces/**/*.json whitespace=cr-at-eol
+/reports/matched_opening_value_holdout_7251_7300/traces/**/*.json whitespace=cr-at-eol

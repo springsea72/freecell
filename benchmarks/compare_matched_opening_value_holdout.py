@@ -1,4 +1,4 @@
-"""Compare the frozen, 61-deal, and 74-deal first-probe scores on 7201–7250."""
+"""Compare the frozen, 61-deal, and 74-deal first-probe scores on two holdouts."""
 
 import argparse
 from collections import Counter
@@ -34,6 +34,7 @@ from trace_io import moves_from_trace
 
 
 FROZEN, PREVIOUS, MATCHED = METHODS = ("frozen_20", "balanced_61_20", "pairwise_74_20")
+REPLICATION_DEALS = list(range(7251, 7301))
 SETTINGS = {
     **{key: value for key, value in FINALIST_SETTINGS.items() if key not in
        ("first_probe_score", "final_scores", "rank_fusion_weights", "component_rank_tie")},
@@ -239,30 +240,115 @@ def _summary(rows):
             "shortlist_winning_seeds_at_1080": [row["seed"] for row in branch if row["shortlist_winning_indices_at_1080"]]}
 
 
-def run(verification, output):
-    routing, window, models, splits, count, refs = _inputs(verification, output / "comparison.json")
+def _winning_traces(rows):
+    traces = {}
+    for row in rows:
+        for outcome in row["methods"].values():
+            if outcome["solved"]:
+                ref = outcome["trace"]
+                if traces.setdefault(ref["path"], ref) != ref:
+                    raise ValueError("the same winning trace has conflicting fingerprints")
+    return traces
+
+
+def _first_holdout(verification, target, refs, splits, count):
+    path, report, archive = _archive(verification, target, summary_key=SUMMARY_KEY)
+    proof = json.loads(verification.read_bytes())
+    actual = {name: (_reference(*read_file_reference(path, ref), target) if "path" in ref else
+                     {key: _reference(*read_file_reference(path, link), target) for key, link in ref.items()})
+              for name, ref in report["inputs"].items()}
+    rows = report["cases"]
+    traces = _winning_traces(rows)
+    if (report["settings"] != SETTINGS or report["splits"] != splits or actual != refs
+            or report["historical_deals_isolated"] != count or report["deals"] != DEALS
+            or [row["seed"] for row in rows] != DEALS or report["summary"] != _summary(rows)
+            or "pooled_summary" in report or proof["partition_seed_disjointness_verified"] is not True
+            or proof["terminal_baselines_reproduced"] != len(rows) or proof["paired_policy_outcomes_reproduced"] != len(METHODS) * len(rows)
+            or proof["actual_staged_searches_reproduced"] != len(METHODS) * len(report["summary"]["model_branch_seeds"])
+            or proof["exact_replayed_winning_traces"] != len(traces)):
+        raise ValueError("expected the verified first comparison with the same frozen readouts")
+    for row in rows:
+        if set(row["methods"]) != set(METHODS):
+            raise ValueError("the first comparison does not cover all methods")
+        if row["route"] == "model_branch":
+            if set(row["trials"]) != set(METHODS):
+                raise ValueError("a first-cohort model branch lacks a live staged search")
+        elif (row["trials"] or row["shortlist"] or row["shortlist_winning_indices_at_1080"]
+              or any(outcome != row["methods"][FROZEN] for outcome in row["methods"].values())):
+            raise ValueError("a first-cohort outcome changed outside the model branch")
+    for trace in traces.values():
+        read_file_reference(path, trace)
+    return report, archive
+
+
+def _replication_plan(target, refs, splits, count):
+    historical = set(range(3751, 3751 + count)) | set(DEALS)
+    new = set(REPLICATION_DEALS)
+    fit_and_review = set(splits["previous_training_deals"] + splits["matched_training_deals"] + splits["historical_review_deals"])
+    if (historical != set(range(3751, 7251)) or REPLICATION_DEALS != list(range(7251, 7301))
+            or new.intersection(historical | fit_and_review)):
+        raise ValueError("the replication deals intersect historical, training, or review deals")
+    manifest, raw = read_file_reference(target, refs["frozen_manifest"])
+    _check_model_splits(manifest, raw, new)
+    return len(historical), {**splits, "validation_deals": REPLICATION_DEALS}
+
+
+def _check_pooled(first, second, combined):
+    if combined["routes"] != dict(Counter(first["routes"]) + Counter(second["routes"])):
+        raise ValueError("pooled route counts differ from the two cohorts")
+    for field in ("model_branch_seeds", "shortlist_winning_seeds_at_1080"):
+        if combined[field] != first[field] + second[field]:
+            raise ValueError(f"pooled seed list differs from the two cohorts: {field}")
+    for method in METHODS:
+        early, late, joined = (summary["methods"][method] for summary in (first, second, combined))
+        for field, value in joined.items():
+            expected = ({key: early[field][key] + late[field][key] for key in value}
+                        if field == "paired_vs_frozen" else early[field] + late[field])
+            if value != expected:
+                raise ValueError(f"pooled {method} result differs from the two cohorts: {field}")
+    if combined["matched_vs_previous"] != {key: first["matched_vs_previous"][key] + second["matched_vs_previous"][key]
+                                          for key in combined["matched_vs_previous"]}:
+        raise ValueError("pooled differences between the two learned readouts do not match")
+
+
+def run(verification, output, *, first_holdout=None):
+    target = output / "comparison.json"
+    routing, window, models, splits, count, refs = _inputs(verification, target)
+    deals, first = DEALS, None
+    if first_holdout is not None:
+        first, refs["first_holdout"] = _first_holdout(first_holdout, target, refs, splits, count)
+        count, splits = _replication_plan(target, refs, splits, count)
+        deals = REPLICATION_DEALS
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_case(seed, window, routing, models, output))
         except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"checked all three scores on {len(rows)}/{len(DEALS)} independent deals", file=sys.stderr, flush=True)
-    return {"inputs": refs, "settings": SETTINGS, "splits": splits, "historical_deals_isolated": count, "deals": DEALS,
-            "cases": rows, "summary": _summary(rows)}
+            print(f"checked all three scores on {len(rows)}/{len(deals)} independent deals", file=sys.stderr, flush=True)
+    summary = _summary(rows)
+    report = {"inputs": refs, "settings": SETTINGS, "splits": splits, "historical_deals_isolated": count, "deals": deals,
+              "cases": rows, "summary": summary}
+    if first is not None:
+        joined = first["cases"] + rows
+        pooled = _summary(joined)
+        _check_pooled(first["summary"], summary, pooled)
+        report.update(first_summary=first["summary"], pooled_deals=[row["seed"] for row in joined], pooled_summary=pooled)
+    return report
 
 
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", required=True, type=Path, help="verified 74-deal fit")
+    parser.add_argument("--first-holdout", type=Path, help="verified 7201–7250 comparison for the 7251–7300 replication")
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(argv)
     target = args.output_dir / "comparison.json"
     try:
-        write_json(target, run(args.verification, args.output_dir))
+        write_json(target, run(args.verification, args.output_dir, first_holdout=args.first_holdout))
     except (ImportError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         print(f"matched opening value holdout failed: {exc}", file=sys.stderr)
         return 1

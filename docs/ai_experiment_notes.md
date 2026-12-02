@@ -4245,6 +4245,26 @@ python -B -m benchmarks.train_matched_opening_pause_values --previous-fit-verifi
 python -B -m benchmarks.compare_matched_opening_value_holdout --verification reports/matched_opening_pause_value_folds_4651_7200/verification.json --output-dir reports/matched_opening_value_holdout_7201_7250_reproduction
 ~~~
 
+### 扩充首档价值读出的百局复测
+
+7251–7300 使用首批冻结的两个读出和相同的两级搜索配置。入口核对 7201–7250 的正式报告、模型引用、逐局胜负和胜局轨迹，再校验新发牌与此前 3,500 个评估发牌及各训练、校准和回顾分区隔离。
+
+| 首档评分 | 7251–7300 解出 | 该批总展开 | 7201–7300 解出 | 百局总展开 | 百局相对冻结展开差 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 冻结 | 37/50 | 74,740 | 75/100 | 143,506 | 0 |
+| 61 局平衡二分类 | 37/50 | 74,868 | 75/100 | 143,622 | +116 |
+| 74 局同局成对 | 38/50 | 74,213 | 76/100 | 142,967 | −539 |
+
+第二批 5 局触发模型分支，两份学习读出均改变了这 5 局的晋级顺序或名单。7297 的冻结首档晋级 11、27，最终选中未解的 11；61 局读出晋级 8、2，最终选中未解的 2；74 局读出晋级两个都可解的坐标 32、27，最终选中 27，沿该队列获得 95 步胜局。这局的分支展开从 661 降至 147。
+
+百局触发 6 个模型分支，7236、7297 的八候选含可解首步，三种方案均在这两局晋级至少一个可解首步。61 局和 74 局读出分别改变 5 局和 6 局的最终首步。74 局读出的胜局集合包含全部 75 局基线胜局并新增 7297，较 61 局读出少展开 655 个节点。下一批独立发牌将继续原样确认三种首档评分。
+
+两次第二批实跑各核对 50 次真实终端基线和 150 个配对结果，报告和 38 份胜局轨迹逐字节一致。独立复搜 40 个固定预算首步和 61 个不同的暂停上限，合并复算 300 个策略结果并回放两批 77 份轨迹。 [百局配对结果](../reports/matched_opening_value_holdout_7251_7300/comparison.json) · [独立验收](../reports/matched_opening_value_holdout_7251_7300/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_matched_opening_value_holdout --verification reports/matched_opening_pause_value_folds_4651_7200/verification.json --first-holdout reports/matched_opening_value_holdout_7201_7250/verification.json --output-dir reports/matched_opening_value_holdout_7251_7300_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
