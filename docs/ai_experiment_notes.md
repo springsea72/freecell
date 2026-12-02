@@ -3634,6 +3634,21 @@ python -B -m benchmarks.calibrate_initial_queue_extension --verification reports
 python -B -m benchmarks.validate_routed_opening_retry --verification reports/initial_queue_extension_calibration_6301_6450/verification.json --output-dir reports/routed_opening_retry_holdout_6451_6500_reproduction
 ~~~
 
+### 按失败路线补搜的第二批复测
+
+冻结两条补搜路线的节点额度，在预留发牌 6501–6550 重跑同一设计。核对新发牌与训练、回顾和此前 2,750 局对照的隔离。原两级筛选和 `700/550` 均通过实际终端命令运行，原始队列扩展保留原队列并与一次性 6,250 节点搜索逐局比较。
+
+| 发牌范围 | 原两级筛选 | 700/550 拆分 | 按失败路线组合 | 拆分追加展开 | 原始队列额外展开 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 6501–6550 | 36/50 | 36/50 | 38/50 | 5,242 | 6,957 |
+| 6451–6550 | 73/100 | 74/100 | 76/100 | 8,149 | 16,855 |
+
+第二批 `700/550` 触发 5 次，均未补回胜局。原始队列达到 5,000 节点后追加 1,250 节点触发 9 次，补回 6530 和 6541，分别多展开 15 和 222 个节点。保存的两条胜局均从第 0 步按 6,250 节点精确重跑。两批合计，拆分 9 次补回 6471，延长原始队列 18 次补回 6530 和 6541，共新增展开 25,004 个节点。第二批完整复跑的报告和 38 份轨迹逐字节一致。 [逐局核验与百局汇总](../reports/routed_opening_retry_holdout_6501_6550/verification.json)
+
+~~~powershell
+python -B -m benchmarks.validate_routed_opening_retry --verification reports/initial_queue_extension_calibration_6301_6450/verification.json --first-holdout reports/routed_opening_retry_holdout_6451_6500/verification.json --output-dir reports/routed_opening_retry_holdout_6501_6550_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

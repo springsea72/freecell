@@ -1,4 +1,4 @@
-"""Compare fixed split and route-specific retries on reserved deals 6451–6500."""
+"""Compare fixed split and route-specific retries on reserved 50-deal cohorts."""
 
 import argparse
 import json
@@ -26,18 +26,19 @@ from trace_io import save_trace
 
 
 DEALS = RESERVED.copy()
+REPLICATION_DEALS = list(range(6501, 6551))
 SETTINGS = {**SPLIT_SETTINGS, "original_queue_base_nodes": BASE, "original_queue_extra_nodes": FALLBACK_NODES,
             "original_queue_retry_trigger": "continuation_max_nodes_exceeded"}
 
 
-def _inputs(verification, target, deals):
+def _inputs(verification, target, deals, *, previous_deals=()):
     raw = verification.read_bytes()
     calibration = json.loads(raw)
     terminal, terminal_raw = read_file_reference(verification, calibration["inputs"]["terminal_holdout"])
     window, window_raw = read_file_reference(verification, calibration["inputs"]["frozen_window"])
     history, eligible, refs = _load_cases(terminal, verification)
     profiles = calibration["cases"]
-    if (calibration["settings"] != CALIBRATION_SETTINGS or calibration["reserved_validation_deals"] != deals
+    if (calibration["settings"] != CALIBRATION_SETTINGS or calibration["reserved_validation_deals"] != DEALS
             or calibration["inputs"] != refs or calibration["historical_deals"] != [row["seed"] for row in history]
             or [row["seed"] for row in profiles] != [row["seed"] for row in eligible]
             or calibration["summary"] != _calibration_summary(history, profiles)
@@ -52,9 +53,10 @@ def _inputs(verification, target, deals):
             read_file_reference(verification, row["minimum"]["trace"])
 
     previous, _ = read_file_reference(terminal, json.loads(terminal_raw)["inputs"]["previous_comparison"]["verification"])
+    historical = [*range(6101, 6301), *calibration["historical_deals"], *previous_deals]
     checked_window, count, _, _ = _check_isolation(_scan_source(previous), target, deals=deals,
-                                                  earlier_holdout=[*range(6101, 6301), *calibration["historical_deals"]])
-    if checked_window.resolve() != window.resolve() or count != 2700:
+                                                  earlier_holdout=historical)
+    if checked_window.resolve() != window.resolve() or count != 2700 + len(previous_deals):
         raise ValueError("the holdout overlaps the calibration or changes the frozen routing")
     return window, count, {"calibration": _reference(verification, raw, target),
                            "frozen_window": _reference(window, window_raw, target)}
@@ -116,32 +118,89 @@ def _summary(rows):
                          "extra_expanded_nodes": split["extra_expanded_nodes"] + extra, "additional_wins": combined_wins}}
 
 
-def run(verification, output):
-    window, count, refs = _inputs(verification, output / "verification.json", DEALS)
+def _winning_traces(rows):
+    return [row[method]["trace"] for row in rows for method in ("primary", "split", "combined") if row[method]["solved"]]
+
+
+def _load_first_holdout(source, verification, target):
+    raw = source.read_bytes()
+    report = json.loads(raw)
+    calibration, _ = read_file_reference(source, report["inputs"]["calibration"])
+    if calibration.resolve() != verification.resolve():
+        raise ValueError("the first holdout used a different allocation calibration")
+    rows = report["cases"]
+    traces = {trace["path"] for trace in _winning_traces(rows)}
+    if (report["settings"] != SETTINGS or report["deals"] != DEALS or [row["seed"] for row in rows] != DEALS
+            or report["historical_deals_verified"] != 2700 or report["summary"] != _summary(rows)
+            or report["exact_replayed_winning_traces"] != len(traces) or "pooled_summary" in report):
+        raise ValueError("expected the first verified 50-deal comparison")
+    for trace in _winning_traces(rows):
+        read_file_reference(source, trace)
+    window, window_raw = read_file_reference(source, report["inputs"]["frozen_window"])
+    return rows, _reference(source, raw, target), _reference(window, window_raw, target)
+
+
+def _check_pooled(first, second, pooled):
+    for group in ("extension", "combined"):
+        for key, value in pooled[group].items():
+            if value != first[group][key] + second[group][key]:
+                raise ValueError(f"pooled {group} counts differ from the sum of the two cohorts")
+    first_split, second_split, joint = (part["baseline_and_split"] for part in (first, second, pooled))
+    for method in ("primary", "split"):
+        for key, value in joint[method].items():
+            if value != first_split[method][key] + second_split[method][key]:
+                raise ValueError(f"pooled {method} counts differ from the sum of the two cohorts")
+    for key in ("deals", "additional_wins", "attempted_seeds", "extra_expanded_nodes", "additional_nodes_allocated"):
+        if joint[key] != first_split[key] + second_split[key]:
+            raise ValueError(f"pooled split evidence differs from the two cohorts: {key}")
+    for stage, result in joint["stages"].items():
+        for key, value in result.items():
+            if value != first_split["stages"][stage][key] + second_split["stages"][stage][key]:
+                raise ValueError(f"pooled {stage} evidence differs from the two cohorts")
+
+
+def run(verification, output, *, first_holdout=None):
+    target = output / "verification.json"
+    deals = DEALS if first_holdout is None else REPLICATION_DEALS
+    prior_rows = []
+    if first_holdout is not None:
+        prior_rows, prior_ref, prior_window = _load_first_holdout(first_holdout, verification, target)
+    previous_deals = [row["seed"] for row in prior_rows]
+    window, count, refs = _inputs(verification, target, deals, previous_deals=previous_deals)
+    if prior_rows:
+        if refs["frozen_window"] != prior_window:
+            raise ValueError("the first holdout used different routing inputs")
+        refs["first_holdout"] = prior_ref
     routing = load_fusion_routing(window)
     output.mkdir(parents=True, exist_ok=False)
     rows = []
-    for seed in DEALS:
+    for seed in deals:
         try:
             rows.append(_case(seed, window, routing, output))
         except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             raise ValueError(f"seed {seed}: {exc}") from exc
         if len(rows) % 10 == 0:
-            print(f"compared {len(rows)}/{len(DEALS)} deals", file=sys.stderr, flush=True)
-    traces = {row[name]["trace"]["path"] for row in rows for name in ("primary", "split", "combined") if row[name]["solved"]}
-    return {"inputs": refs, "settings": SETTINGS, "deals": DEALS, "historical_deals_verified": count,
-            "cases": rows, "summary": _summary(rows), "exact_replayed_winning_traces": len(traces)}
+            print(f"compared {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    summary = _summary(rows)
+    report = {"inputs": refs, "settings": SETTINGS, "deals": deals, "historical_deals_verified": count,
+              "cases": rows, "summary": summary, "exact_replayed_winning_traces": len({trace["path"] for trace in _winning_traces(rows)})}
+    if prior_rows:
+        prior_summary, pooled = _summary(prior_rows), _summary(prior_rows + rows)
+        _check_pooled(prior_summary, summary, pooled)
+        report.update(first_summary=prior_summary, pooled_deals=previous_deals + deals, pooled_summary=pooled)
+    return report
 
 
 def main(argv=None):
     configure_console_encoding()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", required=True, type=Path, help="historical original-queue extension calibration")
+    parser.add_argument("--first-holdout", type=Path, help="verified 6451–6500 receipt for the 6501–6550 replication")
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(argv)
     target = args.output_dir / "verification.json"
     try:
-        write_json(target, run(args.verification, args.output_dir))
+        write_json(target, run(args.verification, args.output_dir, first_holdout=args.first_holdout))
     except (ImportError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         print(f"routed retry holdout failed: {exc}", file=sys.stderr)
         return 1
