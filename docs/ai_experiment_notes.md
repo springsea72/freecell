@@ -4134,6 +4134,24 @@ python -B -m benchmarks.compare_finalist_value_holdout --verification reports/mo
 python -B -m benchmarks.compare_other_finalist_retry --verification reports/finalist_value_holdout_7051_7100/verification.json --output-dir reports/other_finalist_retry_6901_7100_reproduction
 ~~~
 
+### 另一晋级队列的 300／950 拆分回查
+
+固定 6901–7100 中同样的 21 个失败模型分支及 1,250 节点的追加上限。5 个融合首步与已选首步相同的牌局均将整笔预算给已选队列。其他局将现行的已选 700、融合首步重搜 550 与候选的已选 300、另一晋级队列 950 配对比较，另保留现行只续 700 作为参照。第一段获胜后即停止。950 取自 6932 已测的 949 节点临界值再加一。
+
+| 方案 | 补回发牌 | 实际追加展开 | 分配节点 | 用于保留新节点 | 未分配 | 已分配但未用 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 只续 700 | 6934 | 13,521 | 17,450 | 16,838 | 8,800 | 612 |
+| 现行 700／550 | 6934 | 18,560 | 26,250 | 25,638 | 0 | 612 |
+| 另一晋级队列 300／950 | 6932、6934 | 18,533 | 26,250 | 25,637 | 0 | 613 |
+
+6932 的第一段继续已选队列至累计上限 1,380，实际展开 389 个节点后暂停。第二段从另一晋级队列的 50 节点暂停点续至累计上限 1,000，实际追加展开 146 个节点并获胜，走法与此前 1,080 档的胜局相同。两种对照均未补回 6932。6934 在三种方案中都沿同一已选队列续到 2,330，实际追加展开 50 个节点，胜局轨迹与终端归档逐字节一致。
+
+两次运行各复现 63 份策略结果和四个历史终端拆分结果。独立复算 69 次不同的阶段搜索、逐局预算和两两胜局差异，报告与两份胜局轨迹逐字节一致。冻结 300／950，下一批独立发牌用相同配置验证。 [逐局对照](../reports/other_finalist_split_6901_7100/comparison.json) · [独立验收](../reports/other_finalist_split_6901_7100/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_other_finalist_split --verification reports/other_finalist_retry_6901_7100/verification.json --output-dir reports/other_finalist_split_6901_7100_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

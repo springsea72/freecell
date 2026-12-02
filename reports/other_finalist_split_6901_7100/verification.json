@@ -1,0 +1,20 @@
+{
+  "archived_terminal_split_seeds_checked": [
+    6932,
+    6934,
+    6935,
+    6939
+  ],
+  "byte_identical_files": 3,
+  "byte_identical_reproduction": true,
+  "exact_replayed_winning_traces": 2,
+  "fresh_stage_searches_independently_checked": 69,
+  "policy_outcomes_reproduced": 63,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "e70a295724afb344dc179fc1a2a4a186d3cca2241cd59c496c660d3e62a036e5",
+    "size_bytes": 203658
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true
+}
