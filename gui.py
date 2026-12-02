@@ -11,7 +11,7 @@ from queue import Empty, SimpleQueue
 
 from artifact_integrity import atomic_output, same_file_path
 from console_io import configure_console_encoding
-from fusion_routing import FUSION_TAIL_EXPANSIONS, load_fusion_routing
+from fusion_routing import FUSION_TAIL_EXPANSIONS, load_fusion_routing, load_opening_first_probe_readout
 from game_model import FreeCellGame, Card, Move, MoveType
 from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, TOP_PENDING, FoundationRoutedResult, OpeningBranchResult, solve_staged_initial,
@@ -60,6 +60,7 @@ DRAG_SCROLL_MARGIN = 28
 DRAG_SCROLL_INTERVAL_MS = 80
 DRAG_DISTANCE = 4
 FUSION_SOLVE_LABELS = {"fusion_tail": "融合分流求解", "fusion_two_stage": "两级筛选"}
+PAIRWISE_TWO_STAGE_LABEL = "两级筛选（成对读出）"
 SELECTED_OPENING_RETRY_LABEL = "续搜已选首步"
 SPLIT_RETRY_LABEL = f"拆分补搜 {SPLIT_RETRY_SHARES[0]}/{SPLIT_RETRY_SHARES[1]}"
 ORIGINAL_QUEUE_RETRY_LABEL = f"原队列续搜 {EXTENDED_INITIAL_QUEUE_NODES:,} 节点"
@@ -319,7 +320,8 @@ class GameGUI:
             )
             self.fusion_tail_button.pack(side=tk.LEFT, padx=4)
             self.fusion_two_stage_button = tk.Button(
-                deal_controls, text=FUSION_SOLVE_LABELS["fusion_two_stage"], command=self.solve_fusion_two_stage_and_play,
+                deal_controls, text=self._fusion_solve_label("fusion_two_stage"),
+                command=self.solve_fusion_two_stage_and_play,
             )
             self.fusion_two_stage_button.pack(side=tk.LEFT, padx=4)
             self.original_queue_auto_check = tk.Checkbutton(
@@ -793,6 +795,12 @@ class GameGUI:
     def can_start_initial_solve(self):
         return self.current_seed is not None and not self.history and not self.is_autoplay_active()
 
+    def _fusion_solve_label(self, mode):
+        if (mode == "fusion_two_stage" and self.fusion_routing is not None
+                and self.fusion_routing.first_probe_readout is not None):
+            return PAIRWISE_TWO_STAGE_LABEL
+        return FUSION_SOLVE_LABELS[mode]
+
     def _update_initial_solve_buttons(self):
         state = tk.NORMAL if self.can_start_initial_solve() else tk.DISABLED
         self.staged_solve_button.config(state=state)
@@ -937,7 +945,7 @@ class GameGUI:
         elif initial_mode == "tail_progress":
             action = "末段分流求解 · 首轮"
         elif initial_mode in FUSION_SOLVE_LABELS:
-            action = f"{FUSION_SOLVE_LABELS[initial_mode]} · 首轮"
+            action = f"{self._fusion_solve_label(initial_mode)} · 首轮"
         if search_priority == GUI_ALTERNATE_RETRY_PRIORITY:
             action = f"{action} · 低牌压埋优先"
         elif retrying:
@@ -1072,12 +1080,13 @@ class GameGUI:
             if isinstance(result, RoutedOriginalQueueProgress):
                 progress, result = result.progress, result.routed
             self.on_tail_progress_solve_finished(
-                result, token, label=FUSION_SOLVE_LABELS[initial_mode],
+                result, token, label=self._fusion_solve_label(initial_mode),
                 allow_opening_retry=initial_mode == "fusion_two_stage", original_queue_progress=progress,
             )
             return
         if opening_retry is not None:
             move = opening_retry.move
+            mode_label = self._fusion_solve_label("fusion_two_stage")
             if opening_retry_mode is not None:
                 if not result:
                     self.on_solve_error("补搜已取消", token)
@@ -1091,9 +1100,9 @@ class GameGUI:
                     f"{OPENING_RETRY_STAGES[s.method]} {s.additional_nodes:,} 节点"
                     + (f"（累计 {s.node_limit:,}）" if s.method == RESUME_SELECTED else "") for s in stages
                 )
-                phase = f"两级筛选 · {OPENING_RETRY_LABELS[opening_retry_mode]} · {budgets}"
+                phase = f"{mode_label} · {OPENING_RETRY_LABELS[opening_retry_mode]} · {budgets}"
             else:
-                phase = f"两级筛选 · {SELECTED_OPENING_RETRY_LABEL}"
+                phase = f"{mode_label} · {SELECTED_OPENING_RETRY_LABEL}"
                 total = opening_retry.other_expanded + result.expanded_nodes
             if not result.solved:
                 self.retry_hint = False
@@ -1123,7 +1132,8 @@ class GameGUI:
         elif original_queue_expanded is not None:
             extra = result.expanded_nodes - original_queue_expanded
             trigger = "" if original_queue_trigger is None else f"自动续搜 · {original_queue_trigger} · "
-            phase = f"两级筛选 · {trigger}{ORIGINAL_QUEUE_RETRY_LABEL} · 新展开 {extra:,} 节点"
+            label = self._fusion_solve_label("fusion_two_stage")
+            phase = f"{label} · {trigger}{ORIGINAL_QUEUE_RETRY_LABEL} · 新展开 {extra:,} 节点"
             self.on_solve_finished(result, token, max_nodes, initial_phase=phase, total_expanded=result.expanded_nodes)
         else:
             self.on_solve_finished(result, token, max_nodes, search_priority=search_priority)
@@ -2137,9 +2147,13 @@ def main(argv=None):
                         help="在数字步号、续搜起点（search-start）或干预前（before-intervention）打开并暂停。")
     parser.add_argument("--fusion-tail-routed", type=Path, metavar="WINDOW_VERIFICATION",
                         help="使用指定的百局核验记录启用「融合分流求解」和「两级筛选」。")
+    parser.add_argument("--opening-first-probe-readout", type=Path, metavar="FIT_VERIFICATION",
+                        help="试用已核验的成对读出，为两级筛选的首档探测评分。")
     args = parser.parse_args(argv)
     if args.at_step is not None and args.trace is None:
         parser.error("--at-step requires --trace")
+    if args.opening_first_probe_readout is not None and args.fusion_tail_routed is None:
+        parser.error("--opening-first-probe-readout requires --fusion-tail-routed")
     seed = args.seed
     session = None
     trace = None
@@ -2170,6 +2184,14 @@ def main(argv=None):
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             print(f"加载融合分流失败：{exc}", file=sys.stderr)
             return 1
+        if args.opening_first_probe_readout is not None:
+            try:
+                options["fusion_routing"] = load_opening_first_probe_readout(
+                    options["fusion_routing"], args.opening_first_probe_readout,
+                )
+            except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+                print(f"加载首档成对读出失败：{exc}", file=sys.stderr)
+                return 1
 
     root = tk.Tk()
     app = GameGUI(root, seed=seed, session=session, session_path=args.resume, **options)

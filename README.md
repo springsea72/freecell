@@ -330,6 +330,12 @@ python replay.py traces/seed_006637_progress.json --reproduce-search --check-sea
 
 桌面启动时传入同一份核验记录，即可在初始牌面选择「融合分流求解」或「两级筛选」。两种策略均在后台运行，可用「停止」取消。两级首步分支显示已分配预算，播放信息和保存的 trace 记录所选队列的累计上限。首步分支的胜局可以「跳到续搜起点」来到第 1 步。 [融合分流桌面验收](docs/ai_experiment_notes.md#融合分流的桌面入口) · [两级筛选桌面验收](docs/ai_experiment_notes.md#两档冻结估值的桌面入口)
 
+可在桌面启动时加 `--opening-first-probe-readout` 试用已核验的首档成对评分。打开 `7297` 后，点「两级筛选（成对读出）」即可复现 95 步胜局。省略参数时，「两级筛选」使用冻结评分。 [成对读出桌面验收](docs/ai_experiment_notes.md#首档成对读出的桌面试用入口)
+
+~~~powershell
+python gui.py --seed 7297 --fusion-tail-routed reports/opening_tail_window_holdout_4951_5000/verification.json --opening-first-probe-readout reports/matched_opening_pause_value_folds_4651_7200/verification.json
+~~~
+
 同一桌面会话中的两个融合按钮共用已加载的冻结模型。只有走到模型分支时才加载模型，每次进入分支都核对权重摘要，各次求解分别创建动作评分器。 [桌面模型加载与计时](docs/ai_experiment_notes.md#桌面会话复用冻结模型)
 
 两种融合策略走原队列且用完 5,000 节点时，「默认续搜 10,000 节点」从暂停处继续到累计 10,000 节点。「低牌重搜 10,000 节点」从发牌起点搜索。若耗尽的是首步分支，两种重试均从发牌起点开始。 [桌面原队列重试验收](docs/ai_experiment_notes.md#桌面融合分流复用原队列重试)

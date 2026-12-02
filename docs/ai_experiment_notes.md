@@ -4312,6 +4312,18 @@ python -B -m benchmarks.verify_opening_first_probe_readout_cli --verification re
 python -B -m benchmarks.compare_opening_first_probe_readout_cli --verification reports/opening_first_probe_readout_cli/verification.json --output-dir reports/opening_first_probe_readout_cli_holdout_7351_7400_reproduction
 ~~~
 
+### 首档成对读出的桌面试用入口
+
+`gui.py --opening-first-probe-readout FIT_VERIFICATION` 与 `--fusion-tail-routed` 同用，复用终端的拟合记录和权重核验。试用启动时，两级筛选按钮和求解状态显示「两级筛选（成对读出）」。窗口中的「融合分流求解」仍沿用原评分，省略试用参数时两级筛选也使用冻结评分。
+
+真实 Tk 窗口中，`7297` 的冻结对照在所选队列上限 1,080 时未解。成对读出生成与终端逐字节一致的 95 步轨迹，累计展开 3,149 个节点，从第 1 步精确重跑。`7201` 的首轮和 `7114` 的原始队列自动续搜也生成与终端一致的轨迹。`7257` 验证手动补搜入口、失败时禁用保存，以及自动 700 和 700/550 的最终预算和展开量。
+
+拟合核验记录、报告及权重的同路径和硬链接共通过 12 次 trace 与存档写入拒绝检查。还验证了缺少路由参数、缺失或格式错误的拟合记录、直接传入权重、修改权重这 5 种启动错误。 [桌面验收记录](../reports/opening_first_probe_readout_gui/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_opening_first_probe_readout_gui --terminal-verification reports/opening_first_probe_readout_cli/verification.json --output-dir reports/opening_first_probe_readout_gui_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
