@@ -245,6 +245,29 @@ class AutoplayTests(unittest.TestCase):
         load.assert_not_called()
         self.assertIn("--split-opening-retry requires --fusion-two-stage", error.getvalue())
 
+    def test_selected_retry_uses_the_fused_budget_when_the_branch_has_no_queue(self):
+        game = two_step_home_game()
+        fused = Move(MoveType.COL_TO_HOME, 0)
+        child = game.clone()
+        self.assertTrue(child.apply_move(fused))
+        first = SolveResult(False, [], 100, 99, 30, "max_nodes_exceeded", expanded_nodes=70)
+        failed = SolveResult(False, [], 23, 40, 18, "max_depth_exceeded", expanded_nodes=23)
+        branch = OpeningBranchResult(failed, fused, "continuation", 1250, 1080, 40)
+        routed = FoundationRoutedResult(first, 29, "model_branch", failed, fused, 17, opening_branch=branch)
+        with (
+            patch("autoplay.FreeCellGame", return_value=game),
+            patch("autoplay.load_fusion_routing") as load,
+            patch("autoplay.solve_tail_progress_initial", return_value=routed),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            load.return_value.select_opening.return_value = fused, child
+            code = autoplay.main(["--seed", "1", "--fusion-two-stage", "verified.json", "--resume-selected-opening-700"])
+        self.assertEqual(0, code)
+        self.assertIn("opening_retry: selected_700\n", output.getvalue())
+        self.assertIn("retry_final_stage: restart_fusion\n", output.getvalue())
+        self.assertIn("retry_restart_fusion_node_limit: 1250\n", output.getvalue())
+        self.assertIn("verified_won: True\n", output.getvalue())
+
     def test_original_queue_extension_saves_the_cumulative_budget_and_initial_trace(self):
         game = two_step_home_game()
         moves = [Move(MoveType.COL_TO_HOME, 0)] * 2

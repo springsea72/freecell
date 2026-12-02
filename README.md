@@ -162,6 +162,13 @@ python autoplay.py --seed 6347 --fusion-two-stage reports/opening_tail_window_ho
 python replay.py traces/seed_006347_split.json --reproduce-search --check-search-counts
 ~~~
 
+用 `--resume-selected-opening-700` 可在模型分支耗尽后沿所选队列追加 700 节点。两个首步相同时，沿同一队列追加全部 1,250 节点。它可与任一原队列续搜选项同用，并与 `--split-opening-retry` 二选一。 [700 节点终端验收](docs/ai_experiment_notes.md#所选队列-700-节点续搜的终端入口)
+
+~~~powershell
+python autoplay.py --seed 6828 --fusion-two-stage reports/opening_tail_window_holdout_4951_5000/verification.json --resume-selected-opening-700 --extend-original-queue-on-progress --save-trace traces/seed_006828_selected_700.json
+python replay.py traces/seed_006828_selected_700.json --reproduce-search --check-search-counts
+~~~
+
 用 `--extend-original-queue` 可在两级筛选的原始队列用完 5,000 节点时继续追加 1,250 节点。终端显示是否触发、累计上限和实际追加展开量，胜局从第 0 步按 6,250 节点复现。可同时传入 `--split-opening-retry`，让两条补搜路线各自处理对应的失败分支。 [终端原始队列续搜验收](docs/ai_experiment_notes.md#原始队列续搜的终端入口)
 
 ~~~powershell

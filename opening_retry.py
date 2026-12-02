@@ -54,6 +54,17 @@ class OpeningRetryStage:
 
 def split_opening_retry(branch, fused_choice, *, shares=SPLIT_RETRY_SHARES, cancel_requested=None, on_stage=None):
     """Retry a failed model branch from its actual pause and then the fused move."""
+    return _retry_opening(branch, fused_choice, shares=shares, try_fusion_after_selected=True,
+                          cancel_requested=cancel_requested, on_stage=on_stage)
+
+
+def resume_selected_opening_retry(branch, fused_choice, *, cancel_requested=None, on_stage=None):
+    """Resume the selected queue with 700 nodes or reuse the full budget for the same opening."""
+    return _retry_opening(branch, fused_choice, shares=SPLIT_RETRY_SHARES, try_fusion_after_selected=False,
+                          cancel_requested=cancel_requested, on_stage=on_stage)
+
+
+def _retry_opening(branch, fused_choice, *, shares, try_fusion_after_selected, cancel_requested, on_stage):
     if branch.result.solved or branch.result.reason == "cancelled" or (cancel_requested is not None and cancel_requested()):
         return ()
     selected_share, fused_share = shares
@@ -70,7 +81,7 @@ def split_opening_retry(branch, fused_choice, *, shares=SPLIT_RETRY_SHARES, canc
         result = branch.continuation.resume(limit, on_pause=None, cancel_requested=cancel_requested)
         stages.append(OpeningRetryStage(RESUME_SELECTED, branch.opening_move, limit, allocated,
                                         result.expanded_nodes - branch.result.expanded_nodes, result))
-        if same_opening or result.solved or result.reason == "cancelled":
+        if not try_fusion_after_selected or same_opening or result.solved or result.reason == "cancelled":
             return tuple(stages)
 
     if fused_choice is not None and (cancel_requested is None or not cancel_requested()):

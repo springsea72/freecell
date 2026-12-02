@@ -47,13 +47,14 @@ def _inputs(verification, target):
     }
 
 
-def _check_case(window, source, row, mode, path, target, *, flags=None, extra_fields=None):
+def _check_case(window, source, row, mode, path, target, *, flags=None, extra_fields=None, opening_policy=None):
     seed, primary = row["seed"], row["primary"]
     extension = row["original_queue_extension"] if mode != "primary" else None
     stages = row["stages"] if mode == "combined" else []
     outcome = row["combined"] if mode == "combined" else extension["outcome"] if extension else primary
     path.write_bytes(SENTINEL)
-    run = _invoke("--seed", seed, SETTINGS["command"], window, *(MODES[mode] if flags is None else flags), "--save-trace", path)
+    options = MODES[mode] if flags is None else flags
+    run = _invoke("--seed", seed, SETTINGS["command"], window, *options, "--save-trace", path)
     if run.returncode or run.stderr:
         raise ValueError(f"seed {seed} {mode}: CLI failed: {run.stderr.strip()}")
     fields = _fields(run.stdout)
@@ -65,14 +66,16 @@ def _check_case(window, source, row, mode, path, target, *, flags=None, extra_fi
     expected.update({key: outcome[key] for key in (*SEARCH_COUNT_FIELDS, "expanded_nodes", "total_expanded_nodes",
                                                    "solved", "reason", "path_length", "search_start_step")})
     expected["fallback_move"] = str(move_from_dict(outcome["opening"])) if outcome["opening"] is not None else None
-    if EXTEND in MODES[mode]:
+    if any(option.startswith(EXTEND) for option in options):
         expected[EXTENSION_FIELD + "attempted"] = extension is not None
     if extension is not None:
         expected.update({EXTENSION_FIELD + "node_limit": outcome["node_limit"],
                          EXTENSION_FIELD + "nodes_allocated": extension["nodes_allocated"],
                          EXTENSION_FIELD + "expanded_nodes": extension["extra_expanded_nodes"]})
-    if SPLIT in MODES[mode]:
-        expected.update(opening_retry="split_700_550", opening_retry_attempted=bool(stages))
+    if SPLIT in options:
+        opening_policy = "split_700_550"
+    if opening_policy is not None:
+        expected.update(opening_retry=opening_policy, opening_retry_attempted=bool(stages))
     if stages:
         for stage in stages:
             key = f"retry_{stage['method']}_"

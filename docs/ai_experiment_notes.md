@@ -3940,6 +3940,16 @@ python -B -m benchmarks.calibrate_original_queue_gate_widening --verification re
 python -B -m benchmarks.validate_original_queue_gate_widening --verification reports/original_queue_gate_widening_6301_6850/verification.json --output-dir reports/original_queue_gate_widening_holdout_6851_6900_reproduction
 ~~~
 
+### 所选队列 700 节点续搜的终端入口
+
+`autoplay.py --fusion-two-stage` 提供独立可选的 `--resume-selected-opening-700`。保有已选队列且首步不同的模型分支追加 700 节点，首步相同则沿所选队列追加全部 1,250 节点。没有保留队列时，若可取得融合首步，沿用 1,250 节点的融合重搜。两个模型补搜选项互斥，可与任一原队列续搜选项组合。
+
+在 6751–6850 上组合现有条件续搜，100 次实际终端结果逐局吻合归档。72 份胜局轨迹逐字节一致并精确重跑，28 个未解出局的已有输出均保留，总展开量为 167,069。6828 的所选队列实际多展开 139 个节点，从第 1 步按累计上限 1,780 重跑。6365 首步相同，从累计 1,080 续到 2,330。搭配完整原队列续搜时，6827 从第 0 步按累计上限 6,250 重跑。原命令和拆分选项的代表局、两种参数顺序的互斥，以及输入路径和硬链接保护均通过。报告复跑逐字节一致。 [终端验收](../reports/autoplay_selected_opening_700/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_selected_opening_700_cli --verification reports/selected_retry_budget_holdout_6801_6850/verification.json --output reports/autoplay_selected_opening_700_reproduction/verification.json
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -15,7 +15,9 @@ from initial_branch_search import (
     FALLBACK_NODES, FIRST_STAGE_NODES, FOUNDATION_CONTINUATION_THRESHOLD, INITIAL_DEPTH, TOP_PENDING,
     solve_foundation_routed_initial, solve_staged_initial, solve_tail_progress_initial,
 )
-from opening_retry import EXTENDED_INITIAL_QUEUE_NODES, extend_original_queue, original_queue_progress, split_opening_retry
+from opening_retry import (
+    EXTENDED_INITIAL_QUEUE_NODES, extend_original_queue, original_queue_progress, resume_selected_opening_retry, split_opening_retry,
+)
 from session_io import load_session, session_moves
 from solver import DEFAULT_SEARCH_PRIORITY, SEARCH_PRIORITIES, solve
 from trace_io import save_trace
@@ -110,8 +112,11 @@ def main(argv=None):
         "--fusion-two-stage", type=Path, metavar="WINDOW_VERIFICATION",
         help="Use the fusion window and frozen 20- and 50-node opening probes on a fresh deal.",
     )
-    parser.add_argument("--split-opening-retry", action="store_true",
-                        help="After a failed --fusion-two-stage model branch, retry with a shared 700/550-node budget.")
+    opening_retry = parser.add_mutually_exclusive_group()
+    opening_retry.add_argument("--split-opening-retry", action="store_const", dest="opening_retry", const="split_700_550",
+                               help="After a failed --fusion-two-stage model branch, retry with a shared 700/550-node budget.")
+    opening_retry.add_argument("--resume-selected-opening-700", action="store_const", dest="opening_retry", const="selected_700",
+                               help="After a failed --fusion-two-stage model branch, resume its selected queue with 700 nodes.")
     original_queue = parser.add_mutually_exclusive_group()
     original_queue.add_argument("--extend-original-queue", action="store_true",
                                 help="After --fusion-two-stage exhausts its original queue, continue to 6,250 nodes.")
@@ -132,8 +137,9 @@ def main(argv=None):
     foundation_routed = args.foundation_routed is not None
     fusion_two_stage = args.fusion_two_stage is not None
     fusion_routed = args.fusion_tail_routed is not None or fusion_two_stage
-    if args.split_opening_retry and not fusion_two_stage:
-        print("--split-opening-retry requires --fusion-two-stage", file=sys.stderr)
+    if args.opening_retry is not None and not fusion_two_stage:
+        option = "--split-opening-retry" if args.opening_retry == "split_700_550" else "--resume-selected-opening-700"
+        print(f"{option} requires --fusion-two-stage", file=sys.stderr)
         return 1
     extend_original = args.extend_original_queue or args.extend_original_queue_on_progress
     if extend_original and not fusion_two_stage:
@@ -170,7 +176,7 @@ def main(argv=None):
         opening_search = opening_selector = None
         label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
         try:
-            if args.split_opening_retry:
+            if args.opening_retry is not None:
                 routing = load_fusion_routing(args.fusion_two_stage)
                 if args.save_trace is not None:
                     routing.check_output(args.save_trace)
@@ -225,9 +231,10 @@ def main(argv=None):
                     continuation_options["original_queue_pause_frontier_limit"] = TOP_PENDING
                 routed = solve_tail_progress_initial(game, opening_selector=opening_selector, opening_search=opening_search,
                                                      tail_expansions=FUSION_TAIL_EXPANSIONS, **continuation_options)
-                if (args.split_opening_retry and routed.route == "model_branch" and routed.opening_branch is not None
+                if (args.opening_retry is not None and routed.route == "model_branch" and routed.opening_branch is not None
                         and not routed.result.solved and routed.result.reason != "cancelled"):
-                    retry = split_opening_retry(routed.opening_branch, routing.select_opening(game))
+                    retry_opening = split_opening_retry if args.opening_retry == "split_700_550" else resume_selected_opening_retry
+                    retry = retry_opening(routed.opening_branch, routing.select_opening(game))
                 elif args.extend_original_queue or (extension_progress is not None and extension_progress.should_extend):
                     extension = extend_original_queue(routed)
             else:
@@ -283,8 +290,8 @@ def main(argv=None):
             print(f"original_queue_extension_node_limit: {max_nodes}")
             print(f"original_queue_extension_nodes_allocated: {FALLBACK_NODES}")
             print(f"original_queue_extension_expanded_nodes: {extension.expanded_nodes - routed.result.expanded_nodes}")
-        if args.split_opening_retry:
-            print("opening_retry: split_700_550")
+        if args.opening_retry is not None:
+            print(f"opening_retry: {args.opening_retry}")
             print(f"opening_retry_attempted: {bool(retry)}")
         if retry:
             extra = sum(stage.expanded_nodes for stage in retry)
