@@ -4117,6 +4117,23 @@ python -B -m benchmarks.compare_model_branch_rankings --verification reports/mod
 python -B -m benchmarks.compare_finalist_value_holdout --verification reports/model_branch_rankings_6901_7050/verification.json --output-dir reports/finalist_value_holdout_7051_7100_reproduction
 ~~~
 
+### 两条晋级队列的等额追加对照
+
+回查 6901–7100 的 21 个模型分支基线失败局。用原冻结排序重现八候选和两条晋级队列，核对另一条队列在 20 和 50 节点处的搜索计数与待展开牌面。以原暂停保留队列继续搜索，并逐局用同一累计上限的新搜索核对完整结果。保留现行只续 700 模式的分配，16 局追加 700，5 局因融合首步与已选首步相同追加 1,250。
+
+| 追加路线 | 起始累计上限 | 追加后的累计上限 | 胜局 | 合计实际追加展开 |
+| --- | ---: | ---: | --- | ---: |
+| 已选队列 | 1,080 | 1,780／2,330 | 6934 | 13,521 |
+| 另一晋级队列 | 50 | 750／1,300 | 无 | 12,262 |
+
+继续已选队列在 6934 追加展开 50 个节点，重现原终端胜局轨迹。等额改续另一条队列共少展开 1,259 个节点，遗漏这局且无新增。6932 的坐标 7 在追加 700 时累计上限为 750，仍未解。沿同一队列续到 1,080 精确重现已归档的胜局；累计上限 998 未解，999 解出。这个首步从 50 节点的暂停点至少需要追加 949 个保留节点，比通常分配多 249 个。
+
+两次实跑各核对 21 个暂停、42 次补搜及四个既有终端重试结果。独立用新搜索复算两档胜负和展开量，报告与两份胜局轨迹逐字节一致。正式补搜保留现行路线。 [逐局结果](../reports/other_finalist_retry_6901_7100/comparison.json) · [独立验收](../reports/other_finalist_retry_6901_7100/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_other_finalist_retry --verification reports/finalist_value_holdout_7051_7100/verification.json --output-dir reports/other_finalist_retry_6901_7100_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

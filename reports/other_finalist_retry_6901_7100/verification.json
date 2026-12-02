@@ -1,0 +1,30 @@
+{
+  "archived_terminal_retry_seeds_checked": [
+    6932,
+    6934,
+    6935,
+    6939
+  ],
+  "byte_identical_files": 3,
+  "byte_identical_reproduction": true,
+  "equal_budget_retries_reproduced": 42,
+  "exact_replayed_winning_traces": 2,
+  "historical_controls": {
+    "6932": {
+      "minimum_winning_limit": 999,
+      "short_limit": 750
+    },
+    "6934": {
+      "extra_expanded_nodes": 50,
+      "selected_wins": true
+    }
+  },
+  "rechecked_50_node_pauses": 21,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "7bea1bae55ece95a2a4ea9465f0e587d74295bf9bbb8c7e700098416d7ddb951",
+    "size_bytes": 111382
+  },
+  "reserved_validation_deals_used": false,
+  "summary_independently_recounted": true
+}

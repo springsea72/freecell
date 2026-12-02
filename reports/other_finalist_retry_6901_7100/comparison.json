@@ -1,0 +1,4176 @@
+{
+  "cases": [
+    {
+      "archived_terminal_retry_checked": true,
+      "baseline_expanded_nodes": 3467,
+      "historical_other_control": {
+        "additional_nodes": 1030,
+        "archived_trace": {
+          "path": "../model_branch_rankings_6901_7050/traces/seed_006932/move_007_nodes_1080.json",
+          "sha256": "f7a6802c1351a958a31fae01320585a8514f670696ff74d3557db44635f641bf",
+          "size_bytes": 11462
+        },
+        "extra_expanded_nodes": 146,
+        "index": 7,
+        "minimum_additional_nodes": 949,
+        "minimum_winning_limit": 999,
+        "move": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "node_limit": 1080,
+        "outcome": {
+          "expanded_nodes": 151,
+          "explored_nodes": 151,
+          "generated_nodes": 998,
+          "max_frontier": 848,
+          "moves": [
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 1
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_COL",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_COL",
+              "to_idx": 6
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_COL",
+              "to_idx": 1
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_COL",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_COL",
+              "to_idx": 1
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_COL",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "FREE_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 1
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_COL",
+              "to_idx": 7
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_COL",
+              "to_idx": 4
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_COL",
+              "to_idx": 4
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_COL",
+              "to_idx": 2
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_COL",
+              "to_idx": 7
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 2,
+              "from_idx": 1,
+              "move_type": "COL_TO_COL",
+              "to_idx": 4
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "FREE_TO_COL",
+              "to_idx": 0
+            },
+            {
+              "count": 2,
+              "from_idx": 5,
+              "move_type": "COL_TO_COL",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 2
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_COL",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 2,
+              "from_idx": 2,
+              "move_type": "COL_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_COL",
+              "to_idx": 7
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 2,
+              "from_idx": 3,
+              "move_type": "COL_TO_COL",
+              "to_idx": 2
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_COL",
+              "to_idx": 2
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_COL",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_COL",
+              "to_idx": 5
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_COL",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_COL",
+              "to_idx": 7
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_COL",
+              "to_idx": 7
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 3
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 2,
+              "from_idx": 4,
+              "move_type": "COL_TO_COL",
+              "to_idx": 1
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 2,
+              "from_idx": 0,
+              "move_type": "COL_TO_COL",
+              "to_idx": 2
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_COL",
+              "to_idx": 4
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_FREE",
+              "to_idx": 0
+            },
+            {
+              "count": 1,
+              "from_idx": 6,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 4,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 2,
+              "from_idx": 3,
+              "move_type": "COL_TO_COL",
+              "to_idx": 1
+            },
+            {
+              "count": 1,
+              "from_idx": 3,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 2,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 7,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 1,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "FREE_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 5,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            },
+            {
+              "count": 1,
+              "from_idx": 0,
+              "move_type": "COL_TO_HOME",
+              "to_idx": null
+            }
+          ],
+          "reason": "won",
+          "solved": true,
+          "trace": {
+            "path": "traces/seed_006932/other_finalist_control.json",
+            "sha256": "f7a6802c1351a958a31fae01320585a8514f670696ff74d3557db44635f641bf",
+            "size_bytes": 11462
+          }
+        },
+        "start_limit": 50,
+        "total_expanded_nodes": 3613
+      },
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 128,
+          "index": 7,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 133,
+            "explored_nodes": 750,
+            "generated_nodes": 749,
+            "max_frontier": 617,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 3595
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 816,
+          "index": 34,
+          "move": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1459,
+            "explored_nodes": 1778,
+            "generated_nodes": 1779,
+            "max_frontier": 439,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4283
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 7,
+        "move": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 19,
+          "source": "heap_head",
+          "state_sha256": "195cc6866adb69138642c777c5d6cfef38f3f02a8e920f040b9f7a22b5dc14c5",
+          "value": 0.41167014837265015
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 2,
+        "value_rank": 6
+      },
+      "other_second_probe": {
+        "index": 7,
+        "pending": {
+          "depth": 5,
+          "node_id": 49,
+          "source": "heap_head",
+          "state_sha256": "34801804f55291c29c792471d20d63e763498b61665850ee1b4a4fafd4e29477",
+          "value": 0.15130308270454407
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 49,
+        "source": "heap_head",
+        "state_sha256": "34801804f55291c29c792471d20d63e763498b61665850ee1b4a4fafd4e29477"
+      },
+      "seed": 6932,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 643,
+        "explored_nodes": 1078,
+        "generated_nodes": 1079,
+        "max_frontier": 438,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": true,
+      "baseline_expanded_nodes": 3715,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 925,
+          "index": 21,
+          "move": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1300,
+          "outcome": {
+            "expanded_nodes": 930,
+            "explored_nodes": 1281,
+            "generated_nodes": 1299,
+            "max_frontier": 399,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4640
+        },
+        "resume_selected": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 50,
+          "index": 5,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 2330,
+          "outcome": {
+            "expanded_nodes": 718,
+            "explored_nodes": 718,
+            "generated_nodes": 1717,
+            "max_frontier": 973,
+            "moves": [
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 1
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_COL",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 2,
+                "from_idx": 5,
+                "move_type": "COL_TO_COL",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_COL",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_COL",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 4
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 2,
+                "from_idx": 6,
+                "move_type": "COL_TO_COL",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_COL",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_COL",
+                "to_idx": 0
+              },
+              {
+                "count": 2,
+                "from_idx": 4,
+                "move_type": "COL_TO_COL",
+                "to_idx": 1
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_COL",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 1
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 1
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 2,
+                "from_idx": 1,
+                "move_type": "COL_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_COL",
+                "to_idx": 1
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_COL",
+                "to_idx": 4
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "FREE_TO_COL",
+                "to_idx": 4
+              },
+              {
+                "count": 2,
+                "from_idx": 2,
+                "move_type": "COL_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 2,
+                "from_idx": 4,
+                "move_type": "COL_TO_COL",
+                "to_idx": 5
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "FREE_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 2,
+                "from_idx": 2,
+                "move_type": "COL_TO_COL",
+                "to_idx": 4
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 1
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_COL",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_COL",
+                "to_idx": 7
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "FREE_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_FREE",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "FREE_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "FREE_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "FREE_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 3,
+                "from_idx": 6,
+                "move_type": "COL_TO_COL",
+                "to_idx": 0
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 2,
+                "from_idx": 1,
+                "move_type": "COL_TO_COL",
+                "to_idx": 3
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_COL",
+                "to_idx": 6
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "FREE_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 3,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 7,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 6,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 4,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_COL",
+                "to_idx": 2
+              },
+              {
+                "count": 1,
+                "from_idx": 1,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 2,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 0,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              },
+              {
+                "count": 1,
+                "from_idx": 5,
+                "move_type": "COL_TO_HOME",
+                "to_idx": null
+              }
+            ],
+            "reason": "won",
+            "solved": true,
+            "trace": {
+              "path": "traces/seed_006934/resume_selected.json",
+              "sha256": "2a5cef0d0350ed3994ae59a5cd9a71221af20894497d4b0e582e943d59de2a32",
+              "size_bytes": 13328
+            }
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 3765
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 21,
+        "move": {
+          "count": 1,
+          "from_idx": 4,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 17,
+          "source": "heap_head",
+          "state_sha256": "6652e318f5ec06cb2c9576201184cb0335ee38f584ac654919e242d0a76fff56",
+          "value": 0.2704790234565735
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 6,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 21,
+        "pending": {
+          "depth": 5,
+          "node_id": 49,
+          "source": "heap_head",
+          "state_sha256": "7e7e30d931387317a1d49ac1aabbe507afca08aca7b32a8d176a3dc54c6bb6f7",
+          "value": 0.2164260447025299
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 49,
+        "source": "heap_head",
+        "state_sha256": "7e7e30d931387317a1d49ac1aabbe507afca08aca7b32a8d176a3dc54c6bb6f7"
+      },
+      "seed": 6934,
+      "selected_matches_fusion": true,
+      "selected_pause_result": {
+        "expanded_nodes": 668,
+        "explored_nodes": 1053,
+        "generated_nodes": 1079,
+        "max_frontier": 385,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": true,
+      "baseline_expanded_nodes": 4255,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 447,
+          "index": 7,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 452,
+            "explored_nodes": 738,
+            "generated_nodes": 749,
+            "max_frontier": 296,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4702
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 658,
+          "index": 6,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_COL",
+            "to_idx": 0
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1410,
+            "explored_nodes": 1666,
+            "generated_nodes": 1779,
+            "max_frontier": 341,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4913
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 7,
+        "move": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 13,
+          "source": "heap_head",
+          "state_sha256": "7613d7647a3175aa4f59d9bc19f8837ce507b03411483583e72cdcf48755753b",
+          "value": 0.3125368356704712
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 4,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 7,
+        "pending": {
+          "depth": 5,
+          "node_id": 49,
+          "source": "heap_head",
+          "state_sha256": "16e07bdecb372e180306d1f7daf2c07c417b53be8becdb68a1226c542a46d8a8",
+          "value": 0.25248920917510986
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 49,
+        "source": "heap_head",
+        "state_sha256": "16e07bdecb372e180306d1f7daf2c07c417b53be8becdb68a1226c542a46d8a8"
+      },
+      "seed": 6935,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 752,
+        "explored_nodes": 1010,
+        "generated_nodes": 1079,
+        "max_frontier": 304,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": true,
+      "baseline_expanded_nodes": 4413,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 458,
+          "index": 30,
+          "move": {
+            "count": 2,
+            "from_idx": 7,
+            "move_type": "COL_TO_COL",
+            "to_idx": 2
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 463,
+            "explored_nodes": 748,
+            "generated_nodes": 749,
+            "max_frontier": 289,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4871
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 551,
+          "index": 34,
+          "move": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1467,
+            "explored_nodes": 1762,
+            "generated_nodes": 1779,
+            "max_frontier": 308,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4964
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 30,
+        "move": {
+          "count": 2,
+          "from_idx": 7,
+          "move_type": "COL_TO_COL",
+          "to_idx": 2
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 10,
+          "source": "heap_head",
+          "state_sha256": "a4123ebff022fa911181de9d0accc9be69b302aff36abb4b19dba3bf3b444e5e",
+          "value": -0.10179431736469269
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 9,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 30,
+        "pending": {
+          "depth": 5,
+          "node_id": 42,
+          "source": "heap_head",
+          "state_sha256": "c4ad9781d056499e31510180b61fa3cceb6a996b0d56927c02fc39b723415a84",
+          "value": -0.2601583003997803
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 42,
+        "source": "heap_head",
+        "state_sha256": "c4ad9781d056499e31510180b61fa3cceb6a996b0d56927c02fc39b723415a84"
+      },
+      "seed": 6939,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 916,
+        "explored_nodes": 1076,
+        "generated_nodes": 1079,
+        "max_frontier": 169,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3908,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 401,
+          "index": 5,
+          "move": {
+            "count": 1,
+            "from_idx": 0,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 412,
+            "explored_nodes": 739,
+            "generated_nodes": 749,
+            "max_frontier": 332,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4309
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 446,
+          "index": 13,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 968,
+            "explored_nodes": 1549,
+            "generated_nodes": 1779,
+            "max_frontier": 801,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4354
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 5,
+        "move": {
+          "count": 1,
+          "from_idx": 0,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 17,
+          "source": "heap_head",
+          "state_sha256": "9558c0a5fdc08a7e3251bc678cbb0aed50944bef6cdf4de8faf464cd875c8539",
+          "value": 0.28979015350341797
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 2,
+        "value_rank": 4
+      },
+      "other_second_probe": {
+        "index": 5,
+        "pending": {
+          "depth": 7,
+          "node_id": 48,
+          "source": "heap_head",
+          "state_sha256": "0a7be407288783c037414941215d06879a107d5d1afe7e18d324941c463d5a8a",
+          "value": 0.27761149406433105
+        },
+        "probe": {
+          "expanded_nodes": 11,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 39,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 7,
+        "node_id": 48,
+        "source": "heap_head",
+        "state_sha256": "0a7be407288783c037414941215d06879a107d5d1afe7e18d324941c463d5a8a"
+      },
+      "seed": 6955,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 522,
+        "explored_nodes": 1003,
+        "generated_nodes": 1079,
+        "max_frontier": 539,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3870,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 465,
+          "index": 5,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 469,
+            "explored_nodes": 739,
+            "generated_nodes": 749,
+            "max_frontier": 288,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4335
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 599,
+          "index": 3,
+          "move": {
+            "count": 1,
+            "from_idx": 0,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1406,
+            "explored_nodes": 1748,
+            "generated_nodes": 1779,
+            "max_frontier": 349,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4469
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 5,
+        "move": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 15,
+          "source": "heap_head",
+          "state_sha256": "f2861d1da932c66959b92d96412f67909182b52c5571a535d1bc11a3ca2734e1",
+          "value": 0.14522632956504822
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 2,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 5,
+        "pending": {
+          "depth": 4,
+          "node_id": 39,
+          "source": "heap_head",
+          "state_sha256": "5e3239908e25df4f078619e1f774fa90d9181f35e8605583f80fdb4011d9130e",
+          "value": 0.16857877373695374
+        },
+        "probe": {
+          "expanded_nodes": 4,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 46,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 4,
+        "node_id": 39,
+        "source": "heap_head",
+        "state_sha256": "5e3239908e25df4f078619e1f774fa90d9181f35e8605583f80fdb4011d9130e"
+      },
+      "seed": 6979,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 807,
+        "explored_nodes": 1058,
+        "generated_nodes": 1079,
+        "max_frontier": 286,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4008,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 432,
+          "index": 23,
+          "move": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 437,
+            "explored_nodes": 678,
+            "generated_nodes": 749,
+            "max_frontier": 309,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4440
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 389,
+          "index": 4,
+          "move": {
+            "count": 1,
+            "from_idx": 0,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1082,
+            "explored_nodes": 1693,
+            "generated_nodes": 1779,
+            "max_frontier": 694,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4397
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 23,
+        "move": {
+          "count": 1,
+          "from_idx": 5,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 12,
+          "source": "heap_head",
+          "state_sha256": "b6638784f16c4c6f12388288d0a752b8cb306a75735d57e1e85d871cc95ee792",
+          "value": 0.11337286233901978
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 8,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 23,
+        "pending": {
+          "depth": 5,
+          "node_id": 46,
+          "source": "heap_head",
+          "state_sha256": "bbe29b503e5208aa6dc9e92151f93f27b417a7b50969b256191bdca38fbbb488",
+          "value": 0.13885687291622162
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 46,
+        "source": "heap_head",
+        "state_sha256": "bbe29b503e5208aa6dc9e92151f93f27b417a7b50969b256191bdca38fbbb488"
+      },
+      "seed": 6980,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 693,
+        "explored_nodes": 1073,
+        "generated_nodes": 1079,
+        "max_frontier": 408,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4220,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 587,
+          "index": 13,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 593,
+            "explored_nodes": 722,
+            "generated_nodes": 749,
+            "max_frontier": 166,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4807
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 677,
+          "index": 10,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_COL",
+            "to_idx": 7
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1580,
+            "explored_nodes": 1738,
+            "generated_nodes": 1779,
+            "max_frontier": 197,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4897
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 13,
+        "move": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 19,
+          "source": "heap_head",
+          "state_sha256": "9997d77f7e042e5901525fc4463e97f6ca29ecaab0c7d144661fa57dbc834b09",
+          "value": 0.4584135413169861
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 5,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 13,
+        "pending": {
+          "depth": 6,
+          "node_id": 47,
+          "source": "heap_head",
+          "state_sha256": "6da5b92e3ad508e67940c7ea0d8f9e5206d7f64094db436ade9352e9025fd997",
+          "value": 0.5209014415740967
+        },
+        "probe": {
+          "expanded_nodes": 6,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 44,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 6,
+        "node_id": 47,
+        "source": "heap_head",
+        "state_sha256": "6da5b92e3ad508e67940c7ea0d8f9e5206d7f64094db436ade9352e9025fd997"
+      },
+      "seed": 6983,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 903,
+        "explored_nodes": 1044,
+        "generated_nodes": 1079,
+        "max_frontier": 197,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4056,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 472,
+          "index": 17,
+          "move": {
+            "count": 1,
+            "from_idx": 3,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 476,
+            "explored_nodes": 737,
+            "generated_nodes": 749,
+            "max_frontier": 264,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4528
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 527,
+          "index": 24,
+          "move": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1448,
+            "explored_nodes": 1727,
+            "generated_nodes": 1779,
+            "max_frontier": 313,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4583
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 17,
+        "move": {
+          "count": 1,
+          "from_idx": 3,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 18,
+          "source": "heap_head",
+          "state_sha256": "11d6eba6e4afe0acbefa983d5ba6bc6bf2771819b11635fc54ce602fb63558a6",
+          "value": 0.22057271003723145
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 6,
+        "value_rank": 5
+      },
+      "other_second_probe": {
+        "index": 17,
+        "pending": {
+          "depth": 4,
+          "node_id": 42,
+          "source": "active",
+          "state_sha256": "9c0191d86bcdd284419ce3431589a4d0d7930265fd8122884de8d8ff12f49c80",
+          "value": 0.2110309898853302
+        },
+        "probe": {
+          "expanded_nodes": 4,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 46,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 4,
+        "node_id": 42,
+        "source": "active",
+        "state_sha256": "9c0191d86bcdd284419ce3431589a4d0d7930265fd8122884de8d8ff12f49c80"
+      },
+      "seed": 6988,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 921,
+        "explored_nodes": 1063,
+        "generated_nodes": 1079,
+        "max_frontier": 149,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4373,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1091,
+          "index": 32,
+          "move": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1300,
+          "outcome": {
+            "expanded_nodes": 1100,
+            "explored_nodes": 1265,
+            "generated_nodes": 1299,
+            "max_frontier": 212,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 5464
+        },
+        "resume_selected": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1068,
+          "index": 21,
+          "move": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 2330,
+          "outcome": {
+            "expanded_nodes": 1973,
+            "explored_nodes": 2233,
+            "generated_nodes": 2329,
+            "max_frontier": 357,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 5441
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 32,
+        "move": {
+          "count": 1,
+          "from_idx": 7,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 15,
+          "source": "heap_head",
+          "state_sha256": "14775d2429a28f7434611b33e9d76526af5dbb0a912cbc935ed1b1e60551023f",
+          "value": 0.1812063455581665
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 8,
+        "value_rank": 4
+      },
+      "other_second_probe": {
+        "index": 32,
+        "pending": {
+          "depth": 9,
+          "node_id": 49,
+          "source": "heap_head",
+          "state_sha256": "9503535d430d9b1e8857c8b4daf0874cc2be4f280c6f5885e0c602bd486ec76b",
+          "value": 0.04780695587396622
+        },
+        "probe": {
+          "expanded_nodes": 9,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 41,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 9,
+        "node_id": 49,
+        "source": "heap_head",
+        "state_sha256": "9503535d430d9b1e8857c8b4daf0874cc2be4f280c6f5885e0c602bd486ec76b"
+      },
+      "seed": 6991,
+      "selected_matches_fusion": true,
+      "selected_pause_result": {
+        "expanded_nodes": 905,
+        "explored_nodes": 1053,
+        "generated_nodes": 1079,
+        "max_frontier": 206,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3708,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 533,
+          "index": 21,
+          "move": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 547,
+            "explored_nodes": 721,
+            "generated_nodes": 749,
+            "max_frontier": 200,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4241
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 419,
+          "index": 28,
+          "move": {
+            "count": 1,
+            "from_idx": 6,
+            "move_type": "COL_TO_COL",
+            "to_idx": 4
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1059,
+            "explored_nodes": 1722,
+            "generated_nodes": 1779,
+            "max_frontier": 698,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4127
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 21,
+        "move": {
+          "count": 1,
+          "from_idx": 4,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 1
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 14,
+          "source": "heap_head",
+          "state_sha256": "b815db9a4f8a23a3847ca6bb9865e14bc874fce8e035dff5a7dda1d3db68f70b",
+          "value": 0.28531908988952637
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 8,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 21,
+        "pending": {
+          "depth": 6,
+          "node_id": 47,
+          "source": "heap_head",
+          "state_sha256": "c5db8e829d35b1473eeff4ed012d03c4e0b785092cb7a41eb238ab39d13b4efb",
+          "value": 0.22669096291065216
+        },
+        "probe": {
+          "expanded_nodes": 14,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 36,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 6,
+        "node_id": 47,
+        "source": "heap_head",
+        "state_sha256": "c5db8e829d35b1473eeff4ed012d03c4e0b785092cb7a41eb238ab39d13b4efb"
+      },
+      "seed": 6994,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 640,
+        "explored_nodes": 1026,
+        "generated_nodes": 1079,
+        "max_frontier": 418,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3812,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 341,
+          "index": 9,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_COL",
+            "to_idx": 4
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 350,
+            "explored_nodes": 745,
+            "generated_nodes": 749,
+            "max_frontier": 400,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4153
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 475,
+          "index": 10,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1036,
+            "explored_nodes": 1625,
+            "generated_nodes": 1779,
+            "max_frontier": 696,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4287
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 9,
+        "move": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_COL",
+          "to_idx": 4
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 15,
+          "source": "heap_head",
+          "state_sha256": "cd2e11f7b80eb101cfccf437d5253ad92957cb93dd6b48e9ab70371f4243ad60",
+          "value": 0.1794523000717163
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 3,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 9,
+        "pending": {
+          "depth": 5,
+          "node_id": 42,
+          "source": "active",
+          "state_sha256": "f9705a99c1a8dd9f96a73003d3c4682da5d35852cfda67c6a551e37ac8c3ca05",
+          "value": 0.10529179126024246
+        },
+        "probe": {
+          "expanded_nodes": 9,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 41,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 42,
+        "source": "active",
+        "state_sha256": "f9705a99c1a8dd9f96a73003d3c4682da5d35852cfda67c6a551e37ac8c3ca05"
+      },
+      "seed": 7007,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 561,
+        "explored_nodes": 1005,
+        "generated_nodes": 1079,
+        "max_frontier": 521,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3994,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 502,
+          "index": 33,
+          "move": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 506,
+            "explored_nodes": 746,
+            "generated_nodes": 749,
+            "max_frontier": 267,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4496
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 556,
+          "index": 2,
+          "move": {
+            "count": 1,
+            "from_idx": 0,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1270,
+            "explored_nodes": 1738,
+            "generated_nodes": 1779,
+            "max_frontier": 506,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4550
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 33,
+        "move": {
+          "count": 1,
+          "from_idx": 7,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 1
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 19,
+          "source": "heap_head",
+          "state_sha256": "4cc09e29621efa3a9835c6c09307fe481346a8475141a14febeb591ef6073588",
+          "value": 0.3274543285369873
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 11,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 33,
+        "pending": {
+          "depth": 4,
+          "node_id": 41,
+          "source": "heap_head",
+          "state_sha256": "c1112d0c57b9c95325f39f1dbe04b98c5877a5b6853b16b3e0d6d043c390c067",
+          "value": 0.015305772423744202
+        },
+        "probe": {
+          "expanded_nodes": 4,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 46,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 4,
+        "node_id": 41,
+        "source": "heap_head",
+        "state_sha256": "c1112d0c57b9c95325f39f1dbe04b98c5877a5b6853b16b3e0d6d043c390c067"
+      },
+      "seed": 7016,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 714,
+        "explored_nodes": 1075,
+        "generated_nodes": 1079,
+        "max_frontier": 376,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4155,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 405,
+          "index": 9,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 419,
+            "explored_nodes": 750,
+            "generated_nodes": 749,
+            "max_frontier": 331,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4560
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 678,
+          "index": 22,
+          "move": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_COL",
+            "to_idx": 2
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1409,
+            "explored_nodes": 1770,
+            "generated_nodes": 1779,
+            "max_frontier": 404,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4833
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 9,
+        "move": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 3,
+          "node_id": 18,
+          "source": "heap_head",
+          "state_sha256": "9bd4afbe673209d4f5fd52bfefa76733ebd20d43fe89e623cb8cae386d73976d",
+          "value": 0.5264536142349243
+        },
+        "probe": {
+          "expanded_nodes": 3,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 17,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 3,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 9,
+        "pending": {
+          "depth": 12,
+          "node_id": 48,
+          "source": "active",
+          "state_sha256": "51cba1aecd0d57fbcdd1d7a14b870c5be9015b8160d9a03ae5684424a00796b8",
+          "value": 0.286818265914917
+        },
+        "probe": {
+          "expanded_nodes": 14,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 36,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 12,
+        "node_id": 48,
+        "source": "active",
+        "state_sha256": "51cba1aecd0d57fbcdd1d7a14b870c5be9015b8160d9a03ae5684424a00796b8"
+      },
+      "seed": 7022,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 731,
+        "explored_nodes": 1073,
+        "generated_nodes": 1079,
+        "max_frontier": 348,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3693,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 590,
+          "index": 7,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 595,
+            "explored_nodes": 696,
+            "generated_nodes": 749,
+            "max_frontier": 146,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4283
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 708,
+          "index": 32,
+          "move": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1277,
+            "explored_nodes": 1712,
+            "generated_nodes": 1779,
+            "max_frontier": 581,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4401
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 7,
+        "move": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 12,
+          "source": "heap_head",
+          "state_sha256": "f919a4b0caeeaef54a6425b02de77e2ef81172b9c7b50a66200514775425f307",
+          "value": 0.15697644650936127
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 2,
+        "value_rank": 4
+      },
+      "other_second_probe": {
+        "index": 7,
+        "pending": {
+          "depth": 5,
+          "node_id": 47,
+          "source": "heap_head",
+          "state_sha256": "56f3649be87815833df8ae9359515a0d94eb4b361ddbfad86a340aafd82df39c",
+          "value": 0.15536034107208252
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 47,
+        "source": "heap_head",
+        "state_sha256": "56f3649be87815833df8ae9359515a0d94eb4b361ddbfad86a340aafd82df39c"
+      },
+      "seed": 7030,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 569,
+        "explored_nodes": 1060,
+        "generated_nodes": 1079,
+        "max_frontier": 506,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3795,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 961,
+          "index": 23,
+          "move": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 1300,
+          "outcome": {
+            "expanded_nodes": 968,
+            "explored_nodes": 1163,
+            "generated_nodes": 1299,
+            "max_frontier": 293,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4756
+        },
+        "resume_selected": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1053,
+          "index": 6,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 2330,
+          "outcome": {
+            "expanded_nodes": 1863,
+            "explored_nodes": 2076,
+            "generated_nodes": 2329,
+            "max_frontier": 373,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4848
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 23,
+        "move": {
+          "count": 1,
+          "from_idx": 4,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 18,
+          "source": "heap_head",
+          "state_sha256": "e104fa61d9709489fd65c28853977d497b76dd0a9604a849173c34d23f27f6fa",
+          "value": 0.3680433928966522
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 9,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 23,
+        "pending": {
+          "depth": 5,
+          "node_id": 46,
+          "source": "heap_head",
+          "state_sha256": "373da2a36325c1b391fcc5bbaf153ef6295c9029d6693ccdb85a352de2b40f8d",
+          "value": 0.12444246560335159
+        },
+        "probe": {
+          "expanded_nodes": 7,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 43,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 46,
+        "source": "heap_head",
+        "state_sha256": "373da2a36325c1b391fcc5bbaf153ef6295c9029d6693ccdb85a352de2b40f8d"
+      },
+      "seed": 7039,
+      "selected_matches_fusion": true,
+      "selected_pause_result": {
+        "expanded_nodes": 810,
+        "explored_nodes": 994,
+        "generated_nodes": 1079,
+        "max_frontier": 244,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4099,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1059,
+          "index": 8,
+          "move": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1300,
+          "outcome": {
+            "expanded_nodes": 1069,
+            "explored_nodes": 1274,
+            "generated_nodes": 1299,
+            "max_frontier": 299,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 5158
+        },
+        "resume_selected": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1180,
+          "index": 13,
+          "move": {
+            "count": 1,
+            "from_idx": 3,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 2330,
+          "outcome": {
+            "expanded_nodes": 1910,
+            "explored_nodes": 2246,
+            "generated_nodes": 2329,
+            "max_frontier": 397,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 5279
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 3,
+        "index": 8,
+        "move": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 3,
+          "node_id": 19,
+          "source": "heap_head",
+          "state_sha256": "5f51b3500a26a91c25d6238bd14e215029b70a3307bbb1a127aff4fb54d730cd",
+          "value": 0.12230714410543442
+        },
+        "probe": {
+          "expanded_nodes": 3,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 17,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 2,
+        "value_rank": 4
+      },
+      "other_second_probe": {
+        "index": 8,
+        "pending": {
+          "depth": 9,
+          "node_id": 49,
+          "source": "active",
+          "state_sha256": "e4c8ae3db0d8aa6acd964c249ab6be604276c5b50a58d5910722b786d7017d22",
+          "value": 0.05056764930486679
+        },
+        "probe": {
+          "expanded_nodes": 10,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 40,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 9,
+        "node_id": 49,
+        "source": "active",
+        "state_sha256": "e4c8ae3db0d8aa6acd964c249ab6be604276c5b50a58d5910722b786d7017d22"
+      },
+      "seed": 7041,
+      "selected_matches_fusion": true,
+      "selected_pause_result": {
+        "expanded_nodes": 730,
+        "explored_nodes": 1063,
+        "generated_nodes": 1079,
+        "max_frontier": 344,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4064,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 411,
+          "index": 26,
+          "move": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 416,
+            "explored_nodes": 749,
+            "generated_nodes": 749,
+            "max_frontier": 334,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4475
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 627,
+          "index": 20,
+          "move": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1473,
+            "explored_nodes": 1738,
+            "generated_nodes": 1779,
+            "max_frontier": 332,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4691
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 26,
+        "move": {
+          "count": 1,
+          "from_idx": 5,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 15,
+          "source": "heap_head",
+          "state_sha256": "7706a38eba1572907fc360e01d6eeeedf18e8e440a1012b166b3cfcbf30e8ab2",
+          "value": 0.2024705410003662
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 9,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 26,
+        "pending": {
+          "depth": 5,
+          "node_id": 49,
+          "source": "active",
+          "state_sha256": "914db3fe5de8f6e1f78c60480ca268e22753313bc3607d3b08979929da905d82",
+          "value": 0.04045466333627701
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 49,
+        "source": "active",
+        "state_sha256": "914db3fe5de8f6e1f78c60480ca268e22753313bc3607d3b08979929da905d82"
+      },
+      "seed": 7054,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 846,
+        "explored_nodes": 1068,
+        "generated_nodes": 1079,
+        "max_frontier": 227,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4014,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 531,
+          "index": 2,
+          "move": {
+            "count": 1,
+            "from_idx": 0,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 536,
+            "explored_nodes": 717,
+            "generated_nodes": 749,
+            "max_frontier": 199,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4545
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 516,
+          "index": 27,
+          "move": {
+            "count": 1,
+            "from_idx": 6,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 1
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1308,
+            "explored_nodes": 1675,
+            "generated_nodes": 1779,
+            "max_frontier": 459,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4530
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 1,
+        "index": 2,
+        "move": {
+          "count": 1,
+          "from_idx": 0,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 1
+        },
+        "peak": 0,
+        "pending": {
+          "depth": 2,
+          "node_id": 11,
+          "source": "heap_head",
+          "state_sha256": "2bbbff41fc10fd88a1e2d58fdb5b075122afb662c666e02d6ddd3241ba4dab26",
+          "value": 0.23782634735107422
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 1,
+        "value_rank": 2
+      },
+      "other_second_probe": {
+        "index": 2,
+        "pending": {
+          "depth": 5,
+          "node_id": 48,
+          "source": "heap_head",
+          "state_sha256": "f678470664ac0bdddf66b549899e16d74449f7f005fdc43cc30bd5d0b632fc34",
+          "value": -0.018740832805633545
+        },
+        "probe": {
+          "expanded_nodes": 5,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 45,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 5,
+        "node_id": 48,
+        "source": "heap_head",
+        "state_sha256": "f678470664ac0bdddf66b549899e16d74449f7f005fdc43cc30bd5d0b632fc34"
+      },
+      "seed": 7063,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 792,
+        "explored_nodes": 1000,
+        "generated_nodes": 1079,
+        "max_frontier": 275,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 4091,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 485,
+          "index": 27,
+          "move": {
+            "count": 1,
+            "from_idx": 6,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 750,
+          "outcome": {
+            "expanded_nodes": 504,
+            "explored_nodes": 724,
+            "generated_nodes": 749,
+            "max_frontier": 231,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4576
+        },
+        "resume_selected": {
+          "additional_nodes": 700,
+          "extra_expanded_nodes": 505,
+          "index": 18,
+          "move": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 1780,
+          "outcome": {
+            "expanded_nodes": 1155,
+            "explored_nodes": 1597,
+            "generated_nodes": 1779,
+            "max_frontier": 609,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4596
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 27,
+        "move": {
+          "count": 1,
+          "from_idx": 6,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 3,
+          "node_id": 19,
+          "source": "heap_head",
+          "state_sha256": "e5b7892ff969a90906d9545c0ce3a6726319c35318808edb29865e25d86e2d69",
+          "value": 0.05443256348371506
+        },
+        "probe": {
+          "expanded_nodes": 3,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 17,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 9,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 27,
+        "pending": {
+          "depth": 7,
+          "node_id": 46,
+          "source": "heap_head",
+          "state_sha256": "4df8d167c73f97bc3097bf1a028e31cd9757f56fdb1df2123307a4692aa73e36",
+          "value": 0.14052556455135345
+        },
+        "probe": {
+          "expanded_nodes": 19,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 31,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 7,
+        "node_id": 46,
+        "source": "heap_head",
+        "state_sha256": "4df8d167c73f97bc3097bf1a028e31cd9757f56fdb1df2123307a4692aa73e36"
+      },
+      "seed": 7065,
+      "selected_matches_fusion": false,
+      "selected_pause_result": {
+        "expanded_nodes": 650,
+        "explored_nodes": 1022,
+        "generated_nodes": 1079,
+        "max_frontier": 424,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    },
+    {
+      "archived_terminal_retry_checked": false,
+      "baseline_expanded_nodes": 3949,
+      "historical_other_control": null,
+      "methods": {
+        "resume_other_finalist": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1038,
+          "index": 12,
+          "move": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 3
+          },
+          "node_limit": 1300,
+          "outcome": {
+            "expanded_nodes": 1042,
+            "explored_nodes": 1185,
+            "generated_nodes": 1299,
+            "max_frontier": 228,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 50,
+          "total_expanded_nodes": 4987
+        },
+        "resume_selected": {
+          "additional_nodes": 1250,
+          "extra_expanded_nodes": 1023,
+          "index": 27,
+          "move": {
+            "count": 1,
+            "from_idx": 6,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "node_limit": 2330,
+          "outcome": {
+            "expanded_nodes": 1634,
+            "explored_nodes": 2036,
+            "generated_nodes": 2329,
+            "max_frontier": 649,
+            "moves": [],
+            "reason": "max_nodes_exceeded",
+            "solved": false
+          },
+          "start_limit": 1080,
+          "total_expanded_nodes": 4972
+        }
+      },
+      "other_first_probe": {
+        "first_peak_expansion": 2,
+        "index": 12,
+        "move": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 3
+        },
+        "peak": 1,
+        "pending": {
+          "depth": 2,
+          "node_id": 18,
+          "source": "heap_head",
+          "state_sha256": "7905358c7097e2629525ede795ad9ac0dd8163bbce0ca161064d1fede6cf307f",
+          "value": 0.060931265354156494
+        },
+        "probe": {
+          "expanded_nodes": 2,
+          "explored_nodes": 20,
+          "generated_nodes": 19,
+          "max_frontier": 18,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        },
+        "symmetry_class": 3,
+        "value_rank": 1
+      },
+      "other_second_probe": {
+        "index": 12,
+        "pending": {
+          "depth": 4,
+          "node_id": 44,
+          "source": "heap_head",
+          "state_sha256": "000c5c8e3be78dda0a817091992e0100dd94d1f1a3a057ef4774a0e8d62bc429",
+          "value": 0.06678283214569092
+        },
+        "probe": {
+          "expanded_nodes": 4,
+          "explored_nodes": 50,
+          "generated_nodes": 49,
+          "max_frontier": 46,
+          "moves": [],
+          "reason": "max_nodes_exceeded",
+          "solved": false
+        }
+      },
+      "reproduced_other_pause": {
+        "depth": 4,
+        "node_id": 44,
+        "source": "heap_head",
+        "state_sha256": "000c5c8e3be78dda0a817091992e0100dd94d1f1a3a057ef4774a0e8d62bc429"
+      },
+      "seed": 7087,
+      "selected_matches_fusion": true,
+      "selected_pause_result": {
+        "expanded_nodes": 611,
+        "explored_nodes": 1043,
+        "generated_nodes": 1079,
+        "max_frontier": 469,
+        "moves": [],
+        "reason": "max_nodes_exceeded",
+        "solved": false
+      }
+    }
+  ],
+  "deals": [
+    6932,
+    6934,
+    6935,
+    6939,
+    6955,
+    6979,
+    6980,
+    6983,
+    6988,
+    6991,
+    6994,
+    7007,
+    7016,
+    7022,
+    7030,
+    7039,
+    7041,
+    7054,
+    7063,
+    7065,
+    7087
+  ],
+  "inputs": {
+    "holdout": {
+      "report": {
+        "path": "../finalist_value_holdout_7051_7100/comparison.json",
+        "sha256": "8051c677f8522836d836a5b2dc34cc0061983ecec23f8dfb999a713234b722ff",
+        "size_bytes": 262116
+      },
+      "verification": {
+        "path": "../finalist_value_holdout_7051_7100/verification.json",
+        "sha256": "a2742053df335801a8cffacab99556bae94c4064ffe669407790eddb5128f286",
+        "size_bytes": 597
+      }
+    },
+    "ranking": {
+      "report": {
+        "path": "../model_branch_rankings_6901_7050/comparison.json",
+        "sha256": "b18ff26ec77b28577ee82b7ad7078bc851ed36aa4b9458ad66f63fd9dfa8c05d",
+        "size_bytes": 617077
+      },
+      "verification": {
+        "path": "../model_branch_rankings_6901_7050/verification.json",
+        "sha256": "1d8354a5be51ebee14e925d8c4f3f3f42a476c77b0fc47e6ab0e27d026b37a7c",
+        "size_bytes": 603
+      }
+    },
+    "scan": {
+      "report": {
+        "path": "../model_branch_successors_6901_7050/successors.json",
+        "sha256": "def0871ffd5116395396c9156b175b38d4bd7820317b428a4323ac2dbe38e33c",
+        "size_bytes": 2486828
+      },
+      "verification": {
+        "path": "../model_branch_successors_6901_7050/verification.json",
+        "sha256": "ccca59fffdcf2497896800afb2e10bad3894a0b65467060e25101b80c51436f9",
+        "size_bytes": 704
+      }
+    },
+    "window": {
+      "path": "../opening_tail_window_holdout_4951_5000/verification.json",
+      "sha256": "a814cec4985bad7f98ee2befe90a74bb3b85371abc7310ef48c421836ccb5258",
+      "size_bytes": 1730
+    }
+  },
+  "reserved_validation_deals": [
+    7101,
+    7102,
+    7103,
+    7104,
+    7105,
+    7106,
+    7107,
+    7108,
+    7109,
+    7110,
+    7111,
+    7112,
+    7113,
+    7114,
+    7115,
+    7116,
+    7117,
+    7118,
+    7119,
+    7120,
+    7121,
+    7122,
+    7123,
+    7124,
+    7125,
+    7126,
+    7127,
+    7128,
+    7129,
+    7130,
+    7131,
+    7132,
+    7133,
+    7134,
+    7135,
+    7136,
+    7137,
+    7138,
+    7139,
+    7140,
+    7141,
+    7142,
+    7143,
+    7144,
+    7145,
+    7146,
+    7147,
+    7148,
+    7149,
+    7150
+  ],
+  "settings": {
+    "collapse_symmetries": true,
+    "depth": 199,
+    "normal_additional_nodes": 700,
+    "other_pause": 50,
+    "same_opening_additional_nodes": 1250,
+    "selected_pause": 1080,
+    "selection": "released_700_or_same_opening_full_budget"
+  },
+  "source_deals": [
+    6901,
+    6902,
+    6903,
+    6904,
+    6905,
+    6906,
+    6907,
+    6908,
+    6909,
+    6910,
+    6911,
+    6912,
+    6913,
+    6914,
+    6915,
+    6916,
+    6917,
+    6918,
+    6919,
+    6920,
+    6921,
+    6922,
+    6923,
+    6924,
+    6925,
+    6926,
+    6927,
+    6928,
+    6929,
+    6930,
+    6931,
+    6932,
+    6933,
+    6934,
+    6935,
+    6936,
+    6937,
+    6938,
+    6939,
+    6940,
+    6941,
+    6942,
+    6943,
+    6944,
+    6945,
+    6946,
+    6947,
+    6948,
+    6949,
+    6950,
+    6951,
+    6952,
+    6953,
+    6954,
+    6955,
+    6956,
+    6957,
+    6958,
+    6959,
+    6960,
+    6961,
+    6962,
+    6963,
+    6964,
+    6965,
+    6966,
+    6967,
+    6968,
+    6969,
+    6970,
+    6971,
+    6972,
+    6973,
+    6974,
+    6975,
+    6976,
+    6977,
+    6978,
+    6979,
+    6980,
+    6981,
+    6982,
+    6983,
+    6984,
+    6985,
+    6986,
+    6987,
+    6988,
+    6989,
+    6990,
+    6991,
+    6992,
+    6993,
+    6994,
+    6995,
+    6996,
+    6997,
+    6998,
+    6999,
+    7000,
+    7001,
+    7002,
+    7003,
+    7004,
+    7005,
+    7006,
+    7007,
+    7008,
+    7009,
+    7010,
+    7011,
+    7012,
+    7013,
+    7014,
+    7015,
+    7016,
+    7017,
+    7018,
+    7019,
+    7020,
+    7021,
+    7022,
+    7023,
+    7024,
+    7025,
+    7026,
+    7027,
+    7028,
+    7029,
+    7030,
+    7031,
+    7032,
+    7033,
+    7034,
+    7035,
+    7036,
+    7037,
+    7038,
+    7039,
+    7040,
+    7041,
+    7042,
+    7043,
+    7044,
+    7045,
+    7046,
+    7047,
+    7048,
+    7049,
+    7050,
+    7051,
+    7052,
+    7053,
+    7054,
+    7055,
+    7056,
+    7057,
+    7058,
+    7059,
+    7060,
+    7061,
+    7062,
+    7063,
+    7064,
+    7065,
+    7066,
+    7067,
+    7068,
+    7069,
+    7070,
+    7071,
+    7072,
+    7073,
+    7074,
+    7075,
+    7076,
+    7077,
+    7078,
+    7079,
+    7080,
+    7081,
+    7082,
+    7083,
+    7084,
+    7085,
+    7086,
+    7087,
+    7088,
+    7089,
+    7090,
+    7091,
+    7092,
+    7093,
+    7094,
+    7095,
+    7096,
+    7097,
+    7098,
+    7099,
+    7100
+  ],
+  "summary": {
+    "allocations": {
+      "1250": 5,
+      "700": 16
+    },
+    "archived_terminal_retries_checked": 4,
+    "deals": 21,
+    "methods": {
+      "resume_other_finalist": {
+        "extra_expanded_nodes": 12262,
+        "paired_vs_selected": {
+          "both": [],
+          "candidate_only": [],
+          "control_only": [
+            6934
+          ]
+        },
+        "winning_seeds": []
+      },
+      "resume_selected": {
+        "extra_expanded_nodes": 13521,
+        "paired_vs_selected": {
+          "both": [
+            6934
+          ],
+          "candidate_only": [],
+          "control_only": []
+        },
+        "winning_seeds": [
+          6934
+        ]
+      }
+    }
+  }
+}
