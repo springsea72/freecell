@@ -4227,6 +4227,24 @@ python -B -m benchmarks.analyze_matched_opening_labels --verification reports/ot
 python -B -m benchmarks.train_matched_opening_pause_values --previous-fit-verification reports/opening_pause_value_extension_4651_5900/verification.json --labels-verification reports/matched_opening_labels_7101_7200/verification.json --output-dir reports/matched_opening_pause_value_folds_4651_7200_reproduction
 ~~~
 
+### 扩充首档价值读出的独立 50 局对照
+
+7201–7250 与此前 3,450 个评估发牌、两份读出的训练／回顾发牌及冻结模型训练与校准发牌隔离。三组沿用真实终端的初始路由、八候选、20／50 节点探测、两个晋级位以及冻结的最终评分，均关闭追加补搜。只有 20 节点的晋级评分不同。每局由真实终端生成基线，学习读出在同一求解器的实验入口实跑。
+
+| 首档评分 | 解出 | 相对冻结新增／丢失 | 分支展开 | 总展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结 | 38/50 | 0／0 | 242 | 68,766 |
+| 61 局平衡二分类读出 | 38/50 | 0／0 | 230 | 68,754 |
+| 74 局同局成对读出 | 38/50 | 0／0 | 230 | 68,754 |
+
+35 局走首轮通道，14 局走原队列，只有 7236 触发模型分支。该局八候选在 1,080 节点内有 4 个可解首步。冻结晋级坐标 13、6 并选中 6，61 局读出晋级 13、33，74 局读出晋级 33、15。两份学习读出最终均选中 33 并获胜，胜局路径完全相同。最新读出的晋级位只覆盖 1 个可解首步，其他两种评分各覆盖 2 个。现行入口继续使用冻结评分，下一组将原样复测。
+
+两次完整运行分别核对 50 次真实终端基线及 150 个配对结果，报告及 39 份胜局轨迹逐字节一致。独立复搜八候选的固定预算结果、12 个不同的暂停上限，并从暂停牌面重算两级评分。 [独立逐局对照](../reports/matched_opening_value_holdout_7201_7250/comparison.json) · [独立验收](../reports/matched_opening_value_holdout_7201_7250/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_matched_opening_value_holdout --verification reports/matched_opening_pause_value_folds_4651_7200/verification.json --output-dir reports/matched_opening_value_holdout_7201_7250_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

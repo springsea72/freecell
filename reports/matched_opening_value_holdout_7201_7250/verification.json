@@ -1,0 +1,17 @@
+{
+  "actual_staged_searches_reproduced": 3,
+  "byte_identical_files": 40,
+  "byte_identical_reproduction": true,
+  "distinct_pause_limits_independently_checked": 12,
+  "exact_replayed_winning_traces": 39,
+  "fixed_shortlist_searches_independently_rechecked": 8,
+  "paired_policy_outcomes_reproduced": 150,
+  "partition_seed_disjointness_verified": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "aa2b3e66d074cef73ad6f4b2def3c7e1526b6e81f09d16ef8642d46491b3c625",
+    "size_bytes": 144548
+  },
+  "summary_independently_recounted": true,
+  "terminal_baselines_reproduced": 50
+}
