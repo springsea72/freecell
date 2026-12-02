@@ -3585,6 +3585,22 @@ python -B -m benchmarks.verify_opening_retry_split_cli --verification reports/op
 python -B -m benchmarks.verify_split_opening_retry_gui --verification reports/autoplay_split_opening_retry/verification.json --output-dir reports/desktop_split_opening_retry_reproduction
 ~~~
 
+### 固定拆分的终端独立 50 局对照
+
+用同一归档核验记录，对预留发牌 6401–6450 分别运行 `autoplay.py --fusion-two-stage` 和加 `--split-opening-retry` 的命令。核对新发牌与训练、回顾及此前 2,650 局对照的隔离，逐局检查分流、探测预算、首步和实际展开。35 个已有胜局的两份终端输出逐字节一致，每份都用其保存的参数精确重跑。启用拆分补搜的命令在失败时均保留了已有的目标文件。复跑整批得到相同的核验记录和全部 35 份轨迹。
+
+| 发牌范围 | 两级筛选解出 | 拆分补搜解出 | 补搜触发 | 追加展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 6401–6450 | 35/50 | 35/50 | 6 | 6,100 |
+| 6301–6400 | 79/100 | 80/100 | 4 | 3,337 |
+| 6301–6450 | 114/150 | 115/150 | 10 | 9,437 |
+
+新批次的 6418、6442 同首步，给原队列追加 1,250 节点。6415、6420、6422、6423 先续搜后融合重搜，四个 550 节点阶段共展开 1,326 个节点，均未获胜。三批合计五个 550 节点阶段共展开 1,582 个节点，唯一新增胜局 6347 来自原队列续搜。新批次还有 9 局在原初始队列累计 5,000 节点后未解，拆分补搜的触发条件未覆盖这些局。 [逐局核验](../reports/opening_retry_split_cli_holdout_6401_6450/verification.json)
+
+~~~powershell
+python -B -m benchmarks.compare_opening_retry_split_cli --verification reports/opening_retry_split_holdout_6351_6400/verification.json --output-dir reports/opening_retry_split_cli_holdout_6401_6450_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

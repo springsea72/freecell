@@ -1,0 +1,2783 @@
+{
+  "cases": [
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "772",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 772,
+        "explored_nodes": 772,
+        "generated_nodes": 2082,
+        "max_frontier": 1309,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 87,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 772,
+        "trace": {
+          "path": "traces/seed_006401/primary.json",
+          "sha256": "8cd96673fa65f359f496aaea08400f441935bb998563fa13dbf61f2ba5b0b545",
+          "size_bytes": 10044
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6401,
+      "split": {
+        "expanded_nodes": 772,
+        "explored_nodes": 772,
+        "generated_nodes": 2082,
+        "max_frontier": 1309,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 87,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 772,
+        "trace": {
+          "path": "traces/seed_006401/primary.json",
+          "sha256": "8cd96673fa65f359f496aaea08400f441935bb998563fa13dbf61f2ba5b0b545",
+          "size_bytes": 10044
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "113",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 113,
+        "explored_nodes": 113,
+        "generated_nodes": 843,
+        "max_frontier": 731,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 93,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 113,
+        "trace": {
+          "path": "traces/seed_006402/primary.json",
+          "sha256": "76cfce578333f27163ff44a8893d42e7063bf899377594504e6c0a7530dcece6",
+          "size_bytes": 10694
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6402,
+      "split": {
+        "expanded_nodes": 113,
+        "explored_nodes": 113,
+        "generated_nodes": 843,
+        "max_frontier": 731,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 93,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 113,
+        "trace": {
+          "path": "traces/seed_006402/primary.json",
+          "sha256": "76cfce578333f27163ff44a8893d42e7063bf899377594504e6c0a7530dcece6",
+          "size_bytes": 10694
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "476",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 476,
+        "explored_nodes": 476,
+        "generated_nodes": 1409,
+        "max_frontier": 931,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 91,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 476,
+        "trace": {
+          "path": "traces/seed_006403/primary.json",
+          "sha256": "469e8a9e82054dffd1f21a95b6ea4bc699a4371bf7751680c534eb82efa2ea36",
+          "size_bytes": 10485
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6403,
+      "split": {
+        "expanded_nodes": 476,
+        "explored_nodes": 476,
+        "generated_nodes": 1409,
+        "max_frontier": 931,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 91,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 476,
+        "trace": {
+          "path": "traces/seed_006403/primary.json",
+          "sha256": "469e8a9e82054dffd1f21a95b6ea4bc699a4371bf7751680c534eb82efa2ea36",
+          "size_bytes": 10485
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "761",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 761,
+        "explored_nodes": 761,
+        "generated_nodes": 2183,
+        "max_frontier": 1418,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 100,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 761,
+        "trace": {
+          "path": "traces/seed_006404/primary.json",
+          "sha256": "2cf4ccd4b8bb66ebd5943620f37b8c9744baf3e89fec2ef51a2a62841d46e2ad",
+          "size_bytes": 11466
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6404,
+      "split": {
+        "expanded_nodes": 761,
+        "explored_nodes": 761,
+        "generated_nodes": 2183,
+        "max_frontier": 1418,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 100,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 761,
+        "trace": {
+          "path": "traces/seed_006404/primary.json",
+          "sha256": "2cf4ccd4b8bb66ebd5943620f37b8c9744baf3e89fec2ef51a2a62841d46e2ad",
+          "size_bytes": 11466
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1597",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 1597,
+        "explored_nodes": 1597,
+        "generated_nodes": 2526,
+        "max_frontier": 930,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 98,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1597,
+        "trace": {
+          "path": "traces/seed_006405/primary.json",
+          "sha256": "2809ae401653be2e34e071c9af1c2bec0dc92db2134c40bfac207f7f9a27d862",
+          "size_bytes": 11249
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6405,
+      "split": {
+        "expanded_nodes": 1597,
+        "explored_nodes": 1597,
+        "generated_nodes": 2526,
+        "max_frontier": 930,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 98,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1597,
+        "trace": {
+          "path": "traces/seed_006405/primary.json",
+          "sha256": "2809ae401653be2e34e071c9af1c2bec0dc92db2134c40bfac207f7f9a27d862",
+          "size_bytes": 11249
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "144",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 144,
+        "explored_nodes": 144,
+        "generated_nodes": 816,
+        "max_frontier": 673,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 105,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 144,
+        "trace": {
+          "path": "traces/seed_006406/primary.json",
+          "sha256": "ccd64042eff36b6e846ccfb0498c633ef430e23884fade6b3bc4255bddcee7b9",
+          "size_bytes": 12019
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6406,
+      "split": {
+        "expanded_nodes": 144,
+        "explored_nodes": 144,
+        "generated_nodes": 816,
+        "max_frontier": 673,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 105,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 144,
+        "trace": {
+          "path": "traces/seed_006406/primary.json",
+          "sha256": "ccd64042eff36b6e846ccfb0498c633ef430e23884fade6b3bc4255bddcee7b9",
+          "size_bytes": 12019
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "352",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 352,
+        "explored_nodes": 352,
+        "generated_nodes": 987,
+        "max_frontier": 636,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 114,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 352,
+        "trace": {
+          "path": "traces/seed_006407/primary.json",
+          "sha256": "4a051f572fc336fc706c24ee5f9b49ae8a779fe42625cf9772d4490b6dca29e7",
+          "size_bytes": 13000
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6407,
+      "split": {
+        "expanded_nodes": 352,
+        "explored_nodes": 352,
+        "generated_nodes": 987,
+        "max_frontier": 636,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 114,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 352,
+        "trace": {
+          "path": "traces/seed_006407/primary.json",
+          "sha256": "4a051f572fc336fc706c24ee5f9b49ae8a779fe42625cf9772d4490b6dca29e7",
+          "size_bytes": 13000
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "449",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 449,
+        "explored_nodes": 449,
+        "generated_nodes": 1367,
+        "max_frontier": 910,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 113,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 449,
+        "trace": {
+          "path": "traces/seed_006408/primary.json",
+          "sha256": "d439cf2771a107cb1337045b705e7df2b597e2b80b8fa9e02cc7bcb5af3e4a0e",
+          "size_bytes": 12884
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6408,
+      "split": {
+        "expanded_nodes": 449,
+        "explored_nodes": 449,
+        "generated_nodes": 1367,
+        "max_frontier": 910,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 113,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 449,
+        "trace": {
+          "path": "traces/seed_006408/primary.json",
+          "sha256": "d439cf2771a107cb1337045b705e7df2b597e2b80b8fa9e02cc7bcb5af3e4a0e",
+          "size_bytes": 12884
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "559",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 559,
+        "explored_nodes": 559,
+        "generated_nodes": 1619,
+        "max_frontier": 1061,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 102,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 559,
+        "trace": {
+          "path": "traces/seed_006409/primary.json",
+          "sha256": "b97902f45d2670c46fea638c67b9d0b903b103da0b122256f1cbae35451a502b",
+          "size_bytes": 11678
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6409,
+      "split": {
+        "expanded_nodes": 559,
+        "explored_nodes": 559,
+        "generated_nodes": 1619,
+        "max_frontier": 1061,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 102,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 559,
+        "trace": {
+          "path": "traces/seed_006409/primary.json",
+          "sha256": "b97902f45d2670c46fea638c67b9d0b903b103da0b122256f1cbae35451a502b",
+          "size_bytes": 11678
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "130",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 130,
+        "explored_nodes": 130,
+        "generated_nodes": 838,
+        "max_frontier": 709,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 81,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 130,
+        "trace": {
+          "path": "traces/seed_006410/primary.json",
+          "sha256": "f0fb9c49074393e8ebde5af7998ebd1b6b9be4ea6bfdf875f5640577f44a7464",
+          "size_bytes": 9386
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6410,
+      "split": {
+        "expanded_nodes": 130,
+        "explored_nodes": 130,
+        "generated_nodes": 838,
+        "max_frontier": 709,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 81,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 130,
+        "trace": {
+          "path": "traces/seed_006410/primary.json",
+          "sha256": "f0fb9c49074393e8ebde5af7998ebd1b6b9be4ea6bfdf875f5640577f44a7464",
+          "size_bytes": 9386
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "2944",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "20"
+      },
+      "primary": {
+        "expanded_nodes": 4463,
+        "explored_nodes": 4900,
+        "generated_nodes": 4999,
+        "max_frontier": 487,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4463
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6411,
+      "split": {
+        "expanded_nodes": 4463,
+        "explored_nodes": 4900,
+        "generated_nodes": 4999,
+        "max_frontier": 487,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4463
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "178",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 178,
+        "explored_nodes": 178,
+        "generated_nodes": 1131,
+        "max_frontier": 954,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 121,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 178,
+        "trace": {
+          "path": "traces/seed_006412/primary.json",
+          "sha256": "72c8226c39ddce44565c0cd280c06d4b7c98086678486d756d7c1cd604476264",
+          "size_bytes": 13768
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6412,
+      "split": {
+        "expanded_nodes": 178,
+        "explored_nodes": 178,
+        "generated_nodes": 1131,
+        "max_frontier": 954,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 121,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 178,
+        "trace": {
+          "path": "traces/seed_006412/primary.json",
+          "sha256": "72c8226c39ddce44565c0cd280c06d4b7c98086678486d756d7c1cd604476264",
+          "size_bytes": 13768
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "197",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 197,
+        "explored_nodes": 197,
+        "generated_nodes": 919,
+        "max_frontier": 723,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 197,
+        "trace": {
+          "path": "traces/seed_006413/primary.json",
+          "sha256": "b8c301106dcc6d4efd3eb858179bb554c68609c2bea5b3a61fa8a9b4a0e7a9d4",
+          "size_bytes": 11896
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6413,
+      "split": {
+        "expanded_nodes": 197,
+        "explored_nodes": 197,
+        "generated_nodes": 919,
+        "max_frontier": 723,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 197,
+        "trace": {
+          "path": "traces/seed_006413/primary.json",
+          "sha256": "b8c301106dcc6d4efd3eb858179bb554c68609c2bea5b3a61fa8a9b4a0e7a9d4",
+          "size_bytes": 11896
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "339",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 339,
+        "explored_nodes": 339,
+        "generated_nodes": 1344,
+        "max_frontier": 1005,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 124,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 339,
+        "trace": {
+          "path": "traces/seed_006414/primary.json",
+          "sha256": "647ce259687fc15f81ccec7b941105fa4c78574d4289c21672d1c2a0ecf39fdd",
+          "size_bytes": 14092
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6414,
+      "split": {
+        "expanded_nodes": 339,
+        "explored_nodes": 339,
+        "generated_nodes": 1344,
+        "max_frontier": 1005,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 124,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 339,
+        "trace": {
+          "path": "traces/seed_006414/primary.json",
+          "sha256": "647ce259687fc15f81ccec7b941105fa4c78574d4289c21672d1c2a0ecf39fdd",
+          "size_bytes": 14092
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 1250,
+      "extra_expanded_nodes": 834,
+      "first_stage": {
+        "first_peak_expansion": "151",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "11"
+      },
+      "primary": {
+        "expanded_nodes": 850,
+        "explored_nodes": 1023,
+        "generated_nodes": 1079,
+        "max_frontier": 215,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 6,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 2
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 3963
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6415,
+      "split": {
+        "expanded_nodes": 303,
+        "explored_nodes": 547,
+        "generated_nodes": 549,
+        "max_frontier": 247,
+        "node_limit": 550,
+        "opening": {
+          "count": 1,
+          "from_idx": 4,
+          "move_type": "COL_TO_HOME",
+          "to_idx": null
+        },
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "solved": false,
+        "total_expanded_nodes": 4797
+      },
+      "stages": [
+        {
+          "expanded_nodes": 531,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 6,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 2
+          },
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 303,
+          "method": "restart_fusion",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 4,
+            "move_type": "COL_TO_HOME",
+            "to_idx": null
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ]
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "232",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 232,
+        "explored_nodes": 232,
+        "generated_nodes": 1043,
+        "max_frontier": 812,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 102,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 232,
+        "trace": {
+          "path": "traces/seed_006416/primary.json",
+          "sha256": "66aad507524e7b702045fc6ee880e8ee7fc03005f925084a873cde0740db206c",
+          "size_bytes": 11683
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6416,
+      "split": {
+        "expanded_nodes": 232,
+        "explored_nodes": 232,
+        "generated_nodes": 1043,
+        "max_frontier": 812,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 102,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 232,
+        "trace": {
+          "path": "traces/seed_006416/primary.json",
+          "sha256": "66aad507524e7b702045fc6ee880e8ee7fc03005f925084a873cde0740db206c",
+          "size_bytes": 11683
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "403",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "17"
+      },
+      "primary": {
+        "expanded_nodes": 3866,
+        "explored_nodes": 4789,
+        "generated_nodes": 4999,
+        "max_frontier": 1109,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3866
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6417,
+      "split": {
+        "expanded_nodes": 3866,
+        "explored_nodes": 4789,
+        "generated_nodes": 4999,
+        "max_frontier": 1109,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3866
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 1250,
+      "extra_expanded_nodes": 961,
+      "first_stage": {
+        "first_peak_expansion": "210",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "12"
+      },
+      "primary": {
+        "expanded_nodes": 851,
+        "explored_nodes": 970,
+        "generated_nodes": 1079,
+        "max_frontier": 300,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 3,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 3996
+      },
+      "route": "model_branch",
+      "same_opening": true,
+      "seed": 6418,
+      "split": {
+        "expanded_nodes": 1812,
+        "explored_nodes": 2156,
+        "generated_nodes": 2329,
+        "max_frontier": 395,
+        "node_limit": 2330,
+        "opening": {
+          "count": 1,
+          "from_idx": 3,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "solved": false,
+        "total_expanded_nodes": 4957
+      },
+      "stages": [
+        {
+          "expanded_nodes": 961,
+          "method": "resume_selected",
+          "node_limit": 2330,
+          "nodes_allocated": 1250,
+          "opening": {
+            "count": 1,
+            "from_idx": 3,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ]
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "93",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 93,
+        "explored_nodes": 93,
+        "generated_nodes": 820,
+        "max_frontier": 728,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 85,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 93,
+        "trace": {
+          "path": "traces/seed_006419/primary.json",
+          "sha256": "c3813fe155849b0375eca456c87a90d321d7585366b74bc6a9a66511309ccf6d",
+          "size_bytes": 9819
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6419,
+      "split": {
+        "expanded_nodes": 93,
+        "explored_nodes": 93,
+        "generated_nodes": 820,
+        "max_frontier": 728,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 85,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 93,
+        "trace": {
+          "path": "traces/seed_006419/primary.json",
+          "sha256": "c3813fe155849b0375eca456c87a90d321d7585366b74bc6a9a66511309ccf6d",
+          "size_bytes": 9819
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 1250,
+      "extra_expanded_nodes": 1093,
+      "first_stage": {
+        "first_peak_expansion": "40",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "9"
+      },
+      "primary": {
+        "expanded_nodes": 551,
+        "explored_nodes": 1080,
+        "generated_nodes": 1079,
+        "max_frontier": 529,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_COL",
+          "to_idx": 3
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 3460
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6420,
+      "split": {
+        "expanded_nodes": 281,
+        "explored_nodes": 519,
+        "generated_nodes": 549,
+        "max_frontier": 269,
+        "node_limit": 550,
+        "opening": {
+          "count": 1,
+          "from_idx": 5,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "solved": false,
+        "total_expanded_nodes": 4553
+      },
+      "stages": [
+        {
+          "expanded_nodes": 812,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_COL",
+            "to_idx": 3
+          },
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 281,
+          "method": "restart_fusion",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ]
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "210",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 210,
+        "explored_nodes": 210,
+        "generated_nodes": 904,
+        "max_frontier": 695,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 210,
+        "trace": {
+          "path": "traces/seed_006421/primary.json",
+          "sha256": "8087183e65fa49aabcbf1aeb006279d596cab2ca4ae6fcda5ab5e75773f53c13",
+          "size_bytes": 11904
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6421,
+      "split": {
+        "expanded_nodes": 210,
+        "explored_nodes": 210,
+        "generated_nodes": 904,
+        "max_frontier": 695,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 210,
+        "trace": {
+          "path": "traces/seed_006421/primary.json",
+          "sha256": "8087183e65fa49aabcbf1aeb006279d596cab2ca4ae6fcda5ab5e75773f53c13",
+          "size_bytes": 11904
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 1250,
+      "extra_expanded_nodes": 1055,
+      "first_stage": {
+        "first_peak_expansion": "133",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "11"
+      },
+      "primary": {
+        "expanded_nodes": 781,
+        "explored_nodes": 1068,
+        "generated_nodes": 1079,
+        "max_frontier": 296,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 5,
+          "move_type": "COL_TO_COL",
+          "to_idx": 0
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 4148
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6422,
+      "split": {
+        "expanded_nodes": 332,
+        "explored_nodes": 545,
+        "generated_nodes": 549,
+        "max_frontier": 220,
+        "node_limit": 550,
+        "opening": {
+          "count": 1,
+          "from_idx": 1,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "solved": false,
+        "total_expanded_nodes": 5203
+      },
+      "stages": [
+        {
+          "expanded_nodes": 723,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 5,
+            "move_type": "COL_TO_COL",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 332,
+          "method": "restart_fusion",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 1,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ]
+    },
+    {
+      "additional_nodes_allocated": 1250,
+      "extra_expanded_nodes": 1021,
+      "first_stage": {
+        "first_peak_expansion": "33",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "4"
+      },
+      "primary": {
+        "expanded_nodes": 958,
+        "explored_nodes": 1044,
+        "generated_nodes": 1079,
+        "max_frontier": 135,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 7,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 4310
+      },
+      "route": "model_branch",
+      "same_opening": false,
+      "seed": 6423,
+      "split": {
+        "expanded_nodes": 410,
+        "explored_nodes": 532,
+        "generated_nodes": 549,
+        "max_frontier": 134,
+        "node_limit": 550,
+        "opening": {
+          "count": 1,
+          "from_idx": 3,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "solved": false,
+        "total_expanded_nodes": 5331
+      },
+      "stages": [
+        {
+          "expanded_nodes": 611,
+          "method": "resume_selected",
+          "node_limit": 1780,
+          "nodes_allocated": 700,
+          "opening": {
+            "count": 1,
+            "from_idx": 7,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        },
+        {
+          "expanded_nodes": 410,
+          "method": "restart_fusion",
+          "node_limit": 550,
+          "nodes_allocated": 550,
+          "opening": {
+            "count": 1,
+            "from_idx": 3,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ]
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1598",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "14"
+      },
+      "primary": {
+        "expanded_nodes": 4009,
+        "explored_nodes": 4836,
+        "generated_nodes": 4999,
+        "max_frontier": 986,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4009
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6424,
+      "split": {
+        "expanded_nodes": 4009,
+        "explored_nodes": 4836,
+        "generated_nodes": 4999,
+        "max_frontier": 986,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4009
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "244",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 244,
+        "explored_nodes": 244,
+        "generated_nodes": 1163,
+        "max_frontier": 919,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 96,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 244,
+        "trace": {
+          "path": "traces/seed_006425/primary.json",
+          "sha256": "e4100cb4b20d6adf088872fcb41dd85c6631ac8e25058f5cc0807b6947518dea",
+          "size_bytes": 11022
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6425,
+      "split": {
+        "expanded_nodes": 244,
+        "explored_nodes": 244,
+        "generated_nodes": 1163,
+        "max_frontier": 919,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 96,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 244,
+        "trace": {
+          "path": "traces/seed_006425/primary.json",
+          "sha256": "e4100cb4b20d6adf088872fcb41dd85c6631ac8e25058f5cc0807b6947518dea",
+          "size_bytes": 11022
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "658",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 658,
+        "explored_nodes": 658,
+        "generated_nodes": 1809,
+        "max_frontier": 1139,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 114,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 658,
+        "trace": {
+          "path": "traces/seed_006426/primary.json",
+          "sha256": "c27a3a230604ea68665c1a1920811ffb4bc088c3724d84081f9eb3c9e775da04",
+          "size_bytes": 13004
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6426,
+      "split": {
+        "expanded_nodes": 658,
+        "explored_nodes": 658,
+        "generated_nodes": 1809,
+        "max_frontier": 1139,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 114,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 658,
+        "trace": {
+          "path": "traces/seed_006426/primary.json",
+          "sha256": "c27a3a230604ea68665c1a1920811ffb4bc088c3724d84081f9eb3c9e775da04",
+          "size_bytes": 13004
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1393",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "12"
+      },
+      "primary": {
+        "expanded_nodes": 3029,
+        "explored_nodes": 4626,
+        "generated_nodes": 4999,
+        "max_frontier": 1907,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3029
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6427,
+      "split": {
+        "expanded_nodes": 3029,
+        "explored_nodes": 4626,
+        "generated_nodes": 4999,
+        "max_frontier": 1907,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3029
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1293",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 1293,
+        "explored_nodes": 1293,
+        "generated_nodes": 2425,
+        "max_frontier": 1127,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1293,
+        "trace": {
+          "path": "traces/seed_006428/primary.json",
+          "sha256": "d15497df411d0766e5378940f45272052774795cfd905aafc4cd4b8dfe7583b5",
+          "size_bytes": 12680
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6428,
+      "split": {
+        "expanded_nodes": 1293,
+        "explored_nodes": 1293,
+        "generated_nodes": 2425,
+        "max_frontier": 1127,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1293,
+        "trace": {
+          "path": "traces/seed_006428/primary.json",
+          "sha256": "d15497df411d0766e5378940f45272052774795cfd905aafc4cd4b8dfe7583b5",
+          "size_bytes": 12680
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1329",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 1329,
+        "explored_nodes": 1329,
+        "generated_nodes": 3336,
+        "max_frontier": 1990,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1329,
+        "trace": {
+          "path": "traces/seed_006429/primary.json",
+          "sha256": "804e7e31a5c38f515f8a70ad140ed034d8152f42bae589be2cc45ae9f6197325",
+          "size_bytes": 11907
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6429,
+      "split": {
+        "expanded_nodes": 1329,
+        "explored_nodes": 1329,
+        "generated_nodes": 3336,
+        "max_frontier": 1990,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1329,
+        "trace": {
+          "path": "traces/seed_006429/primary.json",
+          "sha256": "804e7e31a5c38f515f8a70ad140ed034d8152f42bae589be2cc45ae9f6197325",
+          "size_bytes": 11907
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "203",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 203,
+        "explored_nodes": 203,
+        "generated_nodes": 774,
+        "max_frontier": 572,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 91,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 203,
+        "trace": {
+          "path": "traces/seed_006430/primary.json",
+          "sha256": "9ffe29698e6574893ffb01cb421fdbb4655f98a22aab0d68e87c947c232fa305",
+          "size_bytes": 10484
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6430,
+      "split": {
+        "expanded_nodes": 203,
+        "explored_nodes": 203,
+        "generated_nodes": 774,
+        "max_frontier": 572,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 91,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 203,
+        "trace": {
+          "path": "traces/seed_006430/primary.json",
+          "sha256": "9ffe29698e6574893ffb01cb421fdbb4655f98a22aab0d68e87c947c232fa305",
+          "size_bytes": 10484
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "190",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 190,
+        "explored_nodes": 190,
+        "generated_nodes": 874,
+        "max_frontier": 685,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 190,
+        "trace": {
+          "path": "traces/seed_006431/primary.json",
+          "sha256": "6bd685acbc7e90b68fc12d3935f06669dae8df9ed3cfbb33f1332db7488c1042",
+          "size_bytes": 12669
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6431,
+      "split": {
+        "expanded_nodes": 190,
+        "explored_nodes": 190,
+        "generated_nodes": 874,
+        "max_frontier": 685,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 190,
+        "trace": {
+          "path": "traces/seed_006431/primary.json",
+          "sha256": "6bd685acbc7e90b68fc12d3935f06669dae8df9ed3cfbb33f1332db7488c1042",
+          "size_bytes": 12669
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "230",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 230,
+        "explored_nodes": 230,
+        "generated_nodes": 831,
+        "max_frontier": 598,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 86,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 230,
+        "trace": {
+          "path": "traces/seed_006432/primary.json",
+          "sha256": "58dfb0576c6e5c06aa68ab703f2e3147d44fc3c0c870bc4f7e6783cf01f5754c",
+          "size_bytes": 9927
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6432,
+      "split": {
+        "expanded_nodes": 230,
+        "explored_nodes": 230,
+        "generated_nodes": 831,
+        "max_frontier": 598,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 86,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 230,
+        "trace": {
+          "path": "traces/seed_006432/primary.json",
+          "sha256": "58dfb0576c6e5c06aa68ab703f2e3147d44fc3c0c870bc4f7e6783cf01f5754c",
+          "size_bytes": 9927
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "177",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 177,
+        "explored_nodes": 177,
+        "generated_nodes": 1295,
+        "max_frontier": 1119,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 177,
+        "trace": {
+          "path": "traces/seed_006433/primary.json",
+          "sha256": "8fa59f758270a1efe5597140615532625a97469e3b9fe5f9d7f3adc1a235f4c2",
+          "size_bytes": 11906
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6433,
+      "split": {
+        "expanded_nodes": 177,
+        "explored_nodes": 177,
+        "generated_nodes": 1295,
+        "max_frontier": 1119,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 104,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 177,
+        "trace": {
+          "path": "traces/seed_006433/primary.json",
+          "sha256": "8fa59f758270a1efe5597140615532625a97469e3b9fe5f9d7f3adc1a235f4c2",
+          "size_bytes": 11906
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "98",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 98,
+        "explored_nodes": 98,
+        "generated_nodes": 871,
+        "max_frontier": 774,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 80,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 98,
+        "trace": {
+          "path": "traces/seed_006434/primary.json",
+          "sha256": "5314dc7c917cbc803d2f8c0a6c31ca34591f66cf564e0ab3aa9991ef1b5897a1",
+          "size_bytes": 9268
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6434,
+      "split": {
+        "expanded_nodes": 98,
+        "explored_nodes": 98,
+        "generated_nodes": 871,
+        "max_frontier": 774,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 80,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 98,
+        "trace": {
+          "path": "traces/seed_006434/primary.json",
+          "sha256": "5314dc7c917cbc803d2f8c0a6c31ca34591f66cf564e0ab3aa9991ef1b5897a1",
+          "size_bytes": 9268
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "262",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "23"
+      },
+      "primary": {
+        "expanded_nodes": 3529,
+        "explored_nodes": 4759,
+        "generated_nodes": 4999,
+        "max_frontier": 1471,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3529
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6435,
+      "split": {
+        "expanded_nodes": 3529,
+        "explored_nodes": 4759,
+        "generated_nodes": 4999,
+        "max_frontier": 1471,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3529
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "95",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 95,
+        "explored_nodes": 95,
+        "generated_nodes": 870,
+        "max_frontier": 776,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 85,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 95,
+        "trace": {
+          "path": "traces/seed_006436/primary.json",
+          "sha256": "a09040694a55f127f97c834ea3452b08f4361c8a0eaab630460b6fb7e689028d",
+          "size_bytes": 9815
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6436,
+      "split": {
+        "expanded_nodes": 95,
+        "explored_nodes": 95,
+        "generated_nodes": 870,
+        "max_frontier": 776,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 85,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 95,
+        "trace": {
+          "path": "traces/seed_006436/primary.json",
+          "sha256": "a09040694a55f127f97c834ea3452b08f4361c8a0eaab630460b6fb7e689028d",
+          "size_bytes": 9815
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1400",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 1400,
+        "explored_nodes": 1400,
+        "generated_nodes": 2824,
+        "max_frontier": 1356,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 123,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1400,
+        "trace": {
+          "path": "traces/seed_006437/primary.json",
+          "sha256": "7edac4eff87a0fd4e8ce76edf10d24dbd79518fc19773012f37e329d5c424ae6",
+          "size_bytes": 13986
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6437,
+      "split": {
+        "expanded_nodes": 1400,
+        "explored_nodes": 1400,
+        "generated_nodes": 2824,
+        "max_frontier": 1356,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 123,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1400,
+        "trace": {
+          "path": "traces/seed_006437/primary.json",
+          "sha256": "7edac4eff87a0fd4e8ce76edf10d24dbd79518fc19773012f37e329d5c424ae6",
+          "size_bytes": 13986
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "592",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 592,
+        "explored_nodes": 592,
+        "generated_nodes": 1700,
+        "max_frontier": 1106,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 98,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 592,
+        "trace": {
+          "path": "traces/seed_006438/primary.json",
+          "sha256": "3b70cd74f70924a4c01d49ab279e022f33964f0289cf89498e947527339c1e67",
+          "size_bytes": 11247
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6438,
+      "split": {
+        "expanded_nodes": 592,
+        "explored_nodes": 592,
+        "generated_nodes": 1700,
+        "max_frontier": 1106,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 98,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 592,
+        "trace": {
+          "path": "traces/seed_006438/primary.json",
+          "sha256": "3b70cd74f70924a4c01d49ab279e022f33964f0289cf89498e947527339c1e67",
+          "size_bytes": 11247
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "2444",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "10"
+      },
+      "primary": {
+        "expanded_nodes": 4659,
+        "explored_nodes": 4862,
+        "generated_nodes": 4999,
+        "max_frontier": 325,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4659
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6439,
+      "split": {
+        "expanded_nodes": 4659,
+        "explored_nodes": 4862,
+        "generated_nodes": 4999,
+        "max_frontier": 325,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4659
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1879",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "4"
+      },
+      "primary": {
+        "expanded_nodes": 4100,
+        "explored_nodes": 4612,
+        "generated_nodes": 4999,
+        "max_frontier": 787,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4100
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6440,
+      "split": {
+        "expanded_nodes": 4100,
+        "explored_nodes": 4612,
+        "generated_nodes": 4999,
+        "max_frontier": 787,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4100
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "924",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 924,
+        "explored_nodes": 924,
+        "generated_nodes": 1898,
+        "max_frontier": 863,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 105,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 924,
+        "trace": {
+          "path": "traces/seed_006441/primary.json",
+          "sha256": "7df876770e3bab1ceae804d404d3278df11f8a42ce077109305c03ac384750da",
+          "size_bytes": 12016
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6441,
+      "split": {
+        "expanded_nodes": 924,
+        "explored_nodes": 924,
+        "generated_nodes": 1898,
+        "max_frontier": 863,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 105,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 924,
+        "trace": {
+          "path": "traces/seed_006441/primary.json",
+          "sha256": "7df876770e3bab1ceae804d404d3278df11f8a42ce077109305c03ac384750da",
+          "size_bytes": 12016
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 1250,
+      "extra_expanded_nodes": 1136,
+      "first_stage": {
+        "first_peak_expansion": "100",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "19"
+      },
+      "primary": {
+        "expanded_nodes": 659,
+        "explored_nodes": 1062,
+        "generated_nodes": 1079,
+        "max_frontier": 450,
+        "node_limit": 1080,
+        "opening": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "opening_nodes_allocated": 1250,
+        "opening_probe_phase": "continuation",
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "selected_opening_nodes": 1080,
+        "solved": false,
+        "total_expanded_nodes": 3644
+      },
+      "route": "model_branch",
+      "same_opening": true,
+      "seed": 6442,
+      "split": {
+        "expanded_nodes": 1795,
+        "explored_nodes": 2279,
+        "generated_nodes": 2329,
+        "max_frontier": 541,
+        "node_limit": 2330,
+        "opening": {
+          "count": 1,
+          "from_idx": 2,
+          "move_type": "COL_TO_FREE",
+          "to_idx": 0
+        },
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 1,
+        "solved": false,
+        "total_expanded_nodes": 4780
+      },
+      "stages": [
+        {
+          "expanded_nodes": 1136,
+          "method": "resume_selected",
+          "node_limit": 2330,
+          "nodes_allocated": 1250,
+          "opening": {
+            "count": 1,
+            "from_idx": 2,
+            "move_type": "COL_TO_FREE",
+            "to_idx": 0
+          },
+          "reason": "max_nodes_exceeded"
+        }
+      ]
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "840",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "22"
+      },
+      "primary": {
+        "expanded_nodes": 4259,
+        "explored_nodes": 4894,
+        "generated_nodes": 4999,
+        "max_frontier": 940,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4259
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6443,
+      "split": {
+        "expanded_nodes": 4259,
+        "explored_nodes": 4894,
+        "generated_nodes": 4999,
+        "max_frontier": 940,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 4259
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "104",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 104,
+        "explored_nodes": 104,
+        "generated_nodes": 815,
+        "max_frontier": 712,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 95,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 104,
+        "trace": {
+          "path": "traces/seed_006444/primary.json",
+          "sha256": "1139ec628193e646c7776d794273070e1e5aa3a1c78e5a6c16b9c6a024d18ffb",
+          "size_bytes": 10916
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6444,
+      "split": {
+        "expanded_nodes": 104,
+        "explored_nodes": 104,
+        "generated_nodes": 815,
+        "max_frontier": 712,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 95,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 104,
+        "trace": {
+          "path": "traces/seed_006444/primary.json",
+          "sha256": "1139ec628193e646c7776d794273070e1e5aa3a1c78e5a6c16b9c6a024d18ffb",
+          "size_bytes": 10916
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "945",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 945,
+        "explored_nodes": 945,
+        "generated_nodes": 1804,
+        "max_frontier": 757,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 91,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 945,
+        "trace": {
+          "path": "traces/seed_006445/primary.json",
+          "sha256": "0e538f4b6cb72802ac5cdcb35d5063d195da9a9d0085b106b8d39b1f3fd06481",
+          "size_bytes": 10471
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6445,
+      "split": {
+        "expanded_nodes": 945,
+        "explored_nodes": 945,
+        "generated_nodes": 1804,
+        "max_frontier": 757,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 91,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 945,
+        "trace": {
+          "path": "traces/seed_006445/primary.json",
+          "sha256": "0e538f4b6cb72802ac5cdcb35d5063d195da9a9d0085b106b8d39b1f3fd06481",
+          "size_bytes": 10471
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "187",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 187,
+        "explored_nodes": 187,
+        "generated_nodes": 940,
+        "max_frontier": 754,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 93,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 187,
+        "trace": {
+          "path": "traces/seed_006446/primary.json",
+          "sha256": "e3f6fa6df4c559203007046ccc91b0b647295ebf36e62061447b8f9d94b2312e",
+          "size_bytes": 10698
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6446,
+      "split": {
+        "expanded_nodes": 187,
+        "explored_nodes": 187,
+        "generated_nodes": 940,
+        "max_frontier": 754,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 93,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 187,
+        "trace": {
+          "path": "traces/seed_006446/primary.json",
+          "sha256": "e3f6fa6df4c559203007046ccc91b0b647295ebf36e62061447b8f9d94b2312e",
+          "size_bytes": 10698
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "1430",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 1430,
+        "explored_nodes": 1430,
+        "generated_nodes": 2218,
+        "max_frontier": 782,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1430,
+        "trace": {
+          "path": "traces/seed_006447/primary.json",
+          "sha256": "95900929bdc9654b6c29624c527a1a3648d250eac8f00a93f9115f2a9ea00815",
+          "size_bytes": 12673
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6447,
+      "split": {
+        "expanded_nodes": 1430,
+        "explored_nodes": 1430,
+        "generated_nodes": 2218,
+        "max_frontier": 782,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 111,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 1430,
+        "trace": {
+          "path": "traces/seed_006447/primary.json",
+          "sha256": "95900929bdc9654b6c29624c527a1a3648d250eac8f00a93f9115f2a9ea00815",
+          "size_bytes": 12673
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "623",
+        "first_stage_reason": "max_nodes_exceeded",
+        "peak_foundation_cards": "7"
+      },
+      "primary": {
+        "expanded_nodes": 3279,
+        "explored_nodes": 4227,
+        "generated_nodes": 4999,
+        "max_frontier": 1442,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3279
+      },
+      "route": "continuation",
+      "same_opening": false,
+      "seed": 6448,
+      "split": {
+        "expanded_nodes": 3279,
+        "explored_nodes": 4227,
+        "generated_nodes": 4999,
+        "max_frontier": 1442,
+        "node_limit": 5000,
+        "opening": null,
+        "path_length": 0,
+        "reason": "max_nodes_exceeded",
+        "search_start_step": 0,
+        "solved": false,
+        "total_expanded_nodes": 3279
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "368",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 368,
+        "explored_nodes": 368,
+        "generated_nodes": 1304,
+        "max_frontier": 936,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 96,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 368,
+        "trace": {
+          "path": "traces/seed_006449/primary.json",
+          "sha256": "8096df63bd5b1891c99decd50d5ca9e1579702ee9f3efd1b4180be314795519a",
+          "size_bytes": 11024
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6449,
+      "split": {
+        "expanded_nodes": 368,
+        "explored_nodes": 368,
+        "generated_nodes": 1304,
+        "max_frontier": 936,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 96,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 368,
+        "trace": {
+          "path": "traces/seed_006449/primary.json",
+          "sha256": "8096df63bd5b1891c99decd50d5ca9e1579702ee9f3efd1b4180be314795519a",
+          "size_bytes": 11024
+        }
+      },
+      "stages": []
+    },
+    {
+      "additional_nodes_allocated": 0,
+      "extra_expanded_nodes": 0,
+      "first_stage": {
+        "first_peak_expansion": "170",
+        "first_stage_reason": "won",
+        "peak_foundation_cards": "51"
+      },
+      "primary": {
+        "expanded_nodes": 170,
+        "explored_nodes": 170,
+        "generated_nodes": 1092,
+        "max_frontier": 922,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 122,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 170,
+        "trace": {
+          "path": "traces/seed_006450/primary.json",
+          "sha256": "bbf1de9815c23401dbdf4e2842adcbb82850e81e87add787e164f6df9ffadbbe",
+          "size_bytes": 13867
+        }
+      },
+      "route": "first_stage",
+      "same_opening": false,
+      "seed": 6450,
+      "split": {
+        "expanded_nodes": 170,
+        "explored_nodes": 170,
+        "generated_nodes": 1092,
+        "max_frontier": 922,
+        "node_limit": 3750,
+        "opening": null,
+        "path_length": 122,
+        "reason": "won",
+        "search_start_step": 0,
+        "solved": true,
+        "total_expanded_nodes": 170,
+        "trace": {
+          "path": "traces/seed_006450/primary.json",
+          "sha256": "bbf1de9815c23401dbdf4e2842adcbb82850e81e87add787e164f6df9ffadbbe",
+          "size_bytes": 13867
+        }
+      },
+      "stages": []
+    }
+  ],
+  "deals": [
+    6401,
+    6402,
+    6403,
+    6404,
+    6405,
+    6406,
+    6407,
+    6408,
+    6409,
+    6410,
+    6411,
+    6412,
+    6413,
+    6414,
+    6415,
+    6416,
+    6417,
+    6418,
+    6419,
+    6420,
+    6421,
+    6422,
+    6423,
+    6424,
+    6425,
+    6426,
+    6427,
+    6428,
+    6429,
+    6430,
+    6431,
+    6432,
+    6433,
+    6434,
+    6435,
+    6436,
+    6437,
+    6438,
+    6439,
+    6440,
+    6441,
+    6442,
+    6443,
+    6444,
+    6445,
+    6446,
+    6447,
+    6448,
+    6449,
+    6450
+  ],
+  "exact_replayed_winning_traces": 35,
+  "historical_deals_verified": 2650,
+  "inputs": {
+    "previous_comparison": {
+      "report": {
+        "path": "../opening_retry_split_holdout_6351_6400/comparison.json",
+        "sha256": "09d147207c452e2d4f5dfe7e0c6183b398aa80abbab9b477fd05e67667bb1505",
+        "size_bytes": 55952
+      },
+      "verification": {
+        "path": "../opening_retry_split_holdout_6351_6400/verification.json",
+        "sha256": "e89c9b2763495acdff91ea9165ab6fdbdccf6b4d19f27d1ba25c05a41553861f",
+        "size_bytes": 1341
+      }
+    },
+    "window": {
+      "path": "../opening_tail_window_holdout_4951_5000/verification.json",
+      "sha256": "a814cec4985bad7f98ee2befe90a74bb3b85371abc7310ef48c421836ccb5258",
+      "size_bytes": 1730
+    }
+  },
+  "pooled_summary": {
+    "additional_nodes_allocated": 11950,
+    "additional_wins": [
+      6347
+    ],
+    "attempted_seeds": [
+      6347,
+      6365,
+      6382,
+      6399,
+      6415,
+      6418,
+      6420,
+      6422,
+      6423,
+      6442
+    ],
+    "deals": 150,
+    "extra_expanded_nodes": 9437,
+    "losses": [],
+    "primary": {
+      "solved": 114,
+      "total_expanded_nodes": 204324
+    },
+    "routes": {
+      "continuation": 27,
+      "first_stage": 113,
+      "model_branch": 10
+    },
+    "same_opening_seeds": [
+      6365,
+      6382,
+      6418,
+      6442
+    ],
+    "split": {
+      "solved": 115,
+      "total_expanded_nodes": 213761
+    },
+    "stages": {
+      "restart_fusion": {
+        "attempted_seeds": [
+          6399,
+          6415,
+          6420,
+          6422,
+          6423
+        ],
+        "expanded_nodes": 1582,
+        "winning_seeds": []
+      },
+      "resume_selected": {
+        "attempted_seeds": [
+          6347,
+          6365,
+          6382,
+          6399,
+          6415,
+          6418,
+          6420,
+          6422,
+          6423,
+          6442
+        ],
+        "expanded_nodes": 7855,
+        "winning_seeds": [
+          6347
+        ]
+      }
+    }
+  },
+  "prior_100_summary": {
+    "additional_nodes_allocated": 4450,
+    "additional_wins": [
+      6347
+    ],
+    "attempted_seeds": [
+      6347,
+      6365,
+      6382,
+      6399
+    ],
+    "deals": 100,
+    "extra_expanded_nodes": 3337,
+    "losses": [],
+    "primary": {
+      "solved": 79,
+      "total_expanded_nodes": 128371
+    },
+    "routes": {
+      "continuation": 18,
+      "first_stage": 78,
+      "model_branch": 4
+    },
+    "same_opening_seeds": [
+      6365,
+      6382
+    ],
+    "split": {
+      "solved": 80,
+      "total_expanded_nodes": 131708
+    },
+    "stages": {
+      "restart_fusion": {
+        "attempted_seeds": [
+          6399
+        ],
+        "expanded_nodes": 256,
+        "winning_seeds": []
+      },
+      "resume_selected": {
+        "attempted_seeds": [
+          6347,
+          6365,
+          6382,
+          6399
+        ],
+        "expanded_nodes": 3081,
+        "winning_seeds": [
+          6347
+        ]
+      }
+    }
+  },
+  "settings": {
+    "additional_nodes": 1250,
+    "command": "--fusion-two-stage",
+    "first_stage_nodes": 3750,
+    "max_depth": 200,
+    "shares": [
+      700,
+      550
+    ],
+    "split_flag": "--split-opening-retry",
+    "tail_expansions": 2500
+  },
+  "summary": {
+    "additional_nodes_allocated": 7500,
+    "additional_wins": [],
+    "attempted_seeds": [
+      6415,
+      6418,
+      6420,
+      6422,
+      6423,
+      6442
+    ],
+    "deals": 50,
+    "extra_expanded_nodes": 6100,
+    "losses": [],
+    "primary": {
+      "solved": 35,
+      "total_expanded_nodes": 75953
+    },
+    "routes": {
+      "continuation": 9,
+      "first_stage": 35,
+      "model_branch": 6
+    },
+    "same_opening_seeds": [
+      6418,
+      6442
+    ],
+    "split": {
+      "solved": 35,
+      "total_expanded_nodes": 82053
+    },
+    "stages": {
+      "restart_fusion": {
+        "attempted_seeds": [
+          6415,
+          6420,
+          6422,
+          6423
+        ],
+        "expanded_nodes": 1326,
+        "winning_seeds": []
+      },
+      "resume_selected": {
+        "attempted_seeds": [
+          6415,
+          6418,
+          6420,
+          6422,
+          6423,
+          6442
+        ],
+        "expanded_nodes": 4774,
+        "winning_seeds": []
+      }
+    }
+  }
+}
