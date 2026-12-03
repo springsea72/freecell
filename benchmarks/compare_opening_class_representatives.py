@@ -102,8 +102,9 @@ def _scores(models, context):
     return dict(zip(METHODS, (frozen, matched), strict=True))
 
 
-def _arm(children, indices, score, scan):
-    search = search_opening_probes((children[index - 1] for index in indices), score)
+def _arm(children, indices, score, scan, *, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE):
+    search = search_opening_probes((children[index - 1] for index in indices), score,
+                                  second_probe_nodes=second_probe_nodes, advance=advance)
 
     def probes(attempts):
         return [{"opening_index": indices[attempt.position], "score": attempt.value, "pause_source": attempt.source,
@@ -176,7 +177,7 @@ def _rank_pending(probes, order):
     return sorted(pending, key=lambda probe: (-probe["score"], order[probe["opening_index"]]))
 
 
-def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None):
+def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE):
     first, second = (trial[key] for key in ("first_attempts", "second_attempts"))
     order = {index: rank for rank, index in enumerate(shortlist)}
     phase = trial["phase"]
@@ -185,16 +186,16 @@ def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None):
             or not first or (first_win and second)):
         raise ValueError("first probes did not follow the fixed class order")
     if not first_win:
-        ranked = _rank_pending(first, order)[:ADVANCE]
+        ranked = _rank_pending(first, order)[:advance]
         if second_win:
             ranked = ranked[:len(second)]
         if [probe["opening_index"] for probe in second] != [probe["opening_index"] for probe in ranked]:
             raise ValueError("the promoted queues do not match the first scores")
     if second_win and not second:
         raise ValueError("a second-stage win requires a promoted queue")
-    spent = len(first) * FIRST_PROBE_NODES + len(second) * (SECOND_PROBE_NODES - FIRST_PROBE_NODES)
+    spent = len(first) * FIRST_PROBE_NODES + len(second) * (second_probe_nodes - FIRST_PROBE_NODES)
     expansions = {}
-    for probes, limit, win in ((first, FIRST_PROBE_NODES, first_win), (second, SECOND_PROBE_NODES, second_win)):
+    for probes, limit, win in ((first, FIRST_PROBE_NODES, first_win), (second, second_probe_nodes, second_win)):
         if [probe["opening_index"] for probe in probes if probe["reason"] == "won"] != (
                 [probes[-1]["opening_index"]] if win else []):
             raise ValueError("probe-stage stopping differs from the first solved queue")
@@ -208,11 +209,11 @@ def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None):
 
     if first_win or second_win:
         limit, chosen = (FIRST_PROBE_NODES, first[-1]["opening_index"]) if first_win else (
-            SECOND_PROBE_NODES, second[-1]["opening_index"])
+            second_probe_nodes, second[-1]["opening_index"])
     else:
         finalists = _rank_pending(second, order)
         if finalists:
-            limit, chosen = SECOND_PROBE_NODES + FALLBACK_NODES - spent, finalists[0]["opening_index"]
+            limit, chosen = second_probe_nodes + FALLBACK_NODES - spent, finalists[0]["opening_index"]
             if phase != "continuation" or (continuation_cap is not None and limit != continuation_cap):
                 raise ValueError("a continuation did not keep the common budget")
             spent = FALLBACK_NODES

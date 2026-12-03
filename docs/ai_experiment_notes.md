@@ -4686,6 +4686,33 @@ python -B -m benchmarks.analyze_opening_representative_successors --verification
 python -B -m benchmarks.analyze_opening_representative_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 固定最终上限的晋级安排对照
+
+合并三份全首步回查中的 36 个历史模型分支，固定每局现有八个首步坐标。冻结和成对首档均在 20 节点评分，分别实跑两条晋级至 50 节点、三条晋级至 35 节点、四条晋级至 30 节点。第二档和终选均使用冻结估值。在八条首档和全部晋级探测完成时，三种安排分给其他队列的额度均为 170 节点，因此 1,250 节点分支预算都给最终所选队列留下累计 1,080 节点。晋级覆盖按该上限的实搜标签核对。7801–7850 继续预留。
+
+| 首档评分 | 晋级安排 | 可解首步晋级的局数 | 解出 | 实际展开 |
+| --- | --- | ---: | ---: | ---: |
+| 冻结 | 2 条至 50 节点 | 8 | 5 | 137,087 |
+| 冻结 | 3 条至 35 节点 | 10 | 6 | 136,597 |
+| 冻结 | 4 条至 30 节点 | 11 | 5 | 137,397 |
+| 成对读出 | 2 条至 50 节点 | 5 | 5 | 136,901 |
+| 成对读出 | 3 条至 35 节点 | 8 | 4 | 136,430 |
+| 成对读出 | 4 条至 30 节点 | 10 | 3 | 138,525 |
+
+冻结首档的三晋级补回 7568，保留原有的 5 局。四晋级也补回 7568，但丢掉 7401。成对首档的三晋级补回 7423，丢掉 7401、7551；四晋级补回 7729，丢掉 7401、7551、7695。7709 的胜步始终未晋级。7715 的胜步在冻结首档的三晋级和四晋级中晋级，7717 的胜步在成对首档的四晋级中晋级，两局仍在终选时漏掉。锁定冻结首档的三晋级至 35 节点作为下一批独立对照的候选。
+
+216 个配置均进入末档，所选队列的累计上限均为 1,080 节点。两次实跑报告逐字节一致，核验复查 72 个原终端配置，独立重跑 105 条不同的终选队列，并精确重放 12 条不同的胜局路径。 [逐局对照](../reports/equal_cap_opening_promotions_7351_7800/comparison.json) · [独立核验](../reports/equal_cap_opening_promotions_7351_7800/verification.json)
+
+~~~powershell
+$primary = 'reports/equal_cap_opening_promotions_7351_7800'
+$copy = 'reports/equal_cap_opening_promotions_7351_7800_reproduction'
+$first = 'reports/opening_first_probe_readout_cli_successors_7351_7450/verification.json'
+$second = 'reports/matched_finalist_successors_7551_7700/verification.json'
+$third = 'reports/opening_representative_successors_7701_7800/verification.json'
+python -B -m benchmarks.compare_equal_cap_opening_promotions --verification $first $second $third --output-dir $copy
+python -B -m benchmarks.compare_equal_cap_opening_promotions --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
