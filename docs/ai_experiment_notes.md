@@ -4760,6 +4760,27 @@ python -B -m benchmarks.compare_equal_cap_opening_promotion_holdout --verificati
 python -B -m benchmarks.compare_equal_cap_opening_promotion_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 固定晋级名单的前三牌面终选对照
+
+回查三份全首步扫描的 36 个历史模型分支及 7801–7900 的 13 个独立模型分支。逐局重跑冻结和成对首档实际晋级的两条队列，固定首档分数和晋级顺序。在 50 节点暂停处比较现有单牌面冻结评分、队列顺序前 3 个不同牌面的冻结均值与最高值。每条规则实跑选中的队列，按累计 1,080 节点独立搜索全部晋级坐标作为胜负对照。7901–7950 继续预留。
+
+| 首档评分 | 单牌面解出 | 前三均分解出 | 前三最高分解出 | 单牌面／均分／最高分实际展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结 | 6 | 7 | 5 | 186,599／186,148／187,674 |
+| 成对读出 | 6 | 6 | 5 | 185,484／185,650／186,741 |
+
+冻结首档的均分规则在 7568 改选可解坐标 31，保留原有 6 局。单牌面分数略偏向坐标 5，均分为坐标 31 的 0.2559 和坐标 5 的 0.1465。最高分也补回 7568，丢失 7401 和 7729。7423 和 7551 的冻结首档三种规则均未选中已晋级的胜步。成对首档在 7551 的单牌面和均分均选中可解坐标 14，最高分改选坐标 35 并耗尽预算。
+
+每种首档有 98 条晋级队列。单牌面终选为每条队列估值一次，前三牌面规则总共使用 294 个牌面分数。均分在冻结首档下少展开 451 个节点，评估牌面数增加到三倍。两次实跑分别完成 294 次终选续搜，报告和 14 份胜局轨迹逐字节一致。独立核验重跑 170 条不同的晋级队列，核对 98 个现有终端配置。锁定冻结首档加前三牌面均分，交给预留 50 局独立对照。 [逐局对照](../reports/finalist_frontier_scores_7351_7900/comparison.json) · [独立核验](../reports/finalist_frontier_scores_7351_7900/verification.json)
+
+~~~powershell
+$primary = 'reports/finalist_frontier_scores_7351_7900'
+$copy = 'reports/finalist_frontier_scores_7351_7900_reproduction'
+$source = 'reports/equal_cap_opening_promotion_holdout_7851_7900/verification.json'
+python -B -m benchmarks.compare_finalist_frontier_scores --verification $source --output-dir $copy
+python -B -m benchmarks.compare_finalist_frontier_scores --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
