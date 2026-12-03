@@ -49,40 +49,47 @@ def _inputs(verification, target):
     return source, routing, branches, {"original_leader_holdout": evidence}
 
 
-def _diagnose(source, archived, root, successors, output):
-    control = archived["methods"][holdout.CONTROL]
+def _diagnose_routes(source, archived, root, successors, output, *, control_method, methods):
+    control = archived["methods"][control_method]
     first = control["first_stage_expanded_nodes"]
     if (root["route"] != routes.CONTINUE or root["first_stage_expanded_nodes"] != first
             or root["first_stage"] != control["first_stage"] or root["outcome"]["node_limit"] != SETTINGS["total_nodes"]):
         raise ValueError("the original queue did not resume from the verified first-stage pause")
     shortlist = control["probes"]["shortlist"]
-    methods = {}
-    for method in METHODS:
+    selections = {}
+    for method in methods:
         trial = archived["methods"][method]
         expected = dict(trial["outcome"])
         if expected["solved"]:
             expected["trace"] = trial["winning_path"]
-        methods[method] = scan._selected_trial(source, output, expected, first, trial["probes"], successors)
-    budgets = {cap: scan._budget_summary(successors, shortlist, methods, cap) for cap in scan.BUDGETS}
-    return {"seed": archived["seed"], "first_stage_expanded_nodes": first, "shortlist": shortlist, "swap": archived["swap"],
-            "methods": methods, "original_queue": root, "successors": successors, "budgets": budgets}
+        selections[method] = scan._selected_trial(source, output, expected, first, trial["probes"], successors)
+    budgets = {cap: scan._budget_summary(successors, shortlist, selections, cap) for cap in scan.BUDGETS}
+    return {"seed": archived["seed"], "first_stage_expanded_nodes": first, "shortlist": shortlist,
+            "methods": selections, "original_queue": root, "successors": successors, "budgets": budgets}
 
 
-def _summary(rows):
-    summary = scan._summary(rows, methods=METHODS)
+def _diagnose(source, archived, root, successors, output):
+    return {**_diagnose_routes(source, archived, root, successors, output, control_method=holdout.CONTROL, methods=METHODS),
+            "swap": archived["swap"]}
+
+
+def _route_summary(rows, *, methods):
+    summary = scan._summary(rows, methods=methods)
     root_wins = {row["seed"] for row in rows if row["original_queue"]["outcome"]["solved"]}
     front = {}
     for cap in scan.BUDGETS:
         possible = set(summary["budgets"][cap]["recoverable_seeds"])
         front[cap] = {"original_queue_only": sorted(root_wins - possible), "opening_only": sorted(possible - root_wins),
                       "either_route": sorted(root_wins | possible), "both_routes": sorted(root_wins & possible)}
-    return {**summary, "original_queue_winning_seeds": sorted(root_wins), "routes_by_opening_cap": front,
+    return {**summary, "original_queue_winning_seeds": sorted(root_wins), "routes_by_opening_cap": front}
+
+
+def _summary(rows):
+    return {**_route_summary(rows, methods=METHODS),
             "replacement_seeds": [row["seed"] for row in rows if row["swap"] is not None]}
 
 
-def run(verification, output):
-    output = output.resolve()
-    source, routing, branches, refs = _inputs(verification, output / "successors.json")
+def _measure_branches(source, routing, branches, output, diagnose):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     for archived in branches:
@@ -93,10 +100,34 @@ def run(verification, output):
             splits._record_path(output, seed, ROOT, root, result, opening, [])
         successors = [{**identity, "outcomes": scan._measure(seed, identity["index"], move, child, output)}
                       for move, child, identity in scan._coordinates(seed)]
-        rows.append(_diagnose(source, archived, root, successors, output))
+        rows.append(diagnose(source, archived, root, successors, output))
         print(f"scanned both routes on model branch {seed} ({len(rows)}/{len(branches)})", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, output):
+    output = output.resolve()
+    source, routing, branches, refs = _inputs(verification, output / "successors.json")
+    rows = _measure_branches(source, routing, branches, output, _diagnose)
     return {"inputs": refs, "settings": SETTINGS, "source_deals": holdout.DEALS,
             "reserved_validation_deals": holdout.RESERVED, "cases": rows, "summary": _summary(rows)}
+
+
+def _audit_root(board, seed, root, routing, comparison, reproduction, traces):
+    result, opening = splits._audit_trial(board, root, routing, FIRST_STAGE_NODES, should_continue=routes.DECISIONS[routes.CONTINUE])
+    if not result.solved:
+        if "winning_path" in root:
+            raise ValueError("an unsuccessful original queue published a winning trace")
+        return False
+    path, payload = read_file_reference(comparison, root["winning_path"])
+    relative = Path("traces") / f"seed_{seed:06d}" / f"{ROOT}.json"
+    copy = reproduction.parent / relative
+    if (path.resolve() != (comparison.parent / relative).resolve() or same_file_path(path, copy) or copy.read_bytes() != payload
+            or json.loads(payload)["moves"] != splits._path_moves(result, opening)):
+        raise ValueError("the original queue winning trace did not reproduce")
+    _replay_winner(path, seed, SETTINGS["total_nodes"], 0, root["outcome"])
+    traces.add(relative)
+    return True
 
 
 def verify(comparison, reproduction, target):
@@ -119,19 +150,7 @@ def verify(comparison, reproduction, target):
         splits._audit_trial(board, archived["methods"][holdout.CANDIDATE], routing, FIRST_STAGE_NODES,
                             run_probes=observed.SEARCHES[holdout.CANDIDATE], **holdout._candidate_audit(archived))
         root = row["original_queue"]
-        result, opening = splits._audit_trial(board, root, routing, FIRST_STAGE_NODES, should_continue=routes.DECISIONS[routes.CONTINUE])
-        if result.solved:
-            path, payload = read_file_reference(comparison, root["winning_path"])
-            relative = Path("traces") / f"seed_{seed:06d}" / f"{ROOT}.json"
-            copy = reproduction.parent / relative
-            if (path.resolve() != (comparison.parent / relative).resolve() or same_file_path(path, copy) or copy.read_bytes() != payload
-                    or json.loads(payload)["moves"] != splits._path_moves(result, opening)):
-                raise ValueError("the original queue winning trace did not reproduce")
-            _replay_winner(path, seed, SETTINGS["total_nodes"], 0, root["outcome"])
-            traces.add(relative)
-            root_wins += 1
-        elif "winning_path" in root:
-            raise ValueError("an unsuccessful original queue published a winning trace")
+        root_wins += _audit_root(board, seed, root, routing, comparison, reproduction, traces)
         scan._audit_coordinates(comparison, reproduction, row, traces)
         if _diagnose(source, archived, root, row["successors"], comparison.parent) != row:
             raise ValueError("the independent coordinate and routing diagnosis differs")

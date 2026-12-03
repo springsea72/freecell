@@ -177,3 +177,4 @@
 /reports/routed_original_leader_successors_8351_8400/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_preserved_leader_heads_8101_8400/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_head_agreement_holdout_8401_8450/traces/**/*.json whitespace=cr-at-eol
+/reports/routed_head_agreement_successors_8401_8450/traces/**/*.json whitespace=cr-at-eol
