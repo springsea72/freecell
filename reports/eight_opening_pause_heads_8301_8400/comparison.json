@@ -1,0 +1,2855 @@
+{
+  "cases": [
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            8,
+            26
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 640,
+          "selected_index": 26,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            8,
+            26
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 640,
+          "selected_index": 26,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            32,
+            25
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 675,
+          "selected_index": 25,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            32,
+            25
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 987,
+          "selected_index": 32,
+          "solved": false
+        }
+      },
+      "seed": 8306,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              8,
+              26,
+              32,
+              12,
+              14,
+              25,
+              5,
+              1
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -0.08517664670944214,
+              "12": 0.01088336855173111,
+              "14": 0.007060877978801727,
+              "25": 0.0043480247259140015,
+              "26": 0.0500393882393837,
+              "32": 0.03219670057296753,
+              "5": -0.029523208737373352,
+              "8": 0.10629922151565552
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              32,
+              25,
+              14,
+              1,
+              12,
+              8,
+              26,
+              5
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -0.4093310832977295,
+              "12": -0.5053690075874329,
+              "14": -0.34269240498542786,
+              "25": -0.10164573043584824,
+              "26": -2.090590000152588,
+              "32": 0.9970974922180176,
+              "5": -3.658461809158325,
+              "8": -0.671957790851593
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              26,
+              12,
+              14,
+              1,
+              25,
+              8,
+              32,
+              5
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.029781483113765717,
+              "12": 0.03484279662370682,
+              "14": 0.031186744570732117,
+              "25": 0.01848471164703369,
+              "26": 0.16141855716705322,
+              "32": -0.04884432256221771,
+              "5": -0.0529269278049469,
+              "8": -0.04703958332538605
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              26,
+              32,
+              25,
+              14,
+              8,
+              12,
+              5,
+              1
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -0.09921810775995255,
+              "12": 0.3171292841434479,
+              "14": 0.3352517783641815,
+              "25": 0.35453304648399353,
+              "26": 1.0584357976913452,
+              "32": 0.8846127986907959,
+              "5": 0.018842127174139023,
+              "8": 0.33248868584632874
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            26,
+            5
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 278,
+          "selected_index": 26,
+          "solved": true
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            26,
+            5
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 278,
+          "selected_index": 26,
+          "solved": true
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            25,
+            21
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 988,
+          "selected_index": 21,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            25,
+            21
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 988,
+          "selected_index": 21,
+          "solved": false
+        }
+      },
+      "seed": 8312,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              26,
+              5,
+              33,
+              25,
+              21,
+              10,
+              1,
+              14
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 11,
+              "won_ranked_lower": 4
+            },
+            "scores": {
+              "1": -0.202797994017601,
+              "10": -0.15804080665111542,
+              "14": -0.23396597802639008,
+              "21": -0.15565155446529388,
+              "25": -0.13588939607143402,
+              "26": 0.01892934739589691,
+              "33": -0.1063803881406784,
+              "5": -0.09492906928062439
+            },
+            "winner_ranks": {
+              "10": 6,
+              "26": 1,
+              "33": 3
+            }
+          },
+          "learned": {
+            "ranking": [
+              25,
+              21,
+              26,
+              10,
+              1,
+              33,
+              5,
+              14
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 8,
+              "won_ranked_lower": 7
+            },
+            "scores": {
+              "1": -4.076818943023682,
+              "10": -3.9975199699401855,
+              "14": -5.0401177406311035,
+              "21": -3.4947283267974854,
+              "25": -2.196258068084717,
+              "26": -3.518380641937256,
+              "33": -4.377779960632324,
+              "5": -4.89480447769165
+            },
+            "winner_ranks": {
+              "10": 4,
+              "26": 3,
+              "33": 6
+            }
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              26,
+              1,
+              5,
+              33,
+              10,
+              21,
+              14,
+              25
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 11,
+              "won_ranked_lower": 4
+            },
+            "scores": {
+              "1": -0.07268929481506348,
+              "10": -0.17093871533870697,
+              "14": -0.21078725159168243,
+              "21": -0.19882069528102875,
+              "25": -0.2202504426240921,
+              "26": 0.055837422609329224,
+              "33": -0.12192215025424957,
+              "5": -0.08643443882465363
+            },
+            "winner_ranks": {
+              "10": 5,
+              "26": 1,
+              "33": 4
+            }
+          },
+          "learned": {
+            "ranking": [
+              26,
+              5,
+              14,
+              21,
+              25,
+              1,
+              33,
+              10
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 5,
+              "won_ranked_lower": 10
+            },
+            "scores": {
+              "1": -0.026937995105981827,
+              "10": -0.29627761244773865,
+              "14": 0.3235906958580017,
+              "21": 0.32307732105255127,
+              "25": 0.10735972970724106,
+              "26": 0.6807340979576111,
+              "33": -0.2021225392818451,
+              "5": 0.34251871705055237
+            },
+            "winner_ranks": {
+              "10": 8,
+              "26": 1,
+              "33": 7
+            }
+          }
+        }
+      },
+      "winning_indices": [
+        26,
+        33,
+        10
+      ]
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            6,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 778,
+          "selected_index": 34,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            6,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 778,
+          "selected_index": 34,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            18,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 777,
+          "selected_index": 34,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            18,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 777,
+          "selected_index": 34,
+          "solved": false
+        }
+      },
+      "seed": 8324,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              6,
+              34,
+              26,
+              9,
+              3,
+              25,
+              18,
+              30
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "18": 0.25770074129104614,
+              "25": 0.29416486620903015,
+              "26": 0.31179964542388916,
+              "3": 0.3086855411529541,
+              "30": 0.1682913601398468,
+              "34": 0.3640698492527008,
+              "6": 0.36526650190353394,
+              "9": 0.30975639820098877
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              18,
+              34,
+              3,
+              26,
+              9,
+              6,
+              25,
+              30
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "18": 2.817817449569702,
+              "25": 1.2408466339111328,
+              "26": 2.1423990726470947,
+              "3": 2.191101312637329,
+              "30": 0.32420814037323,
+              "34": 2.2462570667266846,
+              "6": 1.5065947771072388,
+              "9": 2.056513547897339
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              34,
+              9,
+              25,
+              30,
+              18,
+              26,
+              3,
+              6
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "18": 0.26322710514068604,
+              "25": 0.3650006055831909,
+              "26": 0.2006852924823761,
+              "3": 0.1862194538116455,
+              "30": 0.2659371495246887,
+              "34": 0.3825184106826782,
+              "6": 0.14803700149059296,
+              "9": 0.37676143646240234
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              34,
+              25,
+              30,
+              9,
+              6,
+              18,
+              26,
+              3
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "18": 1.7013542652130127,
+              "25": 2.5043728351593018,
+              "26": 1.5420531034469604,
+              "3": 1.529106616973877,
+              "30": 2.2998087406158447,
+              "34": 3.0365917682647705,
+              "6": 1.9315221309661865,
+              "9": 1.9707287549972534
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            28,
+            32
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 589,
+          "selected_index": 28,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            28,
+            32
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 589,
+          "selected_index": 28,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            5,
+            2
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 185,
+          "selected_index": 5,
+          "solved": true
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            5,
+            2
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 185,
+          "selected_index": 5,
+          "solved": true
+        }
+      },
+      "seed": 8327,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              28,
+              32,
+              5,
+              13,
+              2,
+              9,
+              21,
+              18
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 5,
+              "won_ranked_lower": 2
+            },
+            "scores": {
+              "13": 0.1998063325881958,
+              "18": 0.08547461032867432,
+              "2": 0.12966065108776093,
+              "21": 0.09861049056053162,
+              "28": 0.2858177721500397,
+              "32": 0.24188005924224854,
+              "5": 0.2213018536567688,
+              "9": 0.11414678394794464
+            },
+            "winner_ranks": {
+              "5": 3
+            }
+          },
+          "learned": {
+            "ranking": [
+              5,
+              2,
+              28,
+              32,
+              9,
+              13,
+              18,
+              21
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 7,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "13": -3.9895095825195312,
+              "18": -4.518433094024658,
+              "2": -1.980363368988037,
+              "21": -4.586111545562744,
+              "28": -2.323627233505249,
+              "32": -3.052894115447998,
+              "5": -0.7860706448554993,
+              "9": -3.397608995437622
+            },
+            "winner_ranks": {
+              "5": 1
+            }
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              28,
+              5,
+              32,
+              18,
+              13,
+              21,
+              2,
+              9
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 6,
+              "won_ranked_lower": 1
+            },
+            "scores": {
+              "13": 0.2355547398328781,
+              "18": 0.2355547398328781,
+              "2": 0.20734117925167084,
+              "21": 0.20923414826393127,
+              "28": 0.39200031757354736,
+              "32": 0.2941548824310303,
+              "5": 0.32948070764541626,
+              "9": 0.1788504272699356
+            },
+            "winner_ranks": {
+              "5": 2
+            }
+          },
+          "learned": {
+            "ranking": [
+              5,
+              28,
+              18,
+              13,
+              9,
+              21,
+              2,
+              32
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 7,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "13": 0.4202641546726227,
+              "18": 0.4202641546726227,
+              "2": -0.2094016969203949,
+              "21": -0.20469114184379578,
+              "28": 0.6354350447654724,
+              "32": -0.24648764729499817,
+              "5": 0.9999856352806091,
+              "9": 0.09117048233747482
+            },
+            "winner_ranks": {
+              "5": 1
+            }
+          }
+        }
+      },
+      "winning_indices": [
+        5
+      ]
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            28,
+            25
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 449,
+          "selected_index": 28,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            28,
+            25
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 449,
+          "selected_index": 28,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            30,
+            28
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 449,
+          "selected_index": 28,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            30,
+            28
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 449,
+          "selected_index": 28,
+          "solved": false
+        }
+      },
+      "seed": 8337,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              28,
+              25,
+              24,
+              30,
+              4,
+              7,
+              9,
+              17
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "17": 0.19810178875923157,
+              "24": 0.4413386583328247,
+              "25": 0.49991297721862793,
+              "28": 0.5110688209533691,
+              "30": 0.3723285496234894,
+              "4": 0.339679479598999,
+              "7": 0.33724361658096313,
+              "9": 0.28636324405670166
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              30,
+              28,
+              17,
+              7,
+              9,
+              25,
+              24,
+              4
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "17": -0.20237870514392853,
+              "24": -1.2115943431854248,
+              "25": -1.1226999759674072,
+              "28": 0.23483936488628387,
+              "30": 0.9174570441246033,
+              "4": -1.9336175918579102,
+              "7": -0.6556354761123657,
+              "9": -1.042708396911621
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              7,
+              28,
+              4,
+              24,
+              9,
+              25,
+              30,
+              17
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "17": 0.23208917677402496,
+              "24": 0.26496613025665283,
+              "25": 0.24768173694610596,
+              "28": 0.3983902335166931,
+              "30": 0.24387621879577637,
+              "4": 0.29027941823005676,
+              "7": 0.4844266176223755,
+              "9": 0.25629371404647827
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              28,
+              17,
+              30,
+              25,
+              9,
+              24,
+              4,
+              7
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "17": 2.193303346633911,
+              "24": 1.5042617321014404,
+              "25": 2.142078161239624,
+              "28": 2.9847655296325684,
+              "30": 2.1462655067443848,
+              "4": 1.4183932542800903,
+              "7": 1.4070762395858765,
+              "9": 1.7224465608596802
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            28,
+            5
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 714,
+          "selected_index": 28,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            28,
+            5
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 575,
+          "selected_index": 5,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            11,
+            20
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 640,
+          "selected_index": 11,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            11,
+            20
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 844,
+          "selected_index": 20,
+          "solved": false
+        }
+      },
+      "seed": 8346,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              28,
+              5,
+              6,
+              32,
+              27,
+              15,
+              20,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -0.13036654889583588,
+              "15": -0.046075448393821716,
+              "20": -0.08084101974964142,
+              "27": -0.030753344297409058,
+              "28": 0.061186738312244415,
+              "32": -0.005283370614051819,
+              "5": 0.031570643186569214,
+              "6": 0.02628551423549652
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              11,
+              20,
+              6,
+              27,
+              32,
+              28,
+              5,
+              15
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -0.1538405567407608,
+              "15": -5.028003215789795,
+              "20": -0.48751503229141235,
+              "27": -1.7195076942443848,
+              "28": -1.8041656017303467,
+              "32": -1.765852928161621,
+              "5": -3.563856363296509,
+              "6": -1.044852614402771
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              6,
+              11,
+              20,
+              32,
+              28,
+              27,
+              5,
+              15
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -0.006167694926261902,
+              "15": -0.09738205373287201,
+              "20": -0.007364198565483093,
+              "27": -0.04183994233608246,
+              "28": -0.027648255228996277,
+              "32": -0.019089847803115845,
+              "5": -0.08515408635139465,
+              "6": 0.0016752630472183228
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              20,
+              5,
+              6,
+              32,
+              28,
+              11,
+              15,
+              27
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -9.286869317293167e-05,
+              "15": -0.10014701634645462,
+              "20": 0.7890603542327881,
+              "27": -0.2166493833065033,
+              "28": 0.0036495281383395195,
+              "32": 0.04873746261000633,
+              "5": 0.34015950560569763,
+              "6": 0.314493328332901
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            6,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 855,
+          "selected_index": 6,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            6,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 855,
+          "selected_index": 6,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            11,
+            2
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 928,
+          "selected_index": 11,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            11,
+            2
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 920,
+          "selected_index": 2,
+          "solved": false
+        }
+      },
+      "seed": 8348,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              6,
+              34,
+              2,
+              11,
+              28,
+              7,
+              17,
+              27
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": 0.17280462384223938,
+              "17": 0.0716032087802887,
+              "2": 0.20535686612129211,
+              "27": 0.017323486506938934,
+              "28": 0.17273573577404022,
+              "34": 0.21092382073402405,
+              "6": 0.21753782033920288,
+              "7": 0.12796175479888916
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              11,
+              2,
+              7,
+              34,
+              28,
+              27,
+              17,
+              6
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -0.8063288927078247,
+              "17": -4.730029106140137,
+              "2": -2.006584644317627,
+              "27": -4.317373752593994,
+              "28": -4.035233020782471,
+              "34": -3.523789167404175,
+              "6": -5.3665852546691895,
+              "7": -2.97393536567688
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              11,
+              6,
+              28,
+              34,
+              17,
+              2,
+              27,
+              7
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": 0.30073660612106323,
+              "17": 0.1856483817100525,
+              "2": 0.17858858406543732,
+              "27": 0.16285546123981476,
+              "28": 0.22336556017398834,
+              "34": 0.21749520301818848,
+              "6": 0.30073660612106323,
+              "7": 0.12023855000734329
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              28,
+              2,
+              27,
+              11,
+              6,
+              34,
+              17,
+              7
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": 0.5753675699234009,
+              "17": 0.07770111411809921,
+              "2": 0.7195733189582825,
+              "27": 0.6341050863265991,
+              "28": 0.9523696899414062,
+              "34": 0.4627291262149811,
+              "6": 0.5753675699234009,
+              "7": -0.029161009937524796
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            30,
+            8
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 799,
+          "selected_index": 8,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            30,
+            8
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 799,
+          "selected_index": 8,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            12,
+            8
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 799,
+          "selected_index": 8,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            12,
+            8
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 799,
+          "selected_index": 8,
+          "solved": false
+        }
+      },
+      "seed": 8351,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              30,
+              8,
+              17,
+              21,
+              12,
+              34,
+              2,
+              13
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.12604302167892456,
+              "13": 0.018096670508384705,
+              "17": 0.13033820688724518,
+              "2": 0.06881441175937653,
+              "21": 0.1301622986793518,
+              "30": 0.19686858355998993,
+              "34": 0.07612758129835129,
+              "8": 0.1462167203426361
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              12,
+              8,
+              34,
+              30,
+              2,
+              17,
+              21,
+              13
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": -4.438726425170898,
+              "13": -5.120540618896484,
+              "17": -4.8409552574157715,
+              "2": -4.631267070770264,
+              "21": -5.10509729385376,
+              "30": -4.463738441467285,
+              "34": -4.4614338874816895,
+              "8": -4.446533203125
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              21,
+              13,
+              8,
+              12,
+              2,
+              30,
+              34,
+              17
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.19289474189281464,
+              "13": 0.2631732225418091,
+              "17": 0.131454735994339,
+              "2": 0.18809449672698975,
+              "21": 0.29596036672592163,
+              "30": 0.18500500917434692,
+              "34": 0.17775693535804749,
+              "8": 0.25061091780662537
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              8,
+              13,
+              34,
+              21,
+              30,
+              2,
+              17,
+              12
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": -0.005204533226788044,
+              "13": 0.5513722896575928,
+              "17": 0.18121221661567688,
+              "2": 0.2345256507396698,
+              "21": 0.2800373136997223,
+              "30": 0.25740495324134827,
+              "34": 0.29043200612068176,
+              "8": 0.7214857935905457
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            8,
+            26
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 498,
+          "selected_index": 8,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            8,
+            26
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 816,
+          "selected_index": 26,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            26,
+            2
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 822,
+          "selected_index": 2,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            26,
+            2
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 822,
+          "selected_index": 2,
+          "solved": false
+        }
+      },
+      "seed": 8355,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              8,
+              26,
+              13,
+              18,
+              17,
+              2,
+              31,
+              23
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "13": 0.06076119840145111,
+              "17": 0.030105076730251312,
+              "18": 0.030105076730251312,
+              "2": 0.026925556361675262,
+              "23": 0.0023221224546432495,
+              "26": 0.06504112482070923,
+              "31": 0.004448011517524719,
+              "8": 0.07702633738517761
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              26,
+              2,
+              13,
+              18,
+              17,
+              31,
+              23,
+              8
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "13": -5.077723026275635,
+              "17": -5.120723724365234,
+              "18": -5.120723724365234,
+              "2": -5.061476707458496,
+              "23": -5.482180118560791,
+              "26": -4.779191017150879,
+              "31": -5.13751745223999,
+              "8": -5.63212776184082
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              13,
+              8,
+              17,
+              2,
+              26,
+              23,
+              18,
+              31
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "13": 0.2967929244041443,
+              "17": 0.18117529153823853,
+              "18": 0.10417024791240692,
+              "2": 0.1292368769645691,
+              "23": 0.12435178458690643,
+              "26": 0.12540113925933838,
+              "31": 0.08376431465148926,
+              "8": 0.18632905185222626
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              17,
+              2,
+              23,
+              26,
+              31,
+              13,
+              18,
+              8
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "13": 0.42816218733787537,
+              "17": 0.8194212317466736,
+              "18": 0.10205288976430893,
+              "2": 0.7834491729736328,
+              "23": 0.7456276416778564,
+              "26": 0.7415919899940491,
+              "31": 0.587977409362793,
+              "8": 0.013032461516559124
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            14,
+            6
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 812,
+          "selected_index": 6,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            14,
+            6
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 812,
+          "selected_index": 6,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            27,
+            30
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 783,
+          "selected_index": 30,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            27,
+            30
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 783,
+          "selected_index": 30,
+          "solved": false
+        }
+      },
+      "seed": 8357,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              14,
+              6,
+              24,
+              19,
+              27,
+              30,
+              34,
+              35
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "14": 0.17390677332878113,
+              "19": 0.06963184475898743,
+              "24": 0.07435023039579391,
+              "27": 0.06081773340702057,
+              "30": 0.05921391397714615,
+              "34": 0.05737408995628357,
+              "35": 0.05476582795381546,
+              "6": 0.09512931108474731
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              27,
+              30,
+              24,
+              14,
+              34,
+              6,
+              35,
+              19
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "14": -6.44009256362915,
+              "19": -7.774447441101074,
+              "24": -5.3808674812316895,
+              "27": -4.573812007904053,
+              "30": -5.260599136352539,
+              "34": -6.628169536590576,
+              "35": -7.520627498626709,
+              "6": -6.728391170501709
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              6,
+              14,
+              34,
+              30,
+              35,
+              24,
+              27,
+              19
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "14": 0.09810774028301239,
+              "19": 0.004884615540504456,
+              "24": 0.04086475074291229,
+              "27": 0.03885223716497421,
+              "30": 0.0464058592915535,
+              "34": 0.09348268806934357,
+              "35": 0.0464058518409729,
+              "6": 0.09816451370716095
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              6,
+              34,
+              24,
+              35,
+              30,
+              14,
+              27,
+              19
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "14": -0.784775972366333,
+              "19": -1.1275678873062134,
+              "24": -0.38547658920288086,
+              "27": -1.01350736618042,
+              "30": -0.4651910662651062,
+              "34": -0.3812630772590637,
+              "35": -0.4651907980442047,
+              "6": -0.3322555124759674
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            31,
+            13
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 781,
+          "selected_index": 31,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            31,
+            13
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 781,
+          "selected_index": 31,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            19,
+            23
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 279,
+          "selected_index": 23,
+          "solved": true
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            19,
+            23
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 871,
+          "selected_index": 19,
+          "solved": false
+        }
+      },
+      "seed": 8365,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              31,
+              13,
+              5,
+              33,
+              19,
+              9,
+              14,
+              23
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 7
+            },
+            "scores": {
+              "13": 0.043781861662864685,
+              "14": -0.09854963421821594,
+              "19": -0.042867183685302734,
+              "23": -0.10608233511447906,
+              "31": 0.10962192714214325,
+              "33": -0.04148484766483307,
+              "5": -0.017962470650672913,
+              "9": -0.06456455588340759
+            },
+            "winner_ranks": {
+              "23": 8
+            }
+          },
+          "learned": {
+            "ranking": [
+              19,
+              23,
+              13,
+              31,
+              14,
+              5,
+              33,
+              9
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 6,
+              "won_ranked_lower": 1
+            },
+            "scores": {
+              "13": -2.9297468662261963,
+              "14": -3.241952657699585,
+              "19": -2.1000945568084717,
+              "23": -2.792203664779663,
+              "31": -3.082590341567993,
+              "33": -3.518123149871826,
+              "5": -3.333547592163086,
+              "9": -4.172307968139648
+            },
+            "winner_ranks": {
+              "23": 2
+            }
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              33,
+              5,
+              31,
+              9,
+              14,
+              23,
+              13,
+              19
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 2,
+              "won_ranked_lower": 5
+            },
+            "scores": {
+              "13": -0.10093210637569427,
+              "14": -0.0037473589181900024,
+              "19": -0.1101476401090622,
+              "23": -0.051511555910110474,
+              "31": 0.013479679822921753,
+              "33": 0.16735045611858368,
+              "5": 0.08472256362438202,
+              "9": 0.009751081466674805
+            },
+            "winner_ranks": {
+              "23": 6
+            }
+          },
+          "learned": {
+            "ranking": [
+              33,
+              31,
+              5,
+              14,
+              9,
+              19,
+              13,
+              23
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 7
+            },
+            "scores": {
+              "13": -0.316398948431015,
+              "14": 0.05054264888167381,
+              "19": -0.2996518909931183,
+              "23": -0.5029117465019226,
+              "31": 0.4046231508255005,
+              "33": 0.819459080696106,
+              "5": 0.11731290072202682,
+              "9": -0.13375338912010193
+            },
+            "winner_ranks": {
+              "23": 8
+            }
+          }
+        }
+      },
+      "winning_indices": [
+        23
+      ]
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            1,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 739,
+          "selected_index": 1,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            1,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 739,
+          "selected_index": 1,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            10,
+            18
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 737,
+          "selected_index": 10,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            10,
+            18
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 737,
+          "selected_index": 10,
+          "solved": false
+        }
+      },
+      "seed": 8366,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              1,
+              34,
+              16,
+              33,
+              10,
+              5,
+              18,
+              26
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.2999018132686615,
+              "10": 0.22870957851409912,
+              "16": 0.2975458800792694,
+              "18": 0.1750437617301941,
+              "26": 0.1652742624282837,
+              "33": 0.23347608745098114,
+              "34": 0.2999018132686615,
+              "5": 0.1940666139125824
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              10,
+              18,
+              16,
+              5,
+              26,
+              1,
+              34,
+              33
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -0.7673909664154053,
+              "10": 0.09374178200960159,
+              "16": -0.151057630777359,
+              "18": -0.11121418327093124,
+              "26": -0.2391655296087265,
+              "33": -0.8779929876327515,
+              "34": -0.7673909664154053,
+              "5": -0.1742759495973587
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              5,
+              16,
+              33,
+              1,
+              34,
+              10,
+              26,
+              18
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.20574167370796204,
+              "10": 0.1950022578239441,
+              "16": 0.25616616010665894,
+              "18": 0.09659808874130249,
+              "26": 0.13389159739017487,
+              "33": 0.24009691178798676,
+              "34": 0.20574167370796204,
+              "5": 0.27070534229278564
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              5,
+              16,
+              10,
+              1,
+              34,
+              26,
+              33,
+              18
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.8096819519996643,
+              "10": 0.8492993116378784,
+              "16": 0.9355568885803223,
+              "18": 0.030491258949041367,
+              "26": 0.6530525088310242,
+              "33": 0.409847229719162,
+              "34": 0.8096819519996643,
+              "5": 0.967352032661438
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            4,
+            5
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 828,
+          "selected_index": 5,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            4,
+            5
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 828,
+          "selected_index": 5,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            5,
+            30
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 829,
+          "selected_index": 5,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            5,
+            30
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 829,
+          "selected_index": 5,
+          "solved": false
+        }
+      },
+      "seed": 8389,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              4,
+              5,
+              30,
+              29,
+              20,
+              21,
+              13,
+              12
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.1576560139656067,
+              "13": 0.22017455101013184,
+              "20": 0.22953170537948608,
+              "21": 0.22196045517921448,
+              "29": 0.23960720002651215,
+              "30": 0.25746411085128784,
+              "4": 0.29473382234573364,
+              "5": 0.28997671604156494
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              5,
+              30,
+              12,
+              21,
+              4,
+              13,
+              29,
+              20
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 1.2693365812301636,
+              "13": 0.20759569108486176,
+              "20": 0.18146465718746185,
+              "21": 0.703260064125061,
+              "29": 0.19298772513866425,
+              "30": 1.287062406539917,
+              "4": 0.596582293510437,
+              "5": 1.301682472229004
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              29,
+              20,
+              5,
+              30,
+              13,
+              4,
+              12,
+              21
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.19847801327705383,
+              "13": 0.2582795023918152,
+              "20": 0.36735451221466064,
+              "21": 0.13209162652492523,
+              "29": 0.43048322200775146,
+              "30": 0.2921963334083557,
+              "4": 0.24427834153175354,
+              "5": 0.2945977747440338
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              12,
+              29,
+              5,
+              30,
+              20,
+              4,
+              13,
+              21
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 2.4502384662628174,
+              "13": 1.0096627473831177,
+              "20": 1.5965393781661987,
+              "21": 0.6675478219985962,
+              "29": 1.9840234518051147,
+              "30": 1.8222362995147705,
+              "4": 1.2891782522201538,
+              "5": 1.9591273069381714
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "schedules": {
+        "frozen_20_frozen_50": {
+          "advanced_indices": [
+            14,
+            31
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 1007,
+          "selected_index": 14,
+          "solved": false
+        },
+        "frozen_20_learned_50": {
+          "advanced_indices": [
+            14,
+            31
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 1008,
+          "selected_index": 31,
+          "solved": false
+        },
+        "learned_20_frozen_50": {
+          "advanced_indices": [
+            26,
+            8
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 925,
+          "selected_index": 8,
+          "solved": false
+        },
+        "learned_20_learned_50": {
+          "advanced_indices": [
+            26,
+            8
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 925,
+          "selected_index": 8,
+          "solved": false
+        }
+      },
+      "seed": 8397,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              14,
+              31,
+              19,
+              8,
+              12,
+              9,
+              26,
+              1
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.2262255698442459,
+              "12": 0.2928820848464966,
+              "14": 0.31333428621292114,
+              "19": 0.301810622215271,
+              "26": 0.23795637488365173,
+              "31": 0.3074932098388672,
+              "8": 0.2991545498371124,
+              "9": 0.2664989233016968
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              26,
+              8,
+              1,
+              19,
+              31,
+              12,
+              14,
+              9
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -1.2450097799301147,
+              "12": -3.116445541381836,
+              "14": -3.2264583110809326,
+              "19": -1.8005167245864868,
+              "26": 0.5187099575996399,
+              "31": -1.8342342376708984,
+              "8": -0.756568193435669,
+              "9": -4.515380382537842
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              9,
+              8,
+              26,
+              1,
+              14,
+              31,
+              19,
+              12
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.28844332695007324,
+              "12": 0.15975818037986755,
+              "14": 0.2604351043701172,
+              "19": 0.24450695514678955,
+              "26": 0.28937065601348877,
+              "31": 0.2550288438796997,
+              "8": 0.2946440577507019,
+              "9": 0.31763386726379395
+            },
+            "winner_ranks": {}
+          },
+          "learned": {
+            "ranking": [
+              8,
+              26,
+              31,
+              19,
+              1,
+              14,
+              12,
+              9
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.4717310965061188,
+              "12": -0.11343119293451309,
+              "14": 0.02398088201880455,
+              "19": 0.601485013961792,
+              "26": 0.9967806339263916,
+              "31": 0.6186595559120178,
+              "8": 1.08967125415802,
+              "9": -0.5701066255569458
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    }
+  ],
+  "inputs": {
+    "historical_fit": {
+      "report": {
+        "path": "../opening_pause_value_folds_4651_5050/comparison.json",
+        "sha256": "6128f7a8793f73cbd6146e9cad87e200d6edd37d2aa5a4099b424777f1c3eeff",
+        "size_bytes": 155768
+      },
+      "verification": {
+        "path": "../opening_pause_value_folds_4651_5050/verification.json",
+        "sha256": "eab3f09b288c1edf3a412665f1d1aa25a34c64d0132d3941fd8aabd2dbe5fc74",
+        "size_bytes": 1105
+      }
+    },
+    "historical_weights": {
+      "path": "../opening_pause_value_folds_4651_5050/readouts.json",
+      "sha256": "78469ca49359cc6c5982f17b619ca299c11d1c5d75efcbf363b26a39929535bd",
+      "size_bytes": 8593
+    },
+    "shortlist_review": {
+      "report": {
+        "path": "../eight_opening_pause_review_8301_8400/comparison.json",
+        "sha256": "79f37d65e205ad6a4aaba9c2678536601298ad71e1608788805baa5f8db5456d",
+        "size_bytes": 13324
+      },
+      "verification": {
+        "path": "../eight_opening_pause_review_8301_8400/verification.json",
+        "sha256": "c83bc571248922d5cf0fb397c305156a2703c72f849c85abdda237d3ba88434d",
+        "size_bytes": 428
+      }
+    }
+  },
+  "readout": {
+    "encoder_sha256": "30f3c79d1fdac77d4b836195ebd44e3d13347c4258dd0e8847981ed29ece62d6",
+    "historical_reserved_seed_range": [
+      5601,
+      5650
+    ],
+    "historical_review_deals": [
+      4801,
+      4809,
+      4812,
+      4814,
+      4816,
+      4819,
+      4822,
+      4826,
+      4827,
+      4831,
+      4834,
+      4836,
+      4837,
+      4840,
+      4845,
+      4848,
+      4851,
+      4855,
+      4863,
+      4871,
+      4874,
+      4876,
+      4879,
+      4880,
+      4882,
+      4883,
+      4884,
+      4886,
+      4891,
+      4898,
+      4899,
+      4900,
+      4906,
+      4913,
+      4914,
+      4915,
+      4920,
+      4921,
+      4924,
+      4925,
+      4928,
+      4933,
+      4934,
+      4935,
+      4939,
+      4941,
+      4942,
+      4945,
+      4951,
+      4952,
+      4957,
+      4965,
+      4980,
+      4982,
+      4983,
+      4985,
+      4988,
+      4992,
+      5000,
+      5001,
+      5007,
+      5010,
+      5011,
+      5014,
+      5015,
+      5018,
+      5030,
+      5035,
+      5038,
+      5047,
+      5049
+    ],
+    "method": "within_deal_pairwise",
+    "training_deals": [
+      4652,
+      4653,
+      4661,
+      4667,
+      4671,
+      4676,
+      4682,
+      4685,
+      4687,
+      4693,
+      4699,
+      4701,
+      4713,
+      4714,
+      4715,
+      4716,
+      4720,
+      4721,
+      4726,
+      4727,
+      4734,
+      4737,
+      4741,
+      4742,
+      4745,
+      4748,
+      4753,
+      4756,
+      4759,
+      4760,
+      4763,
+      4772,
+      4775,
+      4781,
+      4783,
+      4787,
+      4792,
+      4793
+    ]
+  },
+  "reserved_validation_deals": [
+    8401,
+    8402,
+    8403,
+    8404,
+    8405,
+    8406,
+    8407,
+    8408,
+    8409,
+    8410,
+    8411,
+    8412,
+    8413,
+    8414,
+    8415,
+    8416,
+    8417,
+    8418,
+    8419,
+    8420,
+    8421,
+    8422,
+    8423,
+    8424,
+    8425,
+    8426,
+    8427,
+    8428,
+    8429,
+    8430,
+    8431,
+    8432,
+    8433,
+    8434,
+    8435,
+    8436,
+    8437,
+    8438,
+    8439,
+    8440,
+    8441,
+    8442,
+    8443,
+    8444,
+    8445,
+    8446,
+    8447,
+    8448,
+    8449,
+    8450
+  ],
+  "settings": {
+    "label_cap": 1080,
+    "readout": "archived_historical_fit",
+    "schedule_outcomes": "archived_queue_results",
+    "schedules": {
+      "frozen_20_frozen_50": [
+        "frozen",
+        "frozen"
+      ],
+      "frozen_20_learned_50": [
+        "frozen",
+        "learned"
+      ],
+      "learned_20_frozen_50": [
+        "learned",
+        "frozen"
+      ],
+      "learned_20_learned_50": [
+        "learned",
+        "learned"
+      ]
+    },
+    "stages": [
+      "20",
+      "50"
+    ],
+    "target_partition": "observed_review",
+    "tie_break": "original_shortlist_order"
+  },
+  "source_deals": [
+    8301,
+    8302,
+    8303,
+    8304,
+    8305,
+    8306,
+    8307,
+    8308,
+    8309,
+    8310,
+    8311,
+    8312,
+    8313,
+    8314,
+    8315,
+    8316,
+    8317,
+    8318,
+    8319,
+    8320,
+    8321,
+    8322,
+    8323,
+    8324,
+    8325,
+    8326,
+    8327,
+    8328,
+    8329,
+    8330,
+    8331,
+    8332,
+    8333,
+    8334,
+    8335,
+    8336,
+    8337,
+    8338,
+    8339,
+    8340,
+    8341,
+    8342,
+    8343,
+    8344,
+    8345,
+    8346,
+    8347,
+    8348,
+    8349,
+    8350,
+    8351,
+    8352,
+    8353,
+    8354,
+    8355,
+    8356,
+    8357,
+    8358,
+    8359,
+    8360,
+    8361,
+    8362,
+    8363,
+    8364,
+    8365,
+    8366,
+    8367,
+    8368,
+    8369,
+    8370,
+    8371,
+    8372,
+    8373,
+    8374,
+    8375,
+    8376,
+    8377,
+    8378,
+    8379,
+    8380,
+    8381,
+    8382,
+    8383,
+    8384,
+    8385,
+    8386,
+    8387,
+    8388,
+    8389,
+    8390,
+    8391,
+    8392,
+    8393,
+    8394,
+    8395,
+    8396,
+    8397,
+    8398,
+    8399,
+    8400
+  ],
+  "summary": {
+    "schedule_wins_vs_frozen": {
+      "frozen_20_frozen_50": {
+        "both": [
+          8312
+        ],
+        "gained": [],
+        "lost": []
+      },
+      "frozen_20_learned_50": {
+        "both": [
+          8312
+        ],
+        "gained": [],
+        "lost": []
+      },
+      "learned_20_frozen_50": {
+        "both": [],
+        "gained": [
+          8327,
+          8365
+        ],
+        "lost": [
+          8312
+        ]
+      },
+      "learned_20_learned_50": {
+        "both": [],
+        "gained": [
+          8327
+        ],
+        "lost": [
+          8312
+        ]
+      }
+    },
+    "schedules": {
+      "frozen_20_frozen_50": {
+        "covered_seeds": [
+          8312
+        ],
+        "model_branch_expanded_nodes": 9767,
+        "winning_seeds": [
+          8312
+        ]
+      },
+      "frozen_20_learned_50": {
+        "covered_seeds": [
+          8312
+        ],
+        "model_branch_expanded_nodes": 9947,
+        "winning_seeds": [
+          8312
+        ]
+      },
+      "learned_20_frozen_50": {
+        "covered_seeds": [
+          8327,
+          8365
+        ],
+        "model_branch_expanded_nodes": 9816,
+        "winning_seeds": [
+          8327,
+          8365
+        ]
+      },
+      "learned_20_learned_50": {
+        "covered_seeds": [
+          8327,
+          8365
+        ],
+        "model_branch_expanded_nodes": 10916,
+        "winning_seeds": [
+          8327
+        ]
+      }
+    },
+    "stages": {
+      "20": {
+        "frozen": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 16,
+            "won_ranked_lower": 13
+          },
+          "top_1": [
+            8312
+          ],
+          "top_2": [
+            8312
+          ]
+        },
+        "learned": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 21,
+            "won_ranked_lower": 8
+          },
+          "top_1": [
+            8327
+          ],
+          "top_2": [
+            8327,
+            8365
+          ]
+        },
+        "paired_coverage": {
+          "top_1": {
+            "both": [],
+            "gained": [
+              8327
+            ],
+            "lost": [
+              8312
+            ]
+          },
+          "top_2": {
+            "both": [],
+            "gained": [
+              8327,
+              8365
+            ],
+            "lost": [
+              8312
+            ]
+          }
+        }
+      },
+      "50": {
+        "frozen": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 19,
+            "won_ranked_lower": 10
+          },
+          "top_1": [
+            8312
+          ],
+          "top_2": [
+            8312,
+            8327
+          ]
+        },
+        "learned": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 12,
+            "won_ranked_lower": 17
+          },
+          "top_1": [
+            8312,
+            8327
+          ],
+          "top_2": [
+            8312,
+            8327
+          ]
+        },
+        "paired_coverage": {
+          "top_1": {
+            "both": [
+              8312
+            ],
+            "gained": [
+              8327
+            ],
+            "lost": []
+          },
+          "top_2": {
+            "both": [
+              8312,
+              8327
+            ],
+            "gained": [],
+            "lost": []
+          }
+        }
+      }
+    }
+  }
+}

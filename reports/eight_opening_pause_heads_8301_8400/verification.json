@@ -1,0 +1,13 @@
+{
+  "archived_schedule_outcomes_recounted": 56,
+  "byte_identical_reproduction": true,
+  "encoder_digest_matched": true,
+  "frozen_and_learned_scores_reproduced": 448,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "fcf0cf9875813c1884a741822cdcce70204c85df2fb679d27fcda75c9135050c",
+    "size_bytes": 67733
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}

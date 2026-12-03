@@ -5720,6 +5720,32 @@ python -B -m benchmarks.build_eight_opening_pause_review --verification $first -
 python -B -m benchmarks.build_eight_opening_pause_review --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 历史学习读出在八候选上的复核
+
+固定历史归档 `opening_pause_value_folds_4651_5050` 导出的 20、50 节点同局成对读出。校对编码器摘要和历史训练、复核发牌，确保与当前 8301–8400 及预留发牌隔离。在 112 条候选的实际暂停牌面上逐局比较冻结评分与学习评分的前一、前二，以及同局可解和未解队列的两两排序。另用归档的 1,080 节点胜负回算首档晋级和终选各用冻结或学习评分的四种组合。首档只晋级两条，终选只在这两条之间比较。8401–8450 继续预留。
+
+20 节点档，8327 的可解坐标 5 由第三升到第一，8365 的坐标 23 由第八升到第二，8312 的原胜步 26 由第一降到第三。同局 29 个胜负对中，可解队列排名在前的数量由 16 增至 21。50 节点档，学习读出让 8327 从第二升到第一，保住 8312 的第一名，两种评分的前二均覆盖这两局。这个档位的同局胜负对正确排序从 19/29 降到 12/29，8365 的可解坐标由第六降至第八。
+
+| 首档与终选 | 回算胜局 | 模型分支累计展开 |
+| --- | --- | ---: |
+| 冻结、冻结 | 8312 | 9,767 |
+| 冻结、学习 | 8312 | 9,947 |
+| 学习、冻结 | 8327、8365 | 9,816 |
+| 学习、学习 | 8327 | 10,916 |
+
+学习首档配冻结终选补回两局并丢失 8312，较现行多展开 49 个节点。两个学习档全部启用时，8365 的可解坐标虽然晋级，最终仍选了坐标 19。 [逐局名次与回算](../reports/eight_opening_pause_heads_8301_8400/comparison.json)
+
+两次报告逐字节一致。独立核验从历史系数复算 448 个冻结与学习评分，并逐局核对 56 个归档配置的选择与胜负。集中维护另重跑四种牌顺序与八候选暂停的核验，共核对 15 个不同文件引用，清理 3 份复跑报告及 1 份逐字节一致的标签副本。 [独立核验](../reports/eight_opening_pause_heads_8301_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/eight_opening_pause_heads_8301_8400'
+$copy = 'reports/eight_opening_pause_heads_8301_8400_reproduction'
+$source = 'reports/eight_opening_pause_review_8301_8400/verification.json'
+$fit = 'reports/opening_pause_value_folds_4651_5050/verification.json'
+python -B -m benchmarks.compare_eight_opening_pause_heads --verification $source --historical-fit $fit --output-dir $copy
+python -B -m benchmarks.compare_eight_opening_pause_heads --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
