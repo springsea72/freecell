@@ -6145,6 +6145,29 @@ python -B -m benchmarks.compare_opening_finalist_three_60 --verification $source
 python -B -m benchmarks.compare_opening_finalist_three_60 --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 三晋级的 40 与 60 节点联合排序
+
+在 8451–8600 的同一批 14 个模型分支上固定原八候选、20 节点晋级和三条队列各 60 节点的探测预算。40 节点专用读出和 60 节点冻结评分分别给仍暂停的晋级队列排名，同分按原入围顺序。每条队列取两档名次中较差的一档，优先选择这个名次最靠前的队列。联合名次并列时依次用 40 节点专用名次和原入围顺序。两档评分来自同一条续搜队列的实际暂停，完整探测后的终选队列累计上限为 1,030。新规则来自对已观察发牌的分析，验收条件是保住两晋级试用的全部胜局并新增至少一局。
+
+| 终选规则 | 模型分支胜局 | 首步分支累计展开 |
+|---|---|---:|
+| 两晋级试用，60 节点冻结评分 | 8494、8589、8592 | 9,328 |
+| 三晋级，60 节点冻结评分 | 8589、8592、8596 | 8,474 |
+| 三晋级，探测到 60 节点并沿用 40 节点专用读出 | 8589、8592、8596 | 7,694 |
+| 三晋级，两档联合排序 | 8494、8589、8592、8596 | 7,220 |
+
+8494 的两档坐标次序分别为 13、30、17 和 17、30、13，联合排序选中两档均排第 2 的可解坐标 30。联合排序保住两晋级试用的三局，新增 8596，累计少展开 2,108 个节点。它达到进入独立对照的条件，8601–8650 留给下一交付首次测试。 [逐局名次、胜负与计数](../reports/opening_finalist_joint_ranks_8451_8600/comparison.json) · [8494 胜路](../reports/opening_finalist_three_60_8451_8600/traces/seed_008494/move_030_nodes_1030.json)
+
+两次实跑报告逐字节一致。独立核验从头重建 84 个暂停观测，重跑 14 个联合终选并将选中的队列分别定额重搜。四条胜路均与此前已核验的 1,030 节点胜路逐步一致。665 项单元测试通过。 [独立核验](../reports/opening_finalist_joint_ranks_8451_8600/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_joint_ranks_8451_8600'
+$copy = 'reports/opening_finalist_joint_ranks_8451_8600_reproduction'
+$source = 'reports/opening_finalist_three_60_8451_8600/verification.json'
+python -B -m benchmarks.compare_opening_finalist_joint_ranks --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_joint_ranks --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

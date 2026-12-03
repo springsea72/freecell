@@ -51,15 +51,17 @@ def paused_opening_node(result, pauses):
     return pause.active, "active"
 
 
+def _pending_scores(pending, budget, score_nodes, searches, pause_scorers):
+    pause_scorer = pause_scorers.get(budget)
+    if pause_scorer is None:
+        return score_nodes(budget, [attempt.pending for attempt in pending])
+    return pause_scorer([searches[attempt.position][1][0] for attempt in pending])
+
+
 def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers, *, probe_scorer=None):
     pending = [attempt for attempt in attempts if attempt.pending is not None]
-    pause_scorer = pause_scorers.get(budget)
-    if probe_scorer is not None:
-        scores = probe_scorer(pending)
-    elif pause_scorer is None:
-        scores = score_nodes(budget, [attempt.pending for attempt in pending])
-    else:
-        scores = pause_scorer([searches[attempt.position][1][0] for attempt in pending])
+    scores = (_pending_scores(pending, budget, score_nodes, searches, pause_scorers) if probe_scorer is None
+              else probe_scorer(pending))
     for attempt, value in zip(pending, scores, strict=True):
         attempt.value = value
     return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
@@ -83,16 +85,30 @@ def score_opening_promotion(ranked, advance, score, *, preserve_frozen_leader):
     return sorted(ranked, key=by_score)[:advance], values
 
 
+def score_joint_opening_finalists(positions, earlier, later):
+    """Rank by the worse of the two ranks, then the earlier rank and shortlist order."""
+    def ranks(scores):
+        ordered = sorted(zip(positions, scores, strict=True), key=lambda pair: (-pair[1], pair[0]))
+        return {position: rank for rank, (position, _) in enumerate(ordered, 1)}
+
+    first, second = ranks(earlier), ranks(later)
+    ordered = sorted(positions, key=lambda position: (max(first[position], second[position]), first[position], position))
+    values = {position: -rank for rank, position in enumerate(ordered, 1)}
+    return [values[position] for position in positions]
+
+
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
-                          fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None):
+                          fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
+                          combine_finalist_scores=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
     shortlist positions, and returns scores in that order. With finalist_score_at,
     it receives the earlier observations of those same queues. The queues still
     run to the second limit before a finalist can be selected.
+    A combiner receives positions and both sets of scores in the same order.
     A promotion callback selects the same number of queues from the ranked
     pending first probes as the default selection would promote.
     """
@@ -108,6 +124,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     if finalist_score_at is not None and (finalist_scorer is None or type(finalist_score_at) is not int
                                           or not first_probe_nodes < finalist_score_at < second_probe_nodes):
         raise ValueError("an earlier finalist scoring limit requires a scorer and must lie between the probes")
+    if combine_finalist_scores is not None and finalist_score_at is None:
+        raise ValueError("combining finalist scores requires an earlier scoring limit")
     first, second, searches = [], [], []
     earlier_finalists = {}
     spent = expanded = 0
@@ -169,7 +187,11 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     score_finalists = finalist_scorer
     if finalist_score_at is not None:
         def score_finalists(pending):
-            return finalist_scorer([earlier_finalists[attempt.position] for attempt in pending])
+            earlier = finalist_scorer([earlier_finalists[attempt.position] for attempt in pending])
+            if combine_finalist_scores is None:
+                return earlier
+            later = _pending_scores(pending, second_probe_nodes, score_nodes, searches, pause_scorers)
+            return combine_finalist_scores([attempt.position for attempt in pending], earlier, later)
 
     finalists = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers, probe_scorer=score_finalists)
     preferred = preferred_finalist(first) if preferred_finalist is not None else None

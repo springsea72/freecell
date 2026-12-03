@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "finalist_pauses_reproduced": 84,
+  "fixed_limit_coordinates_reproduced": 14,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "80cde46932924e445d522b8ee6a099ce24d9897ee7fb1f46881630697228a6df",
+    "size_bytes": 288283
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 14,
+  "winning_paths_matched_to_verified_coordinates": 4
+}

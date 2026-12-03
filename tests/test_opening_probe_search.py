@@ -2,7 +2,9 @@ import unittest
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Suit
-from opening_probe_search import FIRST_PROBE_NODES, PROBE_DEPTH, SECOND_PROBE_NODES, paused_opening_node, search_opening_probes
+from opening_probe_search import (
+    FIRST_PROBE_NODES, PROBE_DEPTH, SECOND_PROBE_NODES, paused_opening_node, score_joint_opening_finalists, search_opening_probes,
+)
 from solver import _node_limit_result, solve, solve_with_continuation
 
 
@@ -139,6 +141,34 @@ class OpeningProbeContinuationTests(unittest.TestCase):
                                                finalist_scorer=unexpected, finalist_score_at=sample)
                 self.assertEqual(("second_probe_win", 0, 6, 6), (result.phase, result.chosen, result.limit, result.spent))
                 self.assertEqual(solve(child, 6, PROBE_DEPTH, collapse_symmetries=True), result.result)
+
+    def test_joint_scores_use_the_surviving_finalists_at_both_limits(self):
+        def score(stage, nodes):
+            if stage == FIRST_PROBE_NODES:
+                return self._score(stage, nodes)
+            self.assertEqual(60, stage)
+            expected = []
+            for child in self.children[:3]:
+                pauses = []
+                result, _ = solve_with_continuation(child, stage, PROBE_DEPTH, collapse_symmetries=True,
+                                                    on_pause=pauses.append, pause_frontier_limit=1)
+                expected.append(paused_opening_node(result, pauses)[0])
+            self.assertEqual(expected, nodes)
+            return [1.0, 2.0, 3.0]
+
+        def score_earlier(attempts):
+            self.assertEqual([0, 1, 2], [attempt.position for attempt in attempts])
+            return [3.0, 2.0, 1.0]
+
+        result = search_opening_probes(self.children, score, advance=3, second_probe_nodes=60, finalist_score_at=40,
+                                       finalist_scorer=score_earlier, combine_finalist_scores=score_joint_opening_finalists)
+        self.assertEqual([-2, -1, -3], [attempt.value for attempt in result.second])
+        self.assertEqual((1, 1030), (result.chosen, result.limit))
+        self.assertEqual(solve(self.children[1], result.limit, PROBE_DEPTH, collapse_symmetries=True), result.result)
+
+    def test_joint_scores_resolve_equal_values_in_original_shortlist_order(self):
+        self.assertEqual([-3, -1, -2], score_joint_opening_finalists([5, 1, 3], [0, 0, 0], [0, 0, 0]))
+        self.assertEqual([-2, -1], score_joint_opening_finalists([5, 1], [2, 3], [3, 2]))
 
     def test_custom_scorer_gets_full_snapshot_at_its_stage_and_final_resume_skips_observation(self):
         reference = search_opening_probes(self.children, self._score)
