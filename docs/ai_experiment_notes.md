@@ -7014,6 +7014,32 @@ python -B -m benchmarks.build_staged_finalist_budget_labels --verification $proo
 python -B -m benchmarks.build_staged_finalist_budget_labels --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 按实际续搜预算拟合终选价值
+
+在同一冻结状态编码器上，从原始价值头分别拟合 40、80、120 节点的线性读出，监督来自 1,070、1,030、990 节点的实际终选结果。损失先在同一发牌内平均胜负对，再按发牌等权平均。历史 199 局各只用对应训练折拟合的读出评分。现有学习读出的 73 个训练发牌与历史组重叠，因此它的历史结果作为固定参考。观察 77 局与两个学习读出的训练发牌均隔离。
+
+| 探测 → 续搜节点 | 历史冻结评分排对 | 历史现有学习评分排对 | 历史新读出排对 | 历史冻结评分命中 | 历史现有学习评分命中 | 历史新读出命中 |
+|---|---:|---:|---:|---:|---:|---:|
+| 40 → 1,070 | 32/54 | 36/54 | 40/54 | 11 | 15 | 16 |
+| 80 → 1,030 | 22/40 | 27/40 | 15/40 | 11 | 12 | 7 |
+| 120 → 990 | 15/30 | 16/30 | 6/30 | 7 | 7 | 3 |
+
+配对排序比较三条晋级队列。计算终选命中时，80 和 120 节点档沿用现有 40 节点联合评分实际推进的两条队列。40 节点新读出和现有联合评分均命中 16 局，前者丢掉现行方案的 8623。80 节点新读出选回 8623，但丢掉 8246 和 8409。120 节点新读出丢掉 8246 和 8623。三档均未满足保住全部历史模型胜局且至少新增一局的门槛，在观察标签读取前锁定保留现行 120 节点联合终选。 [比较报告](../reports/narrow_window_staged_finalist_readouts_8101_8950/comparison.json) · [历史锁定及全量拟合权重](../reports/narrow_window_staged_finalist_readouts_8101_8950/readouts.json)
+
+三档观察结果用于诊断。8801–8900 中，40、80 节点新读出都补回 8830、丢掉 8863，120 节点档保住 8863，三档按现行分流均解出 75 局。8901–8950 中，仅 80 节点新读出保住 8932，三档分别解出 35、36、35 局。较早观察组中，80 节点档还丢掉 8762。8951–9000 继续预留。
+
+两次拟合的报告与权重逐字节一致。核验另行拟合 12 个折内读出和三个全历史读出，复算 597 个历史折外终选与 231 个观察终选，再通过实际开局分支入口重跑全部 828 个配置，核对晋级、终选坐标、共享预算、搜索计数和完整续搜走法。668 项单元测试通过。 [训练与实跑核验](../reports/narrow_window_staged_finalist_readouts_8101_8950/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_staged_finalist_budget_labels_8101_8950/verification.json'
+$encoder = 'reports/initial_opening_value_frozen_4401_4450/manifest.json'
+$primary = 'reports/narrow_window_staged_finalist_readouts_8101_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.train_staged_finalist_budget_values --verification $proof --encoder-manifest $encoder --output-dir $primary
+python -B -m benchmarks.train_staged_finalist_budget_values --verification $proof --encoder-manifest $encoder --output-dir $copy
+python -B -m benchmarks.train_staged_finalist_budget_values --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

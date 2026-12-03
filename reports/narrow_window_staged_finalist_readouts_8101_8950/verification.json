@@ -1,0 +1,32 @@
+{
+  "byte_identical_reproduction": true,
+  "fold_predictions_reproduced": 597,
+  "live_branches_reproduced": {
+    "120": {
+      "branches": 276,
+      "winning_paths": 6
+    },
+    "40": {
+      "branches": 276,
+      "winning_paths": 19
+    },
+    "80": {
+      "branches": 276,
+      "winning_paths": 10
+    }
+  },
+  "lock_reproduced_before_observation": true,
+  "observation_predictions_reproduced": 231,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "8290c779c777e7d8572f0b5ccd6ee2ea6a8f95bb2e7fe34b203821b4eeb018db",
+    "size_bytes": 24626
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "dce60c7eac4171dcbaf90ac9cce424793f69dded5175db2eef3da05e1f13628c",
+    "size_bytes": 1048808
+  },
+  "reserved_deals_used": false,
+  "training_folds_reproduced": 12
+}
