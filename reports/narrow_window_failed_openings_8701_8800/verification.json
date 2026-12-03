@@ -1,0 +1,14 @@
+{
+  "byte_identical_files": 4,
+  "byte_identical_reproduction": true,
+  "fixed_budget_outcomes_reproduced": 1136,
+  "model_branch_trials_reproduced": 33,
+  "report": {
+    "path": "successors.json",
+    "sha256": "6321065a11d96b0ab0e3829402b12d37a4250fe68a9278141dd529ee47a5f63a",
+    "size_bytes": 711661
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 3
+}

@@ -6399,6 +6399,24 @@ python -B -m benchmarks.compare_joint_rank_narrow_window_pauses --verification $
 python -B -m benchmarks.compare_joint_rank_narrow_window_pauses --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 窄窗口双路线未解局的全首步回查
+
+从 8701–8800 的已核验双路线归档提取两条路线均未解的 33 局。用模型终选的累计上限 1,030 节点，按现行搜索深度、优先级和对称去重逐个实跑 1,136 个合法首步坐标，并归入 344 个对称类。同一类保留每个坐标的结果，避免入围代表的胜负掩盖其他坐标。逐局将归档终选队列与独立定额搜索核对。8801–8850 继续预留。
+
+仅 8729 存在预算内胜步。其第 8 个对称类共四个坐标，都从同一牌列移出同一张牌。八候选保留的是移到第一个空闲格的坐标 23，该坐标未解。移到其余三个空闲格的坐标 24、25、26 均在 145 次展开时解出。归档模型分支晋级 27、19、14，终选 27，胜步全部在入围代表处漏掉。其余 32 局在该上限内没有可解首步。 [逐坐标结果与筛选覆盖](../reports/narrow_window_failed_openings_8701_8800/successors.json) · [8729 的坐标 24 胜路](../reports/narrow_window_failed_openings_8701_8800/traces/seed_008729/move_024_nodes_1030.json)
+
+8729 的峰值距暂停为 2,444 次展开，现行 2,500 窗口选择原队列续搜。该局的三条定额胜路只证明替代首步队列有解。要确认完整模型分支能否取得胜局，需要保持八候选所属对称类、晋级和终选预算并实跑替代坐标。
+
+两次全首步报告与三条胜路逐字节一致。独立核验重跑 1,136 个定额首步搜索与 33 个模型分支，精确复放三条胜路。665 项单元测试通过。 [独立核验](../reports/narrow_window_failed_openings_8701_8800/verification.json)
+
+~~~powershell
+$proof = 'reports/joint_rank_narrow_window_pauses_8701_8800/verification.json'
+$primary = 'reports/narrow_window_failed_openings_8701_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.analyze_narrow_window_failed_openings --verification $proof --output-dir $copy
+python -B -m benchmarks.analyze_narrow_window_failed_openings --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
