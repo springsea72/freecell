@@ -6705,6 +6705,30 @@ python -B -m benchmarks.compare_single_score_finalist_replication --verification
 python -B -m benchmarks.compare_single_score_finalist_replication --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 独立百局的入围坐标定额回查
+
+在 8801–8900 的 13 个已观察模型分支上，从每个实际入围首步独立搜索，共 104 个坐标。910 节点是原终选续搜时的单队列累计上限，包含该队列已执行的探测。1,250 节点只用于诊断，可把整份模型分支预算给一条队列，实际策略还需为其它候选探测付费。扫描覆盖已入围坐标。8901–8950 继续预留。
+
+| 发牌 | 910 内可解坐标及最低上限 | 实际三晋级 | 联合终选 | 40 节点单档终选 |
+|---|---|---|---|---|
+| 8812 | 27（812）、31（819） | 22、12、26 | 26，未解 | 26，未解 |
+| 8830 | 13（838） | 21、35、13 | 21，未解 | 13，解出 |
+| 8840 | 20（794）、28（721）、16（570） | 33、12、16 | 12，未解 | 12，未解 |
+| 8843 | 19（868）、23（851） | 1、10、5 | 10，未解 | 5，未解 |
+| 8863 | 32（830） | 24、4、32 | 32，解出 | 4，未解 |
+
+8812 和 8843 在晋级时漏掉全部胜步。8840 已晋级的坐标 16 只需 570 个节点，两种终选都选择坐标 12。8830 和 8863 在整个入围名单内各有一条 910 节点能解出的队列，且都已晋级。1,250 节点仅在 8863 补出三个未晋级坐标 16、28、20，最低上限分别为 1,030、1,058、1,089。其余 8 个模型分支在两种上限内均无可解的入围坐标。 [逐坐标报告](../reports/narrow_window_single_score_successors_8801_8900/successors.json)
+
+两次独立生成的报告和 12 条胜路逐字节一致。核验重跑 26 个原模型分支配置和 208 个定额搜索，对 12 个胜步同时检查最低上限与少一节点时的失败，并精确复放胜路。665 项单元测试通过。 [独立核验](../reports/narrow_window_single_score_successors_8801_8900/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_single_score_holdout_8851_8900/verification.json'
+$primary = 'reports/narrow_window_single_score_successors_8801_8900'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.analyze_single_score_holdout_successors --verification $proof --output-dir $copy
+python -B -m benchmarks.analyze_single_score_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
