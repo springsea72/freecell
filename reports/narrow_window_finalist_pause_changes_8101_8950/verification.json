@@ -1,0 +1,38 @@
+{
+  "byte_identical_reproduction": true,
+  "live_opening_branches": {
+    "eight_shortlisted": {
+      "corrected_120": {
+        "trials": 276,
+        "winning_paths": 7
+      },
+      "joint_40_corrected_120": {
+        "trials": 276,
+        "winning_paths": 6
+      }
+    },
+    "three_finalists": {
+      "corrected_120": {
+        "trials": 276,
+        "winning_paths": 3
+      },
+      "joint_40_corrected_120": {
+        "trials": 276,
+        "winning_paths": 7
+      }
+    }
+  },
+  "lock_reproduced_before_observation": true,
+  "out_of_fold_scope_decisions_reproduced": 398,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "a31ed7e45bc3861bb5d24389eea520b7f55f540cf5552cb466656bcb620d715a",
+    "size_bytes": 27846
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a441ca9ad32512b0bae54ce04aca7825c5cd768678e62cd4bf3df9781531ba2d",
+    "size_bytes": 836234
+  },
+  "reserved_deals_used": false
+}

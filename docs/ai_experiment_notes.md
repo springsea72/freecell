@@ -7092,6 +7092,31 @@ python -B -m benchmarks.compare_expanded_finalist_readouts --current-verificatio
 python -B -m benchmarks.compare_expanded_finalist_readouts --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 两档暂停变化的成对评分
+
+以同一队列 120 节点的冻结估值为起点，用 120 节点编码减去 40 节点编码，学习一个从零初始化、无偏置的线性校正。成对损失按发牌等权。对照为现行 40 与 120 节点联合评分、冻结 120 节点评分，以及从同一冻结价值头起训的单档 120 节点评分。沿用三候选与八候选训练范围及四个历史折，终选只评原三条晋级队列。整局 5,000 节点和单队列累计上限 910 均固定。
+
+| 终选方法 | 三候选训练历史命中 | 八候选训练历史命中 | 八候选训练观察命中 |
+|---|---:|---:|---:|
+| 现行联合评分 | 3 | 3 | 4 |
+| 120 节点冻结估值 | 4 | 4 | 3 |
+| 120 节点单档拟合 | 1 | 1 | 3 |
+| 校正 120 节点估值 | 1 | 4 | 3 |
+| 现行 40 节点评分与校正 120 节点评分联合 | 3 | 4 | 2 |
+
+八候选训练的校正联合排名在历史折外排对 12/18 对，现行为 11/18。它保住 8246、8409、8623，补回 8449 的坐标 5，是唯一通过历史门槛的候选。历史配置和全量权重在观察数据读取前锁定。观察中补回 8830 的坐标 13，仍漏掉 8840，并丢掉 8762、8863、8932。它在 8801–8900 按现行分流仍解出 75 局，在 8901–8950 只解出 35 局，现行解出 36 局。单独使用八候选校正的 120 节点评分可同时补回 8830、8840，但也丢掉了历史 8623。继续采用现行终选，8951–9000 继续预留。 [逐局比较](../reports/narrow_window_finalist_pause_changes_8101_8950/comparison.json) · [历史锁定与权重](../reports/narrow_window_finalist_pause_changes_8101_8950/readouts.json)
+
+两次拟合的报告与权重逐字节一致。独立复拟合两种训练范围的历史折外评分，再通过开局分支入口重跑两个训练范围、两种校正方法共 1,104 个配置，核对实时评分、晋级、终选、预算、搜索计数与续搜路径。668 项测试通过。 [独立核验](../reports/narrow_window_finalist_pause_changes_8101_8950/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_expanded_finalist_readouts_8101_8950/verification.json'
+$primary = 'reports/narrow_window_finalist_pause_changes_8101_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_finalist_pause_changes --verification $proof --output-dir $primary
+python -B -m benchmarks.compare_finalist_pause_changes --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_finalist_pause_changes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

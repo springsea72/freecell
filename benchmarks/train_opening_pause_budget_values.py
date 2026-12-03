@@ -109,9 +109,10 @@ def _folds(deals, *, expected_positive=4):
              "training_seeds": sorted(set(deals) - set(ordered[index::4]))} for index in range(4)]
 
 
-def _fit(initial, deals, seeds, stage, method, torch):
+def _fit(initial, deals, seeds, stage, method, torch, *, fixed_logits=None):
     head = deepcopy(initial)
     features = torch.cat([deals[seed]["features"][stage] for seed in seeds])
+    offsets = torch.cat([fixed_logits[seed] for seed in seeds]) if fixed_logits is not None else None
     labels = torch.tensor([float(row["outcome"]["solved"]) for seed in seeds for row in deals[seed]["rows"]])
     per_deal = torch.tensor([1 / len(deals[seed]["rows"]) for seed in seeds for _ in deals[seed]["rows"]])
     positive, negative = per_deal[labels == 1].sum(), per_deal[labels == 0].sum()
@@ -132,6 +133,8 @@ def _fit(initial, deals, seeds, stage, method, torch):
     for _ in range(EPOCHS):
         optimizer.zero_grad(set_to_none=True)
         logits = head(features).flatten()
+        if offsets is not None:
+            logits = logits + offsets
         if method == "balanced_bce":
             loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, labels, weight=weights, reduction="sum")
         else:

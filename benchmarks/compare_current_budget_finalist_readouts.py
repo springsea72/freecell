@@ -117,6 +117,10 @@ def _predict(rows, inputs, heads, seed, archived, torch):
     if any(not isfinite(score) for vector in fitted for score in vector):
         raise ValueError(f"the fitted readouts returned a nonfinite score for {seed}")
     scores = _score_vectors(positions, current_early, frozen_late, *fitted)
+    return {**_choices(rows, positions, scores, archived), "fitted_scores": dict(zip((EARLY, LATE), fitted))}
+
+
+def _choices(rows, positions, scores, archived):
     winners = [i for i, row in enumerate(rows) if row["outcomes"][str(CAP)]["solved"]]
     pairs = [(i, j) for i in winners for j in range(len(rows)) if j not in winners]
     methods = {}
@@ -126,9 +130,8 @@ def _predict(rows, inputs, heads, seed, archived, torch):
                          "correct_pairs": sum(values[i] > values[j] for i, j in pairs),
                          "tied_pairs": sum(values[i] == values[j] for i, j in pairs)}
     if methods[CONTROL]["selected"] != archived["methods"][staged.BASELINE]["probes"]["selected_index"]:
-        raise ValueError(f"the existing 40/120 joint scores did not reproduce the current selection for {seed}")
-    return {"winning_indices": [rows[i]["index"] for i in winners], "pairs": len(pairs), "methods": methods,
-            "fitted_scores": dict(zip((EARLY, LATE), fitted))}
+        raise ValueError(f"the existing 40/120 joint scores did not reproduce the current selection for {archived['seed']}")
+    return {"winning_indices": [rows[i]["index"] for i in winners], "pairs": len(pairs), "methods": methods}
 
 
 def _summary(predictions, archived):
