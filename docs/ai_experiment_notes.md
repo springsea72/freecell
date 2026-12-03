@@ -6215,6 +6215,28 @@ python -B -m benchmarks.analyze_opening_finalist_joint_holdout_successors --veri
 python -B -m benchmarks.analyze_opening_finalist_joint_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
 ~~~
 
+### 联合排序的两档首轮预算回查
+
+固定已观察的 8601–8650、两份读出、20 节点晋级和三条队列各 60 节点的联合排序。5,000 节点总上限和 2,500 次展开分流窗口保持一致。首轮分别采用 3,750、3,680 和 3,650 节点，完整探测后的单条终选上限分别为 1,030、1,100 和 1,130。3,680 档给 8631 的坐标 27 恰好留出已核验的最低上限，3,650 档多留 30 个节点。三种预算都逐局实跑，核对入围、晋级、终选、胜负及胜路。候选须保住 3,750 档的全部胜局并新增至少一局。多个候选符合时，先比较新增胜局数，再选首轮预算更高的一档。8651–8700 继续预留。
+
+| 首轮节点 | 完整探测后的终选上限 | 解出局数 | 累计展开 |
+|---:|---:|---:|---:|
+| 3,750 | 1,030 | 41 | 57,452 |
+| 3,680 | 1,100 | 42 | 57,394 |
+| 3,650 | 1,130 | 42 | 57,465 |
+
+两档均保住原有 41 局，且都在 8631 续搜坐标 27，复现之前核验的胜路。3,680 档的 50 局分流路线逐局与 3,750 档相同，少展开 58 个节点。3,650 档将 8610 从模型分支改为继续原队列，此局仍未解，累计多展开 13 个节点。按已记录的选择规则，固定 3,680 档进入下一批独立对照。 [逐局、路线和配对结果](../reports/opening_finalist_joint_root_budgets_8601_8650/comparison.json) · [8631 的 1,100 节点胜路](../reports/opening_finalist_joint_root_budgets_8601_8650/traces/seed_008631/joint_3680.json)
+
+两次报告和 83 条新归档胜路逐字节一致。独立核验重跑 150 个配置，复现 50 个已归档的 3,750 档结果，并用定额重搜验证 11 条所选模型队列与全部新归档胜路。665 项单元测试通过。 [独立核验](../reports/opening_finalist_joint_root_budgets_8601_8650/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_joint_root_budgets_8601_8650'
+$copy = 'reports/opening_finalist_joint_root_budgets_8601_8650_reproduction'
+$source = 'reports/opening_finalist_joint_successors_8601_8650/verification.json'
+python -B -m benchmarks.compare_opening_finalist_joint_root_budgets --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_joint_root_budgets --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,15 @@
+{
+  "archived_controls_reproduced": 50,
+  "byte_identical_files": 84,
+  "byte_identical_reproduction": true,
+  "configurations_reproduced": 150,
+  "model_branches_reprobed": 11,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a985b4f01a0817a34eb77a351fa76b0fc39f999a97cc995ccaeb313f9c807297",
+    "size_bytes": 225811
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 83
+}
