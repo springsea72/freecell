@@ -1,0 +1,28 @@
+{
+  "byte_identical_files": 42,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_opening_seeds_vs_frozen": [],
+  "failed_outputs_preserved": {
+    "frozen_20": 10,
+    "frozen_20_frontier_mean_3": 10,
+    "pairwise_74_20": 11
+  },
+  "finalist_boards_scored": {
+    "frozen_20": 14,
+    "frozen_20_frontier_mean_3": 42,
+    "pairwise_74_20": 14
+  },
+  "fixed_shortlist_searches_reproduced": 56,
+  "model_branch_arms_checked": 21,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "ab42c0449949facfe97161fc34b995094b930e96641c5a10c96d224f2041aa85",
+    "size_bytes": 183319
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 12,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 41
+}
