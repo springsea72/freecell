@@ -102,6 +102,13 @@ def _check_review(labels, promoted, representative, later):
                 raise ValueError("the measured terminal label differs from the verified 910-node result")
 
 
+def _promoted(labels):
+    probes = {"shortlist": [row["index"] for row in labels],
+              "first_attempts": [{"opening_index": row["index"], "score": row["snapshots"][STAGE]["frozen_value"]} for row in labels]}
+    measured = {str(row["index"]): row["snapshots"][STAGE]["learned_value"] for row in labels}
+    return promotion._promoted({"probes": probes}, measured, promotion.LEARNED_THREE)
+
+
 def _case(case, models, readout, output, *, fixed):
     seed, previous_winners, representative, later = case
     value, _, torch = models
@@ -121,16 +128,13 @@ def _case(case, models, readout, output, *, fixed):
                        "symmetry_class": choice.symmetry_class, "probes": {STAGE: snapshots._result_fields(probe)},
                        "snapshots": {STAGE: snapshots._snapshot(snapshots._pending_record(node, source), node, probe)},
                        "outcome": outcome})
-    if any(row["outcome"]["solved"] and row["index"] not in previous_winners for row in labels):
+    if previous_winners is not None and any(row["outcome"]["solved"] and row["index"] not in previous_winners for row in labels):
         raise ValueError("a winning coordinate was absent from the verified 1,030-node labels")
     snapshots._assign_values(labels, pending, STAGE, value, torch)
     learned = score_pending_openings_with_readout([node for _, node in pending], value, torch, readout)
     for row, score in zip(labels, learned, strict=True):
         row["snapshots"][STAGE]["learned_value"] = score
-    probes = {"shortlist": [row["index"] for row in labels],
-              "first_attempts": [{"opening_index": row["index"], "score": row["snapshots"][STAGE]["frozen_value"]} for row in labels]}
-    measured = {str(row["index"]): row["snapshots"][STAGE]["learned_value"] for row in labels}
-    promoted = promotion._promoted({"probes": probes}, measured, promotion.LEARNED_THREE)
+    promoted = _promoted(labels)
     if representative is not None:
         _check_review(labels, promoted, representative, later)
     return labels, promoted

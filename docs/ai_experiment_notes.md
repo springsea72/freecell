@@ -6559,6 +6559,31 @@ python -B -m benchmarks.build_narrow_window_promotion_labels --verification $pro
 python -B -m benchmarks.build_narrow_window_promotion_labels --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 第三位晋级标签的历史扩充与四折分组
+
+从 8101–8450 的 350 局已核验归档取出 126 个首轮暂停，使用现行冻结评分器和最右空闲格八候选，重建 20 节点暂停牌面，并逐坐标定额搜索到 910 节点。新标签与原 8451–8700 的拟合标签并入同一索引，两份数据继续按发牌标识各自的来源。8701–8800 仍作为独立观察复核，8801–8850 继续预留。
+
+| 历史拟合范围 | 暂停发牌 | 八候选中的胜步 / 候选 | 第三位胜负对 | 贡献第三位胜负对的发牌 |
+|---|---:|---:|---:|---:|
+| 新补入 8101–8450 | 126 | 10 / 1,008 | 29 | 5 |
+| 原有 8451–8700 | 73 | 7 / 584 | 15 | 3 |
+| 合并 8101–8700 | 199 | 17 / 1,592 | 44 | 8 |
+
+合并后，原晋级名单覆盖 9 局，8246 和 8552 依靠现行第三位才有胜步。固定前两位后，8122、8313、8592、8661 各有尚未晋级的胜步可补进第三位。现行 20 节点读出正确排序第三位范围内 20/44 个同局胜负对。原观察复核的 38 个暂停和 5 个第三位胜负对沿用已核验标签。 [逐局覆盖与折分](../reports/narrow_window_promotion_expansion_8101_8800/comparison.json) · [补入的早期标签](../reports/narrow_window_promotion_expansion_8101_8800/early_fit_promotion_pauses.jsonl)
+
+分折按当前仅靠第三位覆盖、第三位可新增覆盖、其余有胜负对、无胜负对的顺序分层，在各层内按 seed 排序，再轮流分配。四折分别留出 50、50、50、49 局，每折有两局含第三位胜负对，对数为 14、10、10、10；两个当前仅靠第三位覆盖的发牌进入不同折。四折只使用合并的历史拟合集。
+
+独立核验重搜 126 个历史首轮和 1,008 个定额标签，核对 10 条胜路，按原文件复算 888 条继承标签及四折划分。报告、补入标签和胜路均逐字节复现。665 项单元测试通过。 [独立核验](../reports/narrow_window_promotion_expansion_8101_8800/verification.json)
+
+~~~powershell
+$early = 'reports/routed_refreshed_opening_heads_8101_8450/verification.json'
+$later = 'reports/narrow_window_promotion_labels_8451_8800/verification.json'
+$primary = 'reports/narrow_window_promotion_expansion_8101_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.extend_narrow_window_promotion_labels --early-verification $early --later-verification $later --output-dir $copy
+python -B -m benchmarks.extend_narrow_window_promotion_labels --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

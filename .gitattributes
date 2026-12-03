@@ -13,6 +13,7 @@
 /reports/opening_finalist_40_labels_8101_8450/*.jsonl -text
 /reports/narrow_window_finalist_labels_8451_8800/*.jsonl -text
 /reports/narrow_window_promotion_labels_8451_8800/*.jsonl -text
+/reports/narrow_window_promotion_expansion_8101_8800/*.jsonl -text
 
 # These older trace archives were fingerprinted as CRLF before Git normalized their blobs.
 /reports/retry_divergence_branches_4051_4200/traces/**/*.json text eol=crlf
@@ -205,3 +206,4 @@
 /reports/narrow_window_finalist_labels_8451_8800/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_later_finalist_probes_8701_8800/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_promotion_labels_8451_8800/traces/**/*.json whitespace=cr-at-eol
+/reports/narrow_window_promotion_expansion_8101_8800/traces/**/*.json whitespace=cr-at-eol

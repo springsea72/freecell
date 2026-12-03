@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 12,
+  "byte_identical_reproduction": true,
+  "early_first_stages_reproduced": 126,
+  "early_terminal_labels_reproduced": 1008,
+  "early_winning_traces_reproduced": 10,
+  "folds_recounted": 4,
+  "inherited_labels_recounted": 888,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1d7bd6ada62a227d24e4eb3801f4fb71fdf12e095a8632a1818d091a87264073",
+    "size_bytes": 324375
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}
