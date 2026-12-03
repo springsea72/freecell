@@ -1,0 +1,63 @@
+{
+  "byte_identical_files": 38,
+  "byte_identical_reproduction": true,
+  "candidate_trials_recorded": 100,
+  "changed_promotion_seeds": [
+    8152,
+    8154,
+    8161,
+    8169,
+    8176,
+    8177,
+    8190,
+    8195,
+    8196,
+    8199
+  ],
+  "cli_controls_recorded": 50,
+  "first_cohort_rechecked": {
+    "changed_promotion_seeds": [
+      8106,
+      8107,
+      8108,
+      8122,
+      8127,
+      8129,
+      8139,
+      8150
+    ],
+    "fixed_shortlist_searches_reproduced": 64,
+    "selected_queues_reproduced": 14,
+    "tie_changed_selection_seeds": [
+      8107,
+      8122
+    ],
+    "tied_first_seeds": [
+      8107,
+      8122,
+      8127,
+      8129
+    ],
+    "winning_traces_exact_replayed": 36
+  },
+  "fixed_shortlist_searches_reproduced": 80,
+  "pooled_deals_checked": 100,
+  "pooled_summary_independently_recounted": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c6652110e8d7db63d22d27a28bebccf367b25fcab025bbd7f186f9953bdc9784",
+    "size_bytes": 226307
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 17,
+  "summary_independently_recounted": true,
+  "tie_changed_selection_seeds": [
+    8169,
+    8177
+  ],
+  "tied_first_seeds": [
+    8169,
+    8177
+  ],
+  "winning_traces_exact_replayed": 37
+}

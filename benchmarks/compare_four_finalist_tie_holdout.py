@@ -1,6 +1,7 @@
-"""Compare frozen rank-sum tie rules with the shipping CLI on 8101–8150."""
+"""Compare frozen rank-sum tie rules in two independent 50-deal cohorts."""
 
 import argparse
+from collections import Counter
 from functools import partial
 import json
 from pathlib import Path
@@ -30,6 +31,7 @@ ORIGINAL, LEARNED = ties.ORIGINAL, ties.LEARNED
 METHODS = (FROZEN, ORIGINAL, LEARNED)
 DEALS = list(range(8101, 8151))
 RESERVED = list(range(8151, 8201))
+NEXT_RESERVED = list(range(8201, 8251))
 CAP = prior.CAP
 SETTINGS = {
     **prior.SETTINGS,
@@ -143,10 +145,65 @@ def _coverage(rows):
                 row["model_diagnostics"]["methods"][ORIGINAL]["selected_index"] != row["model_diagnostics"]["methods"][LEARNED]["selected_index"]]}
 
 
-def run(verification, output):
+def _report_matches(report, refs, count, splits, deals, reserved):
+    return (report["inputs"] == refs and report["settings"] == SETTINGS and report["historical_deals_isolated"] == count
+            and report["splits"] == splits and report["deals"] == deals and [row["seed"] for row in report["cases"]] == deals
+            and report["reserved_validation_deals"] == reserved)
+
+
+def _plan(verification, target, previous_holdout):
+    if previous_holdout is None:
+        return (*_inputs(verification, target), DEALS, RESERVED, None)
+    source, previous, evidence = _archive(previous_holdout, target, summary_key="summary_independently_recounted")
+    receipt = json.loads(previous_holdout.read_bytes())
+    verification, _ = read_file_reference(source, previous["inputs"]["tie_replay"]["verification"])
+    routing, window, weights, count, splits, refs = _inputs(verification, target)
+    rebased = _references(source, previous["inputs"], target)
+    if (not _report_matches({**previous, "inputs": rebased}, refs, count, splits, DEALS, RESERVED)
+            or previous["summary"] != _summary(previous["cases"], candidate=LEARNED, second_method=ORIGINAL)
+            or previous["coverage"] != _coverage(previous["cases"])
+            or receipt["cli_controls_recorded"] != len(DEALS) or receipt["candidate_trials_recorded"] != 2 * len(DEALS)
+            or receipt["reservation_disjointness_verified"] is not True or receipt["byte_identical_reproduction"] is not True):
+        raise ValueError("expected the verified first tie holdout with the same frozen schedules and models")
+    count, splits = _replication_plan(target, refs, splits, count, DEALS, RESERVED)
+    _replication_plan(target, refs, splits, count, RESERVED, NEXT_RESERVED)
+    return (routing, window, weights, count, splits, {**refs, "first_tie_holdout": evidence},
+            RESERVED, NEXT_RESERVED, (source, previous, receipt))
+
+
+def _pooled(previous, recent):
+    rows = previous["cases"] + recent["cases"]
+    deals = [row["seed"] for row in rows]
+    if deals != DEALS + RESERVED:
+        raise ValueError("expected both independent cohorts in seed order")
+    summary = _summary(rows, candidate=LEARNED, second_method=ORIGINAL)
+    first, second = previous["summary"], recent["summary"]
+    if (summary["routes"] != dict(Counter(first["routes"]) + Counter(second["routes"]))
+            or summary["model_branch_seeds"] != first["model_branch_seeds"] + second["model_branch_seeds"]):
+        raise ValueError("the pooled route counts or model branch seeds disagree with the two cohorts")
+    for group in ("methods", "pairs"):
+        expected = {name: {key: value + second[group][name][key] for key, value in fields.items()}
+                    for name, fields in first[group].items()}
+        if summary[group] != expected:
+            raise ValueError("the pooled wins, expansions or paired differences disagree with the two cohorts")
+    coverage = _coverage(rows)
+    first, second = previous["coverage"], recent["coverage"]
+    for key in ("shortlist_covered_seeds", "tied_first_seeds", "tie_changed_selection_seeds"):
+        if coverage[key] != first[key] + second[key]:
+            raise ValueError("the pooled shortlist coverage or tie decisions disagree with the two cohorts")
+    for method, combined in coverage["methods"].items():
+        a, b = (batch["methods"][method] for batch in (first, second))
+        scored = {stage: count + b["scored_boards"][stage] for stage, count in a["scored_boards"].items()}
+        if (combined["promoted_covered_seeds"] != a["promoted_covered_seeds"] + b["promoted_covered_seeds"]
+                or combined["scored_boards"] != scored):
+            raise ValueError("the pooled promotion coverage or estimate counts disagree with the two cohorts")
+    return {"pooled_deals": deals, "pooled_summary": summary, "pooled_coverage": coverage}
+
+
+def run(verification, output, *, previous_holdout=None):
     output = output.resolve()
-    routing, window, weights, count, splits, refs = _inputs(verification, output / "comparison.json")
-    print(f"verified {count} historical deals and the untouched 50-deal cohort", file=sys.stderr, flush=True)
+    routing, window, weights, count, splits, refs, deals, reserved, previous = _plan(verification, output / "comparison.json", previous_holdout)
+    print(f"verified {count} historical deals and the untouched {deals[0]}–{deals[-1]} cohort", file=sys.stderr, flush=True)
     models = routing._opening_models()
     value, _, torch = models
     head = readout._load_head(value.model.state_value, weights, torch)
@@ -154,17 +211,20 @@ def run(verification, output):
     rows = []
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder) / "trace.json"
-        for seed in DEALS:
+        for seed in deals:
             try:
                 rows.append(_case(seed, routing, window, models, head, output, scratch))
             except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
                 raise ValueError(f"deal {seed}: {exc}") from exc
             if len(rows) % 10 == 0:
-                print(f"compared {len(rows)}/{len(DEALS)} reserved deals", file=sys.stderr, flush=True)
-    return {"inputs": refs, "settings": SETTINGS, "historical_deals_isolated": count, "splits": splits, "deals": DEALS,
-            "reserved_validation_deals": RESERVED, "cases": rows, "summary": _summary(rows, candidate=LEARNED, second_method=ORIGINAL),
-            "coverage": _coverage(rows),
-            "failed_outputs_preserved": {method: sum(not row["methods"][method]["solved"] for row in rows) for method in METHODS}}
+                print(f"compared {len(rows)}/{len(deals)} reserved deals", file=sys.stderr, flush=True)
+    report = {"inputs": refs, "settings": SETTINGS, "historical_deals_isolated": count, "splits": splits, "deals": deals,
+              "reserved_validation_deals": reserved, "cases": rows, "summary": _summary(rows, candidate=LEARNED, second_method=ORIGINAL),
+              "coverage": _coverage(rows),
+              "failed_outputs_preserved": {method: sum(not row["methods"][method]["solved"] for row in rows) for method in METHODS}}
+    if previous is not None:
+        report.update(_pooled(previous[1], report))
+    return report
 
 
 def _audit_trial(row, routing, models, head):
@@ -184,32 +244,49 @@ def _audit_trial(row, routing, models, head):
     return before != after, queues
 
 
+def _audit_report(comparison, report, audit, reproduction=None):
+    changed, queues, traces = _audit_cohort(comparison, report, reproduction, candidate=LEARNED, check_trial=audit, second_method=ORIGINAL)
+    coverage = _coverage(report["cases"])
+    if report["coverage"] != coverage:
+        raise ValueError("promotion coverage, tie decisions or scoring work differ from the recorded probes")
+    return {"fixed_shortlist_searches_reproduced": len(report["summary"]["model_branch_seeds"]) * OPENING_CANDIDATE_LIMIT,
+            "selected_queues_reproduced": queues, "changed_promotion_seeds": changed,
+            "tied_first_seeds": coverage["tied_first_seeds"], "tie_changed_selection_seeds": coverage["tie_changed_selection_seeds"],
+            "winning_traces_exact_replayed": traces}
+
+
 def verify(comparison, reproduction, target):
     raw = comparison.read_bytes()
     if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
         raise ValueError("expected two independent byte-identical holdout comparisons")
     report = json.loads(raw)
     verification, _ = read_file_reference(comparison, report["inputs"]["tie_replay"]["verification"])
-    routing, _, weights, count, splits, refs = _inputs(verification, comparison)
-    if (report["inputs"] != refs or report["settings"] != SETTINGS or report["deals"] != DEALS or report["splits"] != splits
-            or report["reserved_validation_deals"] != RESERVED or report["historical_deals_isolated"] != count
-            or [row["seed"] for row in report["cases"]] != DEALS):
+    previous_holdout = None
+    if "first_tie_holdout" in report["inputs"]:
+        previous_holdout, _ = read_file_reference(comparison, report["inputs"]["first_tie_holdout"]["verification"])
+    routing, _, weights, count, splits, refs, deals, reserved, previous = _plan(verification, comparison, previous_holdout)
+    if not _report_matches(report, refs, count, splits, deals, reserved):
         raise ValueError("the independent seeds or frozen tie specification changed")
     models = routing._opening_models()
     value, _, torch = models
     head = readout._load_head(value.model.state_value, weights, torch)
     audit = partial(_audit_trial, routing=routing, models=models, head=head)
-    changed, queues, traces = _audit_cohort(comparison, report, reproduction, candidate=LEARNED, check_trial=audit, second_method=ORIGINAL)
-    coverage = _coverage(report["cases"])
-    if report["coverage"] != coverage:
-        raise ValueError("promotion coverage, tie decisions or scoring work differ from the recorded probes")
-    return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
-            "summary_independently_recounted": True, "reservation_disjointness_verified": True,
-            "cli_controls_recorded": len(DEALS), "candidate_trials_recorded": 2 * len(DEALS),
-            "fixed_shortlist_searches_reproduced": len(report["summary"]["model_branch_seeds"]) * OPENING_CANDIDATE_LIMIT,
-            "selected_queues_reproduced": queues, "changed_promotion_seeds": changed,
-            "tied_first_seeds": coverage["tied_first_seeds"], "tie_changed_selection_seeds": coverage["tie_changed_selection_seeds"],
-            "byte_identical_files": traces + 1, "winning_traces_exact_replayed": traces}
+    current = _audit_report(comparison, report, audit, reproduction)
+    result = {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
+              "summary_independently_recounted": True, "reservation_disjointness_verified": True,
+              "cli_controls_recorded": len(deals), "candidate_trials_recorded": 2 * len(deals),
+              "byte_identical_files": current["winning_traces_exact_replayed"] + 1, **current}
+    if previous is not None:
+        source, earlier, proof = previous
+        earlier_audit = _audit_report(source, earlier, audit)
+        if any(proof[key] != value for key, value in earlier_audit.items()):
+            raise ValueError("the first cohort no longer matches its independent verification")
+        combined = _pooled(earlier, report)
+        if any(report[key] != value for key, value in combined.items()):
+            raise ValueError("the combined results differ from the two independently checked cohorts")
+        result.update(pooled_summary_independently_recounted=True, pooled_deals_checked=len(combined["pooled_deals"]),
+                      first_cohort_rechecked=earlier_audit)
+    return result
 
 
 def main(argv=None):
@@ -217,14 +294,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     task = parser.add_mutually_exclusive_group(required=True)
     task.add_argument("--verification", type=Path, help="verified historical four-finalist tie replay")
+    task.add_argument("--replicate", type=Path, help="verified 8101–8150 tie-rule holdout to replicate on 8151–8200")
     task.add_argument("--compare-to", type=Path, help="independent reproduction of comparison.json")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     comparison = args.output_dir / "comparison.json"
     try:
-        if args.verification is not None:
+        if args.verification is not None or args.replicate is not None:
             target = comparison
-            result = run(args.verification, args.output_dir)
+            result = run(args.verification, args.output_dir, previous_holdout=args.replicate)
         else:
             target = args.output_dir / "verification.json"
             if any(same_file_path(target, path) for path in (comparison, args.compare_to)):

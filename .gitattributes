@@ -159,3 +159,4 @@
 /reports/four_finalist_rank_holdout_8051_8100/traces/**/*.json whitespace=cr-at-eol
 /reports/four_finalist_rank_ties_7351_8100/traces/**/*.json whitespace=cr-at-eol
 /reports/four_finalist_tie_holdout_8101_8150/traces/**/*.json whitespace=cr-at-eol
+/reports/four_finalist_tie_holdout_8151_8200/traces/**/*.json whitespace=cr-at-eol
