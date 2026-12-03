@@ -1,0 +1,21 @@
+{
+  "byte_identical_files": 35,
+  "byte_identical_reproduction": true,
+  "candidate_trials_recorded": 100,
+  "changed_promotion_seeds": [
+    8006,
+    8036
+  ],
+  "cli_controls_recorded": 50,
+  "fixed_shortlist_searches_reproduced": 72,
+  "qualified_for_followup": [],
+  "report": {
+    "path": "comparison.json",
+    "sha256": "d31baad6ad1c080e52d5d5860f37ba0a8e6b21cb7dbf6a43a20865c4ca9ec51b",
+    "size_bytes": 246926
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 11,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 34
+}

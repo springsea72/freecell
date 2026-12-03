@@ -177,7 +177,8 @@ def _rank_pending(probes, order):
     return sorted(pending, key=lambda probe: (-probe["score"], order[probe["opening_index"]]))
 
 
-def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE):
+def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE,
+                preferred_opening_index=None):
     first, second = (trial[key] for key in ("first_attempts", "second_attempts"))
     order = {index: rank for rank, index in enumerate(shortlist)}
     phase = trial["phase"]
@@ -213,7 +214,9 @@ def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None, second_probe_
     else:
         finalists = _rank_pending(second, order)
         if finalists:
-            limit, chosen = second_probe_nodes + FALLBACK_NODES - spent, finalists[0]["opening_index"]
+            ranked_indices = [probe["opening_index"] for probe in finalists]
+            chosen = preferred_opening_index if preferred_opening_index in ranked_indices else ranked_indices[0]
+            limit = second_probe_nodes + FALLBACK_NODES - spent
             if phase != "continuation" or (continuation_cap is not None and limit != continuation_cap):
                 raise ValueError("a continuation did not keep the common budget")
             spent = FALLBACK_NODES

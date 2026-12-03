@@ -131,7 +131,7 @@ def _branch_details(captured, controls):
             "fixed_cap_searches": fixed, "shortlist_winning_indices": winners}
 
 
-def _outcome(row, live, output, scratch, *, method=THREE):
+def _outcome(row, live, output, scratch, *, method=THREE, outside_model_control=MATCHED):
     result, move, branch = live.result, live.opening_move, live.opening_branch
     stage = {"first_stage_reason": live.first.reason, "peak_foundation_cards": str(live.peak_foundation_cards),
              "first_peak_expansion": str(live.first_peak_expansion)}
@@ -163,19 +163,19 @@ def _outcome(row, live, output, scratch, *, method=THREE):
             outcome["trace"] = _reference(path, raw, target)
     elif scratch.read_bytes() != SENTINEL:
         raise ValueError("the candidate changed output after an unsuccessful search")
-    if live.route != "model_branch" and outcome != row["methods"][MATCHED]:
+    if live.route != "model_branch" and outcome != row["methods"][outside_model_control]:
         raise ValueError("the candidate changed a result outside the model branch")
     return outcome
 
 
-def _summary(rows, *, candidate=THREE):
+def _summary(rows, *, candidate=THREE, second_method=MATCHED):
     methods = {}
-    for method in (FROZEN, MATCHED, candidate):
+    for method in (FROZEN, second_method, candidate):
         won = [row["seed"] for row in rows if row["methods"][method]["solved"]]
         methods[method] = {"solved": len(won), "winning_seeds": won,
                            "total_expanded_nodes": sum(row["methods"][method]["total_expanded_nodes"] for row in rows)}
     pairs = {}
-    for trial, control in ((MATCHED, FROZEN), (candidate, FROZEN), (candidate, MATCHED)):
+    for trial, control in ((second_method, FROZEN), (candidate, FROZEN), (candidate, second_method)):
         a, b = (methods[method] for method in (trial, control))
         pairs[f"{trial}_vs_{control}"] = {**_paired(set(a["winning_seeds"]), set(b["winning_seeds"])),
             "expanded_nodes_delta": a["total_expanded_nodes"] - b["total_expanded_nodes"],
@@ -309,9 +309,9 @@ def _check_trial(row):
     return promotions[MATCHED] != actual, sum(map(len, fixed.values()))
 
 
-def _audit_cohort(comparison, report, reproduction=None, *, candidate=THREE, check_trial=_check_trial):
+def _audit_cohort(comparison, report, reproduction=None, *, candidate=THREE, check_trial=_check_trial, second_method=MATCHED):
     rows = report["cases"]
-    methods = (FROZEN, MATCHED, candidate)
+    methods = (FROZEN, second_method, candidate)
     traces, expanded, wins, routes = {}, Counter(), {method: set() for method in methods}, Counter()
     changed_promotions, fixed_count = [], 0
     for row in rows:
@@ -352,7 +352,7 @@ def _audit_cohort(comparison, report, reproduction=None, *, candidate=THREE, che
         if report["summary"]["methods"][method] != expected:
             raise ValueError("an independent win or expansion count disagrees")
     roots = (comparison.parent,) if reproduction is None else (comparison.parent, reproduction.parent)
-    if (report["summary"] != _summary(rows, candidate=candidate) or report["summary"]["routes"] != dict(routes)
+    if (report["summary"] != _summary(rows, candidate=candidate, second_method=second_method) or report["summary"]["routes"] != dict(routes)
             or report["failed_outputs_preserved"] != failures
             or any({path.relative_to(root) for path in (root / "traces").rglob("*.json")} != set(traces)
                    for root in roots)):

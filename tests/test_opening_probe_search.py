@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from game_model import FreeCellGame
+from game_model import Card, FreeCellGame, Suit
 from opening_probe_search import FIRST_PROBE_NODES, PROBE_DEPTH, SECOND_PROBE_NODES, search_opening_probes
 from solver import _node_limit_result, solve, solve_with_continuation
 
@@ -54,6 +54,27 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         self.assertEqual(expected, set(saved.unpromoted_continuations))
         for position, queue in saved.unpromoted_continuations.items():
             self.assertEqual(solve(self.children[position], 1270, PROBE_DEPTH, collapse_symmetries=True), queue.resume(1270))
+
+    def test_prefers_only_a_live_finalist_without_changing_probes_or_budget(self):
+        ordinary = search_opening_probes(self.children, self._score)
+        fallback = search_opening_probes(self.children, self._score, preferred_finalist=lambda _first: 2)
+        preferred = search_opening_probes(self.children, self._score, preferred_finalist=lambda _first: 1)
+        self.assertEqual(ordinary, fallback)
+        self.assertEqual((ordinary.first, ordinary.second, ordinary.limit, ordinary.spent),
+                         (preferred.first, preferred.second, preferred.limit, preferred.spent))
+        self.assertEqual(1, preferred.chosen)
+        self.assertEqual(solve(self.children[1], ordinary.limit, PROBE_DEPTH, collapse_symmetries=True), preferred.result)
+
+    def test_preference_is_not_consulted_when_a_first_probe_wins(self):
+        child = FreeCellGame(deal=[[Card(Suit.SPADES, 13)], [], [], [], [], [], [], []])
+        child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 13 if suit is Suit.SPADES else 14)]
+                            for suit in Suit}
+
+        def unexpected(_first):
+            self.fail("an early win should not require a finalist")
+
+        result = search_opening_probes((child,), self._score, preferred_finalist=unexpected)
+        self.assertEqual(("first_probe_win", 0, FIRST_PROBE_NODES), (result.phase, result.chosen, result.limit))
 
     def test_custom_scorer_gets_full_snapshot_at_its_stage_and_final_resume_skips_observation(self):
         reference = search_opening_probes(self.children, self._score)
