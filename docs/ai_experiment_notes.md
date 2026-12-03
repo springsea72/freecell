@@ -4616,6 +4616,27 @@ python -B -m benchmarks.compare_opening_class_representatives --verification $ea
 python -B -m benchmarks.compare_opening_class_representatives --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 类内代表的独立 50 局对照
+
+在 7701–7750 交叉比较现有代表、合法顺序最前的代表与两种首档评分。每局用正式终端命令实跑两个原配置，再通过同一路由实跑两个替代配置。只替换八个对称类中的实际坐标，保留类的顺序、20／50 节点探测、两个晋级位与冻结终选。冻结动作类内首名只用于核对坐标是否与合法顺序一致。发牌独立于 3,950 局历史验证及已记录的训练和回顾分区。
+
+36 局在首轮结束，8 局续搜原队列，6 局进入模型分支。冻结动作类内首名与合法顺序最前的坐标在这 6 局仍完全一致。替换后，冻结和成对首档分别有 4 和 6 局的晋级坐标顺序改变，3 和 2 局的终选坐标改变。对应的胜局名单均保持一致。7729 的两个冻结设置均用坐标 6 解出，两个成对设置均选坐标 10 并耗尽预算。
+
+| 首档评分 | 现有代表解出 | 合法顺序代表解出 | 整批实际展开 |
+| --- | ---: | ---: | ---: |
+| 冻结 | 37 | 37 | 70,571 → 70,861 |
+| 成对读出 | 36 | 36 | 70,514 → 70,600 |
+
+两次各实跑 200 个配置。报告和 37 份胜局轨迹逐字节一致。独立核验重跑 16 条不同的终选队列，复核 24 个模型分支配置，并精确复放全部胜路。7751–7800 继续留给下一轮复测。 [逐局对照](../reports/opening_representatives_holdout_7701_7750/comparison.json) · [独立核验](../reports/opening_representatives_holdout_7701_7750/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_representatives_holdout_7701_7750'
+$copy = 'reports/opening_representatives_holdout_7701_7750_reproduction'
+$source = 'reports/opening_class_representatives_7351_7700/verification.json'
+python -B -m benchmarks.compare_opening_representatives_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_representatives_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -70,8 +70,9 @@ def _inputs(verification, target):
         "readout": refs["readout"], "frozen_manifest": frozen}
 
 
-def _capture_candidate(board, routing, run_probes):
-    get_choices = opening_fusion.opening_probe_candidates
+def _capture_candidate(board, routing, run_probes, *, get_choices=None):
+    if get_choices is None:
+        get_choices = opening_fusion.opening_probe_candidates
     captured_choices, captured_searches = [], []
 
     def shortlist(*args):

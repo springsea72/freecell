@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 38,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 100,
+  "model_branch_arms_checked": 24,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "f239b1172ecd0ea56e438cb8c21c14616fa46a5cb9e45f36710872669e45ca62",
+    "size_bytes": 205667
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 16,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 37
+}

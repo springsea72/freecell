@@ -176,7 +176,7 @@ def _rank_pending(probes, order):
     return sorted(pending, key=lambda probe: (-probe["score"], order[probe["opening_index"]]))
 
 
-def _verify_arm(trial, shortlist, scan):
+def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None):
     first, second = (trial[key] for key in ("first_attempts", "second_attempts"))
     order = {index: rank for rank, index in enumerate(shortlist)}
     phase = trial["phase"]
@@ -213,7 +213,7 @@ def _verify_arm(trial, shortlist, scan):
         finalists = _rank_pending(second, order)
         if finalists:
             limit, chosen = SECOND_PROBE_NODES + FALLBACK_NODES - spent, finalists[0]["opening_index"]
-            if phase != "continuation" or limit != earlier.TARGET_NODES:
+            if phase != "continuation" or (continuation_cap is not None and limit != continuation_cap):
                 raise ValueError("a continuation did not keep the common budget")
             spent = FALLBACK_NODES
         else:
@@ -227,7 +227,6 @@ def _verify_arm(trial, shortlist, scan):
         if outcome is not None:
             raise ValueError("there is an outcome without a selected queue")
     else:
-        fixed = scan["successors"][chosen - 1]["outcome"]
         if (outcome != {key: value for key, value in fixed.items() if key not in {"trace", "moves"}} or
                 not expansions[chosen] <= outcome["expanded_nodes"] <= limit or outcome["generated_nodes"] >= limit):
             raise ValueError("the final search differs from the accepted coordinate outcome")
@@ -257,7 +256,9 @@ def verify(comparison, reproduction, target):
             if methods.keys() != set(METHODS):
                 raise ValueError("each representative rule needs both first scores")
             for method, trial in methods.items():
-                _verify_arm(trial, indices[policy], case["scan"])
+                chosen = trial["selected_index"]
+                fixed = None if chosen is None else case["scan"]["successors"][chosen - 1]["outcome"]
+                _verify_arm(trial, indices[policy], fixed, continuation_cap=earlier.TARGET_NODES)
                 phases[trial["phase"]] += 1
                 if policy == POLICIES[0]:
                     archive = case["live_diagnostics"]["methods"][method]
