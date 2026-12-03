@@ -165,3 +165,4 @@
 /reports/paused_initial_routes_8101_8250/traces/**/*.json whitespace=cr-at-eol
 /reports/paused_route_window_holdout_8251_8300/traces/**/*.json whitespace=cr-at-eol
 /reports/paused_route_window_successors_8251_8300/traces/**/*.json whitespace=cr-at-eol
+/reports/paused_queue_preview_8101_8300/traces/**/*.json whitespace=cr-at-eol

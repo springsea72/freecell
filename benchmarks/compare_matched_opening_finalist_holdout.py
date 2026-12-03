@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 from functools import partial
 import json
 from math import isclose
@@ -70,8 +71,8 @@ def _inputs(verification, target):
         "readout": refs["readout"], "frozen_manifest": frozen}
 
 
-def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_stage_nodes=FIRST_STAGE_NODES,
-                       fallback_nodes=FALLBACK_NODES, should_continue=None):
+@contextmanager
+def _capture_opening_calls(run_probes, *, get_choices=None):
     if get_choices is None:
         get_choices = opening_fusion.opening_probe_candidates
     captured_choices, captured_searches = [], []
@@ -86,10 +87,16 @@ def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_st
         captured_searches.append(result)
         return result
 
-    solve_initial = (partial(solve_tail_progress_initial, tail_expansions=FUSION_TAIL_EXPANSIONS) if should_continue is None
-                     else partial(_solve_routed_initial, should_continue=should_continue))
     with (patch.object(opening_fusion, "opening_probe_candidates", new=shortlist),
           patch.object(opening_probe_search, "search_opening_probes", new=probes)):
+        yield captured_choices, captured_searches
+
+
+def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_stage_nodes=FIRST_STAGE_NODES,
+                       fallback_nodes=FALLBACK_NODES, should_continue=None):
+    solve_initial = (partial(solve_tail_progress_initial, tail_expansions=FUSION_TAIL_EXPANSIONS) if should_continue is None
+                     else partial(_solve_routed_initial, should_continue=should_continue))
+    with _capture_opening_calls(run_probes, get_choices=get_choices) as (captured_choices, captured_searches):
         live = solve_initial(board, opening_search=routing.search_opening, first_stage_nodes=first_stage_nodes,
                              fallback_nodes=fallback_nodes)
     if live.route != "model_branch":

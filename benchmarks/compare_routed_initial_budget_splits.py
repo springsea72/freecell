@@ -69,19 +69,25 @@ def _trial(board, routing, first_nodes, *, should_continue=None):
         limit = first_nodes if live.route == "first_stage" else TOTAL_NODES
         trial["outcome"] = _outcome(live.result, limit, live.result.expanded_nodes, None)
         return trial, live.result, None
-    choices, search = captured
     branch = live.opening_branch
+    trial["probes"] = _describe_probes(*captured)
+    trial["outcome"] = _opening_outcome(branch, live.first.expanded_nodes)
+    return trial, live.result, live.opening_move
+
+
+def _describe_probes(choices, search):
     shortlist = [choice.index for choice in choices]
     if len(shortlist) != OPENING_CANDIDATE_LIMIT or len({choice.symmetry_class for choice in choices}) != len(shortlist):
         raise ValueError("expected eight distinct opening classes")
-    trial["probes"] = {"shortlist": shortlist, "first_attempts": _probes(choices, search.first),
-                       "second_attempts": _probes(choices, search.second),
-                       "selected_index": None if search.chosen is None else shortlist[search.chosen]}
-    trial["outcome"] = {**_outcome(live.result, branch.selected_limit or branch.node_limit,
-                                  live.first.expanded_nodes + branch.expanded_nodes, live.opening_move),
-                        "opening_probe_phase": branch.phase, "opening_nodes_allocated": branch.node_limit,
-                        "selected_opening_nodes": branch.selected_limit}
-    return trial, live.result, live.opening_move
+    return {"shortlist": shortlist, "first_attempts": _probes(choices, search.first), "second_attempts": _probes(choices, search.second),
+            "selected_index": None if search.chosen is None else shortlist[search.chosen]}
+
+
+def _opening_outcome(branch, preceding_expanded):
+    return {**_outcome(branch.result, branch.selected_limit or branch.node_limit,
+                       preceding_expanded + branch.expanded_nodes, branch.opening_move),
+            "opening_probe_phase": branch.phase, "opening_nodes_allocated": branch.node_limit,
+            "selected_opening_nodes": branch.selected_limit}
 
 
 def _check_terminal_control(archived, trial):
@@ -199,9 +205,13 @@ def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None):
     reprobed, terminal, opening = _trial(board, routing, first_nodes, should_continue=should_continue)
     if {key: value for key, value in trial.items() if key != "winning_path"} != reprobed:
         raise ValueError("the live shortlist, probes or selected outcome did not reproduce")
+    _audit_opening_branch(board, trial, terminal, opening, first.expanded_nodes, TOTAL_NODES - first_nodes)
+    return terminal, opening
+
+
+def _audit_opening_branch(board, trial, terminal, opening, preceding_expanded, fallback):
     probes, outcome = trial["probes"], trial["outcome"]
     chosen, limit = probes["selected_index"], outcome["selected_opening_nodes"]
-    fallback = TOTAL_NODES - first_nodes
     fixed, selected = None, None
     if chosen is not None:
         legal = board.generate_legal_moves()
@@ -214,9 +224,8 @@ def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None):
         selected = {key: value for key, value in fixed.items() if key != "moves"}
     _verify_arm({**probes, "phase": outcome["opening_probe_phase"], "selected_limit": limit, "outcome": selected,
                  "allocated_nodes": outcome["opening_nodes_allocated"],
-                 "branch_expanded_nodes": outcome["total_expanded_nodes"] - first.expanded_nodes},
+                 "branch_expanded_nodes": outcome["total_expanded_nodes"] - preceding_expanded},
                 probes["shortlist"], fixed, fallback_nodes=fallback)
-    return terminal, opening
 
 
 def verify(comparison, reproduction, target):

@@ -5416,6 +5416,29 @@ python -B -m benchmarks.compare_paused_queue_home_signal --verification $source 
 python -B -m benchmarks.compare_paused_queue_home_signal --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 分流分歧局的等预算短续搜
+
+在已观察的 8101–8300 中，两种窗口对 33 局作出不同的分流。沿用 167 局的共同路线结果。对有分歧的 33 局，从首轮 3,750 节点的原队列暂停点分别续搜 100 或 250 节点，仍未解则把剩余 1,150 或 1,000 节点交给冻结模型分支。模型探测仍为八候选、首档 20 节点、两条晋级至 50 节点，完整探测后的终选上限分别为 980 和 830 节点。两组总上限均为 5,000 节点。8301–8350 继续预留。
+
+| 8101–8300 方案 | 解出 | 实际展开节点 | 从 33 局直接续搜解出 | 从 33 局模型分支解出 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行 2,500 次窗口 | 139 | 324,485 | 2 | 0 |
+| 250 次窗口 | 140 | 316,793 | 0 | 3 |
+| 先续搜 100 节点 | 139 | 317,175 | 0 | 2 |
+| 先续搜 250 节点 | 137 | 317,687 | 0 | 0 |
+
+现行方案在这 33 局沿原队列解出 8256、8286。两种短续搜均未在试探阶段解出牌局，这两局转进模型后仍未解。100 节点方案保住短窗口的 8186、8235，漏掉 8117。250 节点方案丢失短窗口新增的全部三局。100 节点方案与现行同为 139 局，胜局名单替换了两局，总展开少 7,310 个节点。其实际展开较短窗口多 382 个节点。
+
+两次实跑的报告与 2 份胜路逐字节一致。独立核验重跑 66 个配置，比较各次短续搜与相同累计上限的直接搜索，并验证最终模型队列及预算。 [逐局预算回查](../reports/paused_queue_preview_8101_8300/comparison.json) · [独立核验](../reports/paused_queue_preview_8101_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_queue_preview_8101_8300'
+$copy = 'reports/paused_queue_preview_8101_8300_reproduction'
+$source = 'reports/paused_queue_home_signal_8101_8300/verification.json'
+python -B -m benchmarks.compare_paused_queue_preview --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paused_queue_preview --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
