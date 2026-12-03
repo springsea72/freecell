@@ -6921,6 +6921,27 @@ python -B -m benchmarks.compare_same_pause_finalist_scores --verification $proof
 python -B -m benchmarks.compare_same_pause_finalist_scores --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 同档 40 节点联合排名的首次独立 50 局
+
+首次启用 8901–8950，固定历史锁定的同档 40 节点联合排名与现行 120 节点联合排序。搜索前核对发牌与 5,150 个历史发牌、冻结模型训练集和两份固定读出的拟合发牌隔离。两组都按现行 2,500 次展开窗口分流，使用 3,750 节点首轮、整局 5,000 节点、最右空闲格八候选及 20 节点三晋级。候选在同一批 40 节点暂停牌面上合并冻结和学习名次，终选上限为 1,070 节点；现行 120 节点方案的上限为 910。继续验证的条件为保住基线的全部胜局并至少多解一局。8951–9000 预留。
+
+| 终选方法 | 解出局数 | 累计实际展开 | 独有胜局 |
+|---|---:|---:|---|
+| 现行 120 节点联合排序 | 36 | 83,292 | 8932 |
+| 40 节点联合排名 | 35 | 84,348 | 无 |
+
+两组逐局分流相同，首轮结束 33 局、续搜原队列 6 局、走模型分支 11 局。六局改变终选，其中只有 8932 的胜负不同。8932 的三条晋级队列都是 13、18、4。两个 40 节点评分都将坐标 18 排首位，1,070 节点内未解。120 节点冻结估值将坐标 4 排首位，现行联合排序选中它，在 910 节点上限内生成 743 个节点并走完 84 步胜路。候选未补回其他发牌，未达到启用第二批的条件。 [逐局对照](../reports/narrow_window_same_pause_score_holdout_8901_8950/comparison.json) · [8932 胜路](../reports/narrow_window_same_pause_score_holdout_8901_8950/traces/seed_008932/joint.json)
+
+两次报告和 36 条胜路逐字节一致。独立核验复跑 100 个路线配置、22 次模型分支，逐条复放全部胜路。独立对照复用的候选评分入口也重现了此前 28 个观察模型分支的原始分数、探测记录和结果。667 项单元测试通过。 [独立核验](../reports/narrow_window_same_pause_score_holdout_8901_8950/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_same_pause_scores_8101_8900/verification.json'
+$primary = 'reports/narrow_window_same_pause_score_holdout_8901_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_same_pause_score_holdout --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_same_pause_score_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

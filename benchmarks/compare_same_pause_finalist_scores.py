@@ -45,9 +45,8 @@ def _inputs(proof, target):
     return historical, review, observed, report, evidence
 
 
-def _trial(name, choices, model, readout, root_expanded, *, audit):
+def _search(name, model, readout, scores):
     value, torch, heads = model
-    scores = {}
 
     def promote(ranked, advance):
         selected, _ = score_opening_promotion(
@@ -63,11 +62,25 @@ def _trial(name, choices, model, readout, root_expanded, *, audit):
         frozen = score_pending_openings(nodes, value, torch)
         joint = score_joint_opening_finalists(positions, learned, frozen)
         for position, a, b, c in zip(positions, learned, frozen, joint, strict=True):
-            scores[str(choices[position].index)] = {LEARNED: a, FROZEN: b, JOINT: c}
+            scores[position] = {LEARNED: a, FROZEN: b, JOINT: c}
         return {LEARNED: learned, FROZEN: frozen, JOINT: joint}[name]
 
-    search = search_opening_probes((choice.board for choice in choices), lambda _stage, nodes: score_pending_openings(nodes, value, torch),
-                                   advance=short.COUNT, second_probe_nodes=PROBE, promote_finalists=promote, finalist_scorer=terminal)
+    def run(boards, score_nodes, **options):
+        return search_opening_probes(boards, score_nodes, advance=short.COUNT, second_probe_nodes=PROBE,
+                                     promote_finalists=promote, finalist_scorer=terminal, **options)
+
+    return run
+
+
+def _indexed_scores(shortlist, scores):
+    return {str(shortlist[position]): values for position, values in scores.items()}
+
+
+def _trial(name, choices, model, readout, root_expanded, *, audit):
+    value, torch, _ = model
+    scores = {}
+    search = _search(name, model, readout, scores)((choice.board for choice in choices),
+                                                  lambda _stage, nodes: score_pending_openings(nodes, value, torch))
     if search.chosen is None:
         raise ValueError("the verified 40-node shortlist no longer supplies a terminal queue")
     chosen, result = choices[search.chosen], search.result
@@ -80,8 +93,9 @@ def _trial(name, choices, model, readout, root_expanded, *, audit):
     if audit and solve(chosen.board, search.limit, PROBE_DEPTH, collapse_symmetries=True) != result:
         raise ValueError("the selected queue disagrees with its independent fixed-cap search")
     branch = OpeningBranchResult(result, chosen.move, search.phase, search.spent, search.limit, search.expanded)
-    return {"probes": short.splits._describe_probes(choices, search), "outcome": short.splits._opening_outcome(branch, root_expanded)
-            }, scores, result, chosen.move
+    probes = short.splits._describe_probes(choices, search)
+    return {"probes": probes, "outcome": short.splits._opening_outcome(branch, root_expanded)
+            }, _indexed_scores(probes["shortlist"], scores), result, chosen.move
 
 
 def _shared_probes(probes):
