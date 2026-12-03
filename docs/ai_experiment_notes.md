@@ -7147,6 +7147,35 @@ python -B -m benchmarks.compare_finalist_continuation_splits --verification $pro
 python -B -m benchmarks.compare_finalist_continuation_splits --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 新增发牌的训练与晋级覆盖
+
+新增 9001–9200 共 200 局作为训练数据，继续预留 8951–9000。现行 3,750 节点首轮解出 138 局，另外 62 局保有续搜队列，分流为 38 局原队列续搜和 24 局模型分支；现行整批共解出 144 局。对所有 62 个暂停都重建原八个入围候选，保存 496 组 40 与 120 节点牌面及 910 节点定额结果。八候选覆盖 8 局、10 个可解坐标，提供 66 个同局胜负对；实际三晋级名单只覆盖 9047、9120 两局，提供 4 个同局胜负对。未晋级的六局为 9004、9029、9050、9141、9148、9180。 [采集报告](../reports/new_finalist_training_labels_9001_9200/comparison.json) · [入围候选标签](../reports/new_finalist_training_labels_9001_9200/shortlist_labels.jsonl)
+
+保持原有四个历史折，把新增暂停的发牌按八候选的胜负对数量分入对应折。两组都用八候选训练，每次拟合都排除两组验证折的发牌。在相同三晋级队列和 910 节点上限下，比较仅用原历史的评分与加入新发牌的评分。训练范围合计从 13 个有配对样本的发牌和 109 对，增至 21 个发牌和 175 对。
+
+| 校正评分 | 原历史折外命中，仅旧训练 | 原历史折外命中，加入新样本 | 新组折外命中，仅旧训练 | 新组折外命中，加入新样本 |
+|---|---:|---:|---:|---:|
+| 现行 40 节点评分与校正 120 节点评分联合 | 4 | 3 | 0 | 0 |
+| 校正 120 节点评分 | 4 | 3 | 1 | 1 |
+
+新训练的校正联合评分在原历史组从排对 12/18 对降至 11/18 对，补回 8552、丢掉 8623，并未复现旧训练补回的 8449。它未通过历史门槛。新组两种训练范围的单档校正都选中 9120 的坐标 8，也都漏掉 9047 的坐标 35。锁定现行方案后，再复核 8701–8950。新训练的联合评分恢复了观察局 8762，仍丢掉 8863 与 8932。 [折外和观察逐局对照](../reports/augmented_finalist_readouts_8101_9200/comparison.json)
+
+采集核验独立重跑 200 个首轮分流、496 个定额标签和 992 次暂停探测，精确复放 10 条胜路。训练核验复拟合四折，重放 800 个开局分支，同时核对旧训练复现上一轮的评分。报告、训练标签及权重的复跑字节一致。669 项测试通过。 [采集核验](../reports/new_finalist_training_labels_9001_9200/verification.json) · [训练核验](../reports/augmented_finalist_readouts_8101_9200/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_finalist_continuation_splits_8101_8950/verification.json'
+$labels = 'reports/new_finalist_training_labels_9001_9200'
+$labelsCopy = "${labels}_reproduction"
+$fit = 'reports/augmented_finalist_readouts_8101_9200'
+$fitCopy = "${fit}_reproduction"
+python -B -m benchmarks.build_new_finalist_training_labels --verification $proof --output-dir $labels
+python -B -m benchmarks.build_new_finalist_training_labels --verification $proof --output-dir $labelsCopy
+python -B -m benchmarks.build_new_finalist_training_labels --compare-to "$labelsCopy/comparison.json" --output-dir $labels
+python -B -m benchmarks.compare_augmented_finalist_readouts --verification "$labels/verification.json" --output-dir $fit
+python -B -m benchmarks.compare_augmented_finalist_readouts --verification "$labels/verification.json" --output-dir $fitCopy
+python -B -m benchmarks.compare_augmented_finalist_readouts --compare-to "$fitCopy/comparison.json" --output-dir $fit
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

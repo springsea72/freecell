@@ -1,0 +1,47 @@
+{
+  "actual_opening_trials": {
+    "historical_and_observed_augmented_trials": {
+      "historical": 398,
+      "observed_8801_8900": 56,
+      "observed_8901_8950": 22,
+      "review_8701_8800": 76
+    },
+    "new_training_deal_folds": {
+      "augmented": {
+        "corrected_120": {
+          "trials": 62,
+          "winning_paths": 1
+        },
+        "joint_40_corrected_120": {
+          "trials": 62,
+          "winning_paths": 0
+        }
+      },
+      "historical_only": {
+        "corrected_120": {
+          "trials": 62,
+          "winning_paths": 1
+        },
+        "joint_40_corrected_120": {
+          "trials": 62,
+          "winning_paths": 0
+        }
+      }
+    }
+  },
+  "byte_identical_reproduction": true,
+  "lock_reproduced_before_observation": true,
+  "matched_folds_reproduced": 4,
+  "matched_scope_predictions_reproduced": 522,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "208d72d61ebbf68f3f2623bcfc700e7cc7fc9ca27f8000094dad96907944c13b",
+    "size_bytes": 33484
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "57d4de0de47489b28c452b71486dea7c201b3ba2b1f8c92d16653b4fec71a161",
+    "size_bytes": 1092360
+  },
+  "reserved_deals_used": false
+}

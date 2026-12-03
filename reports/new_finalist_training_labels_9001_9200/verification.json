@@ -1,0 +1,14 @@
+{
+  "byte_identical_files": 12,
+  "byte_identical_reproduction": true,
+  "first_stage_routes_reproduced": 200,
+  "pause_limits_reproduced": 992,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "0f238cafdc16eed2407d4bea49fe3501fe64e0076048be83879d346452e19a8c",
+    "size_bytes": 4515734
+  },
+  "terminal_labels_reproduced": 496,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_exact_replayed": 10
+}
