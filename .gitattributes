@@ -202,3 +202,4 @@
 /reports/narrow_window_opening_representatives_8701_8800/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_promotion_slots_8701_8800/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_finalist_labels_8451_8800/traces/**/*.json whitespace=cr-at-eol
+/reports/narrow_window_later_finalist_probes_8701_8800/traces/**/*.json whitespace=cr-at-eol

@@ -6512,6 +6512,32 @@ python -B -m benchmarks.train_narrow_window_finalist_readouts --verification $pr
 python -B -m benchmarks.train_narrow_window_finalist_readouts --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 窄窗口批次的三档较晚终选探测
+
+在 8701–8800 的 38 组原晋级名单和 6 组已带标签的晋级位替换上实跑三档模型分支。固定 3,750 节点首轮、5,000 节点总预算、最右空闲格八候选和 20 节点晋级。40 节点使用历史折外锁定的读出，60、100 或 120 节点使用冻结估值，沿用联合排名。8801–8850 继续预留。
+
+| 后档探测 | 终选累计节点上限 | 38 组原晋级的胜局 | 原晋级累计展开 | 强制替换的胜局 |
+|---:|---:|---|---:|---|
+| 60 | 1,030 | 8762、8786 | 131,672 | 无 |
+| 100 | 950 | 8786 | 131,574 | 8729 坐标 26 换入第三位 |
+| 120 | 910 | 8762、8786 | 128,597 | 8729 坐标 26 换入第三位 |
+
+100 节点档在 8762 从可解坐标 21 改选未解坐标 35。坐标 21 在 950 节点内仍可解，失利发生在终选。120 档在 8786 改选同样可解的坐标 24，保住两局且累计少展开 3,075 个节点。沿用归档分流时，三档在百局中分别对应 67、66、67 个胜局。
+
+8729 的坐标 26 在三个终选上限内均可解。只有把它放进第三个晋级位并探测到 100 或 120 节点才被选中。原晋级名单均没有坐标 26。8719 的坐标 25 在较短的 950、910 节点上限内均未解，现行原队列仍可解出这局。 [逐局实跑与定额结果](../reports/narrow_window_later_finalist_probes_8701_8800/comparison.json) · [8729 在 120 节点档的胜路](../reports/narrow_window_later_finalist_probes_8701_8800/traces/seed_008729/forced_26_3_probe_120.json)
+
+两次报告和七条胜路逐字节一致。独立核验重跑 132 个模型配置与 15 个已知胜步的定额搜索，并精确复放七条胜路。665 项单元测试通过。 [独立核验](../reports/narrow_window_later_finalist_probes_8701_8800/verification.json)
+
+集中维护复跑终选标签、发牌四折拟合和三档探测的三个核验入口，校验 40 个不同文件引用，清理逐字节一致的三份复跑报告、两份标签副本、一份权重副本和 22 条胜路副本，并同步项目文档。
+
+~~~powershell
+$proof = 'reports/narrow_window_finalist_readouts_8451_8800/verification.json'
+$primary = 'reports/narrow_window_later_finalist_probes_8701_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_narrow_window_later_finalist_probes --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_narrow_window_later_finalist_probes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

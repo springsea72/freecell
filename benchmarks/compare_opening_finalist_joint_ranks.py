@@ -55,23 +55,23 @@ def _inputs(verification, target):
                                                    "weights": _reference(*read_file_reference(source, report["inputs"]["weights"]), target)}
 
 
-def _search(model, readout, measured, *, promoted_positions=None):
+def _search(model, readout, measured, *, promoted_positions=None, second_probe_nodes=three.PROBE):
     return partial(heads._search(model, heads.LEARNED_FINAL, measured, finalist_readout=readout,
                                  promoted_positions=promoted_positions),
-                   advance=three.COUNT, second_probe_nodes=three.PROBE, finalist_score_at=EARLIER,
+                   advance=three.COUNT, second_probe_nodes=second_probe_nodes, finalist_score_at=EARLIER,
                    combine_finalist_scores=score_joint_opening_finalists)
 
 
-def _rankings(observations, shortlist):
+def _rankings(observations, shortlist, *, second_probe_nodes=three.PROBE):
     positions = {index: pos for pos, index in enumerate(shortlist)}
-    pending = [row["opening_index"] for row in observations[str(three.PROBE)] if row["pause_source"] is not None]
+    pending = [row["opening_index"] for row in observations[str(second_probe_nodes)] if row["pause_source"] is not None]
     stages = {}
-    for stage, field in ((EARLIER, "learned"), (three.PROBE, "frozen")):
+    for stage, field in ((EARLIER, "learned"), (second_probe_nodes, "frozen")):
         scores = {row["opening_index"]: row[field] for row in observations[str(stage)] if row["opening_index"] in pending}
         stages[stage] = sorted(pending, key=lambda index: (-scores[index], positions[index]))
-    rank40, rank60 = ({index: rank for rank, index in enumerate(stages[stage], 1)} for stage in (EARLIER, three.PROBE))
-    joint = sorted(pending, key=lambda index: (max(rank40[index], rank60[index]), rank40[index], positions[index]))
-    return {"40": stages[EARLIER], "60": stages[three.PROBE], "joint": joint}
+    early, late = ({index: rank for rank, index in enumerate(stages[stage], 1)} for stage in (EARLIER, second_probe_nodes))
+    joint = sorted(pending, key=lambda index: (max(early[index], late[index]), early[index], positions[index]))
+    return {str(EARLIER): stages[EARLIER], str(second_probe_nodes): stages[second_probe_nodes], "joint": joint}
 
 
 def _case(source, target, routing, model, readout, historical, baseline, existing):
