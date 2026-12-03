@@ -6007,6 +6007,28 @@ python -B -m benchmarks.analyze_opening_finalist_60_cli_holdout --verification $
 python -B -m benchmarks.analyze_opening_finalist_60_cli_holdout --compare-to "$copy/successors.json" --output-dir $primary
 ~~~
 
+### 相同终选上限的两晋级与三晋级
+
+沿用 8451–8600 三批测试中已观察的 14 个模型分支和已核验的合法首步。总预算、分流规则、八候选及 20 节点首档保持一致。两晋级组用当前试用规则，各探测到 60 节点。三晋级组各探测到 40 节点，分别比较冻结评分前三，以及保留冻结首名并用成对读出选两个晋级位。两种安排在全部晋级队列探测完后，都给终选队列累计 1,070 节点。逐局核对晋级、终选和此前已经复现的定额胜负及胜路。8601–8650 继续预留。
+
+| 晋级及终选安排 | 晋级覆盖可解首步的局数 | 解出的模型分支 | 首步分支展开节点 |
+| --- | ---: | --- | ---: |
+| 两晋级，60 节点冻结终选 | 3 | 8494、8589、8592 | 9,328 |
+| 冻结前三，40 节点冻结终选 | 3 | 8589、8592 | 9,022 |
+| 冻结首名加成对读出前两位，40 节点冻结终选 | 4 | 8589、8592 | 9,736 |
+
+8596 的可解坐标 25 在两组均晋级，40 节点冻结评分均把未解坐标 30 排在首位。8494 的可解坐标 30 在冻结前三组没晋级，在成对读出三晋级组则于终选时输给未解坐标 13。两种三晋级安排均保住 8589 和 8592、丢失 8494，新增胜局为零。 [逐局对照](../reports/opening_finalist_equal_cap_8451_8600/comparison.json)
+
+两次报告逐字节一致。独立核验重跑 14 局的 42 个配置，把 7 次胜局逐步与已核验的定额坐标胜路对齐，并确认预留发牌隔离。661 项单元测试通过。 [独立核验](../reports/opening_finalist_equal_cap_8451_8600/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_equal_cap_8451_8600'
+$copy = 'reports/opening_finalist_equal_cap_8451_8600_reproduction'
+$source = 'reports/opening_finalist_60_cli_successors_8451_8600/verification.json'
+python -B -m benchmarks.compare_opening_finalist_equal_cap --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_equal_cap --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

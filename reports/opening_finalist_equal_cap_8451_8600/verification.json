@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "model_branches_reproduced": 14,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "d66feee721227eadf80b033fa656c8a5640a95033625d2c8acf59bd126db6008",
+    "size_bytes": 182492
+  },
+  "reservation_disjointness_verified": true,
+  "schedule_trials_reproduced": 42,
+  "summary_independently_recounted": true,
+  "winning_paths_matched_to_verified_coordinates": 7
+}
