@@ -5746,6 +5746,28 @@ python -B -m benchmarks.compare_eight_opening_pause_heads --verification $source
 python -B -m benchmarks.compare_eight_opening_pause_heads --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 保留冻结首名的历史学习读出组合
+
+对照已观察的 8101–8400。三组沿用 5,000 节点总上限、首轮 3,750 节点、2,500 次展开分流窗口、八候选和两个晋级位。候选保留 20 节点冻结评分的首名，另一个位置交给历史 20 节点读出在其余待搜队列中择优。两组候选分别用冻结评分与历史 50 节点读出终选，完整探测后的终选累计上限仍为 1,080。沿用固定历史权重，在模型分支实跑候选并独立重跑已选队列。8401–8450 继续预留。
+
+| 配置 | 胜局 | 相对现行增减 | 累计展开 |
+| --- | ---: | --- | ---: |
+| 现行两晋级 | 205 | — | 497,948 |
+| 保留冻结首名、冻结终选 | 204 | 丢失 8199 | 498,736 |
+| 保留冻结首名、学习终选 | 205 | 补回 8327，丢失 8106 | 499,281 |
+
+45 个模型分支中，35 局改变晋级名单，两种候选有 19 局终选不同。8312 的坐标 26 保持晋级，两组都从坐标 26 解出。8327 的坐标 5 取代坐标 32 晋级，只有学习终选选中它。8365 的可解坐标 23 已入围，学习首档优先晋级坐标 19，两个终选都选坐标 31。8199 的冻结终选从可解坐标 22 改到 26；8106 的学习终选从可解坐标 19 改到 12。两组均未保住全部原胜局。 [逐局与配对胜负](../reports/routed_preserved_leader_heads_8101_8400/comparison.json)
+
+两次报告及 8327 的新增胜路逐字节一致。独立核验重跑 300 个现行配置和 90 个模型分支候选配置，逐局核对首档评分、实际晋级名单和所选队列，精确重放新增胜路。 [独立核验](../reports/routed_preserved_leader_heads_8101_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_preserved_leader_heads_8101_8400'
+$copy = 'reports/routed_preserved_leader_heads_8101_8400_reproduction'
+$source = 'reports/eight_opening_pause_heads_8301_8400/verification.json'
+python -B -m benchmarks.compare_routed_preserved_leader_heads --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_preserved_leader_heads --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,14 @@
+{
+  "byte_identical_files": 2,
+  "byte_identical_reproduction": true,
+  "model_candidate_trials_reproduced": 90,
+  "observed_controls_reproduced": 300,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "929ff848f0106a993f8cd7fa21e0a576297c4336319466b7a391e0030b6bde7a",
+    "size_bytes": 1272177
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 1
+}

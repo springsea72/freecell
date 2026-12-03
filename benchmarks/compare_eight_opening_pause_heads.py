@@ -76,7 +76,7 @@ def _historical_input(verification, target, review_encoder, evaluated_seeds):
             or len(folds) != training.SETTINGS["folds"] or sorted(tested) != sorted(fit)
             or any(set(fold["training_seeds"]) != set(fit) - set(fold["validation_seeds"]) for fold in folds)
             or set(fit) & set(historical_review) or old_reserve & (set(fit) | set(historical_review))
-            or old_deals.intersection(review.DEALS + review.RESERVED) or not evaluated_seeds <= set(review.DEALS)
+            or old_deals.intersection(evaluated_seeds | set(review.DEALS + review.RESERVED)) or evaluated_seeds.intersection(review.RESERVED)
             or not same_file_path(path, proof_path) or payload != proof_payload or readouts["version"] != 1
             or readouts["training_seeds"] != fit or readouts["method"] != report["selected_method"]
             or readouts["method"] not in training.METHODS or readouts["epochs"] != training.EPOCHS
