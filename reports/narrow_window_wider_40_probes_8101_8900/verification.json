@@ -1,0 +1,18 @@
+{
+  "byte_identical_files": 19,
+  "first_stage_pauses_reproduced": {
+    "historical": 199,
+    "observed_8801_8900": 13,
+    "review_8701_8800": 38
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "8a87135288a4afd7e41e9cd2e19ccb50c5a062b2822aecdce6b6c9dff535d247",
+    "size_bytes": 1867948
+  },
+  "reservation_disjointness_verified": true,
+  "schedule_trials_reproduced": 1250,
+  "selection_reproduced_before_observation": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 17
+}

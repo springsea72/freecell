@@ -6784,6 +6784,32 @@ python -B -m benchmarks.compare_narrow_window_promotion_partners --history-verif
 python -B -m benchmarks.compare_narrow_window_promotion_partners --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 扩大 40 节点探测的等续搜上限对照
+
+固定整局 5,000 节点、3,750 节点首轮、八入围和三终选探测。把现行三晋级队列和按 20 节点冻结评分补入的一条或两条队列先推进到 40 节点。保留仍可续搜的第一条提名，其余两个晋级位由 40 节点学习估值选择。三条晋级队列继续到 120 节点，沿用 40 与 120 节点联合排序。被淘汰队列的探测花费计入总预算，四条与五条方案的单队列续搜累计上限分别为 890、870。两个同上限对照保持现行晋级名单，并从模型分支预算扣留相同的 20 或 40 个节点。910 节点的现行整局实跑用于比较实际得失。
+
+| 方案 | 199 历史暂停覆盖 | 199 历史暂停解出 | 38 较早观察暂停解出 | 13 较晚观察模型分支解出 |
+|---|---:|---:|---:|---:|
+| 现行名单，910 上限 | 9 | 3 | 2 | 1 |
+| 现行名单，890 上限 | 6 | 2 | 0 | 1 |
+| 四条探测，890 上限 | 7 | 1 | 0 | 1 |
+| 现行名单，870 上限 | 5 | 2 | 0 | 1 |
+| 五条探测，870 上限 | 6 | 2 | 0 | 1 |
+
+历史上，现行晋级名单仅降低续搜上限就失去实际胜局 8409。四条与五条探测相对同上限对照，都让 8122 的坐标 30 晋级且均未选中它。两种扩展都在 8623 改选未解坐标 26，原胜步 13 在两档上限内都能解出。五条方案另补回 8672。两种方案均未保住现行 910 节点的全部胜局，历史锁定继续使用现行方案。 [逐局与同预算配对](../reports/narrow_window_wider_40_probes_8101_8900/comparison.json) · [历史锁定](../reports/narrow_window_wider_40_probes_8101_8900/selection.json)
+
+8701–8800 的 8762、8786 在现行名单的 890 上限内也没有可解队列。8801–8900 的五组实跑均只解出模型分支中的 8863；两种扩展方案都将 8840 的坐标 16 淘汰。8812 的两个胜步未入围 40 节点探测。8843 两个胜步在五条方案中均探测到 40 节点，均未进入三终选。8901–8950 继续预留。
+
+两次报告、锁定记录及胜路逐字节一致。独立核验重跑 250 个首轮暂停、1,250 个分支配置以及各自选中的定额队列，并精确复放 17 条胜路。667 项单元测试通过，其中新增两项核对中间探测的预算、淘汰和提前解出。 [独立核验](../reports/narrow_window_wider_40_probes_8101_8900/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_promotion_partners_8101_8900/verification.json'
+$primary = 'reports/narrow_window_wider_40_probes_8101_8900'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_wider_40_node_probes --promotion-verification $proof --output-dir $copy
+python -B -m benchmarks.compare_wider_40_node_probes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

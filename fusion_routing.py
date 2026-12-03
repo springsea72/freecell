@@ -102,7 +102,7 @@ class FusionRouting:
             return OpeningBranchResult(search.result, chosen.move, search.phase, search.spent, search.limit, search.expanded,
                                        continuation=search.continuation, promoted_indices=promoted, selected_index=chosen.index)
 
-        ends = {attempt.position: attempt.result for attempt in (*search.first, *search.second)}
+        ends = {attempt.position: attempt.result for attempt in (*search.first, *search.intermediate, *search.second)}
         reason = "max_depth_exceeded" if any(r.reason == "max_depth_exceeded" for r in ends.values()) else "frontier_exhausted"
         result = SolveResult(False, [], sum(r.explored_nodes for r in ends.values()),
                              sum(r.generated_nodes for r in ends.values()), max(r.max_frontier for r in ends.values()),

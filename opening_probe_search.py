@@ -36,6 +36,7 @@ class OpeningProbeSearch:
     expanded: int
     continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
     unpromoted_continuations: dict[int, SearchContinuation] = field(default_factory=dict, repr=False, compare=False)
+    intermediate: list[OpeningProbe] = field(default_factory=list)
 
 
 def paused_opening_node(result, pauses):
@@ -97,11 +98,19 @@ def score_joint_opening_finalists(positions, earlier, later):
     return [values[position] for position in positions]
 
 
+def _sample_finalist(position, searches, limit, cancel_requested):
+    queue, pauses = searches[position]
+    pauses.clear()
+    result = queue.resume(limit, cancel_requested=cancel_requested, on_pause=pauses.append, pause_frontier_limit=1)
+    node, source = paused_opening_node(result, pauses)
+    return OpeningProbe(position, result, node, source)
+
+
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
-                          combine_finalist_scores=None):
+                          combine_finalist_scores=None, intermediate_advance=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -109,8 +118,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     it receives the earlier observations of those same queues. The queues still
     run to the second limit before a finalist can be selected.
     A combiner receives positions and both sets of scores in the same order.
-    A promotion callback selects the same number of queues from the ranked
-    pending first probes as the default selection would promote.
+    A promotion callback selects the requested number of pending first probes.
+    With intermediate_advance it selects that many for finalist_score_at. Keep
+    its first surviving nomination and promote the highest-scored partners to
+    the second probe. All intermediate work counts against the fallback budget.
     """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
@@ -126,7 +137,18 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         raise ValueError("an earlier finalist scoring limit requires a scorer and must lie between the probes")
     if combine_finalist_scores is not None and finalist_score_at is None:
         raise ValueError("combining finalist scores requires an earlier scoring limit")
-    first, second, searches = [], [], []
+    if intermediate_advance is not None and (
+        type(intermediate_advance) is not int or not advance <= intermediate_advance <= OPENING_CANDIDATE_LIMIT
+        or finalist_score_at is None
+    ):
+        raise ValueError("the intermediate width must cover the finalists and have an earlier scoring limit")
+    width = advance if intermediate_advance is None else intermediate_advance
+    if intermediate_advance is not None:
+        allocation = (OPENING_CANDIDATE_LIMIT * first_probe_nodes + width * (finalist_score_at - first_probe_nodes)
+                      + advance * (second_probe_nodes - finalist_score_at))
+        if allocation >= fallback_nodes:
+            raise ValueError("the intermediate probes must leave room for the final continuation")
+    first, intermediate, second, searches = [], [], [], []
     earlier_finalists = {}
     spent = expanded = 0
     pause_scorers = {} if pause_scorers is None else pause_scorers
@@ -153,37 +175,60 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
             return OpeningProbeSearch(first, second, phase, position, first_probe_nodes, result, spent, expanded)
 
     ranked = _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)
-    promoted = ranked[:advance]
+    promoted = ranked[:width]
     if promote_finalists is not None:
-        promoted = list(promote_finalists(tuple(ranked), advance))
+        promoted = list(promote_finalists(tuple(ranked), width))
         selected = {id(attempt) for attempt in promoted}
-        if len(promoted) != min(len(ranked), advance) or len(selected) != len(promoted) or selected - {id(attempt) for attempt in ranked}:
+        if len(promoted) != min(len(ranked), width) or len(selected) != len(promoted) or selected - {id(attempt) for attempt in ranked}:
             raise ValueError("promotion must select the original number of distinct pending queues")
+
+    completed_probe_limit = first_probe_nodes
+    if intermediate_advance is not None:
+        completed_probe_limit = finalist_score_at
+        for attempt in promoted:
+            sample = _sample_finalist(attempt.position, searches, finalist_score_at, cancel_requested)
+            intermediate.append(sample)
+            spent += finalist_score_at - first_probe_nodes
+            expanded += sample.result.expanded_nodes - attempt.result.expanded_nodes
+            if sample.result.solved or sample.result.reason == "cancelled":
+                phase = "intermediate_probe_win" if sample.result.solved else "cancelled"
+                return OpeningProbeSearch(first, second, phase, sample.position, finalist_score_at, sample.result, spent, expanded,
+                                          intermediate=intermediate)
+        surviving = [attempt for attempt in intermediate if attempt.pending is not None]
+        if surviving:
+            earlier_finalists = {attempt.position: attempt for attempt in surviving}
+            for attempt, score in zip(surviving, finalist_scorer(surviving), strict=True):
+                attempt.value = score
+            leader, *partners = surviving
+            partners.sort(key=lambda attempt: (-attempt.value, attempt.position))
+            promoted = [leader, *partners[:advance - 1]]
+        else:
+            promoted = []
 
     for attempt in promoted:
         position = attempt.position
         queue, pauses = searches[position]
         result = attempt.result
-        if finalist_score_at is not None:
-            pauses.clear()
-            result = queue.resume(finalist_score_at, cancel_requested=cancel_requested, on_pause=pauses.append, pause_frontier_limit=1)
-            earlier_node, earlier_source = paused_opening_node(result, pauses)
-            if earlier_node is not None:
-                earlier_finalists[position] = OpeningProbe(position, result, earlier_node, earlier_source)
+        if finalist_score_at is not None and intermediate_advance is None:
+            sample = _sample_finalist(position, searches, finalist_score_at, cancel_requested)
+            result = sample.result
+            if sample.pending is not None:
+                earlier_finalists[position] = sample
         if result.reason == "max_nodes_exceeded":
             pauses.clear()
             result = queue.resume(second_probe_nodes, cancel_requested=cancel_requested, on_pause=pauses.append,
                                   pause_frontier_limit=second_frontier_limit)
         node, source = paused_opening_node(result, pauses)
         second.append(OpeningProbe(position, result, node, source))
-        spent += second_probe_nodes - first_probe_nodes
+        spent += second_probe_nodes - completed_probe_limit
         expanded += result.expanded_nodes - attempt.result.expanded_nodes
         if result.solved or result.reason == "cancelled":
             phase = "second_probe_win" if result.solved else "cancelled"
-            return OpeningProbeSearch(first, second, phase, position, second_probe_nodes, result, spent, expanded)
+            return OpeningProbeSearch(first, second, phase, position, second_probe_nodes, result, spent, expanded,
+                                      intermediate=intermediate)
 
     if not any(attempt.pending is not None for attempt in second):
-        return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded)
+        return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded, intermediate=intermediate)
     score_finalists = finalist_scorer
     if finalist_score_at is not None:
         def score_finalists(pending):
@@ -205,10 +250,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     pauses.clear()
     unpromoted = {}
     if retain_unpromoted and result.reason == "max_nodes_exceeded":
-        promoted = {attempt.position for attempt in second}
+        promoted = {attempt.position for attempt in (*intermediate, *second)}
         for position, (paused_queue, snapshots) in enumerate(searches):
             if paused_queue is not None and position not in promoted:
                 snapshots.clear()
                 unpromoted[position] = paused_queue
     return OpeningProbeSearch(first, second, phase, best.position, limit, result, fallback_nodes, expanded,
-                              continuation=continuation, unpromoted_continuations=unpromoted)
+                              continuation=continuation, unpromoted_continuations=unpromoted, intermediate=intermediate)

@@ -166,6 +166,41 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         self.assertEqual((1, 1030), (result.chosen, result.limit))
         self.assertEqual(solve(self.children[1], result.limit, PROBE_DEPTH, collapse_symmetries=True), result.result)
 
+    def test_wider_intermediate_probe_charges_dropped_queues_and_preserves_the_leader(self):
+        def values(attempts):
+            return [float(attempt.position) for attempt in attempts]
+
+        for width, cap in ((4, 890), (5, 870)):
+            with self.subTest(width=width):
+                result = search_opening_probes(
+                    self.children, self._score, advance=3, second_probe_nodes=120,
+                    finalist_score_at=40, finalist_scorer=values, intermediate_advance=width,
+                    retain_unpromoted=True,
+                )
+                self.assertEqual(list(range(width)), [probe.position for probe in result.intermediate])
+                self.assertEqual([0, width - 1, width - 2], [probe.position for probe in result.second])
+                self.assertEqual(set(range(width, 8)), result.unpromoted_continuations.keys())
+                self.assertEqual((width - 1, cap, 1250), (result.chosen, result.limit, result.spent))
+                self.assertEqual(solve(self.children[result.chosen], cap, PROBE_DEPTH, collapse_symmetries=True), result.result)
+                expansions = {probe.position: probe.result.expanded_nodes
+                              for probe in (*result.first, *result.intermediate, *result.second)}
+                expansions[result.chosen] = result.result.expanded_nodes
+                self.assertEqual(sum(expansions.values()), result.expanded)
+
+    def test_wider_intermediate_probe_stops_at_an_early_win(self):
+        child = FreeCellGame(deal=[[Card(Suit.SPADES, 13), Card(Suit.SPADES, 12)], [], [], [], [], [], [], []])
+        child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 12 if suit is Suit.SPADES else 14)]
+                            for suit in Suit}
+
+        def unexpected(_attempts):
+            self.fail("an intermediate winner must stop before final ranking")
+
+        result = search_opening_probes([child], self._score, advance=1, first_probe_nodes=1, second_probe_nodes=6,
+                                       finalist_score_at=5, finalist_scorer=unexpected, intermediate_advance=2)
+        self.assertEqual(("intermediate_probe_win", 0, 5, 5), (result.phase, result.chosen, result.limit, result.spent))
+        self.assertEqual([], result.second)
+        self.assertEqual(solve(child, 5, PROBE_DEPTH, collapse_symmetries=True), result.result)
+
     def test_joint_scores_resolve_equal_values_in_original_shortlist_order(self):
         self.assertEqual([-3, -1, -2], score_joint_opening_finalists([5, 1, 3], [0, 0, 0], [0, 0, 0]))
         self.assertEqual([-2, -1], score_joint_opening_finalists([5, 1], [2, 3], [3, 2]))
