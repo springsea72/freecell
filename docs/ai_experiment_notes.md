@@ -6353,6 +6353,28 @@ python -B -m benchmarks.compare_joint_rank_narrow_window_holdout --verification 
 python -B -m benchmarks.compare_joint_rank_narrow_window_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 2,590 展开窗口的第二批独立对照与百局配对
+
+首次启用 8751–8800 前，沿用 2,500 和 2,590 两个固定窗口、3,750 节点首轮、5,000 节点总上限、两份冻结读出与原三晋级联合排序。逐项核对本批与 5,000 个历史观察发牌、两份读出的拟合集合及冻结模型划分的隔离。8801–8850 继续预留。
+
+| 发牌 | 2,500 解出 | 2,590 解出 | 每组累计展开 | 首轮路线 | 原队列续搜 | 模型分支 | 改分流 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 8701–8750 | 33 | 33 | 84,226 | 31 | 13 | 6 | 0 |
+| 8751–8800 | 34 | 34 | 80,555 | 31 | 12 | 7 | 0 |
+| 合计 | 67 | 67 | 164,781 | 62 | 25 | 13 | 0 |
+
+第二批 19 个首轮暂停的峰值距暂停均未落入 2,500 至 2,589 次展开的差异区间。按发牌配对汇总后，百局的路线、胜负和展开数逐局相同。两批都没有发牌实际触发窗口差异，独立结果未达到至少新增一局的采用条件。 [第二批逐局结果和百局配对](../reports/joint_rank_narrow_window_holdout_8751_8800/comparison.json)
+
+第二批的两次对照报告及 34 条共享胜路逐字节一致。独立核验重跑第二批 100 个配置、14 次模型分支和 84 个暂停观测，并精确复放全部胜路。核验同时检查首批已验收报告及其胜路摘要，按发牌重新汇总两批。665 项单元测试通过。 [独立核验](../reports/joint_rank_narrow_window_holdout_8751_8800/verification.json)
+
+~~~powershell
+$proof = 'reports/joint_rank_narrow_window_holdout_8701_8750/verification.json'
+$primary = 'reports/joint_rank_narrow_window_holdout_8751_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_joint_rank_narrow_window_replication --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_joint_rank_narrow_window_replication --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

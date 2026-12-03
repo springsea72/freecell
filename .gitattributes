@@ -196,3 +196,4 @@
 /reports/joint_rank_paused_routes_8601_8700/traces/**/*.json whitespace=cr-at-eol
 /reports/joint_rank_route_window_8451_8700/traces/**/*.json whitespace=cr-at-eol
 /reports/joint_rank_narrow_window_holdout_8701_8750/traces/**/*.json whitespace=cr-at-eol
+/reports/joint_rank_narrow_window_holdout_8751_8800/traces/**/*.json whitespace=cr-at-eol
