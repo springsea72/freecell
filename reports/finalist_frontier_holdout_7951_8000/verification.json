@@ -1,0 +1,40 @@
+{
+  "byte_identical_files": 42,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_opening_seeds_vs_frozen": [
+    7964
+  ],
+  "failed_outputs_preserved": {
+    "frozen_20": 9,
+    "frozen_20_frontier_mean_3": 9,
+    "pairwise_74_20": 11
+  },
+  "finalist_boards_scored": {
+    "frozen_20": 18,
+    "frozen_20_frontier_mean_3": 54,
+    "pairwise_74_20": 18
+  },
+  "fixed_shortlist_searches_reproduced": 72,
+  "model_branch_arms_checked": 27,
+  "pooled_finalist_boards_scored": {
+    "frozen_20": 32,
+    "frozen_20_frontier_mean_3": 96,
+    "pairwise_74_20": 32
+  },
+  "pooled_fixed_shortlist_searches_reproduced": 128,
+  "pooled_model_branch_arms_checked": 48,
+  "pooled_policy_outcomes_recounted": 300,
+  "pooled_selected_queues_reproduced": 28,
+  "pooled_winning_traces_exact_replayed": 82,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "fb8718e315af9c75f183b5e8c8f81eb68f5bf4c9a453bfca184eecf25ae43cfc",
+    "size_bytes": 216734
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 16,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 41
+}

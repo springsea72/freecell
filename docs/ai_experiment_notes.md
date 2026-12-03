@@ -4803,6 +4803,31 @@ python -B -m benchmarks.compare_finalist_frontier_holdout --verification $source
 python -B -m benchmarks.compare_finalist_frontier_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 前三牌面均分终选的独立百局复测
+
+在 7951–8000 沿用已锁定的三组配置，冻结和成对首档仍通过正式终端运行，候选继续使用冻结首档加前三牌面均分终选。两组冻结首档共用候选坐标、20／50 节点探测与晋级名单。合并 7901–7950 后，按发牌核对终选胜负、可解首步晋级覆盖、实际展开量与终选估值牌面数。8001–8050 继续预留。
+
+新批 36 局在首轮结束，5 局续搜原队列，9 局触发模型分支。冻结单牌面和均分解出相同的 41 局，成对首档解出 39 局。均分仅在 7964 改选终选坐标，从 6 改为 5，仍耗尽预算，少展开 3 个节点。
+
+| 配置 | 百局解出 | 百局实际展开 | 百局终选估值牌面数 |
+| --- | ---: | ---: | ---: |
+| 冻结首档，单牌面终选 | 81 | 140,933 | 32 |
+| 成对首档，单牌面终选 | 78 | 142,876 | 32 |
+| 冻结首档，前三牌面均分终选 | 81 | 140,930 | 96 |
+
+百局中的 16 个模型分支有 6 局在八候选内存在可解首步，冻结两组在其中 4 局晋级，成对首档在 2 局晋级。7981 和 7996 的胜步在三组均未晋级。7969 的胜步 22 未被成对首档晋级，7988 的胜步 26 则在成对首档晋级后被终选漏掉。两种冻结终选在独立百局的胜局名单一致，收束均分对照，转向全合法首步回查。 [逐局对照与百局汇总](../reports/finalist_frontier_holdout_7951_8000/comparison.json) · [独立核验](../reports/finalist_frontier_holdout_7951_8000/verification.json)
+
+新批次两次各实跑 150 个配置，报告和 41 份胜局轨迹逐字节一致。独立核验按发牌复算两批的 300 个配置，重跑 128 个候选搜索和 28 条不同的终选队列，精确复放 82 份胜局轨迹。
+
+~~~powershell
+$primary = 'reports/finalist_frontier_holdout_7951_8000'
+$copy = 'reports/finalist_frontier_holdout_7951_8000_reproduction'
+$source = 'reports/finalist_frontier_scores_7351_7900/verification.json'
+$previous = 'reports/finalist_frontier_holdout_7901_7950/verification.json'
+python -B -m benchmarks.compare_finalist_frontier_holdout --verification $source --previous-holdout $previous --output-dir $copy
+python -B -m benchmarks.compare_finalist_frontier_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

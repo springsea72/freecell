@@ -150,3 +150,4 @@
 /reports/equal_cap_opening_promotion_holdout_7851_7900/traces/**/*.json whitespace=cr-at-eol
 /reports/finalist_frontier_scores_7351_7900/traces/**/*.json whitespace=cr-at-eol
 /reports/finalist_frontier_holdout_7901_7950/traces/**/*.json whitespace=cr-at-eol
+/reports/finalist_frontier_holdout_7951_8000/traces/**/*.json whitespace=cr-at-eol
