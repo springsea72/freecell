@@ -1,0 +1,15 @@
+{
+  "archived_controls_checked": 70,
+  "byte_identical_files": 16,
+  "byte_identical_reproduction": true,
+  "final_choices_checked": 210,
+  "fresh_search_choices_checked": 112,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "4a08dcbb8f9d635e3fae29cb5c89dab45eb22ec02d7d8f065490b8224d6a6c8a",
+    "size_bytes": 691406
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 15
+}
