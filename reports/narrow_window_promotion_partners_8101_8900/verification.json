@@ -1,0 +1,22 @@
+{
+  "byte_identical_files": 2,
+  "changed_panels_reproduced": {
+    "historical": 0,
+    "observed_8801_8900": 0,
+    "review_8701_8800": 0
+  },
+  "independent_first_probe_replays": {
+    "historical": 1592,
+    "observed_8801_8900": 104,
+    "review_8701_8800": 304
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "09d22fac2076a71ca136ef0ff48605814dd2b5d95a2c02bf15d1aadf7d50c6cf",
+    "size_bytes": 421590
+  },
+  "reservation_disjointness_verified": true,
+  "selection_reproduced_before_observation": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 0
+}

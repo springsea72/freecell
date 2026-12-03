@@ -1,0 +1,17 @@
+{
+  "eligible_for_search": [],
+  "historical_search_summary": {
+    "current": {
+      "added": [],
+      "expanded_nodes": 697771,
+      "lost": [],
+      "new_searches": 0,
+      "winning_seeds": [
+        8246,
+        8409,
+        8623
+      ]
+    }
+  },
+  "selected": "current"
+}
