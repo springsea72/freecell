@@ -125,7 +125,7 @@ def _summary(rows):
             "qualifies_for_followup": bool(delta["candidate_only"]) and not delta["control_only"]}
 
 
-def _measure_deals(deals, routing, window, model, output):
+def _measure_deals(deals, routing, window, model, output, *, confirm_candidate=None):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as folder:
@@ -135,6 +135,8 @@ def _measure_deals(deals, routing, window, model, output):
             search = observed._search(model, CANDIDATE, measured)
             row = paired._case(seed, routing, window, output, scratch, BUDGETS, None, candidate_probes=search)
             row["updated_20"] = _scores(row["methods"][CANDIDATE], measured)
+            if confirm_candidate is not None:
+                confirm_candidate(row, scratch)
             rows.append(row)
             if len(rows) % 10 == 0:
                 print(f"compared {len(rows)}/{len(deals)} independent deals", file=sys.stderr, flush=True)

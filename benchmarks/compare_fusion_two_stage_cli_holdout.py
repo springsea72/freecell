@@ -124,7 +124,7 @@ def _replay_winner(path, seed, budget, offset, outcome):
         raise ValueError("the CLI opening and saved first move disagree")
 
 
-def _measure(seed, method, window, path, *, existing_output=None, options=(), extra_fields=None):
+def _measure(seed, method, window, path, *, existing_output=None, options=(), extra_fields=None, second_probe_nodes=SECOND_PROBE_NODES):
     flag, strategy = COMMANDS[method]
     process = subprocess.run(
         [sys.executable, "-B", str(AUTOPLAY), "--seed", str(seed), flag, str(window), *map(str, options), "--save-trace", str(path)],
@@ -162,9 +162,9 @@ def _measure(seed, method, window, path, *, existing_output=None, options=(), ex
         if (not 0 < allocated <= FALLBACK_NODES
                 or (selected is None and phase != "exhausted")
                 or (selected is not None and not 0 < selected <= allocated)
-                or (phase == "continuation" and (selected is None or selected <= SECOND_PROBE_NODES or allocated != FALLBACK_NODES))
+                or (phase == "continuation" and (selected is None or selected <= second_probe_nodes or allocated != FALLBACK_NODES))
                 or (phase == "first_probe_win" and (selected != FIRST_PROBE_NODES or not outcome["solved"]))
-                or (phase == "second_probe_win" and (selected != SECOND_PROBE_NODES or not outcome["solved"]))):
+                or (phase == "second_probe_win" and (selected != second_probe_nodes or not outcome["solved"]))):
             raise ValueError("CLI reported inconsistent staged budgets")
         outcome.update(opening_probe_phase=phase, opening_nodes_allocated=allocated, selected_opening_nodes=selected)
         budget = selected if selected is not None else allocated

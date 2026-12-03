@@ -5960,6 +5960,28 @@ python -B -m benchmarks.compare_routed_later_finalist_replication --compare-to "
 python -B -m benchmarks.verify_opening_finalist_60_cli --verification reports/routed_later_finalist_replication_8501_8550/verification.json --output-dir reports/opening_finalist_60_cli_reproduction
 ~~~
 
+### 60 节点终选试用的独立 50 局
+
+首次启用 8551–8600。逐局调用现行 `--fusion-two-stage` 与显式试用参数 `--opening-finalist-60`，两组使用同一个 2,500 次展开分流窗口和 5,000 节点总预算。试用命令继续读取前两批 100 局的核验记录。逐局用进程内搜索对齐终端路线、晋级、终选、节点计数和胜路。两次独立运行按报告和胜路原始字节对照，三批共 150 局由逐局记录汇总。8601–8650 继续预留。
+
+| 发牌范围 | 现行解出 | 试用解出 | 试用独有胜局 | 现行独有胜局 | 试用展开差值 |
+| --- | ---: | ---: | --- | --- | ---: |
+| 8451–8550 | 76 | 77 | 8494 | — | −142 |
+| 8551–8600 | 36 | 37 | 8589 | — | −80 |
+| 三批合计 | 112 | 114 | 8494、8589 | — | −222 |
+
+新批次有 30 局止于首轮、12 局续搜原队列、8 局进入模型分支。8 局均改变了晋级，6 局改变了终选。8589 的现行晋级坐标为 22、5，终选 5 未解。试用晋级坐标为 22、18，终选 18，在 1,070 节点累计上限内解出。8592 的两组均选中坐标 24 并解出，分别核对现行 1,080 节点和试用 1,070 节点的胜路。三批共 14 局进入模型分支，全部改变晋级，9 局改变终选。 [逐局与合计报告](../reports/opening_finalist_60_cli_holdout_8551_8600/comparison.json) · [8589 胜路](../reports/opening_finalist_60_cli_holdout_8551_8600/traces/seed_008589/frozen_60.json)
+
+两次各核对 100 个真实终端配置，报告与 38 份胜路逐字节一致。独立核验重跑 16 条所选模型队列，精确重放全部胜路，重新汇总 150 局并核对 123 局拟合发牌隔离。661 项单元测试通过。集中维护重跑第二批对照、终端试用和本批对照，校验 129 个不同文件引用，清理逐字节一致的 4 份报告及 77 份轨迹副本。 [独立核验](../reports/opening_finalist_60_cli_holdout_8551_8600/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_60_cli_holdout_8551_8600'
+$copy = 'reports/opening_finalist_60_cli_holdout_8551_8600_reproduction'
+$source = 'reports/opening_finalist_60_cli/verification.json'
+python -B -m benchmarks.compare_opening_finalist_60_cli_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_60_cli_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
