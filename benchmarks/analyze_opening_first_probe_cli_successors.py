@@ -138,11 +138,11 @@ def _measure(source, row, routing, archived_promotions, output):
             "methods": methods}
 
 
-def _summary(rows, methods=METHODS):
+def _summary(rows, methods=METHODS, *, stages=STAGES):
     by_method = {}
     for method in methods:
         by_method[method] = {stage: [row["seed"] for row in rows if row["methods"][method]["first_missed_stage"] == stage]
-                             for stage in STAGES}
+                             for stage in stages}
     return {"model_branches": len(rows), "legal_coordinates": sum(len(row["scan"]["successors"]) for row in rows),
             "winning_coordinates": sum(len(row["scan"]["solving_indices"]) for row in rows),
             "recoverable_seeds": [row["seed"] for row in rows if row["scan"]["solving_indices"]],

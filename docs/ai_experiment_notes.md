@@ -4828,6 +4828,31 @@ python -B -m benchmarks.compare_finalist_frontier_holdout --verification $source
 python -B -m benchmarks.compare_finalist_frontier_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 前三牌面均分独立百局的全首步回查
+
+逐坐标实搜 7901–8000 的 16 个模型分支，首步之后各使用累计 1,080 节点及深度 199。保留每条走法的实际坐标和对称类。按三组归档的八候选、晋级名单和终选结果，逐局定位最先失去全部可解首步的位置。当八候选含可解首步所属的对称类时，单独核对同类是否选中了实际可解的坐标。8001–8050 继续预留。
+
+562 个合法坐标中有 56 个在预算内可解，分布于 8 局、22 个对称类。所有 8 局的候选池都纳入了至少一个含胜步的对称类。三组在 7913 和 7963 都漏在类内坐标选择，另有 8 局在预算内没有找到可解首步。
+
+| 最早漏解位置 | 两组冻结首档 | 成对首档 |
+| --- | --- | --- |
+| 同类候选坐标未解出 | 7913、7963 | 7913、7963 |
+| 可解坐标未晋级 | 7981、7996 | 7916、7969、7981、7996 |
+| 可解队列晋级后未被选中 | — | 7988 |
+| 解出 | 7901、7916、7969、7988 | 7901 |
+
+7913 的候选坐标 13 和 29 未解，分别与胜步 12 和胜步 30、31 属于同一对称类。7963 的候选坐标 16 未解，同类的 13、14、15 均可解。7981 和 7996 已有胜步 20 和 10 分别入围，但三组均未晋级这两步。7988 的成对首档晋级了胜步 26，最终选了未解的坐标 7。
+
+两次全量扫描逐字节一致。核验逐项复核 562 个坐标、48 个配置的终选结果和 28 条不同的终选队列，精确复放 56 条胜局路径。 [逐局回查](../reports/finalist_frontier_successors_7901_8000/successors.json) · [独立核验](../reports/finalist_frontier_successors_7901_8000/verification.json)
+
+~~~powershell
+$primary = 'reports/finalist_frontier_successors_7901_8000'
+$copy = 'reports/finalist_frontier_successors_7901_8000_reproduction'
+$source = 'reports/finalist_frontier_holdout_7951_8000/verification.json'
+python -B -m benchmarks.analyze_finalist_frontier_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_finalist_frontier_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,102 @@
+{
+  "byte_identical_files": 57,
+  "byte_identical_reproduction": true,
+  "first_missed_stage": {
+    "frozen_20": {
+      "inside_class_wrong_coordinate": [
+        7913,
+        7963
+      ],
+      "no_win_at_cap": [
+        7912,
+        7922,
+        7928,
+        7948,
+        7964,
+        7966,
+        7968,
+        7977
+      ],
+      "not_promoted": [
+        7981,
+        7996
+      ],
+      "not_selected": [],
+      "outside_shortlist_classes": [],
+      "solved": [
+        7901,
+        7916,
+        7969,
+        7988
+      ]
+    },
+    "frozen_20_frontier_mean_3": {
+      "inside_class_wrong_coordinate": [
+        7913,
+        7963
+      ],
+      "no_win_at_cap": [
+        7912,
+        7922,
+        7928,
+        7948,
+        7964,
+        7966,
+        7968,
+        7977
+      ],
+      "not_promoted": [
+        7981,
+        7996
+      ],
+      "not_selected": [],
+      "outside_shortlist_classes": [],
+      "solved": [
+        7901,
+        7916,
+        7969,
+        7988
+      ]
+    },
+    "pairwise_74_20": {
+      "inside_class_wrong_coordinate": [
+        7913,
+        7963
+      ],
+      "no_win_at_cap": [
+        7912,
+        7922,
+        7928,
+        7948,
+        7964,
+        7966,
+        7968,
+        7977
+      ],
+      "not_promoted": [
+        7916,
+        7969,
+        7981,
+        7996
+      ],
+      "not_selected": [
+        7988
+      ],
+      "outside_shortlist_classes": [],
+      "solved": [
+        7901
+      ]
+    }
+  },
+  "fixed_budget_outcomes_reproduced": 562,
+  "report": {
+    "path": "successors.json",
+    "sha256": "979d9435191becc2806625e92f949de0ee3719495ec068fe4229051c89e356db",
+    "size_bytes": 1297268
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 28,
+  "selected_terminal_outcomes_checked": 48,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 56
+}
