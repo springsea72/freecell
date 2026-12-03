@@ -40,8 +40,8 @@ def _inputs(verification, target):
     return source, routing, cases, models, {"preserved_leader_comparison": evidence}
 
 
-def _decision(archived):
-    arm = archived["methods"][observed.LEARNED_FINAL]
+def _decision(archived, *, method=observed.LEARNED_FINAL):
+    arm = archived["methods"][method]
     if arm["route"] != "model_branch" or arm["outcome"]["opening_probe_phase"] != "continuation":
         return None
     probes = arm["probes"]

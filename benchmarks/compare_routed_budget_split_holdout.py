@@ -109,9 +109,11 @@ def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, can
             trial = row["methods"][method]
             decision = candidate_decision if method == candidate_method else None
             run_probes = candidate_probes if method == candidate_method else search_opening_probes
-            options = candidate_audit_options(row) if method == candidate_method and candidate_audit_options is not None else {}
+            options = {"run_probes": run_probes}
+            if method == candidate_method and candidate_audit_options is not None:
+                options.update(candidate_audit_options(row))
             result, opening = observed._audit_trial(board, trial, routing, first_nodes, should_continue=decision,
-                                                     run_probes=run_probes, **options)
+                                                     **options)
             branches += trial["route"] == "model_branch"
             if not result.solved:
                 if "winning_path" in trial:

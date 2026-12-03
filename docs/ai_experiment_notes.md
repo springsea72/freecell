@@ -5784,6 +5784,22 @@ python -B -m benchmarks.compare_routed_head_agreement --verification $source --o
 python -B -m benchmarks.compare_routed_head_agreement --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 两档一致终选的独立 50 局
+
+首次启用 8401–8450。逐局调用现行终端 `--fusion-two-stage` 作为基线。候选固定历史读出、保留冻结首名的晋级和两档一致终选。沿用相同的 5,000 节点总上限、3,750 节点首轮和 2,500 次展开分流窗口。完整探测后所选队列的累计上限为 1,080 节点。记录首档入选、两档学习首名、分歧回退、所选队列与实跑胜负。达到保住所有基线胜局且新增至少一局，才进入后续采用评估。8451–8500 继续预留。
+
+两组解出相同的 37 局。33 局止于首轮、12 局继续原队列、5 局进入模型分支，5 个模型分支均未解。4 局改变晋级名单，4 局两档分歧并回退。相对基线改选终选的两局是 8410 和 8430。8410 从坐标 1 改为首档冻结首名 21，8430 从坐标 31 改为两档学习共同首名 11。候选累计展开 72,824，较基线多 229 个节点，未达到新增胜局的验收条件。 [逐局对照](../reports/routed_head_agreement_holdout_8401_8450/comparison.json)
+
+两次独立对照的报告与 37 份胜局轨迹逐字节一致。核验重新运行 100 个配置，重跑 10 条所选模型队列，精确重放 37 条胜路。集中维护重跑最近三个归档的核验，核对 252 个不同的文件引用，清理 3 份复跑报告和 38 份轨迹副本。 [独立核验](../reports/routed_head_agreement_holdout_8401_8450/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_head_agreement_holdout_8401_8450'
+$copy = 'reports/routed_head_agreement_holdout_8401_8450_reproduction'
+$source = 'reports/routed_head_agreement_8101_8400/verification.json'
+python -B -m benchmarks.compare_routed_head_agreement_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_head_agreement_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
