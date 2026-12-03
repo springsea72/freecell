@@ -25,29 +25,8 @@ REPORT_NAME = "comparison.json"
 
 
 def _source(verification, target):
-    raw = verification.read_bytes()
-    receipt = json.loads(raw)
-    source, scan_raw = read_file_reference(verification, receipt["report"])
-    report = json.loads(scan_raw)
-    terminal, _ = read_file_reference(source, report["inputs"]["replication"]["verification"])
-    archived, _, queues, refs = baseline._inputs(terminal, source)
-    rows = report["cases"]
-    seeds = [row["seed"] for _, row in archived]
-    summary = baseline._summary(rows, baseline.METHODS, stages=baseline.STAGES)
-    if (report["inputs"] != refs or report["settings"] != baseline.SETTINGS
-            or report["source_deals"] != baseline.SOURCE_DEALS or report["reserved_validation_deals"] != baseline.RESERVED
-            or report["deals"] != seeds or [row["seed"] for row in rows] != seeds
-            or report["summary"] != summary or receipt["first_missed_stage"] != summary["first_missed_stage"]
-            or receipt["fixed_budget_outcomes_reproduced"] != summary["legal_coordinates"]
-            or receipt["winning_traces_exact_replayed"] != summary["winning_coordinates"]
-            or receipt["selected_terminal_outcomes_checked"] != len(seeds) * len(baseline.METHODS)
-            or receipt["selected_queues_reproduced"] != queues
-            or not all(receipt[key] is True for key in ("byte_identical_reproduction", "summary_independently_recounted",
-                                                        "reservation_disjointness_verified"))):
-        raise ValueError("expected the verified full coordinate scan of both frontier cohorts")
-    if any(row["shortlist"] != case["model_diagnostics"]["shortlist"] for row, (_, case) in zip(rows, archived, strict=True)):
-        raise ValueError("the scan shortlist differs from the terminal trials")
-    return rows, {"verification": _reference(verification, raw, target), "scan": _reference(source, scan_raw, target)}
+    _, rows, _, _, evidence = baseline.load_verified_scan(verification, target)
+    return rows, evidence
 
 
 def _sorted_layout(child):

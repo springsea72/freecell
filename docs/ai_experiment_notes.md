@@ -4879,6 +4879,31 @@ python -B -m benchmarks.compare_opening_layouts --verification $source --output-
 python -B -m benchmarks.compare_opening_layouts --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 前三牌面均分的首档晋级对照
+
+在 7901–8000 的 16 个模型分支上复查首档晋级。两组使用同一批原坐标八候选，分别实跑 20 节点暂停后按现行单牌面分数或前三个不同牌面的冻结均分晋级。沿用队列弹出顺序取样，排序配平时按原八候选顺序。只改晋级分，均用两条晋级队列、50 节点单牌面终选、1,250 节点分支预算，以及所选队列累计 1,080 节点。终选结果逐项比对原先验收的全首步结果。早期首档均分回查在另一批中也曾丢失基线胜局。8001–8050 继续预留。
+
+| 16 个模型分支 | 单牌面 | 前三牌面均分 |
+| --- | ---: | ---: |
+| 解出发牌 | 4 | 4 |
+| 晋级可解首步的发牌 | 4 | 4 |
+| 晋级的可解首步 | 4 | 5 |
+| 分支实际展开 | 9,180 | 8,692 |
+| 晋级估值牌面 | 128 | 384 |
+| 终选估值牌面 | 32 | 32 |
+
+7996 的胜步 10 由第 3 名升至第 1 名，晋级后被选中并解出。7901 的胜步 32 从第 2 降至第 3，原先晋级并解出的胜路丢失。7981 的唯一入围胜步 20 由第 8 升至第 6，两组都未晋级。此次把全量均分留作回查，下一步验证保留单牌面首名、按两种首名是否一致补第二个晋级位的规则。
+
+两次对照逐字节一致。核验重跑 32 个两级配置，从后继牌面独立搜索 25 条不同的终选队列，精确复放 6 条不同的胜路，并用原坐标的全首步报告逐项核对续搜。 [逐局晋级、终选及估值](../reports/first_probe_frontier_7901_8000/comparison.json) · [独立核验](../reports/first_probe_frontier_7901_8000/verification.json)
+
+~~~powershell
+$primary = 'reports/first_probe_frontier_7901_8000'
+$copy = 'reports/first_probe_frontier_7901_8000_reproduction'
+$source = 'reports/finalist_frontier_successors_7901_8000/verification.json'
+python -B -m benchmarks.compare_first_probe_frontier --verification $source --output-dir $copy
+python -B -m benchmarks.compare_first_probe_frontier --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
