@@ -57,6 +57,17 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         for position, queue in saved.unpromoted_continuations.items():
             self.assertEqual(solve(self.children[position], 1270, PROBE_DEPTH, collapse_symmetries=True), queue.resume(1270))
 
+    def test_can_pause_after_ranking_with_each_finalist_queue_at_the_probe_limit(self):
+        ordinary = search_opening_probes(self.children, self._score)
+        paused = search_opening_probes(self.children, self._score, pause_at_finalists=True)
+        self.assertEqual((ordinary.first, ordinary.second, ordinary.chosen), (paused.first, paused.second, paused.chosen))
+        self.assertEqual(("finalist_pause", SECOND_PROBE_NODES, 220), (paused.phase, paused.limit, paused.spent))
+        self.assertEqual({attempt.position for attempt in paused.second}, set(paused.finalist_continuations))
+        self.assertFalse(ordinary.finalist_continuations)
+        for position, cap in zip(paused.finalist_continuations, (450, 680), strict=True):
+            resumed = paused.finalist_continuations[position].resume(cap, on_pause=None)
+            self.assertEqual(solve(self.children[position], cap, PROBE_DEPTH, collapse_symmetries=True), resumed)
+
     def test_prefers_only_a_live_finalist_without_changing_probes_or_budget(self):
         ordinary = search_opening_probes(self.children, self._score)
         fallback = search_opening_probes(self.children, self._score, preferred_finalist=lambda _first: 2)

@@ -1,0 +1,91 @@
+{
+  "all_eligible_alternate_reserves_by_scorer": {
+    "joint_40_corrected_120": [
+      773,
+      774,
+      775,
+      776,
+      777,
+      778,
+      779,
+      780,
+      781,
+      782,
+      783,
+      784,
+      785,
+      786,
+      787,
+      788,
+      789
+    ]
+  },
+  "best_alternate_reserve_by_scorer": {
+    "joint_40_corrected_120": {
+      "reserve": 773,
+      "wins": 4
+    }
+  },
+  "eligible": [
+    "joint_40_corrected_120_773"
+  ],
+  "methods": {
+    "corrected_120_100": [
+      "corrected_120",
+      100
+    ],
+    "corrected_120_200": [
+      "corrected_120",
+      200
+    ],
+    "corrected_120_350": [
+      "corrected_120",
+      350
+    ],
+    "corrected_120_500": [
+      "corrected_120",
+      500
+    ],
+    "corrected_120_650": [
+      "corrected_120",
+      650
+    ],
+    "corrected_120_750": [
+      "corrected_120",
+      750
+    ],
+    "current_joint": [
+      "current_joint",
+      0
+    ],
+    "joint_40_corrected_120_100": [
+      "joint_40_corrected_120",
+      100
+    ],
+    "joint_40_corrected_120_200": [
+      "joint_40_corrected_120",
+      200
+    ],
+    "joint_40_corrected_120_350": [
+      "joint_40_corrected_120",
+      350
+    ],
+    "joint_40_corrected_120_500": [
+      "joint_40_corrected_120",
+      500
+    ],
+    "joint_40_corrected_120_650": [
+      "joint_40_corrected_120",
+      650
+    ],
+    "joint_40_corrected_120_750": [
+      "joint_40_corrected_120",
+      750
+    ],
+    "joint_40_corrected_120_773": [
+      "joint_40_corrected_120",
+      773
+    ]
+  },
+  "selected": "joint_40_corrected_120_773"
+}

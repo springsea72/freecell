@@ -37,6 +37,7 @@ class OpeningProbeSearch:
     continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
     unpromoted_continuations: dict[int, SearchContinuation] = field(default_factory=dict, repr=False, compare=False)
     intermediate: list[OpeningProbe] = field(default_factory=list)
+    finalist_continuations: dict[int, SearchContinuation] = field(default_factory=dict, repr=False, compare=False)
 
 
 def paused_opening_node(result, pauses):
@@ -110,7 +111,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
-                          combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None):
+                          combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None,
+                          pause_at_finalists=False):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -124,6 +126,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     the second probe. All intermediate work counts against the fallback budget.
     An explicit intermediate_scorer ranks all surviving nominations together
     and need not be used for the later finalist decision.
+    With pause_at_finalists, return the ranked winner and all live finalist
+    queues before spending any of the remaining continuation budget.
     """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
@@ -250,6 +254,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     finalists = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers, probe_scorer=score_finalists)
     preferred = preferred_finalist(first) if preferred_finalist is not None else None
     best = next((attempt for attempt in finalists if attempt.position == preferred), finalists[0])
+    if pause_at_finalists:
+        return OpeningProbeSearch(first, second, "finalist_pause", best.position, second_probe_nodes, best.result,
+                                  spent, expanded, intermediate=intermediate,
+                                  finalist_continuations={attempt.position: searches[attempt.position][0] for attempt in finalists})
     queue, pauses = searches[best.position]
     limit = second_probe_nodes + fallback_nodes - spent
     result = queue.resume(limit, cancel_requested=cancel_requested, on_pause=None)

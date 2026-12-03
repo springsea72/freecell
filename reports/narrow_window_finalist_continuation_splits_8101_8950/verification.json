@@ -1,0 +1,26 @@
+{
+  "byte_identical_reproduction": true,
+  "distinct_terminal_results_reproduced": 2878,
+  "live_finalist_pauses_reproduced": 276,
+  "lock_reproduced_before_observation": true,
+  "locked_disagreements_replayed_in_order": {
+    "historical": 71,
+    "observed_8801_8900": 17,
+    "observed_8901_8950": 5,
+    "review_8701_8800": 15
+  },
+  "minimum_caps_verified": 17,
+  "policy_configurations_reproduced": 3864,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1afdda9436864da708c1d25b85730c20c4e6faeb9fd851f93bd47b5fd17ff6b6",
+    "size_bytes": 2731439
+  },
+  "reserved_deals_used": false,
+  "second_queue_attempts_reproduced": 1732,
+  "selection": {
+    "path": "selection.json",
+    "sha256": "408643b4623b41f5ac770df2524b6310a7eb20329cdd0897641c0c6d8819ecbc",
+    "size_bytes": 1577
+  }
+}
