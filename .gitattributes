@@ -141,3 +141,4 @@
 /reports/matched_finalist_pause_labels_7201_7600/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_finalist_readout_5601_7600/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_finalist_readout_holdout_7601_7650/traces/**/*.json whitespace=cr-at-eol
+/reports/matched_finalist_readout_holdout_7651_7700/traces/**/*.json whitespace=cr-at-eol

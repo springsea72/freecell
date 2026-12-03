@@ -1,0 +1,36 @@
+{
+  "byte_identical_files": 41,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_continuations_vs_pairwise": [
+    7678,
+    7683,
+    7698
+  ],
+  "failed_outputs_preserved": {
+    "frozen_20": 11,
+    "pairwise_74_20": 11,
+    "pairwise_74_20_final_readout_92": 11
+  },
+  "fixed_finalist_searches_reproduced": 10,
+  "locked_readout_sha256": "f774467efb4ab1fa901ae558dbdf50d98dc0c35f16b9e1feca6bbccd475f7194",
+  "pooled_changed_continuations_vs_pairwise": [
+    7678,
+    7683,
+    7698
+  ],
+  "pooled_fixed_finalist_searches_recounted": 14,
+  "pooled_policy_outcomes_recounted": 300,
+  "pooled_scored_pauses_independently_replayed": 14,
+  "pooled_winning_traces_exact_replayed": 80,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "89a8f520e3231d2f0ad5ae9f748c3108a281430d2e0f4a0cb71f98f3cc4efe72",
+    "size_bytes": 277910
+  },
+  "reservation_disjointness_verified": true,
+  "scored_pauses_independently_replayed": 10,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 40
+}
