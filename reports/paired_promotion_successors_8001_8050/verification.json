@@ -1,0 +1,15 @@
+{
+  "byte_identical_files": 37,
+  "byte_identical_reproduction": true,
+  "fixed_budget_outcomes_reproduced": 612,
+  "report": {
+    "path": "successors.json",
+    "sha256": "f5a18b4b7673557aaa644ad9e0e59b1b31b3d182fef5b10671b5ce5f8a576f3f",
+    "size_bytes": 1380657
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 11,
+  "staged_terminal_outcomes_checked": 27,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 36
+}

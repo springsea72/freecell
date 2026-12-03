@@ -153,3 +153,4 @@
 /reports/finalist_frontier_holdout_7951_8000/traces/**/*.json whitespace=cr-at-eol
 /reports/finalist_frontier_successors_7901_8000/traces/**/*.json whitespace=cr-at-eol
 /reports/paired_promotion_holdout_8001_8050/traces/**/*.json whitespace=cr-at-eol
+/reports/paired_promotion_successors_8001_8050/traces/**/*.json whitespace=cr-at-eol

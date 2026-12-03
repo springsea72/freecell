@@ -4979,6 +4979,31 @@ python -B -m benchmarks.compare_paired_promotion_holdout --verification $source 
 python -B -m benchmarks.compare_paired_promotion_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 独立 50 局的全首步两档回查
+
+从 8001–8050 已验收的独立批次取出 9 个模型分支，逐个实搜 306 个合法首步。按原坐标落子，默认优先级、内部对称去重和深度 199 保持一致。先搜索到累计 1,080 节点，只在保有暂停队列时继续到累计 1,250 节点。两档共享已结束的搜索结果，原坐标与胜路完整保留。独立核验另从首步后的牌面分别直接搜索两档，与暂停续跑结果逐字段比较。
+
+把三组实际八候选、晋级名单及已选坐标与每档的可解坐标、对称类对照，逐局定位最先漏在候选对称类、类内坐标、晋级还是终选。全档都没有胜步的发牌单列。累计 1,250 节点档用于衡量把完整分支预算集中给单个首步时的可解性。8051–8100 保持预留。
+
+| 全部 306 个实际坐标 | 1,080 节点 | 1,250 节点 |
+| --- | ---: | ---: |
+| 可解坐标 | 26 | 36 |
+| 含可解坐标的对称类 | 7 | 11 |
+| 存在可解首步的发牌 | 3 | 4 |
+| 实际展开节点 | 201,020 | 235,659 |
+
+三组均在 8003 晋级并选中坐标 6。8029 仅坐标 33 入围且可在 1,080 节点内解出，首档排第 3；8036 仅坐标 27 入围且可解，首档排第 4。8011 是 1,250 节点档唯一新增的可解发牌，六条胜步中仅坐标 2 入围，三组均把它排在第 4。三组实际选中的坐标在较高上限下也没有新增胜局。其余五局均未找到预算内胜步。
+
+280 个坐标从较低档接续原队列。两份报告及全部胜路逐字节一致。核验逐项重搜 612 个预算结果，复核 27 个已验收的终端配置、11 条不同的实际终选队列，并精确复放 36 条胜路。 [逐坐标两档回查](../reports/paired_promotion_successors_8001_8050/successors.json) · [独立核验](../reports/paired_promotion_successors_8001_8050/verification.json)
+
+~~~powershell
+$primary = 'reports/paired_promotion_successors_8001_8050'
+$copy = 'reports/paired_promotion_successors_8001_8050_reproduction'
+$source = 'reports/paired_promotion_holdout_8001_8050/verification.json'
+python -B -m benchmarks.analyze_paired_promotion_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_paired_promotion_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
