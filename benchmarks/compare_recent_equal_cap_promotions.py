@@ -128,6 +128,30 @@ def run(first, second, target):
             "reserved_validation_deals": RESERVED, "cases": rows, "summary": _summary(rows)}
 
 
+def _audit_selected_queues(comparison, case, choices, trials, traces):
+    children = {choice.index: choice.board for choice in choices}
+    checked = set()
+    for trial in trials:
+        index, limit = trial["selected_index"], trial["selected_limit"]
+        if index is None:
+            continue
+        successor = case["scan"]["successors"][index - 1]
+        outcome = successor["outcome"]
+        key = index, limit
+        if key not in checked:
+            _check_result(solve(children[index], limit, PROBE_DEPTH, collapse_symmetries=True), outcome)
+            checked.add(key)
+        if outcome["solved"]:
+            trace, payload = read_file_reference(comparison, trial["fixed_budget_trace"])
+            if trace.resolve() not in traces:
+                if json.loads(payload)["moves"] != [successor["move"], *outcome["moves"]]:
+                    raise ValueError("the linked winning trace has different moves")
+                _replay_winner(trace, case["seed"], schedules.TARGET_NODES, 1,
+                               {**outcome, "opening": successor["move"], "path_length": len(outcome["moves"]) + 1})
+                traces.add(trace.resolve())
+    return len(checked)
+
+
 def verify(comparison, reproduction, target):
     raw = comparison.read_bytes()
     if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
@@ -144,27 +168,8 @@ def verify(comparison, reproduction, target):
     for (source, case, live), row in zip(cases, report["cases"], strict=True):
         if row != _measure(source, case, live, models, comparison):
             raise ValueError("the live scores, promotion and terminal outcomes did not reproduce")
-        children = {choice.index: choice.board for choice in schedules._shortlist(case, live, models)}
-        checked = set()
-        for trial in row["schedules"].values():
-            index, limit = trial["selected_index"], trial["selected_limit"]
-            if index is None:
-                continue
-            successor = case["scan"]["successors"][index - 1]
-            outcome = successor["outcome"]
-            key = index, limit
-            if key not in checked:
-                _check_result(solve(children[index], limit, PROBE_DEPTH, collapse_symmetries=True), outcome)
-                checked.add(key)
-            if outcome["solved"]:
-                trace, payload = read_file_reference(comparison, trial["fixed_budget_trace"])
-                if trace.resolve() not in traces:
-                    if json.loads(payload)["moves"] != [successor["move"], *outcome["moves"]]:
-                        raise ValueError("the linked winning trace has different moves")
-                    _replay_winner(trace, row["seed"], schedules.TARGET_NODES, 1,
-                                   {**outcome, "opening": successor["move"], "path_length": len(outcome["moves"]) + 1})
-                    traces.add(trace.resolve())
-        queues += len(checked)
+        choices = schedules._shortlist(case, live, models)
+        queues += _audit_selected_queues(comparison, case, choices, row["schedules"].values(), traces)
     if report["summary"] != _summary(report["cases"]):
         raise ValueError("the paired win lists or search effort did not reproduce")
     return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,

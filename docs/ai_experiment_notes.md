@@ -5031,6 +5031,29 @@ python -B -m benchmarks.compare_recent_equal_cap_promotions --verification $firs
 python -B -m benchmarks.compare_recent_equal_cap_promotions --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 四条晋级至 30 节点的终选均分回查
+
+使用 7901–8050 的 25 个历史模型分支，固定原八候选、20 节点冻结首档和四条晋级至 30 节点的顺序。终选对照现行单牌面评分与队列顺序中前三个不同牌面的冻结均分。两组都给所选队列累计 1,080 节点。复跑时逐项核对首档、晋级次序、30 节点暂停状态与首个牌面的分数。以已核验的两条晋级至 50 节点作为历史参照。8051–8100 继续预留。
+
+| 25 个模型分支 | 两条至 50 历史参照 | 四条至 30 单牌面 | 四条至 30 前三均分 |
+| --- | ---: | ---: | ---: |
+| 解出发牌 | 5 | 4 | 5 |
+| 模型分支实际展开 | 14,694 | 14,989 | 15,138 |
+| 首档估值牌面 | 200 | 200 | 200 |
+| 终选估值牌面 | 50 | 100 | 300 |
+
+固定四条晋级时，均分找回 7901 的坐标 32 和 7969 的坐标 22，保住 8003 和 8036，丢失 8029 的坐标 33。7988 两种终选均选坐标 30，该局的胜步 10 与 26 都已晋级。相对两条至 50 节点，均分补回 8036、丢失 7988，并多展开 444 个节点。
+
+两次报告逐字节一致。核验复跑 50 个四晋级配置，核对 100 条固定晋级队列和 25 个两晋级基线，另独立复搜 37 条终选队列，精确复放 7 条不同胜路。 [逐局终选对照](../reports/four_finalist_frontier_7901_8050/comparison.json) · [独立核验](../reports/four_finalist_frontier_7901_8050/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_frontier_7901_8050'
+$copy = 'reports/four_finalist_frontier_7901_8050_reproduction'
+$source = 'reports/equal_cap_promotions_7901_8050/verification.json'
+python -B -m benchmarks.compare_four_finalist_frontier --verification $source --output-dir $copy
+python -B -m benchmarks.compare_four_finalist_frontier --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

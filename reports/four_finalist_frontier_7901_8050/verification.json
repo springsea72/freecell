@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "fixed_finalists_checked": 100,
+  "four_finalist_trials_checked": 50,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "d08ec8404de11d156b611f69422afa7a95f047821719cfff3ffb1ee64e36fbf6",
+    "size_bytes": 347120
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 37,
+  "summary_independently_recounted": true,
+  "two_finalist_references_checked": 25,
+  "winning_traces_exact_replayed": 7
+}

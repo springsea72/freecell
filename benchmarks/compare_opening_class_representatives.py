@@ -102,9 +102,9 @@ def _scores(models, context):
     return dict(zip(METHODS, (frozen, matched), strict=True))
 
 
-def _arm(children, indices, score, scan, *, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE):
+def _arm(children, indices, score, scan, *, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, pause_scorers=None):
     search = search_opening_probes((children[index - 1] for index in indices), score,
-                                  second_probe_nodes=second_probe_nodes, advance=advance)
+                                  second_probe_nodes=second_probe_nodes, advance=advance, pause_scorers=pause_scorers)
 
     def probes(attempts):
         return [{"opening_index": indices[attempt.position], "score": attempt.value, "pause_source": attempt.source,
