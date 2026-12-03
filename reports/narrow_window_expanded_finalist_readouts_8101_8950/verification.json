@@ -1,0 +1,31 @@
+{
+  "additional_candidates_reproduced": 995,
+  "byte_identical_files": 3,
+  "byte_identical_reproduction": true,
+  "fixed_results_reproduced": 995,
+  "historical_lock_reproduced_before_observation": true,
+  "live_opening_branches": {
+    "fitted_40_frozen_120": {
+      "trials": 276,
+      "winning_paths": 8
+    },
+    "fitted_agreement": {
+      "trials": 276,
+      "winning_paths": 6
+    }
+  },
+  "matched_folds_reproduced": 4,
+  "pair_inventory_recounted": true,
+  "pause_limits_reproduced": 1990,
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "be0849c3a0d5525c99d70f6cdb822c1fb7d61d55bcc01afb9a0401b2c5d2fb6c",
+    "size_bytes": 36816
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c3e4a26f0a0debedf7d71b17a52883367249a05617b2b70cfd0f438eaa960824",
+    "size_bytes": 666275
+  },
+  "reserved_deals_used": false
+}

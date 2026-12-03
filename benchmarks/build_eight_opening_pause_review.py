@@ -87,6 +87,8 @@ def _measure_pauses(board, *, fixed, stages=STAGES, cap=CAP):
         if (node is not None) != (queue is not None):
             raise ValueError("the observed pause did not match the resumable queue")
         observations.append((node, source, result))
+    if cap is None:
+        return observations, None
     if fixed:
         final = solve(board, cap, PROBE_DEPTH, collapse_symmetries=True)
     else:
