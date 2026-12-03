@@ -6608,6 +6608,31 @@ python -B -m benchmarks.train_narrow_window_third_promotion --verification $proo
 python -B -m benchmarks.train_narrow_window_third_promotion --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 120 节点终选的全历史实跑
+
+在 8101–8700 的 199 个历史首轮暂停上强制实跑模型分支。沿用最右空闲格八候选、现行 20 节点晋级、锁定的 40 节点读出与 120 节点冻结估值。联合排名决定续搜哪条队列。首轮上限 3,750，整局上限 5,000，终选队列累计上限 910。对有未晋级胜步且原三晋级均未解的四局，逐局保持前两位并用带标签的胜步替换第三位。8701–8800 保留为观察复核，8801–8850 继续预留。
+
+原三晋级名单覆盖 9 局，实际解出 8246、8409、8623，累计展开 697,771 个节点。8250、8449、8471、8494、8552、8672 的名单内已有胜步，均在终选漏选。现行仅靠第三位覆盖胜步的两局中，8246 选中坐标 16 并解出；8552 的坐标 29 在联合终选排第 2。
+
+| 替换发牌 | 第三位的可解坐标 | 联合终选名次 | 40 节点名次 | 120 节点名次 |
+|---:|---:|---:|---:|---:|
+| 8122 | 30 | 2 | 2 | 1 |
+| 8313 | 27 | 3 | 3 | 2 |
+| 8592 | 27 | 3 | 3 | 1 |
+| 8661 | 25 | 3 | 3 | 1 |
+
+四次第三位替换都为终选名单补入可解首步，联合排序均未选中这些首步。单档评分提供互补线索。120 节点冻结评分把这四个胜步中的三个排在首位；40 节点读出把原名单中的 8449、8494 的胜步排在首位。下次实跑可在不改变探测预算的前提下直接核对这些排序变化。 [199 局逐局实跑与替换结果](../reports/narrow_window_historical_finalists_8101_8700/comparison.json)
+
+独立核验重跑 199 个原晋级配置与 4 个替换配置，精确复放 3 条胜路。两次报告和胜路逐字节一致。665 项单元测试通过。 [独立核验](../reports/narrow_window_historical_finalists_8101_8700/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_third_promotion_readout_8101_8800/verification.json'
+$primary = 'reports/narrow_window_historical_finalists_8101_8700'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_historical_third_slot_finalists --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_historical_third_slot_finalists --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

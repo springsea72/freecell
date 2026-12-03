@@ -66,7 +66,7 @@ def _inputs(verification, target):
     }
 
 
-def _partition(source, references, partition, value, torch):
+def _partition_labels(source, references, partition):
     grouped = defaultdict(list)
     for reference in references:
         _, raw = read_file_reference(source, reference)
@@ -78,6 +78,11 @@ def _partition(source, references, partition, value, torch):
     paired = [(rows, labels._promoted(rows)) for rows in grouped.values()]
     if any(partition[key] != expected for key, expected in labels._summary(paired).items()):
         raise ValueError("the archived promotion decisions and third-slot pair counts differ")
+    return grouped
+
+
+def _partition(source, references, partition, value, torch):
+    grouped = _partition_labels(source, references, partition)
     encoded = training._encode_deals(grouped, value, torch, stages=(STAGE,))
     deals = {}
     for case in partition["cases"]:
