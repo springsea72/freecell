@@ -91,7 +91,7 @@ def _check_trace(source, target, duplicate, seed, route, trial, result, opening,
     new_paths.add(relative)
 
 
-def _case(target, routing, model, readout, case, scan_path, prior_roots, *, recorded=None, duplicate=None, new_paths=None):
+def _case(target, routing, model, readout, case, scan_path=None, prior_roots=None, *, recorded=None, duplicate=None, new_paths=None):
     source, seed, control, control_diagnostics = case
     board = FreeCellGame(seed=seed)
     trials, model_diagnostics = {}, None
@@ -102,7 +102,7 @@ def _case(target, routing, model, readout, case, scan_path, prior_roots, *, reco
         measured = {}
         archived_source = source
         archived = control.get("winning_path") if route == selected_route else None
-        prior_root = prior_roots.get(seed) if route == routes.CONTINUE else None
+        prior_root = prior_roots.get(seed) if prior_roots is not None and route == routes.CONTINUE else None
         if archived is None and prior_root is not None and prior_root["outcome"]["solved"]:
             archived_source, archived = scan_path, prior_root["winning_path"]
         if recorded is None:
@@ -171,8 +171,7 @@ def _report(refs, rows, first_wins):
             "first_stage_winning_seeds": first_wins, "cases": rows, "summary": summary}
 
 
-def _build(verification, target, *, recorded=None, duplicate=None):
-    routing, model, readout, cases, scan_path, prior_roots, refs = _inputs(verification, target)
+def _compare_cases(target, routing, model, readout, cases, scan_path=None, prior_roots=None, *, recorded=None, duplicate=None):
     if recorded is None:
         target.parent.mkdir(parents=True, exist_ok=False)
     else:
@@ -194,6 +193,13 @@ def _build(verification, target, *, recorded=None, duplicate=None):
                           recorded=saved, duplicate=duplicate, new_paths=new_paths))
         if recorded is None and (len(rows) % 10 == 0 or len(rows) == len(paused)):
             print(f"compared both routes on {len(rows)}/{len(paused)} first-stage pauses", file=sys.stderr, flush=True)
+    return rows, first_wins, new_paths
+
+
+def _build(verification, target, *, recorded=None, duplicate=None):
+    routing, model, readout, cases, scan_path, prior_roots, refs = _inputs(verification, target)
+    rows, first_wins, new_paths = _compare_cases(target, routing, model, readout, cases, scan_path, prior_roots,
+                                                recorded=recorded, duplicate=duplicate)
     return _report(refs, rows, first_wins), new_paths
 
 

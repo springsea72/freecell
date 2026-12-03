@@ -6375,6 +6375,30 @@ python -B -m benchmarks.compare_joint_rank_narrow_window_replication --verificat
 python -B -m benchmarks.compare_joint_rank_narrow_window_replication --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 两批窄窗口对照的双路线回查
+
+从已验收的 8701–8800 百局归档重新确定 38 次首轮暂停。每局分别继续原队列和强制走模型分支，沿用 3,750 节点首轮、5,000 节点总上限、两份冻结读出及三晋级联合排序。逐局将现行 2,500 窗口所选路线与归档核对。8801–8850 继续预留。
+
+| 发牌 | 暂停数 | 仅原队列续搜可解 | 仅模型分支可解 | 两条均可解 | 两条均未解 |
+|---|---:|---|---|---:|---:|
+| 8701–8750 | 19 | 8705、8719 | 0 局 | 0 | 17 |
+| 8751–8800 | 19 | 8793 | 8762、8786 | 0 | 16 |
+| 合计 | 38 | 3 局 | 2 局 | 0 | 33 |
+
+原队列独占胜局 8705、8719、8793 的峰值距暂停依次为 0、1,266、1,873 次展开。模型分支独占胜局 8786、8762 分别为 2,938 和 3,200。现行窗口选中全部 5 条胜路，两条实跑路线上限内一共仍是 67 局可解。这批发牌上的改进空间集中在 33 个两条路线均未解的首轮暂停。 [双路线结果与峰值距暂停](../reports/joint_rank_narrow_window_pauses_8701_8800/comparison.json)
+
+两份对照报告逐字节一致。独立核验从初始牌面重跑 100 个首轮和 76 次双路线搜索，核对 38 个现行分流结果。五个暂停胜局沿用各自的已验收轨迹并逐步对齐。665 项单元测试通过。 [独立核验](../reports/joint_rank_narrow_window_pauses_8701_8800/verification.json)
+
+集中维护复跑两个独立窗口批次和本次双路线回查的三个核验入口。校验这三份归档中的 76 个不同文件引用，清理逐字节核对一致的三份复跑报告与 67 份胜路副本，并同步 README、实验记录和交接文档。
+
+~~~powershell
+$proof = 'reports/joint_rank_narrow_window_holdout_8751_8800/verification.json'
+$primary = 'reports/joint_rank_narrow_window_pauses_8701_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_joint_rank_narrow_window_pauses --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_joint_rank_narrow_window_pauses --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
