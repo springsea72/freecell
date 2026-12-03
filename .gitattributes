@@ -215,3 +215,4 @@
 /reports/narrow_window_wider_40_probes_8101_8900/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_failed_openings_8801_8900/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_short_probe_representatives_8101_8900/traces/**/*.json whitespace=cr-at-eol
+/reports/narrow_window_same_pause_scores_8101_8900/traces/**/*.json whitespace=cr-at-eol

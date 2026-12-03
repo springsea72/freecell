@@ -6894,6 +6894,33 @@ python -B -m benchmarks.compare_short_probe_representatives --promotion-verifica
 python -B -m benchmarks.compare_short_probe_representatives --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 同一 40 节点暂停的冻结与学习终选评分
+
+固定最右空闲格代表、八个入围坐标、20 节点首档、现行三晋级和整局 5,000 节点。三种对照都把晋级队列推进到 40 节点，在同一组暂停牌面上同时计算冻结状态价值和锁定的 40 节点学习读出。分别用学习单档、冻结单档和两档联合名次选终选队列。联合名次按较差名次排序，并列先看学习名次，再按原入围顺序。三组的续搜累计上限同为 1,070 节点，归档的现行 120 节点方案为基线。用 8101–8700 的 199 个历史暂停锁定达到胜局门槛的方案，8701–8900 保留为观察复核，8901–8950 预留。
+
+| 终选方法 | 历史 199 个模型分支解出 | 较早观察 38 个模型分支解出 | 较晚观察百局按现行分流解出 |
+|---|---:|---:|---:|
+| 现行 120 节点联合排序 | 3 | 2 | 75 |
+| 40 节点学习单档 | 15 | 2 | 75 |
+| 40 节点冻结单档 | 11 | 3 | 76 |
+| 40 节点联合名次 | 16 | 3 | 76 |
+
+三个 40 节点方案都保住历史基线胜局。联合排名新增 13 局，在历史比较中锁定。8701–8800 复核中，冻结单档和联合排名都保住 8762、8786，并在强制模型分支时补回 8735。8735 按实际分流续搜原队列，观察汇总的胜局集合与基线相同。 [逐局结果](../reports/narrow_window_same_pause_scores_8101_8900/comparison.json) · [历史锁定](../reports/narrow_window_same_pause_scores_8101_8900/selection.json)
+
+8801–8900 的联合排名由坐标 13 解出 8830，由坐标 32 保住 8863。8830 的两个读出均把坐标 13 排首位；8863 的学习读出首选未解坐标 4，冻结读出将可解坐标 32 排首位，联合排名也选 32。按原分流新增 8830，并保住全部原胜局。冻结单档在观察百局取得相同的胜局集合，候选仍按历史锁定记录采用联合排名。 [8830 胜路](../reports/narrow_window_same_pause_scores_8101_8900/traces/seed_008830/joint_40.json) · [8863 胜路](../reports/narrow_window_same_pause_scores_8101_8900/traces/seed_008863/joint_40.json)
+
+两次报告、锁定记录和 55 条胜路逐字节一致。独立核验复跑 265 个首轮暂停和 795 个 40 节点配置，验证对照的入围名单、晋级队列和原始分数一致，并精确复放胜路。667 项单元测试通过。 [独立核验](../reports/narrow_window_same_pause_scores_8101_8900/verification.json)
+
+集中维护复跑全首步双预算回查、短探测代表组合和同档双评分的三个核验入口，校验 195 个不同文件引用。清理三份复跑报告、两份锁定记录和 182 条与归档逐字节一致的胜路副本，并同步 README、实验记录及交接文档。
+
+~~~powershell
+$proof = 'reports/narrow_window_short_probe_representatives_8101_8900/verification.json'
+$primary = 'reports/narrow_window_same_pause_scores_8101_8900'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_same_pause_finalist_scores --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_same_pause_finalist_scores --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

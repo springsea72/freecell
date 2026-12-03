@@ -1,0 +1,8 @@
+{
+  "eligible": [
+    "learned_40",
+    "frozen_40",
+    "joint_40"
+  ],
+  "selected": "joint_40"
+}
