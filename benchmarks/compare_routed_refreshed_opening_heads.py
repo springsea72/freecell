@@ -189,7 +189,7 @@ def run(verification, output):
             "reserved_validation_deals": RESERVED, "updated_fit_overlap": overlap, "cases": rows, "summary": _summary(rows, review)}
 
 
-def _audit_winner(comparison, reproduction, seed, trial, result, opening, rechecked):
+def _audit_winner(comparison, reproduction, seed, trial, result, opening, rechecked, *, methods=LEARNED):
     if not result.solved:
         if "winning_path" in trial:
             raise ValueError(f"deal {seed}: a failed trial has a winning path")
@@ -202,7 +202,7 @@ def _audit_winner(comparison, reproduction, seed, trial, result, opening, rechec
         return
     relative = path.relative_to(comparison.parent.resolve())
     copy = reproduction.parent / relative
-    allowed = {Path("traces") / f"seed_{seed:06d}" / f"{method}.json" for method in LEARNED}
+    allowed = {Path("traces") / f"seed_{seed:06d}" / f"{method}.json" for method in methods}
     if relative not in allowed or same_file_path(path, copy) or copy.read_bytes() != data:
         raise ValueError(f"deal {seed}: the winning trace did not reproduce byte for byte")
     if relative not in rechecked:

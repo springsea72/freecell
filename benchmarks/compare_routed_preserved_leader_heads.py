@@ -79,7 +79,7 @@ def _inputs(verification, target):
     return routing, cases, review_by_seed, (value, torch, tensors), {"historical_review": evidence, "latest_holdout": new_refs}
 
 
-def _search(models, method, measured, *, require_agreement=False):
+def _search(models, method, measured, *, require_agreement=False, preserve_frozen_leader=True):
     value, torch, heads = models
     frozen_leader = preferred = None
 
@@ -91,6 +91,8 @@ def _search(models, method, measured, *, require_agreement=False):
         by_position = sorted(ranked, key=lambda probe: probe.position)
         scores = score_pending_openings_with_readout([probe.pending for probe in by_position], value, torch, heads["20"])
         measured.update((probe.position, score) for probe, score in zip(by_position, scores, strict=True))
+        if not preserve_frozen_leader:
+            return sorted(ranked, key=lambda probe: (-measured[probe.position], probe.position))[:advance]
         if len(ranked) < ADVANCE:
             return ranked
         partner = min(ranked[1:], key=lambda probe: (-measured[probe.position], probe.position))
