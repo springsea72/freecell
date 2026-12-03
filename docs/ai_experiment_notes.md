@@ -5463,6 +5463,29 @@ python -B -m benchmarks.measure_queue_preview_limits --verification $source --ou
 python -B -m benchmarks.measure_queue_preview_limits --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 首轮暂停牌面与开局候选的冻结价值对照
+
+在已观察的 8101–8300 上，为所有首轮暂停局的前 20 个待展开牌面和实际八候选的开局后继计算同一冻结状态价值。八候选复用筛选全部合法首步时形成的分数。取八候选最高值减待展开牌面最高值作为分差，按正负分别选模型分支或原队列，分差为零时沿用现行窗口。两条路线共享 5,000 节点总上限，复用已核验的配对结果并补测缺失路线。按三个观察段核对独有胜局的分差排序和逐局配对，8301–8350 继续预留。
+
+| 已观察批次 | 暂停局 | 原队列独有 | 模型分支独有 | 现行窗口解出 | 分差择路解出 | 分差排序 AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8101–8200 | 32 | 2 | 5 | 72 | 70 | 0.40 |
+| 8201–8250 | 22 | 2 | 1 | 29 | 30 | 0.50 |
+| 8251–8300 | 16 | 4 | 0 | 38 | 36 | — |
+| 合计 | 70 | 8 | 6 | 139 | 136 | 0.542 |
+
+合计有 14 局只有一条路线可解，另外 56 局两条路线均未解。两类独有胜局交叉形成的 48 对中，26 对按预期有更高的模型分差。分差择路命中 5 个原队列独有胜局和 1 个模型独有胜局，现行窗口分别命中 6 个和 3 个。分差改选 39 局，补回 8176、8210，丢失 8106、8124、8199、8256、8286，实际展开从 324,485 增至 331,309。AUC 衡量独有胜局的分差排序，最近一批只有原队列独有胜局，无法单批计算。
+
+共估值 1,400 个待展开牌面和 2,429 个合法开局后继，560 个八候选牌面直接复用筛选分数。补测 5 条缺失路线，均未解。两次报告逐字节一致；核验用完整暂停队列重算 70 局的估值，核对两组牌面的特征格式，独立重跑 5 条补测路线。 [逐局冻结估值](../reports/paused_route_values_8101_8300/comparison.json) · [独立核验](../reports/paused_route_values_8101_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_route_values_8101_8300'
+$copy = 'reports/paused_route_values_8101_8300_reproduction'
+$source = 'reports/paused_queue_home_signal_8101_8300/verification.json'
+python -B -m benchmarks.compare_paused_route_values --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paused_route_values --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

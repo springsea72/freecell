@@ -1,0 +1,19 @@
+{
+  "byte_identical_files": 1,
+  "byte_identical_reproduction": true,
+  "new_routes_reproduced": 5,
+  "new_winning_traces_exact_replayed": 0,
+  "paired_pauses_reproduced": 70,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "99179333e583f11506743468855f34ef794176ededfaba3ea073fd9c66c1eee9",
+    "size_bytes": 521060
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "valuations_recomputed": {
+    "legal_openings": 2429,
+    "pending": 1400,
+    "shortlisted_scores_used": 560
+  }
+}
