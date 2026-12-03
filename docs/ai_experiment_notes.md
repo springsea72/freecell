@@ -5439,6 +5439,30 @@ python -B -m benchmarks.compare_paused_queue_preview --verification $source --ou
 python -B -m benchmarks.compare_paused_queue_preview --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 分流分歧胜路的最小节点上限
+
+针对 8101–8300 的 33 个分流分歧局，对只有一条归档路线解出的五局测量最小保留节点上限。原队列从首轮 3,750 节点的实际暂停位置继续；模型路线固定原来晋级并选中的队列，从累计 50 节点起续搜。每次将累计上限加一，找到第一条胜路后，从新建牌面独立重跑临界值减一、临界值、临界值加一以及归档上限。三局模型路线各额外实跑刚低一档及刚够的完整两级探测配置，检查分数、晋级、终选和开销。
+
+| seed | 可解路线 | 所选队列最小累计上限 | 模型探测额外开销 | 给原队列的预算条件 |
+| --- | --- | ---: | ---: | --- |
+| 8117 | 模型首步 8 | 1,078 | 170 | 至多 2 |
+| 8186 | 模型首步 20 | 860 | 170 | 至多 220 |
+| 8235 | 模型首步 18 | 925 | 170 | 至多 155 |
+| 8256 | 原队列 | 4,773 | 0 | 至少 1,023 |
+| 8286 | 原队列 | 4,102 | 0 | 至少 352 |
+
+两档探测累计分配 220 节点，其中选中队列已经用掉的 50 节点计入其累计上限，额外开销为 170 节点。保住三条模型胜路至少需要 1,248 节点，保住两条原队列胜路至少需要 1,023 个附加节点。固定首轮 3,750 节点时，统一分配的总预算至少为 6,021 节点，现行 5,000 节点少 1,021 个节点。这个区间只针对五条已核验胜路与固定的模型终选。
+
+两次逐节点扫描各确认 4,088 个未解上限，报告与 5 份临界胜局轨迹逐字节一致。独立核验重跑 20 次固定上限的搜索、6 次完整模型探测及临界胜路。集中维护重跑归堆信号、等预算短续搜和临界预算三个归档的核验入口，核对 28 个不同的文件引用，清理 6 份复跑报告和 7 份轨迹副本。 [临界节点报告](../reports/queue_preview_limits_8101_8300/comparison.json) · [独立核验](../reports/queue_preview_limits_8101_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/queue_preview_limits_8101_8300'
+$copy = 'reports/queue_preview_limits_8101_8300_reproduction'
+$source = 'reports/paused_queue_preview_8101_8300/verification.json'
+python -B -m benchmarks.measure_queue_preview_limits --verification $source --output-dir $copy
+python -B -m benchmarks.measure_queue_preview_limits --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
