@@ -1,0 +1,16 @@
+{
+  "alternative_tie_trials_replayed": 46,
+  "baseline_cases_replayed": 79,
+  "byte_identical_reproduction": true,
+  "new_trace_files": 1,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "3efc91c5cfc6dcd81a322f448486954229de01fc0079bfdf38d1cc26b96e73d5",
+    "size_bytes": 678140
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 105,
+  "summary_independently_recounted": true,
+  "tied_cases": 23,
+  "winning_traces_exact_replayed": 14
+}

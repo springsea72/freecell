@@ -5156,6 +5156,28 @@ python -B -m benchmarks.compare_four_finalist_rank_holdout --verification $sourc
 python -B -m benchmarks.compare_four_finalist_rank_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 四晋级名次和首名并列回查
+
+用冻结折头和全量读出回查 49 局折外、25 局回顾及 8051–8100 的 5 个模型分支。固定原八候选、实际四条晋级队列、冻结单牌面和读出的等权名次和，以及 1,080 节点终选上限。只对名次和最小值并列的发牌增加两次实跑，分别在同分队列中优先单牌面名次或学习读出名次。各组件内部同分继续沿用八候选原顺序。核对首名唯一的发牌，并保留 8101–8150 用于后续独立对照。
+
+| 回查范围 | 首名并列 | 原候选顺序胜局 | 单牌面优先胜局 | 读出优先胜局 |
+| --- | ---: | ---: | ---: | ---: |
+| 49 局折外 | 14 | 5 | 5 | 5 |
+| 25 局回顾 | 7 | 5 | 5 | 5 |
+| 最近独立批次的 5 个模型分支 | 2 | 0 | 0 | 1 |
+
+读出优先在 8088 由坐标 27 改选坐标 15，沿原晋级队列在预算内解出。该局的两条队列原名次和均为 3。单牌面优先只在 8057 改选，仍未解。8065 首名唯一，三组均选坐标 20。折外读出优先多展开 91 个节点，回顾和 5 个独立模型分支分别少展开 403、405 个节点。折外与回顾的 10 个原有胜局均保留。本回查使用了已观察的 8088，下一批检验会使用未见发牌。
+
+两次复跑逐字节一致。核验复现 79 个原始配置与 46 个并列改选配置，独立复搜 105 条已选队列，并精确复放 14 条胜路。集中维护重跑最近三个节点的核验入口，核对 68 个文件引用，清理 6 份一致的复跑报告与 35 份轨迹副本。 [逐局并列对照](../reports/four_finalist_rank_ties_7351_8100/comparison.json) · [独立核验](../reports/four_finalist_rank_ties_7351_8100/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_rank_ties_7351_8100'
+$copy = 'reports/four_finalist_rank_ties_7351_8100_reproduction'
+$source = 'reports/four_finalist_rank_holdout_8051_8100/verification.json'
+python -B -m benchmarks.compare_four_finalist_rank_ties --verification $source --output-dir $copy
+python -B -m benchmarks.compare_four_finalist_rank_ties --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

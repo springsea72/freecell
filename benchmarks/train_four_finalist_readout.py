@@ -244,9 +244,9 @@ def run(verification, target, *, checking=False):
             "review": {"cases": review_rows, "summary": _summary(review_rows)}}
 
 
-def _audit_queues(report, comparison):
+def _audit_queues(report, comparison, *, sections=("fit_out_of_fold", "review")):
     queues, traces = 0, set()
-    for name in ("fit_out_of_fold", "review"):
+    for name in sections:
         for row in report[name]["cases"]:
             board = FreeCellGame(seed=row["seed"])
             legal = board.generate_legal_moves()
