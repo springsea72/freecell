@@ -4661,6 +4661,31 @@ python -B -m benchmarks.compare_opening_representatives_holdout --verification $
 python -B -m benchmarks.compare_opening_representatives_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 类内代表复测的全首步回查
+
+逐个实搜 7701–7800 中 9 个模型分支的所有合法首步。首步之后各用 1,080 节点和深度 199，与四个终端配置的末档续搜保持一致。每个走法坐标独立搜索，按对称类汇总时保留同类胜负不同的情况。核对正式归档中的四套八候选、20／50 节点探测、晋级、终选、实际展开量和胜局路径。7801–7850 继续预留。
+
+309 个坐标中有 48 个在预算内可解，分布于 5 局、14 个对称类。7709 和 7715 各有同类坐标的胜负不同。7720、7723、7751、7799 的全部合法首步在预算内均未解。
+
+| 配置 | 解出 | 八候选漏掉可解坐标 | 可解坐标入围但未晋级 |
+| --- | --- | --- | --- |
+| 现有代表，冻结首档 | 7729、7792 | — | 7709、7715、7717 |
+| 现有代表，成对首档 | 7792 | — | 7709、7715、7717、7729 |
+| 合法顺序代表，冻结首档 | 7729、7792 | 7709 | 7715、7717 |
+| 合法顺序代表，成对首档 | 7792 | 7709 | 7715、7717、7729 |
+
+7709 在现有八候选中使用可解坐标 28，替换后用同类未解的 27。7729 的两个冻结配置都晋级并选中坐标 6，两个成对配置均未晋级可解坐标。7792 的冻结与成对首档分别在坐标 31 和 19 解出，完整解法分别为 89 和 82 步。可解坐标一旦晋级，这批对应配置都解出了该局。7717 实际入围的唯一胜步是坐标 6，解出前已生成 1,078 个节点，适合用来检验末档预算是否被压缩。
+
+两次全量扫描逐字节一致。核验核对了全部 309 个坐标、36 个配置的终选结果及 23 条不同的终选队列，精确复放 48 条胜局路径。 [逐局回查](../reports/opening_representative_successors_7701_7800/successors.json) · [独立核验](../reports/opening_representative_successors_7701_7800/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_representative_successors_7701_7800'
+$copy = 'reports/opening_representative_successors_7701_7800_reproduction'
+$source = 'reports/opening_representatives_holdout_7751_7800/verification.json'
+python -B -m benchmarks.analyze_opening_representative_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_opening_representative_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

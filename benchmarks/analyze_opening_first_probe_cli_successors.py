@@ -138,9 +138,9 @@ def _measure(source, row, routing, archived_promotions, output):
             "methods": methods}
 
 
-def _summary(rows):
+def _summary(rows, methods=METHODS):
     by_method = {}
-    for method in METHODS:
+    for method in methods:
         by_method[method] = {stage: [row["seed"] for row in rows if row["methods"][method]["first_missed_stage"] == stage]
                              for stage in STAGES}
     return {"model_branches": len(rows), "legal_coordinates": sum(len(row["scan"]["successors"]) for row in rows),
@@ -179,6 +179,42 @@ def verify(comparison, reproduction, target):
     return _verify_cases(comparison, reproduction, target, raw, report, archived)
 
 
+def _verify_scan(comparison, reproduction, seed, scan, traces):
+    board = FreeCellGame(seed=seed)
+    classes, outcomes, winners = {}, defaultdict(set), []
+    for index, (move, entry) in enumerate(zip(board.generate_legal_moves(), scan["successors"], strict=True), 1):
+        child = board.clone()
+        if not child.apply_move(move):
+            raise ValueError("could not reproduce a legal opening")
+        classification = classes.setdefault(symmetric_state_key(child.state_key()), len(classes) + 1)
+        if (index, move_to_dict(move), classification) != (entry["index"], entry["move"], entry["symmetry_class"]):
+            raise ValueError("the scan did not keep the original coordinate and symmetry identity")
+        outcome = entry["outcome"]
+        if not 0 <= outcome["generated_nodes"] < TARGET_NODES:
+            raise ValueError("a coordinate exceeded its fixed successor budget")
+        outcomes[classification].add(outcome["solved"])
+        if not outcome["solved"]:
+            if outcome["moves"] or "trace" in outcome:
+                raise ValueError("a losing coordinate contains a winning path")
+            continue
+        winners.append(index)
+        trace, payload = read_file_reference(comparison, outcome["trace"])
+        relative = trace.resolve().relative_to(comparison.parent.resolve())
+        copy = reproduction.parent / relative
+        if (relative in traces or same_file_path(trace, copy) or copy.read_bytes() != payload
+                or json.loads(payload)["moves"] != [entry["move"], *outcome["moves"]]):
+            raise ValueError("a winning coordinate has different or shared reproduction bytes")
+        _replay_winner(trace, seed, TARGET_NODES, 1,
+                       {**outcome, "opening": entry["move"], "path_length": len(outcome["moves"]) + 1})
+        traces.add(relative)
+    mixed = [key for key, flags in outcomes.items() if len(flags) > 1]
+    winning_classes = sum(True in flags for flags in outcomes.values())
+    if (scan["solving_indices"], scan["symmetry_classes"], scan["solving_symmetry_classes"], scan["mixed_symmetry_classes"]) != (
+            winners, len(classes), winning_classes, mixed):
+        raise ValueError("the scan's winning labels differ from the regenerated legal coordinates")
+    return winners, winning_classes, mixed
+
+
 def _verify_cases(comparison, reproduction, target, raw, report, archived):
     measured = {"model_branches": len(archived), "legal_coordinates": 0, "winning_coordinates": 0,
                 "recoverable_seeds": [], "winning_symmetry_classes": 0, "mixed_symmetry_seeds": [],
@@ -188,40 +224,9 @@ def _verify_cases(comparison, reproduction, target, raw, report, archived):
         seed = case["seed"]
         if row["seed"] != seed:
             raise ValueError("the archived and scanned model branch order differs")
-        board = FreeCellGame(seed=seed)
         scan = row["scan"]
-        classes, outcomes, winners = {}, defaultdict(set), []
-        for index, (move, entry) in enumerate(zip(board.generate_legal_moves(), scan["successors"], strict=True), 1):
-            child = board.clone()
-            if not child.apply_move(move):
-                raise ValueError("could not reproduce a legal opening")
-            classification = classes.setdefault(symmetric_state_key(child.state_key()), len(classes) + 1)
-            if (index, move_to_dict(move), classification) != (entry["index"], entry["move"], entry["symmetry_class"]):
-                raise ValueError("the scan did not keep the original coordinate and symmetry identity")
-            outcome = entry["outcome"]
-            if not 0 <= outcome["generated_nodes"] < TARGET_NODES:
-                raise ValueError("a coordinate exceeded its fixed successor budget")
-            outcomes[classification].add(outcome["solved"])
-            measured["legal_coordinates"] += 1
-            if not outcome["solved"]:
-                if outcome["moves"] or "trace" in outcome:
-                    raise ValueError("a losing coordinate contains a winning path")
-                continue
-            winners.append(index)
-            trace, payload = read_file_reference(comparison, outcome["trace"])
-            relative = trace.resolve().relative_to(comparison.parent.resolve())
-            copy = reproduction.parent / relative
-            if (relative in traces or same_file_path(trace, copy) or copy.read_bytes() != payload
-                    or json.loads(payload)["moves"] != [entry["move"], *outcome["moves"]]):
-                raise ValueError("a winning coordinate has different or shared reproduction bytes")
-            _replay_winner(trace, seed, TARGET_NODES, 1,
-                           {**outcome, "opening": entry["move"], "path_length": len(outcome["moves"]) + 1})
-            traces.add(relative)
-        mixed = [key for key, flags in outcomes.items() if len(flags) > 1]
-        winning_classes = sum(True in flags for flags in outcomes.values())
-        if (scan["solving_indices"], scan["symmetry_classes"], scan["solving_symmetry_classes"], scan["mixed_symmetry_classes"]) != (
-                winners, len(classes), winning_classes, mixed):
-            raise ValueError("the scan's winning labels differ from the regenerated legal coordinates")
+        winners, winning_classes, mixed = _verify_scan(comparison, reproduction, seed, scan, traces)
+        measured["legal_coordinates"] += len(scan["successors"])
         measured["winning_coordinates"] += len(winners)
         measured["winning_symmetry_classes"] += winning_classes
         if winners:

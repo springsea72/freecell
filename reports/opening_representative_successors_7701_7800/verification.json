@@ -1,0 +1,95 @@
+{
+  "byte_identical_files": 49,
+  "byte_identical_reproduction": true,
+  "first_missed_stage": {
+    "frozen_20": {
+      "no_win_at_cap": [
+        7720,
+        7723,
+        7751,
+        7799
+      ],
+      "not_promoted": [
+        7709,
+        7715,
+        7717
+      ],
+      "not_selected": [],
+      "outside_shortlist": [],
+      "solved": [
+        7729,
+        7792
+      ]
+    },
+    "legal_frozen_20": {
+      "no_win_at_cap": [
+        7720,
+        7723,
+        7751,
+        7799
+      ],
+      "not_promoted": [
+        7715,
+        7717
+      ],
+      "not_selected": [],
+      "outside_shortlist": [
+        7709
+      ],
+      "solved": [
+        7729,
+        7792
+      ]
+    },
+    "legal_pairwise_74_20": {
+      "no_win_at_cap": [
+        7720,
+        7723,
+        7751,
+        7799
+      ],
+      "not_promoted": [
+        7715,
+        7717,
+        7729
+      ],
+      "not_selected": [],
+      "outside_shortlist": [
+        7709
+      ],
+      "solved": [
+        7792
+      ]
+    },
+    "pairwise_74_20": {
+      "no_win_at_cap": [
+        7720,
+        7723,
+        7751,
+        7799
+      ],
+      "not_promoted": [
+        7709,
+        7715,
+        7717,
+        7729
+      ],
+      "not_selected": [],
+      "outside_shortlist": [],
+      "solved": [
+        7792
+      ]
+    }
+  },
+  "fixed_budget_outcomes_reproduced": 309,
+  "report": {
+    "path": "successors.json",
+    "sha256": "bccf347580b54cc1107c4cb7f3724b31d8c93e64b71f2456f82ac3594faf65dd",
+    "size_bytes": 1041515
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 23,
+  "selected_terminal_outcomes_checked": 36,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 48
+}
