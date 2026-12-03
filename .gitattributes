@@ -180,3 +180,4 @@
 /reports/routed_head_agreement_holdout_8401_8450/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_head_agreement_successors_8401_8450/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_refreshed_opening_heads_8101_8450/traces/**/*.json whitespace=cr-at-eol
+/reports/routed_later_finalist_holdout_8451_8500/traces/**/*.json whitespace=cr-at-eol

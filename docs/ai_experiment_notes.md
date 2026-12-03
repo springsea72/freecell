@@ -5907,6 +5907,27 @@ python -B -m benchmarks.compare_routed_later_finalist_pauses --verification $sou
 python -B -m benchmarks.compare_routed_later_finalist_pauses --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 60 节点终选的独立 50 局
+
+首次启用预留的 8451–8500。逐局用现行终端 `--fusion-two-stage` 作基线，并对齐进程内的首轮、路线、胜负与胜路。候选固定 20 节点保留冻结首名、由更新读出补另一晋级位、60 节点冻结终选。两组共用冻结模型及 5,000 节点总上限，首轮为 3,750 节点，分流窗口为 2,500 次展开。两条晋级队列都完成探测后，基线与候选终选队列的累计上限分别为 1,080 和 1,070。搜索前核对既有观察范围、冻结模型数据分组及 123 个更新读出拟合发牌。只有保住全部基线胜局并至少新增一局才进入采用评估，8501–8550 继续预留。
+
+| 独立 50 局方案 | 解出局数 | 展开节点 | 独有胜局 |
+| --- | ---: | ---: | --- |
+| 现行终端 | 37 | 74,972 | — |
+| 更新评分参与晋级，冻结 60 节点终选 | 38 | 74,812 | 8494 |
+
+33 局止于首轮，14 局继续原队列，3 局进入模型分支。3 个模型分支都改变了晋级。8456 从坐标 18 改选 10，两组均未解。8467 两组都选坐标 14，均未解。8494 的现行晋级坐标为 13、4，终选 4 未解。候选晋级 13、30，最终续搜坐标 30 并解出。候选保住全部基线胜局且少展开 160 个节点，达到采用评估门槛。 [逐局对照与分组](../reports/routed_later_finalist_holdout_8451_8500/comparison.json) · [8494 胜路](../reports/routed_later_finalist_holdout_8451_8500/traces/seed_008494/frozen_60.json)
+
+两次报告及 38 份胜路逐字节一致。独立核验重跑 100 个配置和 6 条所选模型队列，精确重放全部胜路，并验证新发牌与 4,700 局历史观察范围及 123 局更新拟合集合隔离。集中维护重跑本节及前两个节点的核验入口，校验 57 个不同的文件引用，清理 3 份一致的复跑报告和 38 份轨迹副本。661 项单元测试通过。 [独立核验](../reports/routed_later_finalist_holdout_8451_8500/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_later_finalist_holdout_8451_8500'
+$copy = 'reports/routed_later_finalist_holdout_8451_8500_reproduction'
+$source = 'reports/routed_later_finalist_pauses_8101_8450/verification.json'
+python -B -m benchmarks.compare_routed_later_finalist_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_later_finalist_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

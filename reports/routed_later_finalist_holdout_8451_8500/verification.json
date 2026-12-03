@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 39,
+  "byte_identical_reproduction": true,
+  "cli_controls_recorded": 50,
+  "model_branches_reprobed": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "ce0062d57c638e602350da0a19c61139d5e8881d1456973f79daa7cc52c49234",
+    "size_bytes": 119718
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_configurations_reproduced": 100,
+  "updated_readout_fit_isolated": 123,
+  "winning_traces_exact_replayed": 38
+}
