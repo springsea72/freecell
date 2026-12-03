@@ -182,9 +182,12 @@ def run(verification, output):
             "cases": rows, "summary": _summary(rows)}
 
 
-def _audit_coordinates(comparison, reproduction, row, traces, *, budgets=BUDGETS, share_unchanged=True):
+def _audit_coordinates(comparison, reproduction, row, traces, *, budgets=BUDGETS, share_unchanged=True, indices=None):
     seed = row["seed"]
-    for (_, child, identity), branch in zip(_coordinates(seed), row["successors"], strict=True):
+    coordinates = _coordinates(seed)
+    if indices is not None:
+        coordinates = (entry for entry in coordinates if entry[2]["index"] in indices)
+    for (_, child, identity), branch in zip(coordinates, row["successors"], strict=True):
         if set(branch["outcomes"]) != set(budgets) or any(branch[k] != v for k, v in identity.items()):
             raise ValueError("the scan differs from the original legal moves or their symmetric classes")
         first_win_cap = None

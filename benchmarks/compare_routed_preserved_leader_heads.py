@@ -79,7 +79,8 @@ def _inputs(verification, target):
     return routing, cases, review_by_seed, (value, torch, tensors), {"historical_review": evidence, "latest_holdout": new_refs}
 
 
-def _search(models, method, measured, *, require_agreement=False, preserve_frozen_leader=True, finalist_readout=None):
+def _search(models, method, measured, *, require_agreement=False, preserve_frozen_leader=True, finalist_readout=None,
+            promoted_positions=None):
     value, torch, heads = models
     frozen_leader = preferred = None
 
@@ -91,6 +92,9 @@ def _search(models, method, measured, *, require_agreement=False, preserve_froze
             preserve_frozen_leader=preserve_frozen_leader,
         )
         measured.update(scores)
+        if promoted_positions is not None:
+            pending = {probe.position: probe for probe in ranked}
+            return [pending[position] for position in promoted_positions]
         return selected
 
     def final_scores(pending):
