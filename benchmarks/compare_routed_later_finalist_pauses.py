@@ -87,16 +87,16 @@ def _known_wins(source, previous):
     return paths
 
 
-def _pauses(children, indices, model, *, independent):
+def _pauses(children, indices, model, *, independent, probe_limits=OBSERVATIONS):
     value, torch, heads = model
-    observations = {str(probe): [] for probe in OBSERVATIONS}
-    pending = {probe: [] for probe in OBSERVATIONS}
+    observations = {str(probe): [] for probe in probe_limits}
+    pending = {probe: [] for probe in probe_limits}
     for index in indices:
         child, _ = children[index]
         snapshots = []
         options = {"on_pause": snapshots.append, "pause_frontier_limit": 1}
         result, queue = solve_with_continuation(child, FIRST_PROBE_NODES, PROBE_DEPTH, collapse_symmetries=True, **options)
-        for probe in OBSERVATIONS:
+        for probe in probe_limits:
             snapshots.clear()
             if independent:
                 result, _ = solve_with_continuation(child, probe, PROBE_DEPTH, collapse_symmetries=True, **options)

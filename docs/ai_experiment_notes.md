@@ -6029,6 +6029,28 @@ python -B -m benchmarks.compare_opening_finalist_equal_cap --verification $sourc
 python -B -m benchmarks.compare_opening_finalist_equal_cap --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 三晋级的 40 节点终选评分对照
+
+固定此前覆盖全部 4 个可解发牌的三晋级规则。首档 20 节点保留冻结首名，并由成对读出选另外两条队列。三条队列探测到累计 40 节点，终选累计上限为 1,070。对同一组暂停牌面比较冻结评分与已归档的 50 节点成对读出，两组均使用相同的冻结编码器、晋级和探测预算。用此前合法首步回查的胜负和胜路核对终选，并与当前两晋级试用的胜局集合配对。8601–8650 继续预留。
+
+| 终选方案 | 14 局中的胜局 | 首步分支展开节点 |
+| --- | --- | ---: |
+| 现行试用，两晋级、60 节点冻结评分 | 8494、8589、8592 | 9,328 |
+| 三晋级、40 节点冻结评分 | 8589、8592 | 9,736 |
+| 三晋级、40 节点牌面采用既有 50 节点读出 | 8589 | 9,758 |
+
+同一组 42 个暂停牌面用成对读出评分后，14 局中有 9 局改选。8494 从坐标 13 改为 17，两者均未解，晋级的胜步 30 仍未选中。8596 从未解的坐标 30 改为未解的 5，胜步 25 在两套评分中均排第二。8589 两组均选中坐标 18 并解出，8592 从胜步 24 改为未解坐标 16。成对读出较冻结 40 节点评分多展开 22 个节点且少解一局，较现行试用少解两局。 [逐局评分与胜负](../reports/opening_finalist_40_readout_8451_8600/comparison.json)
+
+两次报告逐字节一致。独立核验从头定额重搜 42 个暂停，再重跑 28 个终选配置，并将三次胜局与已核验的定额胜路逐步对齐。集中维护复验最近三个交付，校验 55 个不同文件引用，清理 3 份逐字节一致的报告及 48 份轨迹副本。661 项单元测试通过。 [独立核验](../reports/opening_finalist_40_readout_8451_8600/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_40_readout_8451_8600'
+$copy = 'reports/opening_finalist_40_readout_8451_8600_reproduction'
+$source = 'reports/opening_finalist_equal_cap_8451_8600/verification.json'
+python -B -m benchmarks.compare_opening_finalist_40_readout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_40_readout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
