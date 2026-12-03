@@ -78,16 +78,16 @@ def _partition(name, manifest_path, manifest, value, torch):
     return result
 
 
-def _encode_deals(grouped, value, torch):
+def _encode_deals(grouped, value, torch, *, stages=STAGES):
     result = {}
     for seed, rows in grouped.items():
         if (len(rows) != 8 or [row["probe_order"] for row in rows] != list(range(1, 9))
                 or len({row["symmetry_class"] for row in rows}) != 8
                 or any(row["snapshots"][stage] is None or row["probes"][stage]["reason"] != "max_nodes_exceeded"
-                       for row in rows for stage in STAGES)):
+                       for row in rows for stage in stages)):
             raise ValueError(f"seed {seed} does not contain eight paired pause snapshots")
         snapshots, baseline = {}, {}
-        for stage in STAGES:
+        for stage in stages:
             raw_features = torch.tensor([state_to_features(row["snapshots"][stage]["state"]) for row in rows], dtype=torch.float32)
             with torch.no_grad():
                 snapshots[stage] = value.model.state_encoder(raw_features)

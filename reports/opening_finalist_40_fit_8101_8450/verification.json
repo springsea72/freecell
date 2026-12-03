@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "comparison_scores_reproduced": 800,
+  "fit_deals_reproduced": 45,
+  "frozen_encoder_verified": true,
+  "readout_reproduced_before_review": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "3399212a308a1116d1b19030baba6cbfeccd361265bce127d7a033d55c716d8a",
+    "size_bytes": 84935
+  },
+  "review_deals_reproduced": 5,
+  "summary_independently_recounted": true,
+  "training_review_and_reservation_disjointness_verified": true
+}

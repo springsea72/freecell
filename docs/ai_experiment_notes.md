@@ -6075,6 +6075,27 @@ python -B -m benchmarks.build_opening_finalist_40_labels --verification $source 
 python -B -m benchmarks.build_opening_finalist_40_labels --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 40 节点专用读出的拟合与复核
+
+沿用冻结的状态编码器，以原线性状态价值头为初始权重，在 CPU 上用固定随机种子和 40 轮 Adam 拟合。8101–8400 的 45 个模型分支中，11 局贡献 90 个同局胜负对。每局先取成对损失的均值，再让提供胜负对的发牌等权参与拟合。先保存并复读权重，再打开 8401–8450 的观察复核 JSONL。比较同一组 40 节点牌面的冻结评分与专用读出，按原候选顺序处理同分，标签统一使用累计 1,070 节点的实搜胜负。
+
+| 发牌范围 | 冻结评分排对 | 专用读出排对 | 至少一个可解首步排名第一的局数，冻结与专用 |
+|---|---:|---:|---:|
+| 8101–8400，拟合内 | 44/90 | 77/90 | 1、7 |
+| 8401–8450，观察复核 | 5/12 | 12/12 | 0、1 |
+
+观察复核的 12 个胜负对都来自 8449。可解首步 5 从第 7 升到第 1，首步 19 从第 3 升到第 2。另有 8410 的第一名从坐标 1 改为 17，八个入围坐标均未解。排名覆盖原八候选，后续实跑会固定三晋级安排，仅在实际晋级的队列中评分和续搜。8451–8600 留作既有实跑对照，8601–8650 继续预留。 [逐局排名](../reports/opening_finalist_40_fit_8101_8450/comparison.json) · [固定权重](../reports/opening_finalist_40_fit_8101_8450/readout.json)
+
+两次拟合的权重和报告逐字节一致。独立核验在打开复核集前复现权重，并用线性运算重算评分，覆盖两组共 400 个暂停牌面和两种评分。661 项单元测试通过。 [独立核验](../reports/opening_finalist_40_fit_8101_8450/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_40_fit_8101_8450'
+$copy = 'reports/opening_finalist_40_fit_8101_8450_reproduction'
+$source = 'reports/opening_finalist_40_labels_8101_8450/verification.json'
+python -B -m benchmarks.train_opening_finalist_40_readout --verification $source --output-dir $copy
+python -B -m benchmarks.train_opening_finalist_40_readout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
