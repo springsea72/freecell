@@ -6168,6 +6168,30 @@ python -B -m benchmarks.compare_opening_finalist_joint_ranks --verification $sou
 python -B -m benchmarks.compare_opening_finalist_joint_ranks --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 两档联合排序的首次独立 50 局
+
+首次启用 8601–8650，固定已有两晋级试用和已核验的两档联合排序。两组共用 5,000 节点总上限、3,750 节点首轮和 2,500 次展开分流窗口。两晋级基线逐局调用真实终端 `--fusion-two-stage --opening-finalist-60`，核对进程内的路线、晋级、终选坐标和胜路。联合排序通过同一进程内分流入口运行。各自的晋级队列均完成 60 节点探测后，基线与联合排序的终选累计上限分别为 1,070 和 1,030。搜索前核对历史观察范围、冻结模型分组和两份读出的训练发牌。独立试用的验收条件是保住全部基线胜局并新增至少一局，8651–8700 继续预留。
+
+| 方案 | 50 局解出 | 累计展开 | 4 个模型分支累计展开 |
+|---|---:|---:|---:|
+| 两晋级 60 节点试用 | 41 | 57,807 | 3,074 |
+| 三晋级，两档联合排序 | 41 | 57,452 | 2,719 |
+
+两组解出同一批 41 局。40 局止于首轮，6 局继续原队列，4 局进入模型分支。联合排序把 8610 的终选从坐标 26 改为 31，把 8631 从坐标 10 改为 27，这两局和其余两个模型分支均未解。联合排序累计少展开 355 个节点，未达到新增胜局的验收条件。 [逐局与配对结果](../reports/opening_finalist_joint_holdout_8601_8650/comparison.json)
+
+两次报告与 41 条共享胜路逐字节一致。独立核验重跑 100 个配置，重搜 8 条所选模型队列，重建 24 个暂停观测，并逐步复放全部胜路。搜索前核对了 4,850 个已观察发牌及两份读出的拟合集，分别包含 123 局和 45 局。665 项单元测试通过。 [独立核验](../reports/opening_finalist_joint_holdout_8601_8650/verification.json)
+
+集中维护复跑三晋级探测、两档联合排序和本批独立对照的核验入口，校验 57 个不同文件引用，清理 3 份报告和 45 份胜路的逐字节一致副本，并同步 README、实验记录和项目交接。
+
+~~~powershell
+$primary = 'reports/opening_finalist_joint_holdout_8601_8650'
+$copy = 'reports/opening_finalist_joint_holdout_8601_8650_reproduction'
+$observed = 'reports/opening_finalist_joint_ranks_8451_8600/verification.json'
+$baseline = 'reports/opening_finalist_60_cli_holdout_8551_8600/verification.json'
+python -B -m benchmarks.compare_opening_finalist_joint_holdout --verification $observed --baseline-verification $baseline --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_joint_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,18 @@
+{
+  "byte_identical_files": 42,
+  "byte_identical_reproduction": true,
+  "cli_controls_recorded": 50,
+  "finalist_pauses_reproduced": 24,
+  "model_branches_reprobed": 8,
+  "promotion_readout_fit_isolated": 123,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a584188b296610eb80ac3de48889df40801a4fc8a38085d2f361624402e81287",
+    "size_bytes": 139674
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_configurations_reproduced": 100,
+  "terminal_readout_fit_isolated": 45,
+  "winning_traces_exact_replayed": 41
+}

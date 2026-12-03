@@ -97,8 +97,8 @@ def run(verification, output):
 
 
 def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, candidate_decision=None,
-                 candidate_probes=search_opening_probes, candidate_audit_options=None):
-    _, candidate_method = budgets
+                 candidate_probes=search_opening_probes, candidate_audit_options=None, control_audit_options=None):
+    control_method, candidate_method = budgets
     traces, branches = set(), 0
     for row in rows:
         seed = row["seed"]
@@ -112,6 +112,8 @@ def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, can
             options = {"run_probes": run_probes}
             if method == candidate_method and candidate_audit_options is not None:
                 options.update(candidate_audit_options(row))
+            if method == control_method and control_audit_options is not None:
+                options.update(control_audit_options(row))
             result, opening = observed._audit_trial(board, trial, routing, first_nodes, should_continue=decision,
                                                      **options)
             branches += trial["route"] == "model_branch"

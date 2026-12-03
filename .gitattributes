@@ -188,3 +188,4 @@
 /reports/opening_finalist_40_labels_8101_8450/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_40_trained_8451_8600/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_three_60_8451_8600/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_finalist_joint_holdout_8601_8650/traces/**/*.json whitespace=cr-at-eol
