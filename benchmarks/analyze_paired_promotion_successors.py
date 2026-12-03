@@ -67,15 +67,20 @@ def _move_trace(seed, index, budget):
 
 
 def _measure(seed, index, opening, child, output, *, budgets=BUDGETS, share_unchanged=True):
-    lower_cap, higher_cap = budgets
+    lower_cap, *higher_caps = budgets
     low, queue = solve_with_continuation(child, int(lower_cap), PROBE_DEPTH, collapse_symmetries=True)
     if (queue is not None) != (low.reason == "max_nodes_exceeded"):
         raise ValueError("the lower-budget result did not match its resumable queue")
-    high = queue.resume(int(higher_cap)) if queue is not None else low
     lower = _result(low, output / _move_trace(seed, index, lower_cap), output, seed, int(lower_cap), PROBE_DEPTH, prefix=(opening,))
-    higher = lower if share_unchanged and high == low else _result(
-        high, output / _move_trace(seed, index, higher_cap), output, seed, int(higher_cap), PROBE_DEPTH, prefix=(opening,))
-    return {lower_cap: lower, higher_cap: higher}
+    outcomes = {lower_cap: lower}
+    prior, recorded = low, lower
+    for cap in higher_caps:
+        current = queue.resume(int(cap)) if prior.reason == "max_nodes_exceeded" else prior
+        if not share_unchanged or current != prior:
+            recorded = _result(current, output / _move_trace(seed, index, cap), output, seed, int(cap), PROBE_DEPTH, prefix=(opening,))
+        outcomes[cap] = recorded
+        prior = current
+    return outcomes
 
 
 def _coordinates(seed):
@@ -136,7 +141,7 @@ def _diagnose(source, row, successors, output):
 
 
 def _summary(rows, *, methods=holdout.METHODS, scan_budgets=BUDGETS):
-    lower_cap, higher_cap = scan_budgets
+    lower_cap, higher_cap = scan_budgets[0], scan_budgets[-1]
     budgets = {}
     for cap in scan_budgets:
         candidates = [row["budgets"][cap] for row in rows]
@@ -179,20 +184,21 @@ def run(verification, output):
 
 def _audit_coordinates(comparison, reproduction, row, traces, *, budgets=BUDGETS, share_unchanged=True):
     seed = row["seed"]
-    lower_cap, higher_cap = budgets
     for (_, child, identity), branch in zip(_coordinates(seed), row["successors"], strict=True):
         if set(branch["outcomes"]) != set(budgets) or any(branch[k] != v for k, v in identity.items()):
             raise ValueError("the scan differs from the original legal moves or their symmetric classes")
-        low_won = branch["outcomes"][lower_cap]["solved"]
+        first_win_cap = None
         for cap in budgets:
             expected = branch["outcomes"][cap]
             actual = _search_result(solve(child, int(cap), PROBE_DEPTH, collapse_symmetries=True))
             if ({key: value for key, value in expected.items() if key != "trace"} != actual
                     or (not actual["solved"] and "trace" in expected)
-                    or (share_unchanged and cap == higher_cap and low_won and expected != branch["outcomes"][lower_cap])):
+                    or (share_unchanged and first_win_cap is not None and expected != branch["outcomes"][first_win_cap])):
                 raise ValueError(f"seed {seed}, opening {identity['index']}: independent {cap}-node search differs")
             if actual["solved"]:
-                budget = lower_cap if share_unchanged and low_won else cap
+                if first_win_cap is None:
+                    first_win_cap = cap
+                budget = first_win_cap if share_unchanged else cap
                 path, payload = read_file_reference(comparison, expected["trace"])
                 relative = _move_trace(seed, identity["index"], budget)
                 if path.resolve() != (comparison.parent / relative).resolve():

@@ -6192,6 +6192,29 @@ python -B -m benchmarks.compare_opening_finalist_joint_holdout --verification $o
 python -B -m benchmarks.compare_opening_finalist_joint_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 两档联合排序独立批次的全首步回查
+
+回查 8601–8650 中实际进入模型分支的 8607、8610、8616、8631。按原发牌生成的顺序枚举所有合法首步，将首步后的牌面按对称状态归类。每个原始坐标分别核对累计 1,030、1,070 和 1,250 节点的胜负和搜索计数，前两档对应联合排序与两晋级试用的实际终选上限。对可解坐标再夹逼最低累计上限，检查该上限复现原胜路且少一个节点时未解。另从原发牌重现 3,750 节点暂停，再将原队列独立续至 5,000。逐局对齐两组归档的入围、晋级、终选与实际定额胜负。
+
+| 发牌 | 合法坐标 | 对称类 | 1,030 节点内胜步 | 1,070 节点内胜步 | 1,250 节点内胜步 |
+|---|---:|---:|---:|---:|---:|
+| 8607 | 34 | 10 | 0 | 0 | 0 |
+| 8610 | 37 | 13 | 0 | 0 | 0 |
+| 8616 | 34 | 10 | 0 | 0 | 0 |
+| 8631 | 33 | 9 | 0 | 0 | 8 |
+
+四局原队列续至 5,000 节点均未解。8631 的可解坐标属于两个对称类，坐标 6–8 最少需要 1,084 节点，坐标 5 需要 1,108，坐标 26–29 均需要 1,100。两组实跑都把坐标 27 晋级。联合排序续搜 27，但累计上限为 1,030。两晋级试用续搜的坐标 10 在 1,250 内仍未解。八候选中还包含最少需 1,084 节点的坐标 6，该坐标未晋级。 [逐坐标结果和最低上限](../reports/opening_finalist_joint_successors_8601_8650/successors.json) · [坐标 27 的定额胜路](../reports/opening_finalist_joint_successors_8601_8650/traces/seed_008631/move_027_nodes_1250.json)
+
+两次报告和八条胜路逐字节一致。独立核验重跑 414 个坐标预算组合、四条原队列、八个实际模型分支配置，并对八个最低上限复跑上限和少一个节点的相邻情况。665 项单元测试通过。8651–8700 继续预留。 [独立核验](../reports/opening_finalist_joint_successors_8601_8650/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_joint_successors_8601_8650'
+$copy = 'reports/opening_finalist_joint_successors_8601_8650_reproduction'
+$source = 'reports/opening_finalist_joint_holdout_8601_8650/verification.json'
+python -B -m benchmarks.analyze_opening_finalist_joint_holdout_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_opening_finalist_joint_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

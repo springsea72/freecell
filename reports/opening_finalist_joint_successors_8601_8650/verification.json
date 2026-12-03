@@ -1,0 +1,17 @@
+{
+  "byte_identical_files": 9,
+  "byte_identical_reproduction": true,
+  "fixed_budget_outcomes_reproduced": 414,
+  "model_branch_trials_reproduced": 8,
+  "opening_minima_reproduced": 8,
+  "original_queue_trials_reproduced": 4,
+  "original_queue_wins_exact_replayed": 0,
+  "report": {
+    "path": "successors.json",
+    "sha256": "831f003845b1e37924ed51c5a236a61b0afdad0434c7631717fede2ede7627ba",
+    "size_bytes": 332035
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 8
+}
