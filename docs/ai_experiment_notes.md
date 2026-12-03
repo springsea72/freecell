@@ -6834,6 +6834,29 @@ python -B -m benchmarks.compare_single_score_holdout_routes --shortlist-verifica
 python -B -m benchmarks.compare_single_score_holdout_routes --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 独立百局双路线未解局的全首步回查
+
+从 8801–8900 的双路线归档取两路均未解的 25 局，逐个实跑 858 个合法首步坐标。同一对称类内的坐标各自起搜，按真实坐标统计入围、代表、晋级和终选。910 节点是现行终选上限，1,250 节点将全部模型分支额度用于一条队列，作为诊断上限。逐局核对原模型终选结果，并将此前已扫描的入围坐标逐个对齐。8901–8950 继续预留。
+
+| 单队列累计上限 | 含胜步发牌 | 获胜坐标 | 获胜对称类 | 本档的首次失利位置 |
+|---|---:|---:|---:|---|
+| 910 | 4 | 29 | 8 | 21 局无胜步、2 局晋级、2 局终选 |
+| 1,250 | 9 | 49 | 18 | 16 局无胜步、1 局同类代表、2 局晋级、6 局终选 |
+
+两档的获胜对称类均已在现行八候选内有代表。910 节点下，8812、8843 的胜步漏在晋级，8830、8840 的胜步漏在终选。仅提高上限时，25 局现行终选坐标仍全部未解。
+
+1,250 节点新增可解发牌为 8803、8818、8825、8838、8871。8803 的入围坐标 18 将同一张牌放到最右空闲格，只有改放到最左空闲格的坐标 15 解出。8871 有四个入围代表可用同类胜步替换，同时已有坐标 8 入围并晋级，终选取了未解的 32。两个上限下都没有胜步来自未入围的对称类。 [逐坐标定额结果](../reports/narrow_window_failed_openings_8801_8900/successors.json)
+
+两次报告和 49 条不同胜路逐字节一致。独立核验重跑 25 个模型分支及 1,716 个定额配置，并精确复放全部胜路。858 个坐标归入 258 个对称类，扫描与此前已核验的 96 个入围坐标在两档结果和胜路字节上相同。667 项单元测试通过。 [独立核验](../reports/narrow_window_failed_openings_8801_8900/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_single_score_routes_8801_8900/verification.json'
+$primary = 'reports/narrow_window_failed_openings_8801_8900'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.analyze_single_score_failed_openings --verification $proof --output-dir $copy
+python -B -m benchmarks.analyze_single_score_failed_openings --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
