@@ -63,7 +63,7 @@ def _inputs(verification, target):
         "readout": refs["readout"], "frozen_manifest": refs["frozen_manifest"]}
 
 
-def _candidate(board, routing):
+def _candidate(board, routing, *, final_scores=None):
     observed_final_scores = []
 
     def probes(boards, score_nodes, **options):
@@ -71,6 +71,8 @@ def _candidate(board, routing):
             raw = score_nodes(stage, nodes)
             if stage == SECOND_PROBE_NODES:
                 observed_final_scores.extend(raw)
+                if final_scores is not None:
+                    return final_scores(nodes)
                 # The remaining second-stage queues retain their first-stage rank order.
                 return list(range(-1, -1 - len(raw), -1))
             return raw
@@ -98,11 +100,11 @@ def _branch_details(captured, observed):
             "fixed_cap_searches": fixed}
 
 
-def _check_trial(row):
+def _check_trial(row, *, candidate=FINAL_RANK, expected_scores=None):
     diagnostics = row["model_diagnostics"]
     _check_promotion(row)
     baseline = diagnostics["methods"][MATCHED]
-    trial = diagnostics["methods"][FINAL_RANK]
+    trial = diagnostics["methods"][candidate]
     outcomes = row["methods"]
     promoted = [entry["opening_index"] for entry in trial["second_attempts"]]
     if trial["first_attempts"] != baseline["first_attempts"] or [
@@ -110,17 +112,24 @@ def _check_trial(row):
             for entry in trial["second_attempts"]] != baseline["second_attempts"]:
         raise ValueError("the final ranking changed the shared probes or promotions")
     for key in ("opening_probe_phase", "opening_nodes_allocated", "selected_opening_nodes", "node_limit"):
-        if outcomes[FINAL_RANK][key] != outcomes[MATCHED][key]:
+        if outcomes[candidate][key] != outcomes[MATCHED][key]:
             raise ValueError("the final ranking changed the budget or termination stage")
     pending = [entry for entry in trial["second_attempts"] if entry["score"] is not None]
     chosen = trial["selected_index"]
-    expected = pending[0]["opening_index"] if pending else baseline["selected_index"]
-    if (chosen != expected or [entry["score"] for entry in pending] != list(range(-1, -1 - len(pending), -1))
+    if expected_scores is None:
+        expected_scores = list(range(-1, -1 - len(pending), -1))
+    positions = {index: rank for rank, index in enumerate(diagnostics["shortlist"])}
+    ranked = list(zip(pending, expected_scores, strict=True))
+    expected = baseline["selected_index"]
+    if ranked:
+        best = min(ranked, key=lambda item: (-item[1], positions[item[0]["opening_index"]]))
+        expected = best[0]["opening_index"]
+    if (chosen != expected or [entry["score"] for entry in pending] != expected_scores
             or set(trial["observed_frozen_scores"]) != {str(entry["opening_index"]) for entry in pending}):
-        raise ValueError("the candidate did not select the highest first-rank remaining queue")
+        raise ValueError("the candidate did not select the highest-scoring remaining queue")
     legal = list(map(move_to_dict, FreeCellGame(seed=row["seed"]).generate_legal_moves()))
     if ((chosen is not None and chosen not in diagnostics["shortlist"])
-            or (None if chosen is None else legal[chosen - 1]) != outcomes[FINAL_RANK]["opening"]):
+            or (None if chosen is None else legal[chosen - 1]) != outcomes[candidate]["opening"]):
         raise ValueError("the candidate opening differs from its coordinate")
     fixed = trial["fixed_cap_searches"]
     if set(fixed) != set(map(str, promoted)) or any(not 0 <= result["generated_nodes"] < CAPS[BASELINE] for result in fixed.values()):

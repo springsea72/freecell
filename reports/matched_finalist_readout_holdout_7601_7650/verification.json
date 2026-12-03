@@ -1,0 +1,23 @@
+{
+  "byte_identical_files": 41,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_continuations_vs_pairwise": [],
+  "failed_outputs_preserved": {
+    "frozen_20": 10,
+    "pairwise_74_20": 10,
+    "pairwise_74_20_final_readout_92": 10
+  },
+  "fixed_finalist_searches_reproduced": 4,
+  "locked_readout_sha256": "f774467efb4ab1fa901ae558dbdf50d98dc0c35f16b9e1feca6bbccd475f7194",
+  "report": {
+    "path": "comparison.json",
+    "sha256": "41739bf96b2b7dd9e2ff3c6f604c1840ff73794128695dd0a584f34b2e0f04d3",
+    "size_bytes": 154646
+  },
+  "reservation_disjointness_verified": true,
+  "scored_pauses_independently_replayed": 4,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 40
+}

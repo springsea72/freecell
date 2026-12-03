@@ -4528,6 +4528,27 @@ python -B -m benchmarks.train_matched_finalist_readout --verification $recent --
 python -B -m benchmarks.train_matched_finalist_readout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 锁定最终价值读出的独立 50 局
+
+在 7601–7650 上对照冻结两晋级、成对首档加冻结终选及成对首档加 92 局最终读出。两种现有配置通过真实终端运行。候选从已验收归档加载固定权重，只在 50 节点暂停时改变最终读出，保持成对首档、晋级名单和 1,080 节点最终上限。三组适用 5,000 节点总预算并关闭补搜。运行前核对权重摘要及新发牌与拟合、回顾和此前 3,850 个评估发牌的隔离。
+
+| 配置 | 解出 | 展开节点 |
+| --- | ---: | ---: |
+| 冻结两晋级 | 40/50 | 60,783 |
+| 成对首档加冻结终选 | 40/50 | 60,784 |
+| 成对首档加锁定最终读出 | 40/50 | 60,784 |
+
+三种配置解出同一批 40 局。7624、7646 是仅有的两个模型分支。两种成对配置逐局选中相同的首步 35 和 19，两个晋级名单中的四条队列在 1,080 节点内均未解。固定权重将在 7651–7700 继续复测，以增加实际进入最终评分的样本。
+
+两次运行的报告和 40 份胜局轨迹逐字节一致。独立验收重建模型分支的 4 份 50 节点暂停牌面，用锁定权重复算分数，并核对 4 次晋级队列固定预算搜索及三组各 10 次未解时保留已有输出。 [逐局对照](../reports/matched_finalist_readout_holdout_7601_7650/comparison.json) · [独立核验](../reports/matched_finalist_readout_holdout_7601_7650/verification.json)
+
+~~~powershell
+$primary = 'reports/matched_finalist_readout_holdout_7601_7650'
+$copy = 'reports/matched_finalist_readout_holdout_7601_7650_reproduction'
+python -B -m benchmarks.compare_matched_finalist_readout_holdout --verification reports/matched_finalist_readout_5601_7600/verification.json --output-dir $copy
+python -B -m benchmarks.compare_matched_finalist_readout_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
