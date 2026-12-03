@@ -4853,6 +4853,32 @@ python -B -m benchmarks.analyze_finalist_frontier_successors --verification $sou
 python -B -m benchmarks.analyze_finalist_frontier_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 首步后等价布局实搜
+
+沿用 7901–8000 百局的 16 个模型分支和全部 562 个合法首步。首步照原坐标落子，再分别搜索原始后继和按牌键固定顺序整理的后继。牌列按完整列的牌键序列排序，空当先按占用的牌键排序，再放空槽。两个版本都用默认优先级、内部对称去重、累计 1,080 节点及深度 199。每个坐标均单独实搜，原始结果逐项与已验收的全首步扫描核对。
+
+整理只在首步后执行一次。对每条胜路，报告保留整理后到原始布局的置换、整理后的续走，以及映回原坐标的续走。核验在两边逐步应用相应走法，检查每步牌面仍对应同一个置换，且最后均为胜局。同一对称类的整理结果、搜索统计及续走一致后，再按坐标、对称类和八候选统计增减。8001–8050 继续预留。
+
+| 全部 562 个坐标 | 原始布局 | 固定顺序 |
+| --- | ---: | ---: |
+| 可解坐标 | 56 | 56 |
+| 含可解首步的对称类 | 22 | 17 |
+| 存在可解首步的发牌 | 8 | 7 |
+| 八候选含可解首步的发牌 | 6 | 6 |
+| 实际展开节点总数 | 353,158 | 349,319 |
+
+7963 的入围坐标 16 变为可解。7913 原有的 3 个胜步均消失。7901 的坐标 5 仍可解，但冻结两组原选坐标 32、成对组原选坐标 4 均失去胜路。7981 也失去唯一入围胜步 20。将固定布局保留在实验归档。
+
+两次对照逐字节一致，复核 178 个对称类。从原始发牌起重新执行 56 条映回的胜路，共复放 5,158 步。集中维护核对了最近三个节点中 110 个不同的文件引用，清理 6 份逐字节一致的复跑报告和 97 份轨迹副本。 [逐坐标对照](../reports/opening_layouts_7901_8000/comparison.json) · [独立核验](../reports/opening_layouts_7901_8000/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_layouts_7901_8000'
+$copy = 'reports/opening_layouts_7901_8000_reproduction'
+$source = 'reports/finalist_frontier_successors_7901_8000/verification.json'
+python -B -m benchmarks.compare_opening_layouts --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_layouts --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

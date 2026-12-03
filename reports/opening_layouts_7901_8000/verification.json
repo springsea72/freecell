@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "equivalent_positions_checked": 178,
+  "mapped_winning_paths_replayed": 56,
+  "paired_coordinates_reproduced": 562,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "39a8cc54cff005cb6af4f519b25d28356ddaeacb5ed2186934e73dfdb21d4bec",
+    "size_bytes": 2119028
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}
