@@ -4483,6 +4483,27 @@ python -B -m benchmarks.compare_matched_opening_final_rank_holdout --verificatio
 python -B -m benchmarks.compare_matched_opening_final_rank_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 实际晋级队列的 50 节点暂停标签
+
+重现 7201–7600 全部 42 个模型分支中的两种终端晋级名单。保存 50 节点暂停时用于打分的牌面、节点身份、两组实际冻结分数与晋级位置。每条队列继续到 1,080 节点，并和从同一首步新建的固定预算搜索逐项对照。两组共计 168 次晋级记录，按发牌与实际坐标去重后有 142 条标签。
+
+| 队列来源 | 标签数 | 可解标签 | 同局同时含胜负队列 | 同局胜负对 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结两晋级 | 84 | 10 | 8 局 | 8 |
+| 成对两晋级 | 84 | 9 | 5 局 | 5 |
+| 合并去重 | 142 | 15 | 9 局 | 23 |
+
+7547 的冻结设置选中胜步 21，成对设置晋级胜步 30，最终选择 13。7551 的胜步 14 同时入围，冻结设置选择 10，成对设置选择 14。7570 的胜步 21 为两种设置共同选中，成对设置晋级的 6 在固定预算内未解。
+
+按发牌划分四折，验证折分别含 11、11、10、10 局，其中含同局胜负对的发牌为 3、2、2、2 局。独立核验对照 84 个终端选择，逐行重建 142 份暂停牌面和对应结果，并精确重跑 15 份胜局轨迹。两次报告、数据文件和轨迹逐字节一致。7601–7650 保留为独立验证发牌。 [数据清单](../reports/matched_finalist_pause_labels_7201_7600/comparison.json) · [暂停标签](../reports/matched_finalist_pause_labels_7201_7600/finalist_pauses.jsonl) · [独立核验](../reports/matched_finalist_pause_labels_7201_7600/verification.json)
+
+~~~powershell
+$primary = 'reports/matched_finalist_pause_labels_7201_7600'
+$copy = 'reports/matched_finalist_pause_labels_7201_7600_reproduction'
+python -B -m benchmarks.build_matched_finalist_pause_labels --verification reports/matched_opening_final_rank_holdout_7551_7600/verification.json --output-dir $copy
+python -B -m benchmarks.build_matched_finalist_pause_labels --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

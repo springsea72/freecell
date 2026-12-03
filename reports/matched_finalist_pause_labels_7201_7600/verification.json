@@ -1,0 +1,15 @@
+{
+  "archived_selected_outcomes_checked": 84,
+  "byte_identical_files": 17,
+  "byte_identical_reproduction": true,
+  "grouped_folds_verified": true,
+  "pause_labels_exact_reconstructed": 142,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "87094b8d9125fa6ea6a3643340612f89771dc6047016301fa5f56e28ff98726e",
+    "size_bytes": 39845
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 15
+}
