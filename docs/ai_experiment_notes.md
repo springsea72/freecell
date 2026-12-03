@@ -5768,6 +5768,22 @@ python -B -m benchmarks.compare_routed_preserved_leader_heads --verification $so
 python -B -m benchmarks.compare_routed_preserved_leader_heads --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 两档学习一致时终选
+
+继续使用 8101–8400 已观察发牌。晋级保留冻结首档首名，由历史 20 节点读出选择另一个位置。两条队列都完成第二档探测后，在仍暂停的晋级队列中分别取历史 20、50 节点评分首名。两者一致就续搜共同首选，有分歧就续搜仍暂停的首档冻结首名。沿用 5,000 节点总上限、3,750 首轮、2,500 分流窗口和完整探测后的 1,080 节点终选上限。逐局实跑并核对原对照中从未被选中的终选队列。8401–8450 继续预留。
+
+300 局现行解出 205 局，新规则保住全部胜局并补回 8327，总计 206 局。累计展开由 497,948 增至 499,116。45 个模型分支中，21 局两档分歧并回退到首档冻结首名。与上一轮直接学习终选相比，仅 8106、8150 改选。8106 回退到坐标 19 后解出，8150 新测试坐标 19 仍未解。8199 和 8312 分别回退到 22、26 并解出；8327 两档同选坐标 5，沿用已归档的 97 步胜路。该规则从已观察发牌提出，达到首次独立对照的条件。 [逐局与配对胜负](../reports/routed_head_agreement_8101_8400/comparison.json)
+
+两次对照报告逐字节一致。独立核验对齐 300 个现行结果，实跑 45 个候选模型分支，固定预算重搜各条终选队列，并校验所用胜路与归档逐步一致。 [独立核验](../reports/routed_head_agreement_8101_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_head_agreement_8101_8400'
+$copy = 'reports/routed_head_agreement_8101_8400_reproduction'
+$source = 'reports/routed_preserved_leader_heads_8101_8400/verification.json'
+python -B -m benchmarks.compare_routed_head_agreement --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_head_agreement --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

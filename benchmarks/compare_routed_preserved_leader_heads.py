@@ -79,12 +79,15 @@ def _inputs(verification, target):
     return routing, cases, review_by_seed, (value, torch, tensors), {"historical_review": evidence, "latest_holdout": new_refs}
 
 
-def _search(models, method, measured):
+def _search(models, method, measured, *, require_agreement=False):
     value, torch, heads = models
+    frozen_leader = preferred = None
 
     def promote(ranked, advance):
+        nonlocal frozen_leader
         if advance != ADVANCE:
             raise ValueError("the preserved-leader rule requires two promotion slots")
+        frozen_leader = ranked[0].position if ranked else None
         by_position = sorted(ranked, key=lambda probe: probe.position)
         scores = score_pending_openings_with_readout([probe.pending for probe in by_position], value, torch, heads["20"])
         measured.update((probe.position, score) for probe, score in zip(by_position, scores, strict=True))
@@ -94,11 +97,22 @@ def _search(models, method, measured):
         return ranked[0], partner
 
     def final_scores(pending):
-        return score_pending_openings_with_readout([probe.pending for probe in pending], value, torch, heads["50"])
+        nonlocal preferred
+        scores = score_pending_openings_with_readout([probe.pending for probe in pending], value, torch, heads["50"])
+        if require_agreement and len(pending) > 1:
+            first = min(pending, key=lambda probe: (-measured[probe.position], probe.position)).position
+            second, _ = min(zip(pending, scores, strict=True), key=lambda pair: (-pair[1], pair[0].position))
+            if first != second.position:
+                preferred = frozen_leader
+        return scores
+
+    def prefer(_first):
+        return preferred
 
     def search(boards, frozen, **options):
         return search_opening_probes(boards, frozen, promote_finalists=promote,
-                                     finalist_scorer=final_scores if method == LEARNED_FINAL else None, **options)
+                                     finalist_scorer=final_scores if method == LEARNED_FINAL else None,
+                                     preferred_finalist=prefer if require_agreement else None, **options)
 
     return search
 
