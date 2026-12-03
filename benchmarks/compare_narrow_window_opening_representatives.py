@@ -49,20 +49,28 @@ def _inputs(verification, target):
 
 
 def _rightmost_choices(board, *models):
+    return _free_cell_choices(board, *models, choose=max)
+
+
+def _leftmost_choices(board, *models):
+    return _free_cell_choices(board, *models, choose=min)
+
+
+def _free_cell_choices(board, *models, choose):
     choices = opening_probe_candidates(board, *models)
-    rightmost = {}
+    replacements = {}
     for index, move in enumerate(board.generate_legal_moves(), 1):
         if move.move_type == MoveType.COL_TO_FREE:
-            prior = rightmost.get(move.from_idx)
-            if prior is None or move.to_idx > prior[1].to_idx:
-                rightmost[move.from_idx] = (index, move)
+            prior = replacements.get(move.from_idx)
+            if prior is None or choose(move.to_idx, prior[1].to_idx) == move.to_idx:
+                replacements[move.from_idx] = (index, move)
     replaced = []
     for choice in choices:
         move = choice.move
         if move.move_type != MoveType.COL_TO_FREE:
             replaced.append(choice)
             continue
-        index, alternative = rightmost[move.from_idx]
+        index, alternative = replacements[move.from_idx]
         child = board.clone()
         if not child.apply_move(alternative) or symmetric_state_key(child.state_key()) != symmetric_state_key(choice.board.state_key()):
             raise ValueError("a free-cell representative changed its opening class")

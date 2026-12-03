@@ -6857,6 +6857,43 @@ python -B -m benchmarks.analyze_single_score_failed_openings --verification $pro
 python -B -m benchmarks.analyze_single_score_failed_openings --compare-to "$copy/successors.json" --output-dir $primary
 ~~~
 
+### 较短终选探测与空闲格代表
+
+对 1,250 节点诊断才有胜步的五局，逐坐标实测最低累计上限和少一节点时的失败。整局 5,000 节点扣除首轮和其它七个 20 节点首档后，任一队列的累计预算至多为 1,110。最低上限如下。
+
+| 发牌 | 最低累计上限 | 达到最低的首步示例 |
+|---|---:|---:|
+| 8803 | 1,007 | 15 |
+| 8818 | 1,203 | 31 |
+| 8825 | 1,225 | 15 |
+| 8838 | 1,243 | 6 |
+| 8871 | 1,139 | 17 |
+
+固定 3,750 节点首轮、八个入围对称类、20 节点首档、现行三晋级规则和 5,000 节点整局预算。四个对照组合将最左或最右空闲格作为同类代表，分别做 40 或 60 节点终选探测。40 节点组合由锁定的 40 节点学习读出选队列，60 节点组合由 40 节点学习读出与 60 节点冻结评分联合选择。终选队列的累计上限分别为 1,070 和 1,030。基线沿用最右代表与 120 节点联合终选，累计上限为 910。只用 8101–8700 的 199 个历史暂停选择方案，再复核 8701–8800 的 38 个观察暂停和 8801–8900 的 28 个观察暂停。8901–8950 继续预留。
+
+| 空闲格代表与终选探测 | 199 个历史暂停的模型胜局 | 38 个较早观察暂停的模型胜局 | 28 个较晚观察暂停的模型胜局 | 较晚观察百局按现行分流 |
+|---|---:|---:|---:|---:|
+| 最右，120 | 3 | 2 | 1 | 75 |
+| 最右，40 | 15 | 2 | 1 | 75 |
+| 最左，40 | 18 | 2 | 1 | 75 |
+| 最右，60 | 13 | 2 | 1 | 75 |
+| 最左，60 | 13 | 2 | 2 | 75 |
+
+最左 40 节点方案保住历史基线三局并新增十五局，按历史结果锁定。四个短探测组合在较早观察组均保住 8762、8786，在较晚观察组均补回 8830、丢掉 8863。最右短探测保留了 8863 的胜步坐标 32，但两档都选了 4；最左方案换掉了坐标 32。锁定方案未达到保持较晚观察胜局并至少新增一局的条件。 [逐局对照](../reports/narrow_window_short_probe_representatives_8101_8900/comparison.json) · [历史锁定](../reports/narrow_window_short_probe_representatives_8101_8900/selection.json)
+
+8803 的坐标 15 是 20 个新增胜步中唯一能落在 1,110 节点边界内的坐标。最左 40 和 60 两档都让 15 入围并晋级。40 节点方案改选未解坐标 32，60 节点方案选中 15 并在实际 1,030 节点上限内解出。8803 在现行窗口走原队列，所以这个模型分支胜局未计入按实际分流汇总的百局结果。 [8803 的等整局预算胜路](../reports/narrow_window_short_probe_representatives_8101_8900/traces/seed_008803/left_60.json)
+
+两次报告、历史锁定记录和 78 条胜路逐字节一致。独立核验重跑 265 个首轮暂停、1,325 个分支配置，重新验证 20 个最低上限及各自少一节点时的失败，并精确复放胜路。667 项单元测试通过。 [独立核验](../reports/narrow_window_short_probe_representatives_8101_8900/verification.json)
+
+~~~powershell
+$promotion = 'reports/narrow_window_promotion_partners_8101_8900/verification.json'
+$scan = 'reports/narrow_window_failed_openings_8801_8900/verification.json'
+$primary = 'reports/narrow_window_short_probe_representatives_8101_8900'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_short_probe_representatives --promotion-verification $promotion --scan-verification $scan --output-dir $copy
+python -B -m benchmarks.compare_short_probe_representatives --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
