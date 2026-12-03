@@ -6122,6 +6122,29 @@ python -B -m benchmarks.compare_trained_opening_finalist_40 --verification $sour
 python -B -m benchmarks.compare_trained_opening_finalist_40 --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 三晋级的 60 节点探测与缩短上限
+
+沿用 8451–8600 中的 14 个已观察模型分支、原八候选、20 节点晋级规则、3,750 节点首轮和 5,000 节点总上限。三条晋级队列各探测到累计 60 节点，完整探测后的终选队列上限由 1,070 缩至 1,030。先将各晋级首步独立定额搜索至 1,030，并核对此前四个已知胜步能否复现原胜路。随后同场实跑两种终选。第一种使用 60 节点暂停牌面的冻结评分。第二种在同一队列续搜过程中记录 40 节点牌面，等探测到 60 节点后，用固定的 40 节点专用读出给仍暂停的队列排名。两种评分均按原入围顺序处理同分。
+
+| 晋级探测与终选评分 | 模型分支胜局 | 首步分支累计展开 |
+|---|---|---:|
+| 两晋级试用，60 节点冻结评分 | 8494、8589、8592 | 9,328 |
+| 三晋级探测到 40 节点，40 节点专用读出 | 8589、8592、8596 | 7,934 |
+| 三晋级探测到 60 节点，60 节点冻结评分 | 8589、8592、8596 | 8,474 |
+| 三晋级探测到 60 节点，40 节点专用读出 | 8589、8592、8596 | 7,694 |
+
+四个已知晋级胜步都在 1,030 节点上限内逐步复现了 1,070 档胜路。两种 60 节点探测方案在 8 局选择不同。8494 的可解坐标 30 在两套评分中都排第 2，60 节点冻结评分选了未解的 17，40 节点专用读出选了未解的 13。8596 的可解坐标 25 在两套评分中都排第 1。两组都未保住两晋级试用的全部胜局，8601–8650 继续预留。 [逐局对照](../reports/opening_finalist_three_60_8451_8600/comparison.json) · [8494 的 1,030 节点上限胜路](../reports/opening_finalist_three_60_8451_8600/traces/seed_008494/move_030_nodes_1030.json)
+
+两次报告和四条短上限胜路逐字节一致。独立核验从头重搜 42 个首步坐标、重建 84 个暂停观测并重跑 28 个模型分支配置。新增回归检查覆盖中间取样的真实暂停状态和探测中提前解出的节点计数。663 项单元测试通过。 [独立核验](../reports/opening_finalist_three_60_8451_8600/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_three_60_8451_8600'
+$copy = 'reports/opening_finalist_three_60_8451_8600_reproduction'
+$source = 'reports/opening_finalist_40_trained_8451_8600/verification.json'
+python -B -m benchmarks.compare_opening_finalist_three_60 --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_three_60 --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "exact_winning_traces_reproduced": 4,
+  "finalist_pauses_reproduced": 84,
+  "fixed_limit_coordinates_reproduced": 42,
+  "model_branches_reproduced": 14,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1a246154e3d801569428fc9000e7ea73f68daf78d2b0db47fa86e7e17b247f66",
+    "size_bytes": 273878
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 28
+}

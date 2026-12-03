@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from game_model import Card, FreeCellGame, Suit
-from opening_probe_search import FIRST_PROBE_NODES, PROBE_DEPTH, SECOND_PROBE_NODES, search_opening_probes
+from opening_probe_search import FIRST_PROBE_NODES, PROBE_DEPTH, SECOND_PROBE_NODES, paused_opening_node, search_opening_probes
 from solver import _node_limit_result, solve, solve_with_continuation
 
 
@@ -105,6 +105,40 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         result = search_opening_probes(self.children, score, finalist_scorer=score_finalists)
         self.assertEqual((6, 1080), (result.chosen, result.limit))
         self.assertEqual(solve(self.children[6], result.limit, PROBE_DEPTH, collapse_symmetries=True), result.result)
+
+    def test_earlier_finalist_scores_keep_the_later_probe_and_shared_budget(self):
+        def score_finalists(attempts):
+            self.assertEqual([0, 1, 2], [attempt.position for attempt in attempts])
+            for attempt in attempts:
+                pauses = []
+                result, _ = solve_with_continuation(self.children[attempt.position], 40, PROBE_DEPTH,
+                                                    collapse_symmetries=True, on_pause=pauses.append, pause_frontier_limit=1)
+                self.assertEqual(result, attempt.result)
+                self.assertEqual(paused_opening_node(result, pauses), (attempt.pending, attempt.source))
+            return [0.0] * len(attempts)
+
+        ordinary = search_opening_probes(self.children, self._score, advance=3, second_probe_nodes=60)
+        sampled = search_opening_probes(self.children, self._score, advance=3, second_probe_nodes=60,
+                                        finalist_scorer=score_finalists, finalist_score_at=40)
+        self.assertEqual(1030, sampled.limit)
+        self.assertEqual(ordinary, sampled)
+        for attempt in sampled.second:
+            self.assertEqual(solve(self.children[attempt.position], 60, PROBE_DEPTH, collapse_symmetries=True), attempt.result)
+
+    def test_earlier_finalist_sample_does_not_score_a_second_probe_win(self):
+        child = FreeCellGame(deal=[[Card(Suit.SPADES, 13), Card(Suit.SPADES, 12)], [], [], [], [], [], [], []])
+        child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 12 if suit is Suit.SPADES else 14)]
+                            for suit in Suit}
+
+        def unexpected(_attempts):
+            self.fail("a second-probe win should not require finalist scores")
+
+        for sample in (3, 5):
+            with self.subTest(sample=sample):
+                result = search_opening_probes([child], self._score, first_probe_nodes=1, second_probe_nodes=6,
+                                               finalist_scorer=unexpected, finalist_score_at=sample)
+                self.assertEqual(("second_probe_win", 0, 6, 6), (result.phase, result.chosen, result.limit, result.spent))
+                self.assertEqual(solve(child, 6, PROBE_DEPTH, collapse_symmetries=True), result.result)
 
     def test_custom_scorer_gets_full_snapshot_at_its_stage_and_final_resume_skips_observation(self):
         reference = search_opening_probes(self.children, self._score)
