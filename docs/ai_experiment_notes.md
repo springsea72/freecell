@@ -6330,6 +6330,29 @@ python -B -m benchmarks.compare_joint_rank_route_window --verification $source -
 python -B -m benchmarks.compare_joint_rank_route_window --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 2,590 展开窗口的首次独立 50 局
+
+先用已观察的 8451–8700 对照固定 2,500 和 2,590 两个窗口。基于已经逐局实跑的双路线记录复算胜负和展开数，并按 2,590 窗口重新运行所有改分流的发牌。只有保住现行全部胜局并至少新增一局，才首次启用 8701–8750。独立对照冻结两份读出、3,750 节点首轮、5,000 节点总上限和原三晋级联合排序，分别通过同一进程内分流入口实跑两种窗口。按发牌核对冻结模型、拟合和已观察范围的隔离，8751–8800 继续预留。
+
+观察预检的 2,500 和 2,590 窗口分别解出 193、194 局。较宽窗口保住原有胜局，在 8528、8569、8672 把模型分支改为原队列续搜。8528 改走原队列后解出，另外两局都未解，累计多展开 1,211 个节点。三个改分流结果均实跑核对通过。
+
+| 独立批次窗口 | 50 局解出 | 累计展开 | 首轮路线 | 原队列续搜 | 模型分支 |
+|---:|---:|---:|---:|---:|---:|
+| 2,500 | 33 | 84,226 | 31 | 13 | 6 |
+| 2,590 | 33 | 84,226 | 31 | 13 | 6 |
+
+独立批次的 19 个首轮暂停中，没有峰值距暂停的展开数处在 2,500 至 2,589 之间的发牌。两组逐局选择相同路线，8705、8719 经原队列续搜解出，六个模型分支均未解。胜局、总展开和路线逐局一致，本批未达到新增胜局的条件。 [预检、逐局与配对结果](../reports/joint_rank_narrow_window_holdout_8701_8750/comparison.json)
+
+两次报告与 33 条胜路逐字节一致。独立核验重跑 100 个配置、12 次模型分支和两组共 72 个暂停观测，逐步复放胜路。搜索前核对了 4,950 个已观察发牌及两份读出的拟合集。665 项单元测试通过。 [独立核验](../reports/joint_rank_narrow_window_holdout_8701_8750/verification.json)
+
+~~~powershell
+$primary = 'reports/joint_rank_narrow_window_holdout_8701_8750'
+$copy = 'reports/joint_rank_narrow_window_holdout_8701_8750_reproduction'
+$source = 'reports/joint_rank_route_window_8451_8700/verification.json'
+python -B -m benchmarks.compare_joint_rank_narrow_window_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_joint_rank_narrow_window_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

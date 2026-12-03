@@ -159,12 +159,12 @@ def _build(verification, target, *, recorded=None, duplicate=None):
     return report, new_paths, (routing, model, readout)
 
 
-def _audit_changed_row(comparison, row, routing, model, readout):
-    route = _route(row, CANDIDATE)
+def _audit_changed_row(comparison, row, routing, model, readout, *, window=CANDIDATE):
+    route = _route(row, window)
     trial = row["routes"][route]
     options = roots._audit_options(row["model_diagnostics"], trial, model, readout) if route == routes.MODEL else {}
     result, opening = splits._audit_trial(FreeCellGame(seed=row["seed"]), trial, routing, FIRST_STAGE_NODES,
-                                          should_continue=partial(tail_peak_improved, tail_expansions=CANDIDATE), **options)
+                                          should_continue=partial(tail_peak_improved, tail_expansions=window), **options)
     if result.solved:
         _, raw = read_file_reference(comparison, trial["winning_path"])
         if json.loads(raw)["moves"] != splits._path_moves(result, opening):
