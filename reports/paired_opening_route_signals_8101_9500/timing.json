@@ -1,0 +1,38 @@
+{
+  "measurement": "process_cpu_ns_warmed_models_without_search_or_artifact_io",
+  "median_cpu_ns_per_pause": 17052108,
+  "paused_deals": 427,
+  "round_cpu_ns": [
+    7421875000,
+    7281250000,
+    6765625000
+  ],
+  "verified_study": {
+    "report": {
+      "path": "comparison.json",
+      "sha256": "e74fb9da8fa81b86eaed7f54721805d38d8a2800b9e45601980e8394f80bb3b4",
+      "size_bytes": 401174
+    },
+    "verification": {
+      "path": "verification.json",
+      "sha256": "17096c55dde511e18413e598a6eca74435f6547bb6bbb4fb9f28952d8b1a80c7",
+      "size_bytes": 802
+    }
+  },
+  "workload": {
+    "observed": {
+      "additional_search_nodes": 0,
+      "legal_successors_scored_per_head": 2647,
+      "opening_positions_rescored": 616,
+      "paused_deals": 77,
+      "queue_positions_rescored": 308
+    },
+    "training": {
+      "additional_search_nodes": 0,
+      "legal_successors_scored_per_head": 12127,
+      "opening_positions_rescored": 2800,
+      "paused_deals": 350,
+      "queue_positions_rescored": 1400
+    }
+  }
+}

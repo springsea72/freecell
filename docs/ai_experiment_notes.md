@@ -7359,6 +7359,37 @@ python -B -m benchmarks.compare_short_queue_route_previews --verification $sourc
 python -B -m benchmarks.compare_short_queue_route_previews --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 原队列与开局候选的成对分流评分
+
+在首轮 3,750 节点暂停时，比较原队列四个待展开牌面与现行模型八个开局候选。开局候选沿用实际短名单和右侧空闲格代表。保留上轮 350 个训练暂停、四个按发牌隔离的折、现行晋级流程及 5,000 节点上限。成对估值读出在原队列编码上加入两条路线的最高估值差和平均估值差。成对编码读出再加入两组牌面平均冻结编码之差。两种读出各自用训练折的胜负拟合评分及改选门槛，保持现行窗口和未试探的统计、队列读出作为对照。 [逐局估值及编码差](../reports/paired_opening_route_signals_8101_9500/paired_states.jsonl)
+
+按训练折外是否保住现行胜局并新增胜局锁定方案，再计算 8701–8950 内 77 个已观察暂停的开局候选。预先生成候选和估值不使用搜索预算。独立核验重新捕获原队列暂停，按实际首步重建候选，并实跑各读出改走的原队列或模型分支。8951–9000 继续预留。 [对照结果](../reports/paired_opening_route_signals_8101_9500/comparison.json) · [权重和锁定配置](../reports/paired_opening_route_signals_8101_9500/readouts.json)
+
+| 分流评分 | 350 个训练暂停的折外胜局 | 相对现行新增 | 相对现行丢失 | 77 个观察暂停的胜局 |
+| --- | ---: | --- | --- | ---: |
+| 现行窗口 | 42 | — | — | 9 |
+| 统计评分 | 41 | — | 9127 | 9 |
+| 原队列评分 | 43 | 8246、8346、9005 | 8574、9127 | 9 |
+| 加入成对估值 | 43 | 8246、8346、9005、9376 | 8574、9127、9372 | 9 |
+| 再加入成对编码 | 43 | 8346、8657、9005 | 8574、9389 | 9 |
+
+两种成对评分丢掉的现行胜局均从原队列改走模型。加入成对编码后新增的三局均从模型改回原队列。成对估值另补回原队列无法解出的 8246。所有评分均未达到折外门槛，观察前锁定现行窗口。两种成对评分在观察中保住了短试探曾丢掉的 8762、8786。
+
+独立核验重建 427 个首轮暂停和 3,416 个开局候选，复拟合四折，实跑 125 个不同的改选发牌与路线组合。报告、估值采集与锁定权重逐字节一致。669 项测试通过。 [独立核验](../reports/paired_opening_route_signals_8101_9500/verification.json)
+
+427 个暂停共对 14,774 个合法后继计算动作分和状态值，再对按右侧空闲格代表规则选出的 3,416 个候选和 1,708 个待展开位置联合估值。模型预热后进行三轮 CPU 计时，每轮覆盖全部暂停，中位数折合每个暂停 17.05 毫秒。计时只包括候选生成和成对特征计算。 [CPU 计时](../reports/paired_opening_route_signals_8101_9500/timing.json)
+
+维护复跑临界预算、短试探和成对评分三个核验入口。校验 114 个不同的文件引用，清理 60 份与正式归档逐字节一致的复跑副本，其中有 53 条胜路。README、实验记录和项目交接已同步。
+
+~~~powershell
+$source = 'reports/short_queue_route_previews_8101_9500/verification.json'
+$primary = 'reports/paired_opening_route_signals_8101_9500'
+$copy = 'reports/paired_opening_route_signals_8101_9500_reproduction'
+python -B -m benchmarks.compare_paired_opening_route_signals --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paired_opening_route_signals --compare-to "$copy/comparison.json" --output-dir $primary
+python -B -m benchmarks.compare_paired_opening_route_signals --time "$primary/verification.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

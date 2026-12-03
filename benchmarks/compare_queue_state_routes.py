@@ -171,9 +171,9 @@ def _choose_margin(rows, scores, *, decide=_from_score):
     return -min(qualified)[2] if qualified else None
 
 
-def _fit_rules(rows, features, torch):
+def _fit_rules(rows, features, torch, *, methods=CANDIDATES):
     fits = {}
-    for name in CANDIDATES:
+    for name in methods:
         head = _fit(rows, features[name], torch)
         margin = _choose_margin(rows, _scores(head, rows, features[name], torch))
         fits[name] = head, margin

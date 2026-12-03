@@ -1,0 +1,32 @@
+{
+  "byte_identical_reproduction": true,
+  "first_stage_pauses_reproduced": 427,
+  "live_changed_routes_reproduced": {
+    "observed": {
+      "decisions": {
+        "paired_encoding": 14,
+        "paired_values": 2,
+        "queue_readout": 2
+      },
+      "unique_searches": 16
+    },
+    "training": {
+      "decisions": {
+        "paired_encoding": 74,
+        "paired_values": 46,
+        "queue_readout": 42,
+        "stats_readout": 27
+      },
+      "unique_searches": 109
+    }
+  },
+  "lock_reproduced_before_observation": true,
+  "matched_folds_reproduced": 4,
+  "opening_positions_reproduced": 3416,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "e74fb9da8fa81b86eaed7f54721805d38d8a2800b9e45601980e8394f80bb3b4",
+    "size_bytes": 401174
+  },
+  "reserved_deals_used": false
+}

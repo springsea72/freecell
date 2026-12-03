@@ -88,9 +88,9 @@ def _predict(cases, fits, features, torch):
     return prior._predict(cases, fits, features, {}, torch)
 
 
-def _summary(rows, predictions):
+def _summary(rows, predictions, *, methods=prior.CANDIDATES):
     result = {}
-    for method in (prior.INCUMBENT, *prior.CANDIDATES):
+    for method in (prior.INCUMBENT, *methods):
         decisions = {seed: (row["decisions"][method]["route"], row["decisions"][method]["solved"]) for seed, row in predictions.items()}
         summary = peak._summary(rows, decisions)
         if method != prior.INCUMBENT:
