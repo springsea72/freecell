@@ -33,7 +33,7 @@ SETTINGS = {
 }
 
 
-def _inputs(verification, target):
+def _verified_pauses(verification, target):
     source, report, evidence = _archive(verification, target, summary_key="summary_independently_recounted")
     holdout, _ = read_file_reference(source, report["inputs"]["pooled_holdout"]["verification"])
     routing, model, readout, cases, control, refs = pauses._inputs(holdout, source)
@@ -56,7 +56,11 @@ def _inputs(verification, target):
             trial["route"] == routes.MODEL and row["model_diagnostics"] != diagnostics
         ):
             raise ValueError("the selected route or its archived probes differ")
-    missed = report["summary"]["neither_solved"]
+    return source, routing, model, readout, rows, report["summary"]["neither_solved"], evidence
+
+
+def _inputs(verification, target):
+    source, routing, model, readout, rows, missed, evidence = _verified_pauses(verification, target)
     failures = [row for row in rows if row["seed"] in missed]
     return source, routing, model, readout, failures, {"dual_route_comparison": evidence}
 

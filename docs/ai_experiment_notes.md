@@ -6417,6 +6417,27 @@ python -B -m benchmarks.analyze_narrow_window_failed_openings --verification $pr
 python -B -m benchmarks.analyze_narrow_window_failed_openings --compare-to "$copy/successors.json" --output-dir $primary
 ~~~
 
+### 窄窗口批次的空闲格代表对照
+
+在 8701–8800 已观察的 38 次首轮暂停上，两组都强制运行模型分支。候选组只将移入空闲格的首步替换为同类中目标格最靠右的合法坐标，八个对称类及顺序不变。两组使用相同的冻结读出、20 节点首档、三晋级、60 节点次档与 1,030 节点终选上限。报告同时按现行窗口记录原路线。8801–8850 继续预留。
+
+| 强制模型分支的候选代表 | 38 局解出 | 累计展开 |
+|---|---|---:|
+| 现行坐标 | 8762、8786 | 131,144 |
+| 同类最右空闲格 | 8762、8786 | 131,472 |
+
+最右落点改变全部 38 局的入围坐标，29 局改变终选。8729 的可解坐标 26 替换同类坐标 23 后入围。候选的三晋级坐标为 27、22、31，终选 22 仍未解。8762 改用同类坐标 21，8786 改用同类坐标 20，两局均保住胜局。按现行分流回算，百局仍为同样的 67 局可解。 [两组逐局对照](../reports/narrow_window_opening_representatives_8701_8800/comparison.json)
+
+两次报告和两条替代坐标的胜路逐字节一致。独立核验重跑 76 个模型分支配置，将 38 个现行代表配置与归档对齐，并精确复放两条新轨迹。665 项单元测试通过。 [独立核验](../reports/narrow_window_opening_representatives_8701_8800/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_failed_openings_8701_8800/verification.json'
+$primary = 'reports/narrow_window_opening_representatives_8701_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_narrow_window_opening_representatives --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_narrow_window_opening_representatives --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

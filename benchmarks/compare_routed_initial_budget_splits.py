@@ -58,11 +58,11 @@ def _outcome(result, limit, expanded, opening):
             "path_length": len(result.moves) + int(opening is not None) if result.solved else 0}
 
 
-def _trial(board, routing, first_nodes, *, should_continue=None, run_probes=search_opening_probes):
+def _trial(board, routing, first_nodes, *, should_continue=None, run_probes=search_opening_probes, get_choices=None):
     fallback = TOTAL_NODES - first_nodes
     probes = partial(run_probes, fallback_nodes=fallback)
     live, captured = _capture_candidate(board, routing, probes, first_stage_nodes=first_nodes, fallback_nodes=fallback,
-                                        should_continue=should_continue)
+                                        should_continue=should_continue, get_choices=get_choices)
     trial = {"route": live.route, "first_stage_expanded_nodes": live.first.expanded_nodes,
              "first_stage": _first_stage(live.first, live.peak_foundation_cards, live.first_peak_expansion)}
     if captured is None:
@@ -182,7 +182,7 @@ def run(verification, output):
 
 
 def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None, run_probes=search_opening_probes, advance=ADVANCE,
-                 promoted_opening_indices=None, preferred_opening_index=None, second_probe_nodes=SECOND_PROBE_NODES):
+                 promoted_opening_indices=None, preferred_opening_index=None, second_probe_nodes=SECOND_PROBE_NODES, get_choices=None):
     stats = FoundationStats()
     first = solve(board, first_nodes, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats)
     stage = _first_stage(first, stats.peak_cards, stats.first_peak_expansion)
@@ -204,7 +204,7 @@ def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None, ru
         return terminal, None
 
     reprobed, terminal, opening = _trial(board, routing, first_nodes, should_continue=should_continue,
-                                         run_probes=run_probes)
+                                         run_probes=run_probes, get_choices=get_choices)
     if {key: value for key, value in trial.items() if key != "winning_path"} != reprobed:
         raise ValueError("the live shortlist, probes or selected outcome did not reproduce")
     _audit_opening_branch(board, trial, terminal, opening, first.expanded_nodes, TOTAL_NODES - first_nodes, advance=advance,
