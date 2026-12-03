@@ -6964,6 +6964,32 @@ python -B -m benchmarks.analyze_same_pause_score_holdout_successors --verificati
 python -B -m benchmarks.analyze_same_pause_score_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
 ~~~
 
+### 40 节点三进二的分段终选
+
+固定最右空闲格代表、八候选、20 节点首档、现行三晋级和整局 5,000 节点。三条队列均探测到 40 节点，沿用冻结与学习读出的同档联合名次，续探排名前两条。分别把这两条队列推进到 80 或 120 节点，再由该节点的冻结状态价值决定续搜哪条，终选累计上限分别为 1,030 和 990。被淘汰队列的探测全部计入预算。先用 8101–8700 的 199 个历史暂停与现行 120 节点联合排序配对，再复核 8701–8950 已观察发牌。8951–9000 继续预留。
+
+| 终选方法 | 历史 199 个模型分支解出 | 较早 38 个观察模型分支解出 | 8801–8900 实际分流解出 | 8901–8950 实际分流解出 |
+|---|---:|---:|---:|---:|
+| 现行 120 节点联合排序 | 3 | 2 | 75 | 36 |
+| 三进二，80 节点冻结终选 | 11 | 1 | 74 | 36 |
+| 三进二，120 节点冻结终选 | 7 | 2 | 75 | 36 |
+
+两组分段终选分别新增 9 个和 5 个历史模型胜局，却都丢掉 8623。8623 的胜步 13 在 40 节点联合排名中居首，两组都让它进入后续探测，再由稍后的冻结评分选中未解坐标 22。历史锁定保留现行方案。 [逐局分段终选对照](../reports/narrow_window_staged_finalist_scores_8101_8950/comparison.json) · [历史锁定](../reports/narrow_window_staged_finalist_scores_8101_8950/selection.json)
+
+两组在 8932 都续探 18、4，后档冻结评分改选坐标 4 并解出。8830 的坐标 13 也进入后续探测，两组都改选未解坐标 21。8863 则在 80 节点选中未解坐标 4，在 120 节点选中胜步坐标 32。 [8932 的 80 节点分段胜路](../reports/narrow_window_staged_finalist_scores_8101_8950/traces/seed_008932/staged_80.json)
+
+两次报告、历史锁定记录和 24 条胜路逐字节一致。独立核验重跑 276 个首轮暂停和 552 个分段终选配置，确认两组中间探测与已核验的 40 节点联合排名一致，并精确复放胜路。668 项单元测试通过，其中新增一项核对第二次晋级可以淘汰首档领跑者、后档重新评分及两档预算。 [独立核验](../reports/narrow_window_staged_finalist_scores_8101_8950/verification.json)
+
+集中维护复跑独立 50 局、入围首步预算回查与分段终选的三个核验入口，校验 77 个不同文件引用。清理三份复跑报告、一份锁定记录和 68 条逐字节一致的胜路副本，并同步 README、实验记录及交接文档。
+
+~~~powershell
+$proof = 'reports/narrow_window_same_pause_score_successors_8901_8950/verification.json'
+$primary = 'reports/narrow_window_staged_finalist_scores_8101_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_staged_finalist_scores --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_staged_finalist_scores --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

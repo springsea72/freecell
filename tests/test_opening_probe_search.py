@@ -187,6 +187,26 @@ class OpeningProbeContinuationTests(unittest.TestCase):
                 expansions[result.chosen] = result.result.expanded_nodes
                 self.assertEqual(sum(expansions.values()), result.expanded)
 
+    def test_intermediate_ranking_can_drop_the_frozen_leader_and_use_later_scores(self):
+        def distinct_scores(stage, nodes):
+            return [0.0] * len(nodes) if stage == FIRST_PROBE_NODES else [0.0, 1.0]
+
+        for later, cap in ((80, 1030), (120, 990)):
+            with self.subTest(later=later):
+                result = search_opening_probes(
+                    self.children, distinct_scores, advance=2, second_probe_nodes=later,
+                    finalist_score_at=40, intermediate_advance=3,
+                    intermediate_scorer=lambda attempts: [float(x.position) for x in attempts],
+                )
+                self.assertEqual([0, 1, 2], [probe.position for probe in result.intermediate])
+                self.assertEqual([2, 1], [probe.position for probe in result.second])
+                self.assertEqual((1, cap, 1250), (result.chosen, result.limit, result.spent))
+                self.assertEqual(solve(self.children[1], cap, PROBE_DEPTH, collapse_symmetries=True), result.result)
+                expansions = {probe.position: probe.result.expanded_nodes
+                              for probe in (*result.first, *result.intermediate, *result.second)}
+                expansions[result.chosen] = result.result.expanded_nodes
+                self.assertEqual(sum(expansions.values()), result.expanded)
+
     def test_wider_intermediate_probe_stops_at_an_early_win(self):
         child = FreeCellGame(deal=[[Card(Suit.SPADES, 13), Card(Suit.SPADES, 12)], [], [], [], [], [], [], []])
         child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 12 if suit is Suit.SPADES else 14)]

@@ -110,7 +110,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
-                          combine_finalist_scores=None, intermediate_advance=None):
+                          combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -122,6 +122,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     With intermediate_advance it selects that many for finalist_score_at. Keep
     its first surviving nomination and promote the highest-scored partners to
     the second probe. All intermediate work counts against the fallback budget.
+    An explicit intermediate_scorer ranks all surviving nominations together
+    and need not be used for the later finalist decision.
     """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
@@ -132,11 +134,14 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     if (type(second_probe_nodes) is not int or second_probe_nodes <= first_probe_nodes
             or (OPENING_CANDIDATE_LIMIT - advance) * first_probe_nodes + advance * second_probe_nodes >= fallback_nodes):
         raise ValueError("the second probe must leave room for the final continuation")
-    if finalist_score_at is not None and (finalist_scorer is None or type(finalist_score_at) is not int
+    if finalist_score_at is not None and ((finalist_scorer is None and intermediate_scorer is None)
+                                          or type(finalist_score_at) is not int
                                           or not first_probe_nodes < finalist_score_at < second_probe_nodes):
         raise ValueError("an earlier finalist scoring limit requires a scorer and must lie between the probes")
-    if combine_finalist_scores is not None and finalist_score_at is None:
+    if combine_finalist_scores is not None and (finalist_score_at is None or finalist_scorer is None):
         raise ValueError("combining finalist scores requires an earlier scoring limit")
+    if intermediate_scorer is not None and intermediate_advance is None:
+        raise ValueError("an intermediate scorer requires an intermediate width")
     if intermediate_advance is not None and (
         type(intermediate_advance) is not int or not advance <= intermediate_advance <= OPENING_CANDIDATE_LIMIT
         or finalist_score_at is None
@@ -197,11 +202,15 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         surviving = [attempt for attempt in intermediate if attempt.pending is not None]
         if surviving:
             earlier_finalists = {attempt.position: attempt for attempt in surviving}
-            for attempt, score in zip(surviving, finalist_scorer(surviving), strict=True):
+            score_intermediate = intermediate_scorer if intermediate_scorer is not None else finalist_scorer
+            for attempt, score in zip(surviving, score_intermediate(surviving), strict=True):
                 attempt.value = score
-            leader, *partners = surviving
-            partners.sort(key=lambda attempt: (-attempt.value, attempt.position))
-            promoted = [leader, *partners[:advance - 1]]
+            if intermediate_scorer is None:
+                leader, *partners = surviving
+                partners.sort(key=lambda attempt: (-attempt.value, attempt.position))
+                promoted = [leader, *partners[:advance - 1]]
+            else:
+                promoted = sorted(surviving, key=lambda attempt: (-attempt.value, attempt.position))[:advance]
         else:
             promoted = []
 
@@ -230,7 +239,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     if not any(attempt.pending is not None for attempt in second):
         return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded, intermediate=intermediate)
     score_finalists = finalist_scorer
-    if finalist_score_at is not None:
+    if finalist_score_at is not None and finalist_scorer is not None:
         def score_finalists(pending):
             earlier = finalist_scorer([earlier_finalists[attempt.position] for attempt in pending])
             if combine_finalist_scores is None:

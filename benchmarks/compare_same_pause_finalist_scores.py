@@ -45,7 +45,7 @@ def _inputs(proof, target):
     return historical, review, observed, report, evidence
 
 
-def _search(name, model, readout, scores):
+def _scorers(name, model, readout, scores):
     value, torch, heads = model
 
     def promote(ranked, advance):
@@ -64,6 +64,12 @@ def _search(name, model, readout, scores):
         for position, a, b, c in zip(positions, learned, frozen, joint, strict=True):
             scores[position] = {LEARNED: a, FROZEN: b, JOINT: c}
         return {LEARNED: learned, FROZEN: frozen, JOINT: joint}[name]
+
+    return promote, terminal
+
+
+def _search(name, model, readout, scores):
+    promote, terminal = _scorers(name, model, readout, scores)
 
     def run(boards, score_nodes, **options):
         return search_opening_probes(boards, score_nodes, advance=short.COUNT, second_probe_nodes=PROBE,
