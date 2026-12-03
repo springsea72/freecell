@@ -148,8 +148,8 @@ def _case(seed, routing, window, models, head, output, scratch):
     return row
 
 
-def _coverage(rows):
-    covered = {method: {"promoted_covered_seeds": [], "scored_boards": {"promotion": 0, "selection": 0}} for method in METHODS}
+def _coverage(rows, *, methods=METHODS):
+    covered = {method: {"promoted_covered_seeds": [], "scored_boards": {"promotion": 0, "selection": 0}} for method in methods}
     shortlist_seeds = []
     for row in rows:
         if row["route"] != "model_branch":

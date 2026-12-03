@@ -5178,6 +5178,31 @@ python -B -m benchmarks.compare_four_finalist_rank_ties --verification $source -
 python -B -m benchmarks.compare_four_finalist_rank_ties --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 四晋级同分规则的独立 50 局
+
+首次使用 8101–8150，实跑现行两条至 50 节点，以及四条至 30 节点的两种等权名次和。两种名次和使用同一冻结单牌面、冻结读出和实际晋级队列，分别在最小名次和并列时按原候选顺序或优先学习读出。三组共享冻结首档和原分流，全局上限 5,000 节点，正常终选累计上限 1,080 节点，关闭补搜。核对 4,350 个历史发牌和模型数据分割，8151–8200 继续预留。
+
+| 独立 50 局 | 现行两晋级 | 四晋级原候选顺序 | 四晋级同分读出优先 |
+| --- | ---: | ---: | ---: |
+| 解出局数 | 35 | 36 | 35 |
+| 模型分支中解出 | 2 | 3 | 2 |
+| 晋级覆盖可解首步的发牌数 | 2 | 3 | 3 |
+| 实际展开节点 | 89,359 | 88,665 | 89,388 |
+| 晋级估值次数 | 64 | 64 | 64 |
+| 终选估值次数 | 16 | 64 | 64 |
+
+32 局在首轮结束，10 局走原队列续搜，8 局进入模型分支。八候选在 8106、8108、8122 含预算内可解首步。8122 的坐标 27 首档排名第 3，只在四晋级中进入终选，与 31、22 的名次和同为 4。原候选顺序选中 27，完整胜路 94 步。读出优先与现行两晋级均选 31，达到预算后仍未解。首名并列还见于 8107、8127、8129，读出优先另在 8107 改选，两组均未解。四晋级沿原候选顺序保留现行全部 35 局胜局，少展开 694 个节点。读出优先较原候选顺序少解 1 局，多展开 723 个节点。
+
+两次独立实跑各 150 个配置，报告和 36 份胜局轨迹逐字节一致。核验复搜 64 个首步候选和 14 条不同的终选队列，精确重跑全部 36 份胜路。下一批将冻结同样三组做独立复测，并汇总两批逐发牌的配对结果。 [逐局独立对照](../reports/four_finalist_tie_holdout_8101_8150/comparison.json) · [独立核验](../reports/four_finalist_tie_holdout_8101_8150/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_tie_holdout_8101_8150'
+$copy = 'reports/four_finalist_tie_holdout_8101_8150_reproduction'
+$source = 'reports/four_finalist_rank_ties_7351_8100/verification.json'
+python -B -m benchmarks.compare_four_finalist_tie_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_four_finalist_tie_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
