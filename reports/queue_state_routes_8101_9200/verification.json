@@ -1,0 +1,20 @@
+{
+  "byte_identical_reproduction": true,
+  "live_changed_routes_reproduced": {
+    "age_only": 63,
+    "age_with_peak": 49,
+    "queue_readout": 68,
+    "stats_readout": 28
+  },
+  "lock_reproduced_before_observation": true,
+  "matched_folds": 4,
+  "observation_pauses_reproduced": 77,
+  "ordered_pending_positions_reproduced": 1352,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "47e79c2c32591bb6e270e912722fc73cebf2d5af7f325f3e3c483d88fdb9960e",
+    "size_bytes": 285521
+  },
+  "reserved_deals_used": false,
+  "training_pauses_reproduced": 261
+}

@@ -7249,6 +7249,31 @@ python -B -m benchmarks.compare_peak_routed_training_deals --verification $proof
 python -B -m benchmarks.compare_peak_routed_training_deals --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 首轮待展开牌面的分流评分
+
+固定现行晋级、3,750 节点首轮和 5,000 节点整局上限，复用实际的原队列及模型分支胜负。对 261 个训练暂停和 77 个观察暂停各采集首轮暂停时队列中最靠前的四个待展开位置。两种线性读出使用相同按发牌隔离的四折，一种只用距归堆峰值展开次数与峰值归堆张数，另一种还使用四个待展开牌面的平均冻结编码。只在两路线胜负不同的发牌上拟合，以路线类别等权的二元损失和 L2 正则训练。各折的改选门槛仅用本折训练数据校准，以保住训练中的现行胜局并争取新增胜局。 [待展开牌面](../reports/queue_state_routes_8101_9200/queue_snapshots.jsonl)
+
+| 相同 261 局的折外分流 | 胜局 | 相对现行新增 | 相对现行丢失 |
+|---|---:|---|---|
+| 现行窗口 | 32 | 无 | 无 |
+| 距峰值单窗口 | 38 | 6 局 | 无 |
+| 按峰值分组的双窗口 | 38 | 6 局 | 无 |
+| 只用峰值统计的线性读出 | 31 | 无 | 9127 |
+| 加待展开牌面的线性读出 | 32 | 8246、8346、9154 | 8256、8574、9127 |
+
+固定现行模型分支后，261 局中有 38 局只有原队列可解，2 局只有模型分支可解。加牌面的原始读出识别出 32/38 局原队列独有胜局及 1/2 局模型独有胜局。只用统计的原始读出分别识别 29/38 和 2/2 局。两种读出都未通过历史改选门槛，观察前锁定现行分流。观察中全量拟合的覆盖规则保住了 8786；牌面原始评分仍偏向原队列，是它的分值未达改选门槛而保留了现行路线。两种只用峰值统计的窗口在观察均丢掉 8786。8951–9000 继续预留。 [折外与观察对照](../reports/queue_state_routes_8101_9200/comparison.json) · [权重和锁定配置](../reports/queue_state_routes_8101_9200/readouts.json)
+
+独立核验使用完整队列的前缀重采 338 个首轮暂停中的 1,352 个待展开位置，再复拟合四折，并实跑 208 个改走另一条路线的配置。同局同路线只重跑一次。权重、暂停牌面和报告逐字节一致。669 项测试通过。 [核验记录](../reports/queue_state_routes_8101_9200/verification.json)
+
+~~~powershell
+$proof = 'reports/peak_routed_training_deals_8101_9200/verification.json'
+$primary = 'reports/queue_state_routes_8101_9200'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_queue_state_routes --verification $proof --output-dir $primary
+python -B -m benchmarks.compare_queue_state_routes --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_queue_state_routes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

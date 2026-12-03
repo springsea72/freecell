@@ -198,7 +198,7 @@ def _window(rows, method):
     return best
 
 
-def _fit_routes(rows):
+def _fit_routes(rows, *, methods=promotion.METHODS):
     fits, keys = {family: dict(BASELINE) for family in (AGE, PEAK)}, {family: None for family in (AGE, PEAK)}
     pivots = sorted({row["peak_cards"] for row in rows if row["peak_cards"]})[1:]
 
@@ -214,7 +214,7 @@ def _fit_routes(rows):
             if keys[family] is None or key < keys[family]:
                 fits[family], keys[family] = rule, key
 
-    for rank, method in enumerate(promotion.METHODS):
+    for rank, method in enumerate(methods):
         best = _window(rows, method)
         consider(best, best, None, method, rank)
         for pivot in pivots:
