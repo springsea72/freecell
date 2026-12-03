@@ -138,7 +138,7 @@ def _case(source, archived, routing, output):
     return {"seed": seed, "methods": trials}
 
 
-def _summary(rows, *, splits=SPLITS):
+def _summary(rows, *, splits=SPLITS, control=CONTROL):
     methods, wins, pairs = {}, {}, {}
     for method in splits:
         trials = [row["methods"][method] for row in rows]
@@ -147,15 +147,15 @@ def _summary(rows, *, splits=SPLITS):
                            "total_expanded_nodes": sum(trial["outcome"]["total_expanded_nodes"] for trial in trials),
                            "selected_opening_limits": dict(Counter(str(trial["outcome"]["selected_opening_nodes"]) for trial in trials
                                                                   if trial["route"] == "model_branch"))}
-        if method == CONTROL:
+        if method == control:
             continue
         migrations = {}
         for row, trial in zip(rows, trials, strict=True):
-            previous, route = row["methods"][CONTROL]["route"], trial["route"]
+            previous, route = row["methods"][control]["route"], trial["route"]
             if previous != route:
                 migrations.setdefault(f"{previous}_to_{route}", []).append(row["seed"])
-        pairs[method] = {**_paired(wins[method], wins[CONTROL]), "route_migrations": migrations,
-                         "expanded_nodes_delta": methods[method]["total_expanded_nodes"] - methods[CONTROL]["total_expanded_nodes"]}
+        pairs[method] = {**_paired(wins[method], wins[control]), "route_migrations": migrations,
+                         "expanded_nodes_delta": methods[method]["total_expanded_nodes"] - methods[control]["total_expanded_nodes"]}
     return {"methods": methods, "pairs_vs_control": pairs}
 
 

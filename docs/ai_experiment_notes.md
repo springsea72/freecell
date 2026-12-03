@@ -5345,6 +5345,30 @@ python -B -m benchmarks.calibrate_paused_route_windows --verification $source --
 python -B -m benchmarks.calibrate_paused_route_windows --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 250 次分流窗口的独立 50 局
+
+首次启用 8251–8300，对照现行终端 `--fusion-two-stage` 的 2,500 次展开窗口与已冻结的 250 次展开窗口。两组使用同一冻结模型，首轮 3,750、剩余 1,250 节点，探测八候选至 20 节点、两条晋级至 50 节点，关闭附加补搜。正常终选队列累计上限 1,080 节点。归档核对 4,500 个历史发牌及冻结模型的数据分割，8301–8350 继续预留。
+
+| 8251–8300 | 现行 2,500 次窗口 | 250 次窗口 |
+| --- | ---: | ---: |
+| 解出局数 | 38 | 36 |
+| 实际展开节点 | 65,668 | 64,192 |
+| 首轮结束 | 34 | 34 |
+| 原队列续搜 | 12 | 3 |
+| 模型分支 | 4 | 13 |
+
+250 次窗口把 9 局从原队列续搜改为模型分支，丢失 8256、8286 两个胜局，少展开 1,476 个节点。8256 的原队列胜路有 124 步，改走模型分支后选坐标 19；8286 的原队列胜路有 140 步，改走模型分支后选坐标 33。两个模型终选队列均在累计 1,080 节点内未解。观察段新增胜局的效果在独立批次未复现，现行分流继续使用 2,500 次窗口。
+
+两次各实跑 100 个配置，报告和 38 份胜局轨迹逐字节一致。核验逐局重跑两组分流与搜索，另强制复跑两个胜负分歧局的两条路线。 [逐局独立对照](../reports/paused_route_window_holdout_8251_8300/comparison.json) · [独立核验](../reports/paused_route_window_holdout_8251_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_route_window_holdout_8251_8300'
+$copy = 'reports/paused_route_window_holdout_8251_8300_reproduction'
+$source = 'reports/paused_route_windows_8101_8250/verification.json'
+python -B -m benchmarks.compare_paused_route_window_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paused_route_window_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -47,10 +47,11 @@ def _inputs(verification, target):
     return routing, window, count, splits, {"observed_budget_splits": evidence, **_references(source, expected, target)}
 
 
-def _case(seed, routing, window, output, scratch):
-    archived = _terminal_case(seed, window, output, scratch, trace_method=CONTROL)
+def _case(seed, routing, window, output, scratch, budgets, candidate_decision):
+    control_method, candidate_method = budgets
+    archived = _terminal_case(seed, window, output, scratch, trace_method=control_method)
     board = FreeCellGame(seed=seed)
-    control, result, opening = observed._trial(board, routing, SPLITS[CONTROL])
+    control, result, opening = observed._trial(board, routing, budgets[control_method])
     observed._check_terminal_control(archived, control)
     paths = []
     if result.solved:
@@ -61,53 +62,48 @@ def _case(seed, routing, window, output, scratch):
             raise ValueError("the in-process control changed the terminal winning path")
         control["winning_path"] = reference
         paths.append((moves, reference))
-    candidate, result, opening = observed._trial(board, routing, SPLITS[CANDIDATE])
+    candidate, result, opening = observed._trial(board, routing, budgets[candidate_method], should_continue=candidate_decision)
     if result.solved:
-        observed._record_path(output, seed, CANDIDATE, candidate, result, opening, paths)
-    return {"seed": seed, "methods": {CONTROL: control, CANDIDATE: candidate}}
+        observed._record_path(output, seed, candidate_method, candidate, result, opening, paths)
+    return {"seed": seed, "methods": {control_method: control, candidate_method: candidate}}
+
+
+def _measure_deals(deals, routing, window, output, *, budgets=SPLITS, candidate_decision=None):
+    output.mkdir(parents=True, exist_ok=False)
+    rows = []
+    with TemporaryDirectory(dir=output) as folder:
+        scratch = Path(folder) / "trace.json"
+        for seed in deals:
+            try:
+                rows.append(_case(seed, routing, window, output, scratch, budgets, candidate_decision))
+            except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
+                raise ValueError(f"deal {seed}: {exc}") from exc
+            if len(rows) % 10 == 0:
+                print(f"compared {len(rows)}/{len(deals)} reserved deals", file=sys.stderr, flush=True)
+    return rows
 
 
 def run(verification, output):
     output = output.resolve()
     routing, window, count, splits, refs = _inputs(verification, output / "comparison.json")
     print(f"verified {count} historical deals and the untouched {DEALS[0]}–{DEALS[-1]} cohort", file=sys.stderr, flush=True)
-    output.mkdir(parents=True, exist_ok=False)
-    rows = []
-    with TemporaryDirectory(dir=output) as folder:
-        scratch = Path(folder) / "trace.json"
-        for seed in DEALS:
-            try:
-                rows.append(_case(seed, routing, window, output, scratch))
-            except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
-                raise ValueError(f"deal {seed}: {exc}") from exc
-            if len(rows) % 10 == 0:
-                print(f"compared {len(rows)}/{len(DEALS)} reserved deals", file=sys.stderr, flush=True)
+    rows = _measure_deals(DEALS, routing, window, output)
     return {"inputs": refs, "settings": SETTINGS, "historical_deals_isolated": count, "splits": splits, "deals": DEALS,
             "reserved_validation_deals": RESERVED, "cases": rows, "summary": observed._summary(rows, splits=SPLITS)}
 
 
-def verify(comparison, reproduction, target):
-    raw = comparison.read_bytes()
-    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
-        raise ValueError("expected byte-identical independent holdout comparisons")
-    report = json.loads(raw)
-    proof, _ = read_file_reference(comparison, report["inputs"]["observed_budget_splits"]["verification"])
-    routing, _, count, splits, refs = _inputs(proof, comparison)
-    rows = report["cases"]
-    if (report["inputs"] != refs or report["settings"] != SETTINGS or report["deals"] != DEALS
-            or report["reserved_validation_deals"] != RESERVED or report["historical_deals_isolated"] != count
-            or report["splits"] != splits or [row["seed"] for row in rows] != DEALS
-            or report["summary"] != observed._summary(rows, splits=SPLITS)):
-        raise ValueError("the verified inputs, reserved seeds, budget settings or summary changed")
+def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, candidate_decision=None):
+    _, candidate_method = budgets
     traces, branches = set(), 0
     for row in rows:
         seed = row["seed"]
         board = FreeCellGame(seed=seed)
-        if set(row["methods"]) != set(SPLITS):
+        if set(row["methods"]) != set(budgets):
             raise ValueError("a configuration is missing from the paired holdout")
-        for method, first_nodes in SPLITS.items():
+        for method, first_nodes in budgets.items():
             trial = row["methods"][method]
-            result, opening = observed._audit_trial(board, trial, routing, first_nodes)
+            decision = candidate_decision if method == candidate_method else None
+            result, opening = observed._audit_trial(board, trial, routing, first_nodes, should_continue=decision)
             branches += trial["route"] == "model_branch"
             if not result.solved:
                 if "winning_path" in trial:
@@ -129,10 +125,27 @@ def verify(comparison, reproduction, target):
     if any({path.relative_to(root) for path in (root / "traces").rglob("*.json")} != traces
            for root in (comparison.parent, reproduction.parent)):
         raise ValueError("the exact-replay trace inventory differs")
+    return {"model_branches_reprobed": branches, "winning_traces_exact_replayed": len(traces), "byte_identical_files": len(traces) + 1}
+
+
+def verify(comparison, reproduction, target):
+    raw = comparison.read_bytes()
+    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
+        raise ValueError("expected byte-identical independent holdout comparisons")
+    report = json.loads(raw)
+    proof, _ = read_file_reference(comparison, report["inputs"]["observed_budget_splits"]["verification"])
+    routing, _, count, splits, refs = _inputs(proof, comparison)
+    rows = report["cases"]
+    if (report["inputs"] != refs or report["settings"] != SETTINGS or report["deals"] != DEALS
+            or report["reserved_validation_deals"] != RESERVED or report["historical_deals_isolated"] != count
+            or report["splits"] != splits or [row["seed"] for row in rows] != DEALS
+            or report["summary"] != observed._summary(rows, splits=SPLITS)):
+        raise ValueError("the verified inputs, reserved seeds, budget settings or summary changed")
+    details = _audit_cases(comparison, reproduction, rows, routing)
     return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
             "summary_independently_recounted": True, "reservation_disjointness_verified": True,
             "cli_controls_recorded": len(DEALS), "terminal_configurations_reproduced": len(DEALS) * len(SPLITS),
-            "model_branches_reprobed": branches, "winning_traces_exact_replayed": len(traces), "byte_identical_files": len(traces) + 1}
+            **details}
 
 
 def main(argv=None):
