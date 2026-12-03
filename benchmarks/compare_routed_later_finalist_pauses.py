@@ -87,7 +87,7 @@ def _known_wins(source, previous):
     return paths
 
 
-def _pauses(children, indices, model, *, independent, probe_limits=OBSERVATIONS):
+def _pauses(children, indices, model, *, independent, probe_limits=OBSERVATIONS, finalist_readout=None):
     value, torch, heads = model
     observations = {str(probe): [] for probe in probe_limits}
     pending = {probe: [] for probe in probe_limits}
@@ -116,6 +116,10 @@ def _pauses(children, indices, model, *, independent, probe_limits=OBSERVATIONS)
         updated = score_pending_openings_with_readout(states, value, torch, heads[str(SECOND_PROBE_NODES)])
         for (record, _), first, second in zip(batch, frozen, updated, strict=True):
             record["frozen"], record["updated"] = first, second
+        if finalist_readout is not None:
+            scores = score_pending_openings_with_readout(states, value, torch, finalist_readout)
+            for (record, _), score in zip(batch, scores, strict=True):
+                record["learned"] = score
     return observations
 
 

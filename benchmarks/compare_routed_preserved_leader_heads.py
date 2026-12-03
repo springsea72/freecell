@@ -79,7 +79,7 @@ def _inputs(verification, target):
     return routing, cases, review_by_seed, (value, torch, tensors), {"historical_review": evidence, "latest_holdout": new_refs}
 
 
-def _search(models, method, measured, *, require_agreement=False, preserve_frozen_leader=True):
+def _search(models, method, measured, *, require_agreement=False, preserve_frozen_leader=True, finalist_readout=None):
     value, torch, heads = models
     frozen_leader = preferred = None
 
@@ -95,7 +95,8 @@ def _search(models, method, measured, *, require_agreement=False, preserve_froze
 
     def final_scores(pending):
         nonlocal preferred
-        scores = score_pending_openings_with_readout([probe.pending for probe in pending], value, torch, heads["50"])
+        readout = heads["50"] if finalist_readout is None else finalist_readout
+        scores = score_pending_openings_with_readout([probe.pending for probe in pending], value, torch, readout)
         if require_agreement and len(pending) > 1:
             first = min(pending, key=lambda probe: (-measured[probe.position], probe.position)).position
             second, _ = min(zip(pending, scores, strict=True), key=lambda pair: (-pair[1], pair[0].position))

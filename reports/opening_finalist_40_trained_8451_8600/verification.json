@@ -1,0 +1,16 @@
+{
+  "byte_identical_reproduction": true,
+  "fixed_limit_coordinates_reproduced": 33,
+  "fixed_limit_finalist_observations_reproduced": 42,
+  "model_branches_reproduced": 14,
+  "readout_provenance_verified": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "796b5a3d680a7b083f49842a6b2454c3badf117e48fac61c6d6956484c8dc9b1",
+    "size_bytes": 260248
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 14,
+  "winning_paths_matched_to_verified_coordinates": 3
+}
