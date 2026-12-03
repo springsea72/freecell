@@ -5646,6 +5646,23 @@ python -B -m benchmarks.analyze_original_leader_holdout_successors --verificatio
 python -B -m benchmarks.analyze_original_leader_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 首步后只整理空闲格的对照
+
+合用 8301–8350 和 8351–8400 的全部 14 个实际模型分支。在首步落下后保持牌列和归堆顺序，比较原样、占用空闲格靠左、占用空闲格靠右。两种整理都按牌的键排序占用格，保留真实首步和原始坐标。每条队列分别在累计 1,080、1,250 节点下核对胜负。对整理后的每条胜路，逐步检查置换关系并映回原发牌，按坐标、对称类、入围与实际终选记录增减。此处只比较单条队列，8401–8450 继续预留。
+
+1,080 档中，原样、占用格靠左、占用格靠右均有 20 个可解坐标，对称类数分别为 6、5、5。占用格靠左在 8312 增加坐标 29，丢失 8366 唯一可解的坐标 21。占用格靠右在 8366 补回坐标 18、19、20，包含入围代表 18，同时丢失 8312 的坐标 26、27、28，其中 26 是现行终选。1,250 档三组分别有 27、24、28 个可解坐标。占用格靠左丢失 8337 的整个可解类，靠右在 8337 补回坐标 26，保住该档全部原坐标胜局。 [逐坐标与置换胜路](../reports/opening_free_cell_layouts_8301_8400/comparison.json)
+
+两次报告逐字节一致。独立固定预算核验复现 952 个原坐标和预算档组合，核对 1,904 个整理后坐标和预算档组合，逐步复放 92 条映回原坐标的胜路。 [独立核验](../reports/opening_free_cell_layouts_8301_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_free_cell_layouts_8301_8400'
+$copy = 'reports/opening_free_cell_layouts_8301_8400_reproduction'
+$first = 'reports/two_finalist_gate_successors_8301_8350/verification.json'
+$second = 'reports/routed_original_leader_successors_8351_8400/verification.json'
+python -B -m benchmarks.compare_opening_free_cell_layouts --verification $first --second-scan $second --output-dir $copy
+python -B -m benchmarks.compare_opening_free_cell_layouts --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
