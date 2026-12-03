@@ -92,6 +92,22 @@ def _partition(source, part, value, torch, *, name):
     return result
 
 
+def _finalist_trial(choices, old, labels, score, *, pause_scorers=None):
+    indices = [choice.index for choice in choices]
+    trial = search_opening_probes((choice.board for choice in choices), score, advance=dataset.ADVANCE,
+                                  second_probe_nodes=dataset.SECOND_NODES, pause_scorers=pause_scorers)
+    if (trial.phase, trial.spent, trial.limit, len(trial.second)) != ("continuation", FALLBACK_NODES, dataset.CAP, dataset.ADVANCE):
+        raise ValueError("a readout changed the fixed four-finalist budget or continuation phase")
+    first, second = _probes(choices, trial.first), _probes(choices, trial.second)
+    if (first != old["first_attempts"] or
+            [{**probe, "score": archived["score"]} for probe, archived in zip(second, old["second_attempts"], strict=True)] != old["second_attempts"]):
+        raise ValueError("a readout changed the first probe, finalist order or pause counts")
+    if any(probe.pending is None or state_dict_from_key(probe.pending.state_key) != labels[indices[probe.position]]["snapshot"]["state"]
+           for probe in trial.second):
+        raise ValueError("a readout scored a different live queue position from its verified label")
+    return trial, second
+
+
 def _evaluate_case(source, seed, deal, models, head, target):
     value, action, torch = models
     board = FreeCellGame(seed=seed)
@@ -119,17 +135,7 @@ def _evaluate_case(source, seed, deal, models, head, target):
     for method in METHODS:
         samples = []
         pause_scorers = {dataset.SECOND_NODES: partial(finalists._finalist_samples, model=value, torch=torch, records=samples)} if method == MEAN else None
-        trial = search_opening_probes((choice.board for choice in choices), learned if method == PAIRED else frozen,
-                                      advance=dataset.ADVANCE, second_probe_nodes=dataset.SECOND_NODES, pause_scorers=pause_scorers)
-        if (trial.phase, trial.spent, trial.limit, len(trial.second)) != ("continuation", FALLBACK_NODES, dataset.CAP, dataset.ADVANCE):
-            raise ValueError("a readout changed the fixed four-finalist budget or continuation phase")
-        first, second = _probes(choices, trial.first), _probes(choices, trial.second)
-        if (first != old["first_attempts"] or
-                [{**probe, "score": archived["score"]} for probe, archived in zip(second, old["second_attempts"], strict=True)] != old["second_attempts"]):
-            raise ValueError("a readout changed the first probe, finalist order or pause counts")
-        if any(probe.pending is None or state_dict_from_key(probe.pending.state_key) != labels[indices[probe.position]]["snapshot"]["state"]
-               for probe in trial.second):
-            raise ValueError("a readout scored a different live queue position from its verified label")
+        trial, second = _finalist_trial(choices, old, labels, learned if method == PAIRED else frozen, pause_scorers=pause_scorers)
         chosen = choices[trial.chosen].index
         if method == SINGLE and (second, chosen, trial.expanded) != (old["second_attempts"], old["selected_index"], old["branch_expanded_nodes"]):
             raise ValueError("the archived single-board control did not reproduce")
@@ -178,6 +184,14 @@ def _check_review_controls(source, rows, target):
                 raise ValueError("a frozen review control differs from its verified scores or result")
 
 
+def _load_head(initial, weights, torch):
+    head = deepcopy(initial).eval()
+    with torch.no_grad():
+        head.weight.copy_(torch.tensor([weights["weight"]], dtype=head.weight.dtype))
+        head.bias.copy_(torch.tensor([weights["bias"]], dtype=head.bias.dtype))
+    return head
+
+
 def run(verification, target, *, checking=False):
     source, partitions, routing, refs = _inputs(verification, target)
     models = routing._opening_models()
@@ -212,10 +226,7 @@ def run(verification, target, *, checking=False):
     weights = json.loads(frozen_bytes)
     if weights != exported:
         raise ValueError("the persisted readout differs from the deterministic fit")
-    head = deepcopy(value.model.state_value).eval()
-    with torch.no_grad():
-        head.weight.copy_(torch.tensor([weights["final"]["weight"]], dtype=head.weight.dtype))
-        head.bias.copy_(torch.tensor([weights["final"]["bias"]], dtype=head.bias.dtype))
+    head = _load_head(value.model.state_value, weights["final"], torch)
     print("froze the full fitting head; now opening the separate review labels", file=sys.stderr, flush=True)
     review = _partition(source, partitions["review"], value, torch, name="review")
     review_rows = _evaluate(source, list(review), review, models, head, target)

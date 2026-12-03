@@ -5107,6 +5107,32 @@ python -B -m benchmarks.train_four_finalist_readout --verification $source --out
 python -B -m benchmarks.train_four_finalist_readout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 四晋级终选的等权名次和
+
+沿用 49 局按发牌隔离的四折权重，以及只用该拟合集训练后冻结的全量读出。分别在 49 局折外和 25 局回顾的实际晋级队列上，将学习读出的同局名次与冻结单牌面名次、前三牌面均分名次等权相加。单项估值及名次和并列时，均按原八候选顺序。原八候选、冻结 20 节点首档、四条至 30 节点的晋级及 1,080 节点终选上限保持一致。
+
+每种单项评分先通过实际暂停队列复现，再让两种名次和从相同的四条队列选择并实际续搜。估值牌面数按独立使用该规则时的两项模型估值次数合计。8051–8100 继续预留。
+
+| 分区与指标 | 单牌面 | 前三均分 | 学习读出 | 单牌面加读出 | 均分加读出 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 拟合折外 49 局胜局 | 6 | 5 | 6 | 5 | 5 |
+| 拟合折外分支展开 | 31,712 | 30,575 | 30,729 | 31,299 | 30,807 |
+| 回顾 25 局胜局 | 4 | 5 | 4 | 5 | 3 |
+| 回顾分支展开 | 14,989 | 15,138 | 14,744 | 14,362 | 15,488 |
+| 回顾终选估值次数 | 100 | 300 | 100 | 200 | 400 |
+
+两种组合的折外胜局与前三均分相同，均漏掉单牌面解出的 7568 和学习读出解出的 7551。回顾集上，单牌面加读出保住四晋级单牌面的 4 个胜局并补回 7988，少展开 627 个节点。相对前三均分，补回 7988、8029，丢失 7901、7969。均分加读出仍解出 7988，但相对前三均分丢失 7901、7969、8036。学习读出独有的 7996 在两种组合中均未解出。
+
+两次报告逐字节一致。核验复现 222 个单项对照、98 个折外名次和配置及 50 个回顾名次和配置。独立复搜 146 条不同的已选队列，并精确复放 17 条胜路。 [逐局名次和对照](../reports/four_finalist_rank_fusion_7351_8050/comparison.json) · [独立核验](../reports/four_finalist_rank_fusion_7351_8050/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_rank_fusion_7351_8050'
+$copy = 'reports/four_finalist_rank_fusion_7351_8050_reproduction'
+$source = 'reports/four_finalist_readout_7351_8050/verification.json'
+python -B -m benchmarks.compare_four_finalist_rank_fusion --verification $source --output-dir $copy
+python -B -m benchmarks.compare_four_finalist_rank_fusion --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

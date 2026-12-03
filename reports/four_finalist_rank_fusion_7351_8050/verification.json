@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "frozen_review_rank_trials_reproduced": 50,
+  "original_component_trials_reproduced": 222,
+  "out_of_fold_rank_trials_reproduced": 98,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "48dd8e7a225a95570b6301e917ec62cf04e1582b6f5c647977cd083f06362c13",
+    "size_bytes": 1082317
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 146,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 17
+}
