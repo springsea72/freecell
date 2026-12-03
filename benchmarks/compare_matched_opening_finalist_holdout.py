@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from functools import partial
 import json
 from math import isclose
 from pathlib import Path
@@ -69,9 +70,8 @@ def _inputs(verification, target):
         "readout": refs["readout"], "frozen_manifest": frozen}
 
 
-def _candidate(board, routing):
+def _capture_candidate(board, routing, run_probes):
     get_choices = opening_fusion.opening_probe_candidates
-    search_probes = opening_probe_search.search_opening_probes
     captured_choices, captured_searches = [], []
 
     def shortlist(*args):
@@ -80,7 +80,7 @@ def _candidate(board, routing):
         return choices
 
     def probes(*args, **options):
-        result = search_probes(*args, **options, advance=ADVANCE + 1)
+        result = run_probes(*args, **options)
         captured_searches.append(result)
         return result
 
@@ -92,6 +92,10 @@ def _candidate(board, routing):
     choices, = captured_choices
     search, = captured_searches
     return live, (choices, search)
+
+
+def _candidate(board, routing):
+    return _capture_candidate(board, routing, partial(opening_probe_search.search_opening_probes, advance=ADVANCE + 1))
 
 
 def _probes(choices, attempts):
@@ -126,7 +130,7 @@ def _branch_details(captured, controls):
             "fixed_cap_searches": fixed, "shortlist_winning_indices": winners}
 
 
-def _outcome(row, live, output, scratch):
+def _outcome(row, live, output, scratch, *, method=THREE):
     result, move, branch = live.result, live.opening_move, live.opening_branch
     stage = {"first_stage_reason": live.first.reason, "peak_foundation_cards": str(live.peak_foundation_cards),
              "first_peak_expansion": str(live.first_peak_expansion)}
@@ -152,7 +156,7 @@ def _outcome(row, live, output, scratch):
                 outcome["trace"] = previous["trace"]
                 break
         else:
-            path = output / "traces" / f"seed_{row['seed']:06d}" / f"{THREE}.json"
+            path = output / "traces" / f"seed_{row['seed']:06d}" / f"{method}.json"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(raw)
             outcome["trace"] = _reference(path, raw, target)
@@ -163,19 +167,19 @@ def _outcome(row, live, output, scratch):
     return outcome
 
 
-def _summary(rows):
+def _summary(rows, *, candidate=THREE):
     methods = {}
-    for method in METHODS:
+    for method in (FROZEN, MATCHED, candidate):
         won = [row["seed"] for row in rows if row["methods"][method]["solved"]]
         methods[method] = {"solved": len(won), "winning_seeds": won,
                            "total_expanded_nodes": sum(row["methods"][method]["total_expanded_nodes"] for row in rows)}
     pairs = {}
-    for candidate, control in ((MATCHED, FROZEN), (THREE, FROZEN), (THREE, MATCHED)):
-        a, b = (methods[method] for method in (candidate, control))
-        pairs[f"{candidate}_vs_{control}"] = {**_paired(set(a["winning_seeds"]), set(b["winning_seeds"])),
+    for trial, control in ((MATCHED, FROZEN), (candidate, FROZEN), (candidate, MATCHED)):
+        a, b = (methods[method] for method in (trial, control))
+        pairs[f"{trial}_vs_{control}"] = {**_paired(set(a["winning_seeds"]), set(b["winning_seeds"])),
             "expanded_nodes_delta": a["total_expanded_nodes"] - b["total_expanded_nodes"],
             "changed_opening_seeds": [row["seed"] for row in rows
-                                      if row["methods"][candidate]["opening"] != row["methods"][control]["opening"]]}
+                                      if row["methods"][trial]["opening"] != row["methods"][control]["opening"]]}
     return {"methods": methods, "pairs": pairs, "routes": dict(Counter(row["route"] for row in rows)),
             "model_branch_seeds": [row["seed"] for row in rows if row["route"] == "model_branch"]}
 
@@ -304,17 +308,18 @@ def _check_trial(row):
     return promotions[MATCHED] != actual, sum(map(len, fixed.values()))
 
 
-def _audit_cohort(comparison, report, reproduction=None):
+def _audit_cohort(comparison, report, reproduction=None, *, candidate=THREE, check_trial=_check_trial):
     rows = report["cases"]
-    traces, expanded, wins, routes = {}, Counter(), {method: set() for method in METHODS}, Counter()
+    methods = (FROZEN, MATCHED, candidate)
+    traces, expanded, wins, routes = {}, Counter(), {method: set() for method in methods}, Counter()
     changed_promotions, fixed_count = [], 0
     for row in rows:
         seed = row["seed"]
         routes[row["route"]] += 1
-        if set(row["methods"]) != set(METHODS):
+        if set(row["methods"]) != set(methods):
             raise ValueError("a reserved deal omitted a configuration")
         if row["route"] == "model_branch":
-            changed, searches = _check_trial(row)
+            changed, searches = check_trial(row)
             fixed_count += searches
             if changed:
                 changed_promotions.append(seed)
@@ -346,7 +351,7 @@ def _audit_cohort(comparison, report, reproduction=None):
         if report["summary"]["methods"][method] != expected:
             raise ValueError("an independent win or expansion count disagrees")
     roots = (comparison.parent,) if reproduction is None else (comparison.parent, reproduction.parent)
-    if (report["summary"] != _summary(rows) or report["summary"]["routes"] != dict(routes)
+    if (report["summary"] != _summary(rows, candidate=candidate) or report["summary"]["routes"] != dict(routes)
             or report["failed_outputs_preserved"] != failures
             or any({path.relative_to(root) for path in (root / "traces").rglob("*.json")} != set(traces)
                    for root in roots)):

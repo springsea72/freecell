@@ -136,3 +136,4 @@
 /reports/matched_opening_finalist_holdout_7451_7500/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_opening_finalist_holdout_7501_7550/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_opening_final_scores_7201_7550/traces/**/*.json whitespace=cr-at-eol
+/reports/matched_opening_final_rank_holdout_7551_7600/traces/**/*.json whitespace=cr-at-eol
