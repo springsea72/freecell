@@ -1,0 +1,25 @@
+{
+  "byte_identical_files": 2,
+  "live_search_audits": {
+    "historical": {
+      "trials": 199,
+      "winning_paths_replayed": 5
+    },
+    "observed_8801_8900": {
+      "trials": 100,
+      "winning_paths_replayed": 75
+    },
+    "review_8701_8800": {
+      "trials": 38,
+      "winning_paths_replayed": 2
+    }
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "0d0e4438d5e8388a804d13375059d8aa5d1f4d19ddfb922a2742c77414e60eea",
+    "size_bytes": 369539
+  },
+  "reservation_disjointness_verified": true,
+  "selection_reproduced_before_observation": true,
+  "summary_independently_recounted": true
+}
