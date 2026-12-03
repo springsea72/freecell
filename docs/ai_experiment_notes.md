@@ -6285,6 +6285,28 @@ python -B -m benchmarks.analyze_opening_finalist_joint_root_holdout_successors -
 python -B -m benchmarks.analyze_opening_finalist_joint_root_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
 ~~~
 
+### 两批首轮暂停的双路线回查
+
+合用已观察的 8601–8650 和 8651–8700，覆盖全部 3,750 节点首轮暂停。两条路线使用相同的首轮搜索和 5,000 节点总上限。一条从暂停点继续原队列，另一条按固定的三晋级与两档联合排序实跑。保留首轮基础牌堆峰值、首次达到峰值的展开位置、距暂停的展开数，以及现行 2,500 窗口实际选择的路线。按发牌记录两条路线的预算、展开数、胜负与胜路。原规则实际选中的路线须逐局复现已归档结果。8701–8750 继续预留。
+
+100 局中 77 局首轮解出，23 局暂停。现行规则选择原队列续搜 14 局、模型分支 9 局，暂停后仅解出 8615，全批合计 78 局。双路线实跑显示 8615 两条路线均可解，8657 仅原队列可解，余下 21 局两条路线均未解。两条路线的可解集合合计可覆盖 79 局。8657 首次达到基础牌堆峰值 12 张后又展开了 2,845 个节点，超出现行 2,500 次展开窗口。 [逐局双路线记录](../reports/joint_rank_paused_routes_8601_8700/comparison.json) · [8657 的原队列胜路](../reports/opening_finalist_joint_root_successors_8651_8700/traces/seed_008657/original_queue.json)
+
+| 暂停后的路线安排 | 暂停后解出 | 23 局共计续搜展开 |
+|---|---|---:|
+| 现行 2,500 展开窗口 | 8615 | 17,948 |
+| 全部继续原队列 | 8615、8657 | 21,563 |
+| 全部走联合排序模型分支 | 8615 | 13,694 |
+
+两次报告和新增的 8615 模型分支胜路逐字节一致。独立核验复查 100 个首轮、重跑 46 次暂停后搜索，核对 23 次现行分流与归档的结果，逐步核对既有胜路并精确复放新增胜路。665 项单元测试通过。 [独立核验](../reports/joint_rank_paused_routes_8601_8700/verification.json)
+
+~~~powershell
+$primary = 'reports/joint_rank_paused_routes_8601_8700'
+$copy = 'reports/joint_rank_paused_routes_8601_8700_reproduction'
+$source = 'reports/opening_finalist_joint_root_successors_8651_8700/verification.json'
+python -B -m benchmarks.compare_joint_rank_paused_routes --verification $source --output-dir $copy
+python -B -m benchmarks.compare_joint_rank_paused_routes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
