@@ -1,0 +1,15 @@
+{
+  "byte_identical_files": 9,
+  "byte_identical_reproduction": true,
+  "fixed_budget_outcomes_reproduced": 176,
+  "holdout_model_trials_reproduced": 22,
+  "minimum_caps_verified": 4,
+  "report": {
+    "path": "successors.json",
+    "sha256": "1e83e34ccde2e1966c415c0ed7d00b70f104d027a32d0bfcec2ef51671bd7d7d",
+    "size_bytes": 213530
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 8
+}

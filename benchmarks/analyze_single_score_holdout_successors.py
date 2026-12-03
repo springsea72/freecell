@@ -53,22 +53,23 @@ def _inputs(verification, target):
     return routing, model, readout, cases, {"pooled_holdout": evidence}
 
 
-def _scan(seed, shortlist, target, *, recorded=None, duplicate=None, traces=None):
+def _scan(seed, shortlist, target, *, recorded=None, duplicate=None, traces=None, budgets=BUDGETS, share_unchanged=True):
     indices = set(shortlist)
     if recorded is None:
-        return [{**identity, "outcomes": scan._measure(seed, identity["index"], move, child, target.parent, budgets=BUDGETS)}
+        return [{**identity, "outcomes": scan._measure(seed, identity["index"], move, child, target.parent, budgets=budgets,
+                                                        share_unchanged=share_unchanged)}
                 for move, child, identity in scan._coordinates(seed) if identity["index"] in indices]
-    scan._audit_coordinates(target, duplicate, recorded, traces, budgets=BUDGETS, indices=indices)
+    scan._audit_coordinates(target, duplicate, recorded, traces, budgets=budgets, indices=indices, share_unchanged=share_unchanged)
     return recorded["successors"]
 
 
-def _minimum_caps(seed, successors, *, recorded=None):
+def _minimum_caps(seed, successors, *, recorded=None, budgets=BUDGETS):
     board = FreeCellGame(seed=seed)
     children = first.pauses._children(board, [row["index"] for row in successors])
     caps = {}
     for row in successors:
         index, failure = row["index"], 0
-        for cap in BUDGETS:
+        for cap in budgets:
             outcome = row["outcomes"][cap]
             if outcome["solved"]:
                 previous = None if recorded is None else recorded[str(index)]["minimum_nodes"]
@@ -79,13 +80,13 @@ def _minimum_caps(seed, successors, *, recorded=None):
     return caps
 
 
-def _match_selection(source, target, trial, successor):
+def _match_selection(source, target, trial, successor, *, cap=CAP):
     outcome = trial["outcome"]
-    if (outcome["node_limit"], outcome["opening_probe_phase"]) != (int(CAP), "continuation"):
-        raise ValueError("the archived finalist did not run with the shared live cap")
+    if (outcome["node_limit"], outcome["opening_probe_phase"]) != (int(cap), "continuation"):
+        raise ValueError("the archived finalist did not run with its live continuation cap")
     expected = {**outcome, **({"trace": trial["winning_path"]} if outcome["solved"] else {})}
-    cost = scan._branch_expansions(trial["probes"], successor["outcomes"][CAP]["expanded_nodes"])
-    scan._check_cli_outcome(source, target.parent, expected, {**successor, "outcome": successor["outcomes"][CAP]},
+    cost = scan._branch_expansions(trial["probes"], successor["outcomes"][cap]["expanded_nodes"])
+    scan._check_cli_outcome(source, target.parent, expected, {**successor, "outcome": successor["outcomes"][cap]},
                             trial["first_stage_expanded_nodes"], total_expanded=cost)
     return {"selected_index": successor["index"], "solved": outcome["solved"]}
 

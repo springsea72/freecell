@@ -6942,6 +6942,28 @@ python -B -m benchmarks.compare_same_pause_score_holdout --verification $proof -
 python -B -m benchmarks.compare_same_pause_score_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 首次独立 50 局的入围首步定额回查
+
+对 8901–8950 的 11 个模型分支，逐一实跑当时入围的 88 个首步坐标，分别给出 910 和 1,070 节点累计上限。两档对应独立对照两种终选方案的实际续搜预算。按归档首步逐局重现终选结果，并核对两个上限下是否有已入围胜步漏在晋级或终选。对每个解出的坐标核实最低胜步预算和少一个节点时的失败。8951–9000 继续预留。
+
+两档都只在 8932 找到可解入围首步。坐标 35、26、31、4 的最低预算分别为 712、759、744、744 个节点。原晋级名单为 13、18、4，其中只有坐标 4 在两档内均可解。其余 10 局在两档内均无可解入围首步。把上限从 910 提至 1,070 没有新增任何可解坐标。 [逐坐标回查](../reports/narrow_window_same_pause_score_successors_8901_8950/successors.json) · [坐标 4 的定额胜路](../reports/narrow_window_same_pause_score_successors_8901_8950/traces/seed_008932/move_004_nodes_910.json)
+
+| 8932 的终选评分 | 从高到低的坐标顺序 |
+|---|---|
+| 40 节点学习读出 | 18、4、13 |
+| 40 节点冻结读出 | 18、4、13 |
+| 120 节点冻结读出 | 4、13、18 |
+
+两种 40 节点读出均将坐标 18 排到首位，40 节点候选选中它后在 1,070 节点内未解。现行方案利用 120 节点估值的排序变化选中坐标 4，910 节点预算足以解出。独立核验重跑 22 次模型分支、176 个定额配置，重新检查四个最低预算及其少一节点时的失败，并精确复放八条按预算存档的胜路。667 项单元测试通过。 [独立核验](../reports/narrow_window_same_pause_score_successors_8901_8950/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_same_pause_score_holdout_8901_8950/verification.json'
+$primary = 'reports/narrow_window_same_pause_score_successors_8901_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.analyze_same_pause_score_holdout_successors --verification $proof --output-dir $copy
+python -B -m benchmarks.analyze_same_pause_score_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
