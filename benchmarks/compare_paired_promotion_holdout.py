@@ -147,7 +147,7 @@ def _diagnostics(captured):
             "applied_priority": usable}
 
 
-def _case(seed, routing, window, model, torch, output, scratch):
+def _terminal_case(seed, window, output, scratch):
     scratch.write_bytes(SENTINEL)
     route, first_stage, outcome = _measure(seed, TERMINAL_MODE, window, scratch, existing_output=SENTINEL)
     if outcome["solved"]:
@@ -156,7 +156,12 @@ def _case(seed, routing, window, model, torch, output, scratch):
         raw = scratch.read_bytes()
         path.write_bytes(raw)
         outcome["trace"] = _reference(path, raw, output / "comparison.json")
-    row = {"seed": seed, "route": route, "first_stage": first_stage, "methods": {FROZEN: outcome}}
+    return {"seed": seed, "route": route, "first_stage": first_stage, "methods": {FROZEN: outcome}}
+
+
+def _case(seed, routing, window, model, torch, output, scratch):
+    row = _terminal_case(seed, window, output, scratch)
+    route, outcome = row["route"], row["methods"][FROZEN]
     captured = _live_trials(FreeCellGame(seed=seed), routing, model, torch, capture_frozen=route == "model_branch")
     for arm, (live, _, _) in captured.items():
         measured = _outcome(row, live, output, scratch, method=arm, outside_model_control=FROZEN)

@@ -108,6 +108,15 @@ def _finalist_trial(choices, old, labels, score, *, pause_scorers=None):
     return trial, second
 
 
+def _score_head(nodes, encoder, head, torch):
+    features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
+    with torch.inference_mode():
+        scores = head(encoder(features)).flatten().tolist()
+    if not all(map(isfinite, scores)):
+        raise ValueError("the fitted readout produced a nonfinite score")
+    return scores
+
+
 def _evaluate_case(source, seed, deal, models, head, target):
     value, action, torch = models
     board = FreeCellGame(seed=seed)
@@ -124,12 +133,7 @@ def _evaluate_case(source, seed, deal, models, head, target):
     def learned(stage, nodes):
         if stage != dataset.SECOND_NODES:
             return frozen(stage, nodes)
-        features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
-        with torch.inference_mode():
-            scores = head(value.model.state_encoder(features)).flatten().tolist()
-        if not all(map(isfinite, scores)):
-            raise ValueError("the fitted readout produced a nonfinite score")
-        return scores
+        return _score_head(nodes, value.model.state_encoder, head, torch)
 
     methods = {}
     for method in METHODS:

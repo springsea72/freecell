@@ -51,10 +51,12 @@ def paused_opening_node(result, pauses):
     return pause.active, "active"
 
 
-def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
+def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers, *, probe_scorer=None):
     pending = [attempt for attempt in attempts if attempt.pending is not None]
     pause_scorer = pause_scorers.get(budget)
-    if pause_scorer is None:
+    if probe_scorer is not None:
+        scores = probe_scorer(pending)
+    elif pause_scorer is None:
         scores = score_nodes(budget, [attempt.pending for attempt in pending])
     else:
         scores = pause_scorer([searches[attempt.position][1][0] for attempt in pending])
@@ -65,8 +67,12 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers):
 
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
-                          retain_continuation=False, retain_unpromoted=False, preferred_finalist=None):
-    """Probe and resume one finalist, optionally preferring a live position from the first probes."""
+                          retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None):
+    """Probe and resume one finalist.
+
+    A finalist scorer receives only pending second probes, with their original
+    shortlist positions, and returns scores in that order.
+    """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
     if type(first_probe_nodes) is not int or first_probe_nodes < 1:
@@ -115,7 +121,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
 
     if not any(attempt.pending is not None for attempt in second):
         return OpeningProbeSearch(first, second, "exhausted", None, None, None, spent, expanded)
-    finalists = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers)
+    finalists = _rank_pending(second, second_probe_nodes, score_nodes, searches, pause_scorers, probe_scorer=finalist_scorer)
     preferred = preferred_finalist(first) if preferred_finalist is not None else None
     best = next((attempt for attempt in finalists if attempt.position == preferred), finalists[0])
     queue, pauses = searches[best.position]

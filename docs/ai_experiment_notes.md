@@ -5133,6 +5133,29 @@ python -B -m benchmarks.compare_four_finalist_rank_fusion --verification $source
 python -B -m benchmarks.compare_four_finalist_rank_fusion --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 四晋级名次和的独立 50 局
+
+首次使用预留的 8051–8100。运行前核对发牌与已有评估、拟合、回顾及冻结模型的训练和校准分区隔离。基线逐局实跑正式终端的 `--fusion-two-stage`。两个候选沿用原路由、八候选与 20 节点冻结首档，选择四条队列探测至 30 节点。候选终选分别使用单牌面冻结估值，以及同一暂停牌面上单牌面与冻结读出的等权名次和。每项评分及名次和并列时沿用原八候选顺序。三组关闭补搜，全局上限为 5,000 节点，完成探测后所选队列累计上限为 1,080 节点。8101–8150 继续预留。
+
+| 独立 50 局 | 现行两晋级 | 四晋级单牌面 | 四晋级名次和 |
+| --- | ---: | ---: | ---: |
+| 解出发牌 | 34 | 34 | 34 |
+| 实际展开节点 | 82,968 | 83,084 | 82,956 |
+| 首档估值次数 | 40 | 40 | 40 |
+| 终选估值次数 | 10 | 20 | 40 |
+
+三组胜局逐局一致。32 局在首轮结束，13 局走原队列续搜，5 局进入模型分支且均未解出。8065 的可解坐标 10 和 8088 的可解坐标 15 都进入三组终选。三组在 8065 选坐标 20，在 8088 选坐标 27。8088 的坐标 15 与 27 名次和均为 3，原八候选顺序把坐标 27 排在前面。名次和相对四晋级单牌面只改选 8057，该局仍未解出，少展开 128 个节点。相对现行两晋级，名次和少展开 12 个节点。
+
+两次各实跑 150 个配置，报告与 34 份胜局轨迹逐字节一致。独立核验复搜 40 条原坐标候选和 9 条不同的终选队列，精确复放 34 份胜路。 [逐局独立对照](../reports/four_finalist_rank_holdout_8051_8100/comparison.json) · [独立核验](../reports/four_finalist_rank_holdout_8051_8100/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_rank_holdout_8051_8100'
+$copy = 'reports/four_finalist_rank_holdout_8051_8100_reproduction'
+$source = 'reports/four_finalist_rank_fusion_7351_8050/verification.json'
+python -B -m benchmarks.compare_four_finalist_rank_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_four_finalist_rank_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

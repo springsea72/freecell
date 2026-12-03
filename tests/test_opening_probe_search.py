@@ -76,6 +76,20 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         result = search_opening_probes((child,), self._score, preferred_finalist=unexpected)
         self.assertEqual(("first_probe_win", 0, FIRST_PROBE_NODES), (result.phase, result.chosen, result.limit))
 
+    def test_finalist_scorer_uses_original_positions_for_ties(self):
+        def score(stage, nodes):
+            self.assertEqual(stage, FIRST_PROBE_NODES)
+            return list(range(len(nodes)))
+
+        def score_finalists(attempts):
+            self.assertEqual([7, 6], [attempt.position for attempt in attempts])
+            self.assertTrue(all(attempt.pending is not None for attempt in attempts))
+            return [0.0, 0.0]
+
+        result = search_opening_probes(self.children, score, finalist_scorer=score_finalists)
+        self.assertEqual((6, 1080), (result.chosen, result.limit))
+        self.assertEqual(solve(self.children[6], result.limit, PROBE_DEPTH, collapse_symmetries=True), result.result)
+
     def test_custom_scorer_gets_full_snapshot_at_its_stage_and_final_resume_skips_observation(self):
         reference = search_opening_probes(self.children, self._score)
         for stage in (FIRST_PROBE_NODES, SECOND_PROBE_NODES):
