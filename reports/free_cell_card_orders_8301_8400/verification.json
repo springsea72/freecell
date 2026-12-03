@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "card_ordered_layout_budgets_verified": 11424,
+  "followup_candidates": [],
+  "mapped_winning_paths_replayed": 516,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "dab324cf6c0f140b5280e33c4600dd501382c96a5dce023bbd6bd23a7d7d5fcd",
+    "size_bytes": 3042651
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}

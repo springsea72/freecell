@@ -22,11 +22,12 @@ SETTINGS = {**layouts.SETTINGS, "move_tie_break": "free_cell_source_card_key_bef
             "affected_moves": [MoveType.FREE_TO_HOME.name, MoveType.FREE_TO_COL.name]}
 
 
-def _card_order(moves, state_key, previous_move):
+def _card_order(moves, state_key, previous_move, *, card_key=None):
     def key(move):
         priority = solver._move_priority(move, state_key, previous_move)
         if move.move_type in (MoveType.FREE_TO_HOME, MoveType.FREE_TO_COL):
-            return (*priority[:-2], state_key[1][move.from_idx], priority[-1])
+            card = state_key[1][move.from_idx]
+            return (*priority[:-2], card if card_key is None else card_key(card), priority[-1])
         return priority
 
     return sorted(moves, key=key)

@@ -5679,6 +5679,30 @@ python -B -m benchmarks.compare_free_cell_move_ties --verification $source --out
 python -B -m benchmarks.compare_free_cell_move_ties --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 空闲格同优先级动作的四种牌顺序
+
+沿用 8301–8400 的 14 个模型分支、476 个合法首步、三种空闲格布局和 1,080、1,250 两档。对空闲格起手的同优先级动作比较花色优先、点数优先各自的升序和降序。花色升序沿用牌键的 `CLUBS`、`DIAMONDS`、`HEARTS`、`SPADES` 顺序，降序反转整组牌键。两档都要求布局间胜负与计数一致，并保留全部原坐标胜局。满足这两项且补回可解坐标，或两档合计减少展开，才进入完整求解流程复测。8401–8450 继续预留。
+
+| 排序 | 1,080 档可解坐标 | 1,250 档可解坐标 | 两档展开变化 |
+| --- | ---: | ---: | ---: |
+| 现行坐标顺序 | 20 | 27 | 0 |
+| 花色升序 | 20 | 24 | +1,238 |
+| 花色降序 | 16 | 28 | −2,773 |
+| 点数升序 | 12 | 28 | −13,632 |
+| 点数降序 | 20 | 24 | +11,727 |
+
+四种牌顺序的胜负和搜索计数在三种布局之间均逐坐标一致。花色降序在 1,250 档保住全部原坐标胜局并补回 8337 的坐标 26，但在 1,080 档丢失 8312 的 10–13 和 8366 的 21。点数升序在 1,250 档补回 8346 的 20–23，但丢失 8337 的 27–29，包括原终选 28。四种牌顺序均未通过保留全部原坐标胜局的条件。 [逐坐标和排序汇总](../reports/free_cell_card_orders_8301_8400/comparison.json)
+
+两次报告逐字节一致。独立固定预算核验逐一对齐 11,424 个排序、坐标、布局和预算组合，复放 516 条映回原坐标的胜路。报告保留逐坐标计数及每种排序完整结果的摘要，复跑会重建并核对所有映回走法。 [独立核验](../reports/free_cell_card_orders_8301_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/free_cell_card_orders_8301_8400'
+$copy = 'reports/free_cell_card_orders_8301_8400_reproduction'
+$source = 'reports/free_cell_move_ties_8301_8400/verification.json'
+python -B -m benchmarks.compare_free_cell_card_orders --verification $source --output-dir $copy
+python -B -m benchmarks.compare_free_cell_card_orders --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
