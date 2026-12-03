@@ -58,9 +58,9 @@ def _outcome(result, limit, expanded, opening):
             "path_length": len(result.moves) + int(opening is not None) if result.solved else 0}
 
 
-def _trial(board, routing, first_nodes, *, should_continue=None):
+def _trial(board, routing, first_nodes, *, should_continue=None, run_probes=search_opening_probes):
     fallback = TOTAL_NODES - first_nodes
-    probes = partial(search_opening_probes, fallback_nodes=fallback)
+    probes = partial(run_probes, fallback_nodes=fallback)
     live, captured = _capture_candidate(board, routing, probes, first_stage_nodes=first_nodes, fallback_nodes=fallback,
                                         should_continue=should_continue)
     trial = {"route": live.route, "first_stage_expanded_nodes": live.first.expanded_nodes,
@@ -181,7 +181,7 @@ def run(verification, output):
             "cases": rows, "summary": _summary(rows)}
 
 
-def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None):
+def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None, run_probes=search_opening_probes):
     stats = FoundationStats()
     first = solve(board, first_nodes, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats)
     stage = _first_stage(first, stats.peak_cards, stats.first_peak_expansion)
@@ -202,7 +202,8 @@ def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None):
             raise ValueError("the root search outcome does not match the independent search")
         return terminal, None
 
-    reprobed, terminal, opening = _trial(board, routing, first_nodes, should_continue=should_continue)
+    reprobed, terminal, opening = _trial(board, routing, first_nodes, should_continue=should_continue,
+                                         run_probes=run_probes)
     if {key: value for key, value in trial.items() if key != "winning_path"} != reprobed:
         raise ValueError("the live shortlist, probes or selected outcome did not reproduce")
     _audit_opening_branch(board, trial, terminal, opening, first.expanded_nodes, TOTAL_NODES - first_nodes)

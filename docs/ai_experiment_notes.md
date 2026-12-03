@@ -5547,6 +5547,23 @@ python -B -m benchmarks.calibrate_two_finalist_score_gate --verification $source
 python -B -m benchmarks.calibrate_two_finalist_score_gate --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 两晋级冻结分差门槛的独立 50 局
+
+首次启用 8301–8350。以现行 `--fusion-two-stage` 为基线，候选复用归档的全量成对读出和 0.02 门槛。两组保持 5,000 节点总上限、3,750 节点首轮和 2,500 次展开分流窗口。模型分支从八个首步探测至 20 节点，沿冻结评分选两条队列续至 50 节点。只有两条队列皆暂停且冻结值之差至多为 0.02 时，候选才用成对读出终选。完整探测后所选队列的累计上限为 1,080 节点。预先约定候选须保住所有基线胜局并至少新增一局，才进入后续采用评估。8351–8400 继续预留。
+
+两组解出相同的 35 局，累计都展开 77,307 个节点。33 局止于首轮、10 局继续原队列、7 局进入模型分支。模型分支中只有 8312 解出。7 局的冻结分差都超过 0.02，最小的是 8346 的 0.05751，最大的是 8324 的 0.23448。门槛没有触发改选，候选未达到新增胜局的条件。 [逐局对照](../reports/two_finalist_score_gate_holdout_8301_8350/comparison.json)
+
+两次运行的报告及 35 份胜局轨迹逐字节一致。核验重新运行 100 个配置，重跑两组的 14 条所选模型队列，并精确重放 35 条胜路。 [独立核验](../reports/two_finalist_score_gate_holdout_8301_8350/verification.json)
+
+~~~powershell
+$primary = 'reports/two_finalist_score_gate_holdout_8301_8350'
+$copy = 'reports/two_finalist_score_gate_holdout_8301_8350_reproduction'
+$gate = 'reports/two_finalist_score_gate_7201_8300/verification.json'
+$prior = 'reports/paused_route_window_holdout_8251_8300/verification.json'
+python -B -m benchmarks.compare_two_finalist_score_gate_holdout --verification $gate --previous-holdout $prior --output-dir $copy
+python -B -m benchmarks.compare_two_finalist_score_gate_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

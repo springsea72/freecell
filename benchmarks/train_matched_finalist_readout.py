@@ -138,23 +138,28 @@ def _folds(manifest):
              "training_seeds": sorted(all_seeds.difference(ordered[index::SETTINGS["folds"]]))} for index in range(SETTINGS["folds"])]
 
 
+def _search_with_final_head(boards, raw_score, *, head, encoder, torch, max_frozen_gap=None, **options):
+    def score(stage, nodes):
+        if stage != SECOND_PROBE_NODES or head is None:
+            return raw_score(stage, nodes)
+        if max_frozen_gap is not None:
+            frozen = raw_score(stage, nodes)
+            if len(frozen) != 2 or max(frozen) - min(frozen) > max_frozen_gap:
+                return frozen
+        features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
+        with torch.inference_mode():
+            scores = head(encoder(features)).flatten().tolist()
+        if not all(map(isfinite, scores)):
+            raise ValueError("the learned final scorer produced nonfinite scores")
+        return scores
+
+    return search_opening_probes(boards, score, **options)
+
+
 def _probe(board, routing, head, encoder, torch, *, should_continue=None, max_frozen_gap=None):
     def run(boards, raw_score, **options):
-        def score(stage, nodes):
-            if stage != SECOND_PROBE_NODES or head is None:
-                return raw_score(stage, nodes)
-            if max_frozen_gap is not None:
-                frozen = raw_score(stage, nodes)
-                if max(frozen) - min(frozen) > max_frozen_gap:
-                    return frozen
-            features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
-            with torch.inference_mode():
-                scores = head(encoder(features)).flatten().tolist()
-            if not all(map(isfinite, scores)):
-                raise ValueError("the learned final scorer produced nonfinite scores")
-            return scores
-
-        return search_opening_probes(boards, score, **options)
+        return _search_with_final_head(boards, raw_score, head=head, encoder=encoder, torch=torch,
+                                       max_frozen_gap=max_frozen_gap, **options)
 
     live, (choices, probe) = _capture_candidate(board, routing, run, should_continue=should_continue)
     if (live.route != "model_branch" or probe.phase != "continuation" or probe.spent != FALLBACK_NODES

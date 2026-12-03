@@ -17,6 +17,7 @@ from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from game_model import FreeCellGame
+from opening_probe_search import search_opening_probes
 
 
 CONTROL, CANDIDATE = observed.CONTROL, "first_3500"
@@ -47,7 +48,7 @@ def _inputs(verification, target):
     return routing, window, count, splits, {"observed_budget_splits": evidence, **_references(source, expected, target)}
 
 
-def _case(seed, routing, window, output, scratch, budgets, candidate_decision):
+def _case(seed, routing, window, output, scratch, budgets, candidate_decision, *, candidate_probes=search_opening_probes):
     control_method, candidate_method = budgets
     archived = _terminal_case(seed, window, output, scratch, trace_method=control_method)
     board = FreeCellGame(seed=seed)
@@ -62,20 +63,23 @@ def _case(seed, routing, window, output, scratch, budgets, candidate_decision):
             raise ValueError("the in-process control changed the terminal winning path")
         control["winning_path"] = reference
         paths.append((moves, reference))
-    candidate, result, opening = observed._trial(board, routing, budgets[candidate_method], should_continue=candidate_decision)
+    candidate, result, opening = observed._trial(board, routing, budgets[candidate_method], should_continue=candidate_decision,
+                                                 run_probes=candidate_probes)
     if result.solved:
         observed._record_path(output, seed, candidate_method, candidate, result, opening, paths)
     return {"seed": seed, "methods": {control_method: control, candidate_method: candidate}}
 
 
-def _measure_deals(deals, routing, window, output, *, budgets=SPLITS, candidate_decision=None):
+def _measure_deals(deals, routing, window, output, *, budgets=SPLITS, candidate_decision=None,
+                   candidate_probes=search_opening_probes):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder) / "trace.json"
         for seed in deals:
             try:
-                rows.append(_case(seed, routing, window, output, scratch, budgets, candidate_decision))
+                rows.append(_case(seed, routing, window, output, scratch, budgets, candidate_decision,
+                                  candidate_probes=candidate_probes))
             except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
                 raise ValueError(f"deal {seed}: {exc}") from exc
             if len(rows) % 10 == 0:
@@ -92,7 +96,8 @@ def run(verification, output):
             "reserved_validation_deals": RESERVED, "cases": rows, "summary": observed._summary(rows, splits=SPLITS)}
 
 
-def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, candidate_decision=None):
+def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, candidate_decision=None,
+                 candidate_probes=search_opening_probes):
     _, candidate_method = budgets
     traces, branches = set(), 0
     for row in rows:
@@ -103,7 +108,9 @@ def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, can
         for method, first_nodes in budgets.items():
             trial = row["methods"][method]
             decision = candidate_decision if method == candidate_method else None
-            result, opening = observed._audit_trial(board, trial, routing, first_nodes, should_continue=decision)
+            run_probes = candidate_probes if method == candidate_method else search_opening_probes
+            result, opening = observed._audit_trial(board, trial, routing, first_nodes, should_continue=decision,
+                                                     run_probes=run_probes)
             branches += trial["route"] == "model_branch"
             if not result.solved:
                 if "winning_path" in trial:
