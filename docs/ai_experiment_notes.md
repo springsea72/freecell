@@ -5836,6 +5836,29 @@ python -B -m benchmarks.train_refreshed_opening_pause_heads --verification $sour
 python -B -m benchmarks.train_refreshed_opening_pause_heads --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 更新两档读出的 350 局实跑
+
+对照已观察的 8101–8450。三组共用冻结编码器、5,000 节点总上限、3,750 节点首轮、2,500 次展开分流窗口及原八候选。20 节点评分决定两个晋级位，50 节点评分决定续搜哪条队列。两档分别全用冻结、历史或更新评分，同分按原入围顺序。两条晋级队列均完成探测时，终选队列累计上限为 1,080。224 局止于首轮，76 局续搜原队列，50 局进入模型分支。两个候选均实跑模型分支，非模型路线逐局独立复查。按至少新增一局且保留全部现行胜局筛选后续候选，8451–8500 继续预留。
+
+| 范围 | 局数 | 冻结 | 历史 | 更新 |
+| --- | ---: | ---: | ---: | ---: |
+| 已观察全批 | 350 | 242 | 241 | 245 |
+| 参与更新版拟合的发牌 | 14 | 1 | 1 | 3 |
+| 其余已观察发牌 | 336 | 241 | 240 | 242 |
+| 8401–8450 已观察复核批 | 50 | 37 | 38 | 38 |
+
+历史版新增 8327、8449，丢失 8106、8199、8312，全批多展开 1,985 个节点。更新版保住 8106、8312，新增 8250、8327、8365、8449，只丢失 8199，少展开 649 个节点，其中 8327、8365 参与过更新版拟合。其余 336 局用更新版新增 8250、8449，丢失 8199，少展开 379 个节点。8199 的冻结胜步 22 未被两组学习读出晋级，两组均晋级 26、14。两版学习都实跑复现 8449 的晋级坐标 5、33 和终选坐标 5。全批两版均未达到后续采用评估条件。 [逐局对照与拟合集合](../reports/routed_refreshed_opening_heads_8101_8450/comparison.json)
+
+两次报告与 4 份新增胜路逐字节一致。独立核验重跑 350 个基线和 100 个学习模型配置，精确重放全部新增胜路，并核对 5 个模型分支的实跑与回算、14 局拟合交集。集中维护重跑双路线回查、读出更新和本次实跑的核验入口，核对 285 个不同的文件引用，清理 3 份复跑报告、2 份权重和数据副本及 27 份重复轨迹。 661 项单元测试通过。 [独立核验](../reports/routed_refreshed_opening_heads_8101_8450/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_refreshed_opening_heads_8101_8450'
+$copy = 'reports/routed_refreshed_opening_heads_8101_8450_reproduction'
+$source = 'reports/refreshed_opening_pause_heads_8401_8450/verification.json'
+python -B -m benchmarks.compare_routed_refreshed_opening_heads --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_refreshed_opening_heads --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

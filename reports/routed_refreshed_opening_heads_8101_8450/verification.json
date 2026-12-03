@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 5,
+  "byte_identical_reproduction": true,
+  "learned_model_trials_reproduced": 100,
+  "new_winning_traces_exact_replayed": 4,
+  "observed_controls_reproduced": 350,
+  "observed_updated_fit_overlap_verified": 14,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a9a3a372228d4811c10f57d77484b548349ab5dbe5f02ff4a88f11867ba4725c",
+    "size_bytes": 1468061
+  },
+  "reservation_disjointness_verified": true,
+  "retrospective_model_branches_matched": 5,
+  "summary_independently_recounted": true
+}
