@@ -102,8 +102,8 @@ def _partition(source, partition):
     return groups
 
 
-def _fit_inputs(groups, model, stage, torch):
-    cap = str(CAPS[stage])
+def _fit_inputs(groups, model, stage, torch, *, cap=None):
+    cap = str(CAPS[stage] if cap is None else cap)
     deals = {}
     for seed, rows in groups.items():
         snapshots = [row["snapshots"][stage] for row in rows]

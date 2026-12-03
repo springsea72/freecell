@@ -221,3 +221,4 @@
 /reports/narrow_window_staged_finalist_scores_8101_8950/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_staged_finalist_budget_labels_8101_8950/*.jsonl -text
 /reports/narrow_window_staged_finalist_budget_labels_8101_8950/traces/**/*.json whitespace=cr-at-eol
+/reports/narrow_window_current_budget_readouts_8101_8950/traces/**/*.json whitespace=cr-at-eol

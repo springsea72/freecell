@@ -1,0 +1,27 @@
+{
+  "byte_identical_files": 20,
+  "fixed_results_reproduced": 828,
+  "live_opening_branches": {
+    "current_joint": {
+      "trials": 276,
+      "winning_paths": 7
+    },
+    "fitted_40_frozen_120": {
+      "trials": 276,
+      "winning_paths": 8
+    },
+    "fitted_agreement": {
+      "trials": 276,
+      "winning_paths": 7
+    }
+  },
+  "lock_reproduced_before_observation": true,
+  "out_of_fold_decisions_reproduced": 199,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "fbb4cbde4c39258b688a1d851288acdb3d8bbd32680a679f4c06e82e81753e5e",
+    "size_bytes": 321950
+  },
+  "reserved_deals_used": false,
+  "winning_traces_exact_replayed": 17
+}

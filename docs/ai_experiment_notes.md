@@ -7040,6 +7040,33 @@ python -B -m benchmarks.train_staged_finalist_budget_values --verification $proo
 python -B -m benchmarks.train_staged_finalist_budget_values --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 现行 910 节点的终选回查
+
+固定现行最右空闲格代表、八入围、三晋级、40 与 120 节点的牌面采样及整局 5,000 节点。对 199 个历史暂停和 77 个观察暂停中的 828 个晋级坐标实跑现行的 910 节点上限，复用已核验的暂停牌面训练新的 40、120 节点读出。历史 9 局提供 18 对监督，四折验证各含 6、4、4、4 对。两个头均从冻结估值出发，每局的折外评分都由该局以外的训练发牌拟合。
+
+| 终选方法 | 历史胜负对排对 | 历史终选命中 | 三组观察终选命中合计 |
+|---|---:|---:|---:|
+| 现行 40 与 120 节点联合排名 | 11/18 | 3 | 4 |
+| 120 节点冻结评分 | 11/18 | 4 | 3 |
+| 新 40 节点评分与 120 节点冻结评分联合 | 13/18 | 4 | 4 |
+| 两个新读出同意时改选 | 11/18 | 3 | 4 |
+
+新 40 节点联合排名补回 8250、8471，丢掉 8246。两个新读出同意才改选的规则改变了 21 局历史终选，胜局集合与现行相同。历史锁定保留现行方案；77 局观察只作复核。观察组有 7 局的晋级名单含胜步，现行命中 4 局。未命中的 8808 由现行分流中的原队列解出，8830、8840 仍是可改进的模型分支。两种候选均保住 8863 与 8932，也均未解出 8830、8840；8951–9000 继续预留。 [比较报告](../reports/narrow_window_current_budget_readouts_8101_8950/comparison.json) · [固定上限逐候选胜负](../reports/narrow_window_current_budget_readouts_8101_8950/outcomes.json)
+
+两次固定搜索与独立续搜核验的定额标签、历史锁定权重、报告和 17 条胜路逐字节一致。核验另通过开局搜索入口重跑现行方案和两种新组合共 828 个分支，核对晋级、终选、预算和续搜结果。668 项测试通过。 [独立核验](../reports/narrow_window_current_budget_readouts_8101_8950/verification.json)
+
+第三个交付后，集中复跑分阶段标签、三档成对读出与本轮核验，校验 71 个不同的文件引用。清理 65 份与正式归档逐字节一致的副本，其中包含 55 条胜路。同步 README、实验记录和项目交接。
+
+~~~powershell
+$proof = 'reports/narrow_window_staged_finalist_budget_labels_8101_8950/verification.json'
+$encoder = 'reports/initial_opening_value_frozen_4401_4450/manifest.json'
+$primary = 'reports/narrow_window_current_budget_readouts_8101_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_current_budget_finalist_readouts --verification $proof --encoder-manifest $encoder --output-dir $primary
+python -B -m benchmarks.compare_current_budget_finalist_readouts --verification $proof --encoder-manifest $encoder --output-dir $copy
+python -B -m benchmarks.compare_current_budget_finalist_readouts --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
