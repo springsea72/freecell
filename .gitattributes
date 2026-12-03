@@ -209,3 +209,4 @@
 /reports/narrow_window_promotion_expansion_8101_8800/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_historical_finalists_8101_8700/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_single_score_finalists_8101_8800/traces/**/*.json whitespace=cr-at-eol
+/reports/narrow_window_single_score_holdout_8801_8850/traces/**/*.json whitespace=cr-at-eol

@@ -6658,6 +6658,29 @@ python -B -m benchmarks.compare_single_score_finalists --history-verification $h
 python -B -m benchmarks.compare_single_score_finalists --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 40 节点单档终选的首次独立 50 局
+
+从历史锁定记录核对 40 节点单档与联合排序后，首次启用 8801–8850。两组从初始牌面运行同一 3,750 节点首轮、5,000 节点总预算和 2,500 次展开的分流窗口。模型分支沿用最右空闲格八候选、20 节点三晋级、120 节点探测和 910 节点终选上限。按发牌核对与 5,050 个历史观察发牌、固定检查点及两份实际读出的 73 局和 123 局拟合集隔离。8851–8900 继续预留。
+
+| 终选方式 | 50 局解出 | 累计展开 | 首轮路线 | 原队列续搜 | 模型分支 |
+|---|---:|---:|---:|---:|---:|
+| 联合排序 | 35 | 78,802 | 33 | 9 | 8 |
+| 40 节点单档 | 36 | 78,266 | 33 | 9 | 8 |
+
+两组逐局分流一致。四局改变终选，8826、8835、8843 两组均未解。8830 的两组晋级名单同为 21、35、13，联合排序选中坐标 21 后未解，40 节点单档选中 13，累计生成 837 个节点解出，胜路 98 步。单档保住联合排序的全部胜局，多解一局，累计少展开 536 个节点。固定的两套评分达到启用下一批复测的条件。 [首批逐局对照](../reports/narrow_window_single_score_holdout_8801_8850/comparison.json) · [8830 胜路](../reports/narrow_window_single_score_holdout_8801_8850/traces/seed_008830/score_40.json)
+
+两次报告及 36 条胜路逐字节一致。独立核验重跑 100 个配置和 16 次模型分支，精确复放全部胜路。665 项单元测试通过。 [独立核验](../reports/narrow_window_single_score_holdout_8801_8850/verification.json)
+
+集中维护复跑全历史终选、单档终选和独立 50 局的三个核验入口，校验 67 个不同文件引用，清理逐字节一致的三份复跑报告、一份锁定记录和 53 条胜路副本，并同步项目文档。
+
+~~~powershell
+$proof = 'reports/narrow_window_single_score_finalists_8101_8800/verification.json'
+$primary = 'reports/narrow_window_single_score_holdout_8801_8850'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_single_score_finalist_holdout --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_single_score_finalist_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
