@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "lock_reproduced_before_observation": true,
+  "matched_folds_reproduced": 4,
+  "reduced_model_trials_replayed": 851,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "6b974cd7338ac82e4f0a4e066ea07942f018f13697130f66753558130ce64433",
+    "size_bytes": 584189
+  },
+  "reserved_deals_used": false,
+  "root_preview_caps_replayed": 854
+}

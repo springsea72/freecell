@@ -160,11 +160,11 @@ def _from_score(row, score, margin):
     return MODEL, (row["model"][CURRENT]["outcome"] or {}).get("solved", False)
 
 
-def _choose_margin(rows, scores):
+def _choose_margin(rows, scores, *, decide=_from_score):
     margins = {0.0, *(nextafter(abs(value), float("inf")) for value in scores.values() if value)}
     qualified = []
     for margin in sorted(margins):
-        predictions = {row["seed"]: _from_score(row, scores[row["seed"]], margin) for row in rows}
+        predictions = {row["seed"]: decide(row, scores[row["seed"]], margin) for row in rows}
         result = peak._summary(rows, predictions)
         if result["added"] and not result["lost"]:
             qualified.append((-len(result["added"]), len(result["route_changes"]), -margin))

@@ -7331,6 +7331,34 @@ python -B -m benchmarks.measure_augmented_route_limits --verification $source --
 python -B -m benchmarks.measure_augmented_route_limits --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 原队列短试探的分流对照
+
+固定现行三晋级模型和整局 5,000 节点上限，沿用 350 个训练暂停及原来的按发牌隔离四折。从 3,750 节点暂停继续同一条原队列，分别追加 20、40 个保留节点，并采集两次暂停时四个待展开牌面。每档分别用该档牌面和首轮特征加变化量拟合评分。复用未试探时的统计评分和队列评分作对照。 [逐局试探与定额结果](../reports/short_queue_route_previews_8101_9500/preview_trials.jsonl)
+
+试探阶段解出的发牌直接计作原队列胜局。选择原队列时继续复用现有队列，选择模型时从原有 1,250 节点中扣除已分配的试探上限，实跑 1,230 或 1,210 节点的模型分支。评分拟合和改选门槛使用各自训练折内的可用预算与胜负。每种评分未找到可保护现行胜局且有新增胜局的改选门槛时，该折直接使用现行分流。训练后先锁定配置，再采集和复核 8701–8950 的 77 个已观察暂停。8951–9000 继续预留。 [对照结果](../reports/short_queue_route_previews_8101_9500/comparison.json) · [权重和锁定配置](../reports/short_queue_route_previews_8101_9500/readouts.json)
+
+| 评分方案 | 350 个训练暂停的折外胜局 | 相对现行新增 | 相对现行丢失 | 77 个观察暂停的胜局 |
+| --- | ---: | --- | --- | ---: |
+| 现行窗口 | 42 | — | — | 9 |
+| 未试探的统计评分 | 41 | — | 9127 | 9 |
+| 未试探的队列评分 | 43 | 8246、8346、9005 | 8574、9127 | 9 |
+| 20 节点队列评分 | 42 | 8246 | 9127 | 7 |
+| 20 节点变化量评分 | 42 | 8346、9376 | 8256、9165 | 7 |
+| 40 节点队列评分 | 41 | 8246 | 8574、9127 | 9 |
+| 40 节点变化量评分 | 39 | 8346、9376 | 8256、9127、9165、9372、9389 | 6 |
+
+两档试探均保留了四条训练模型胜路达到所需上限的空间。观察中的 8762、8786 仍选中同一首步，模型终选上限从 910 降至 890 后两局均未解。40 节点队列评分在全训练数据上未找到改选门槛，观察组直接用现行分流，因此保有 9 个胜局。四种试探评分均未通过折外门槛，继续采用现行窗口。
+
+独立核验重拟合四折，逐局对照 854 个原队列续搜与新建队列的暂停结果，并重跑 851 个缩减预算的模型分支。9269 在两档都由原队列先解出，8478 在 40 节点档先解出，这三项直接采用原队列结果。对照、采集记录及锁定权重均逐字节复现，669 项测试通过。 [独立核验](../reports/short_queue_route_previews_8101_9500/verification.json)
+
+~~~powershell
+$source = 'reports/augmented_route_limits_8101_9500/verification.json'
+$primary = 'reports/short_queue_route_previews_8101_9500'
+$copy = 'reports/short_queue_route_previews_8101_9500_reproduction'
+python -B -m benchmarks.compare_short_queue_route_previews --verification $source --output-dir $copy
+python -B -m benchmarks.compare_short_queue_route_previews --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
