@@ -9,11 +9,15 @@ from threading import Lock
 
 from artifact_integrity import file_fingerprint, read_file_reference, same_file_path
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, OpeningBranchResult, TAIL_EXPANSIONS
+from opening_probe_search import FIRST_PROBE_NODES, score_opening_promotion
 from solver import DEFAULT_SEARCH_PRIORITY, SolveResult
 
 
 FUSION_TAIL_EXPANSIONS = 2500
 MATCHED_OPENING_READOUT_SHA256 = "49ca86a8f775bd6306d30ab7ecff27e40d9295fc590589f3d5f870cb06853cc3"
+OPENING_FINALIST_60_REPORT_SHA256 = "1146299e05d9d300546ad5d2e4de63e18b56cf5aee88823a722fbf8e4216f55a"
+OPENING_FINALIST_60_READOUT_SHA256 = "8e58bb8dddf6626230057b6296431bd4ce36d8de8f427737b3aa1e496ea72522"
+OPENING_FINALIST_60_NODES = 60
 CHECKPOINT_DIGESTS = {
     "frozen": "7caa932773ea853045ac6db79dfe097a5234222c449ee00ca3b837358a7a8c06",
     "shared_encoder": "30f3c79d1fdac77d4b836195ebd44e3d13347c4258dd0e8847981ed29ece62d6",
@@ -26,6 +30,7 @@ class FusionRouting:
     value_checkpoint: Path
     input_paths: tuple[Path, ...]
     first_probe_readout: tuple[tuple[float, ...], float] | None = None
+    opening_finalist_60: bool = False
     _model_lock: Lock = field(default_factory=Lock, init=False, compare=False, repr=False)
     _models: tuple | None = field(default=None, init=False, compare=False, repr=False)
 
@@ -61,7 +66,7 @@ class FusionRouting:
 
     def search_opening(self, board, *, cancel_requested=None, retain_continuation=False):
         from opening_fusion import opening_probe_candidates, score_pending_openings, score_pending_openings_with_readout
-        from opening_probe_search import FIRST_PROBE_NODES, search_opening_probes
+        from opening_probe_search import search_opening_probes
 
         value, scorer, torch = self._opening_models()
         choices = opening_probe_candidates(board, value, scorer, torch)
@@ -77,22 +82,32 @@ class FusionRouting:
                        torch.tensor([bias], dtype=torch.float32, device=value.device))
 
         def score(stage, nodes):
-            if stage == FIRST_PROBE_NODES and readout is not None:
+            if stage == FIRST_PROBE_NODES and readout is not None and not self.opening_finalist_60:
                 return score_pending_openings_with_readout(nodes, value, torch, readout)
             return score_pending_openings(nodes, value, torch)
 
+        def promote(ranked, advance):
+            finalists, _ = score_opening_promotion(
+                ranked, advance, lambda nodes: score_pending_openings_with_readout(nodes, value, torch, readout),
+                preserve_frozen_leader=True,
+            )
+            return finalists
+
+        probe_options = {"second_probe_nodes": OPENING_FINALIST_60_NODES, "promote_finalists": promote} if self.opening_finalist_60 else {}
         search = search_opening_probes((choice.board for choice in choices), score, cancel_requested=cancel_requested,
-                                       retain_continuation=retain_continuation)
+                                       retain_continuation=retain_continuation, **probe_options)
+        promoted = tuple(choices[attempt.position].index for attempt in search.second)
         if search.chosen is not None:
-            return OpeningBranchResult(search.result, choices[search.chosen].move, search.phase,
-                                       search.spent, search.limit, search.expanded, continuation=search.continuation)
+            chosen = choices[search.chosen]
+            return OpeningBranchResult(search.result, chosen.move, search.phase, search.spent, search.limit, search.expanded,
+                                       continuation=search.continuation, promoted_indices=promoted, selected_index=chosen.index)
 
         ends = {attempt.position: attempt.result for attempt in (*search.first, *search.second)}
         reason = "max_depth_exceeded" if any(r.reason == "max_depth_exceeded" for r in ends.values()) else "frontier_exhausted"
         result = SolveResult(False, [], sum(r.explored_nodes for r in ends.values()),
                              sum(r.generated_nodes for r in ends.values()), max(r.max_frontier for r in ends.values()),
                              reason, search.expanded)
-        return OpeningBranchResult(result, None, search.phase, search.spent, None, search.expanded)
+        return OpeningBranchResult(result, None, search.phase, search.spent, None, search.expanded, promoted_indices=promoted)
 
 
 def _read_comparison(verification):
@@ -157,8 +172,6 @@ def load_fusion_routing(verification):
 
 def load_opening_first_probe_readout(routing, verification):
     """Attach the released experimental coefficients from their verified fit."""
-    from opening_probe_search import FIRST_PROBE_NODES
-
     verification = Path(verification).absolute()
     proof = json.loads(verification.read_bytes())
     fit_path, raw = read_file_reference(verification, proof["report"])
@@ -189,6 +202,44 @@ def load_opening_first_probe_readout(routing, verification):
         raise ValueError("the opening readout has invalid coefficients")
     return replace(routing, first_probe_readout=(tuple(weight), bias),
                    input_paths=(*routing.input_paths, verification, fit_path, readout_path))
+
+
+def load_opening_finalist_60(routing, verification):
+    """Load the readout released by the verified two-cohort finalist comparison."""
+    verification = Path(verification).absolute()
+    proof = json.loads(verification.read_bytes())
+    comparison, raw = read_file_reference(verification, proof["report"])
+    if (sha256(raw).hexdigest() != OPENING_FINALIST_60_REPORT_SHA256
+            or proof["summary_independently_recounted"] is not True or proof["pooled_summary_independently_recounted"] is not True
+            or proof["byte_identical_reproduction"] is not True or proof["reservation_disjointness_verified"] is not True
+            or proof["pooled_deals_recounted"] != 100 or proof["terminal_configurations_reproduced"] != 100
+            or proof["updated_readout_fit_isolated"] != 123):
+        raise ValueError("expected the accepted SHA-256 and verification of the 100-deal finalist comparison")
+    report = json.loads(raw)
+    manifest, _ = read_file_reference(comparison, report["inputs"]["frozen_manifest"])
+    if routing.first_probe_readout is not None or all(not same_file_path(manifest, source) for source in routing.input_paths):
+        raise ValueError("the finalist comparison does not match the active frozen routing inputs")
+
+    first = report["inputs"]["first_holdout"]
+    first_proof, _ = read_file_reference(comparison, first["verification"])
+    linked, _ = read_file_reference(comparison, first["report"])
+    _, first_report, first_data = _read_comparison(first_proof)
+    if not same_file_path(linked, first_report):
+        raise ValueError("the first holdout receipt points to a different comparison")
+    readout_path, payload = read_file_reference(first_report, first_data["inputs"]["updated_readouts"])
+    if sha256(payload).hexdigest() != OPENING_FINALIST_60_READOUT_SHA256:
+        raise ValueError("opening finalist readout SHA-256 does not match the accepted fit")
+    exported = json.loads(payload)
+    if (exported["version"] != 1 or exported["method"] != "within_deal_pairwise"
+            or exported["encoder_sha256"] != CHECKPOINT_DIGESTS["shared_encoder"]
+            or exported["training_seeds"] != report["splits"]["updated_readout_training_deals"]):
+        raise ValueError("the opening finalist readout has incompatible training metadata")
+    coefficients = exported["stages"][str(FIRST_PROBE_NODES)]
+    weight, bias = coefficients["weight"], coefficients["bias"]
+    if not weight or any(type(x) not in (float, int) or not isfinite(x) for x in (*weight, bias)):
+        raise ValueError("the opening finalist readout has invalid coefficients")
+    return replace(routing, first_probe_readout=(tuple(weight), bias), opening_finalist_60=True,
+                   input_paths=(*routing.input_paths, verification, comparison, first_proof, first_report, readout_path))
 
 
 def _checked_routing(verification, trace_path):

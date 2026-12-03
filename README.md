@@ -162,6 +162,17 @@ python autoplay.py --seed 7297 --fusion-two-stage reports/opening_tail_window_ho
 python replay.py traces/seed_007297_pairwise.json --reproduce-search --check-search-counts
 ~~~
 
+### 60 节点终选试用
+
+用 `--opening-finalist-60` 可在 `--fusion-two-stage` 中试用通过两批独立验证的方案。参数接收 100 局合计核验记录。20 节点保留冻结首名，由更新成对读出选另一条晋级队列，随后用 60 节点的冻结评分决定终选。两条队列均探测完时，终选上限为 1,070 节点。终端输出实际晋级和终选坐标，并支持现有补搜选项。`--opening-finalist-60` 和 `--opening-first-probe-readout` 择一使用。 [终端试用核验](docs/ai_experiment_notes.md#60-节点终选的终端试用)
+
+~~~powershell
+python autoplay.py --seed 8494 --fusion-two-stage reports/opening_tail_window_holdout_4951_5000/verification.json --opening-finalist-60 reports/routed_later_finalist_replication_8501_8550/verification.json --save-trace traces/seed_008494_finalist_60.json
+python replay.py traces/seed_008494_finalist_60.json --reproduce-search --check-search-counts
+~~~
+
+### 补搜与原队列续搜
+
 用 `--split-opening-retry` 可在两级筛选的失败模型分支追加一次补搜。先给已选队列追加 700 节点，未解时给融合首步 550 节点。两个首步相同就沿原队列追加全部 1,250 节点。终端报告每阶段的首步、累计上限、当次分配和实际展开量，胜局 trace 用获胜阶段的首步和累计上限复现。 [终端拆分补搜验收](docs/ai_experiment_notes.md#固定拆分补搜的终端入口)
 
 ~~~powershell

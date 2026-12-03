@@ -20,7 +20,7 @@ from dataset_jsonl import write_json
 from game_model import FreeCellGame
 from initial_branch_search import FIRST_STAGE_NODES
 from opening_fusion import score_pending_openings_with_readout
-from opening_probe_search import ADVANCE, search_opening_probes
+from opening_probe_search import ADVANCE, score_opening_promotion, search_opening_probes
 
 
 CONTROL, FROZEN_FINAL, LEARNED_FINAL = earlier.CONTROL, "preserved_leader_frozen_final", "preserved_leader_learned_final"
@@ -85,18 +85,13 @@ def _search(models, method, measured, *, require_agreement=False, preserve_froze
 
     def promote(ranked, advance):
         nonlocal frozen_leader
-        if advance != ADVANCE:
-            raise ValueError("the preserved-leader rule requires two promotion slots")
         frozen_leader = ranked[0].position if ranked else None
-        by_position = sorted(ranked, key=lambda probe: probe.position)
-        scores = score_pending_openings_with_readout([probe.pending for probe in by_position], value, torch, heads["20"])
-        measured.update((probe.position, score) for probe, score in zip(by_position, scores, strict=True))
-        if not preserve_frozen_leader:
-            return sorted(ranked, key=lambda probe: (-measured[probe.position], probe.position))[:advance]
-        if len(ranked) < ADVANCE:
-            return ranked
-        partner = min(ranked[1:], key=lambda probe: (-measured[probe.position], probe.position))
-        return ranked[0], partner
+        selected, scores = score_opening_promotion(
+            ranked, advance, lambda nodes: score_pending_openings_with_readout(nodes, value, torch, heads["20"]),
+            preserve_frozen_leader=preserve_frozen_leader,
+        )
+        measured.update(scores)
+        return selected
 
     def final_scores(pending):
         nonlocal preferred

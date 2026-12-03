@@ -5950,6 +5950,16 @@ python -B -m benchmarks.compare_routed_later_finalist_replication --verification
 python -B -m benchmarks.compare_routed_later_finalist_replication --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 60 节点终选的终端试用
+
+`autoplay.py --fusion-two-stage` 可通过 `--opening-finalist-60` 加载两批独立对照的核验记录。终端核对已验收的合计报告、冻结模型清单和更新读出摘要，然后沿用 20 节点保留冻结首名并从其余队列中选更新读出首名的规则。第二档冻结评分使用累计 60 节点的待展开牌面。终端输出录入的读出摘要、晋级坐标、所选坐标及累计上限。8494 的复现命令见 README。 [端到端试用命令](../README.md#60-节点终选试用)
+
+两次终端核验的报告逐字节一致。每次分别用现行和试用命令实跑 8451–8550，共核对 200 个终端配置。两组仍分别解出 76 和 77 局，候选少展开 142 个节点。精确重放两个命令的 153 次胜局输出，并确认 47 次未解均保留已有输出。6 个候选模型分支的晋级、终选坐标与累计预算均逐局一致。8494 晋级 13、30，终选 30，在 1,070 节点的累计上限内复现 90 步胜路。5 种补搜组合通过，12 种无效输入被拒绝，2 个同路径与 12 个硬链接输出均保留原文件。661 项单元测试通过。 [终端试用核验](../reports/opening_finalist_60_cli/verification.json)
+
+~~~powershell
+python -B -m benchmarks.verify_opening_finalist_60_cli --verification reports/routed_later_finalist_replication_8501_8550/verification.json --output-dir reports/opening_finalist_60_cli_reproduction
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

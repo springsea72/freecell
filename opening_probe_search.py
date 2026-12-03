@@ -65,6 +65,21 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers, *, pro
     return sorted(pending, key=lambda attempt: (-attempt.value, attempt.position))
 
 
+def score_opening_promotion(ranked, advance, score, *, preserve_frozen_leader):
+    """Score pending first probes in shortlist order and choose the two finalists."""
+    if advance != ADVANCE:
+        raise ValueError("the learned promotion rule requires two promotion slots")
+    ordered = sorted(ranked, key=lambda probe: probe.position)
+    values = {probe.position: value for probe, value in zip(ordered, score([probe.pending for probe in ordered]), strict=True)}
+    if preserve_frozen_leader and len(ranked) < ADVANCE:
+        return ranked, values
+    def by_score(probe):
+        return -values[probe.position], probe.position
+    if preserve_frozen_leader:
+        return (ranked[0], min(ranked[1:], key=by_score)), values
+    return sorted(ranked, key=by_score)[:advance], values
+
+
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,

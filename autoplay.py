@@ -10,8 +10,8 @@ from pathlib import Path
 from artifact_integrity import read_file_reference, same_file_path
 from console_io import configure_console_encoding
 from fusion_routing import (
-    FUSION_TAIL_EXPANSIONS, MATCHED_OPENING_READOUT_SHA256, fusion_opening_search, fusion_opening_selector,
-    load_fusion_routing, load_opening_first_probe_readout,
+    FUSION_TAIL_EXPANSIONS, MATCHED_OPENING_READOUT_SHA256, OPENING_FINALIST_60_NODES, OPENING_FINALIST_60_READOUT_SHA256,
+    fusion_opening_search, fusion_opening_selector, load_fusion_routing, load_opening_finalist_60, load_opening_first_probe_readout,
 )
 from game_model import FreeCellGame
 from initial_branch_search import (
@@ -115,9 +115,14 @@ def main(argv=None):
         "--fusion-two-stage", type=Path, metavar="WINDOW_VERIFICATION",
         help="Use the fusion window and frozen 20- and 50-node opening probes on a fresh deal.",
     )
-    parser.add_argument(
+    opening_readout = parser.add_mutually_exclusive_group()
+    opening_readout.add_argument(
         "--opening-first-probe-readout", type=Path, metavar="FIT_VERIFICATION",
         help="Try the verified 74-deal pairwise score at the 20-node probe of --fusion-two-stage.",
+    )
+    opening_readout.add_argument(
+        "--opening-finalist-60", type=Path, metavar="HOLDOUT_VERIFICATION",
+        help="Try verified learned partner selection and frozen 60-node finalist scoring with --fusion-two-stage.",
     )
     opening_retry = parser.add_mutually_exclusive_group()
     opening_retry.add_argument("--split-opening-retry", action="store_const", dest="opening_retry", const="split_700_550",
@@ -146,6 +151,9 @@ def main(argv=None):
     fusion_routed = args.fusion_tail_routed is not None or fusion_two_stage
     if args.opening_first_probe_readout is not None and not fusion_two_stage:
         print("--opening-first-probe-readout requires --fusion-two-stage", file=sys.stderr)
+        return 1
+    if args.opening_finalist_60 is not None and not fusion_two_stage:
+        print("--opening-finalist-60 requires --fusion-two-stage", file=sys.stderr)
         return 1
     if args.opening_retry is not None and not fusion_two_stage:
         option = "--split-opening-retry" if args.opening_retry == "split_700_550" else "--resume-selected-opening-700"
@@ -186,10 +194,12 @@ def main(argv=None):
         opening_search = opening_selector = None
         label = "fusion two-stage routing" if fusion_two_stage else "fusion tail routing"
         try:
-            if args.opening_retry is not None or args.opening_first_probe_readout is not None:
+            if any(option is not None for option in (args.opening_retry, args.opening_first_probe_readout, args.opening_finalist_60)):
                 routing = load_fusion_routing(args.fusion_two_stage)
                 if args.opening_first_probe_readout is not None:
                     routing = load_opening_first_probe_readout(routing, args.opening_first_probe_readout)
+                elif args.opening_finalist_60 is not None:
+                    routing = load_opening_finalist_60(routing, args.opening_finalist_60)
                 if args.save_trace is not None:
                     routing.check_output(args.save_trace)
                 opening_search = partial(routing.search_opening, retain_continuation=args.opening_retry is not None)
@@ -272,6 +282,10 @@ def main(argv=None):
         if args.opening_first_probe_readout is not None:
             print("opening_first_probe_score: matched_pairwise_74")
             print(f"opening_first_probe_readout_sha256: {MATCHED_OPENING_READOUT_SHA256}")
+        elif args.opening_finalist_60 is not None:
+            print("opening_first_probe_score: frozen_leader_plus_updated_partner")
+            print(f"opening_first_probe_readout_sha256: {OPENING_FINALIST_60_READOUT_SHA256}")
+            print(f"opening_second_probe_nodes: {OPENING_FINALIST_60_NODES}")
         print(f"route: {routed.route}")
         if routed.route == "continuation":
             max_nodes += FALLBACK_NODES
@@ -285,6 +299,10 @@ def main(argv=None):
             expanded = routed.first.expanded_nodes + branch.expanded_nodes
             print(f"opening_probe_phase: {branch.phase}")
             print(f"opening_nodes_allocated: {branch.node_limit}")
+            if args.opening_finalist_60 is not None:
+                print(f"opening_promoted_indices: {list(branch.promoted_indices)}")
+                if branch.selected_index is not None:
+                    print(f"opening_selected_index: {branch.selected_index}")
             if branch.selected_limit is not None:
                 max_nodes = branch.selected_limit
                 print(f"selected_opening_nodes: {max_nodes}")

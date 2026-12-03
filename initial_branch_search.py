@@ -24,6 +24,8 @@ class OpeningBranchResult:
     selected_limit: int | None
     expanded_nodes: int
     continuation: SearchContinuation | None = field(default=None, repr=False, compare=False)
+    promoted_indices: tuple[int, ...] = field(default=(), compare=False)
+    selected_index: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
