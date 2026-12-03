@@ -67,7 +67,8 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers, *, pro
 
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
-                          retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None):
+                          retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
+                          fallback_nodes=FALLBACK_NODES):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -77,8 +78,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         raise ValueError("the number of finalists must fit the opening shortlist")
     if type(first_probe_nodes) is not int or first_probe_nodes < 1:
         raise ValueError("the first probe needs a positive integer node limit")
+    if type(fallback_nodes) is not int or fallback_nodes < 1:
+        raise ValueError("the fallback budget must be a positive integer")
     if (type(second_probe_nodes) is not int or second_probe_nodes <= first_probe_nodes
-            or (OPENING_CANDIDATE_LIMIT - advance) * first_probe_nodes + advance * second_probe_nodes >= FALLBACK_NODES):
+            or (OPENING_CANDIDATE_LIMIT - advance) * first_probe_nodes + advance * second_probe_nodes >= fallback_nodes):
         raise ValueError("the second probe must leave room for the final continuation")
     first, second, searches = [], [], []
     spent = expanded = 0
@@ -125,7 +128,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     preferred = preferred_finalist(first) if preferred_finalist is not None else None
     best = next((attempt for attempt in finalists if attempt.position == preferred), finalists[0])
     queue, pauses = searches[best.position]
-    limit = second_probe_nodes + FALLBACK_NODES - spent
+    limit = second_probe_nodes + fallback_nodes - spent
     result = queue.resume(limit, cancel_requested=cancel_requested, on_pause=None)
     expanded += result.expanded_nodes - best.result.expanded_nodes
     phase = "cancelled" if result.reason == "cancelled" else "continuation"
@@ -138,5 +141,5 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
             if paused_queue is not None and position not in promoted:
                 snapshots.clear()
                 unpromoted[position] = paused_queue
-    return OpeningProbeSearch(first, second, phase, best.position, limit, result, FALLBACK_NODES, expanded,
+    return OpeningProbeSearch(first, second, phase, best.position, limit, result, fallback_nodes, expanded,
                               continuation=continuation, unpromoted_continuations=unpromoted)

@@ -121,7 +121,8 @@ def pending_near_peak_home(pause, peak):
 
 def _solve_routed_initial(board, should_continue, *, scorer=None, opening_selector=None, opening_search=None,
                           use_pending_home=False, cancel_requested=None, retain_continuation=False,
-                          on_original_queue_pause=None, original_queue_pause_frontier_limit=None):
+                          on_original_queue_pause=None, original_queue_pause_frontier_limit=None,
+                          first_stage_nodes=FIRST_STAGE_NODES, fallback_nodes=FALLBACK_NODES):
     stats = FoundationStats()
     pending_home = False
 
@@ -130,7 +131,7 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, opening_select
         pending_home = pending_near_peak_home(pause, stats.peak_cards)
 
     first, queue = solve_with_continuation(
-        board, max_nodes=FIRST_STAGE_NODES, max_depth=INITIAL_DEPTH, collapse_symmetries=True,
+        board, max_nodes=first_stage_nodes, max_depth=INITIAL_DEPTH, collapse_symmetries=True,
         cancel_requested=cancel_requested, foundation_stats=stats, on_pause=check_pending if use_pending_home else None,
     )
     peak, first_peak = stats.peak_cards, stats.first_peak_expansion
@@ -141,7 +142,7 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, opening_select
         if on_original_queue_pause is not None:
             continuation_options["on_pause"] = lambda pause: on_original_queue_pause(pause, stats)
             continuation_options["pause_frontier_limit"] = original_queue_pause_frontier_limit
-        result = queue.resume(FIRST_STAGE_NODES + FALLBACK_NODES, **continuation_options)
+        result = queue.resume(first_stage_nodes + fallback_nodes, **continuation_options)
         saved = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None
         return FoundationRoutedResult(first, peak, "continuation", result, first_peak_expansion=first_peak, continuation=saved)
 
@@ -158,7 +159,7 @@ def _solve_routed_initial(board, should_continue, *, scorer=None, opening_select
         return FoundationRoutedResult(first, peak, "first_stage", first, first_peak_expansion=first_peak)
     move, child = choice
     result = solve(
-        child, max_nodes=FALLBACK_NODES, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True,
+        child, max_nodes=fallback_nodes, max_depth=INITIAL_DEPTH - 1, collapse_symmetries=True,
         cancel_requested=cancel_requested,
     )
     route = "heuristic_branch" if scorer is None and opening_selector is None else "model_branch"
@@ -181,12 +182,13 @@ def solve_foundation_routed_initial(board, scorer, *, cancel_requested=None):
 
 def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=None, use_pending_home=False,
                                 tail_expansions=TAIL_EXPANSIONS, cancel_requested=None, retain_continuation=False,
-                                on_original_queue_pause=None, original_queue_pause_frontier_limit=None):
+                                on_original_queue_pause=None, original_queue_pause_frontier_limit=None,
+                                first_stage_nodes=FIRST_STAGE_NODES, fallback_nodes=FALLBACK_NODES):
     """Continue after a late foundation peak, or search the selected opening.
 
     An opening selector receives the initial board and returns a (move, child)
     pair or None. The default selector takes the second heuristic successor.
-    An opening search can handle the fallback budget directly instead.
+    When supplying an opening search, bind the same fallback budget to it.
     The optional queue signal also continues when a pending position can move
     a card home and its foundation count is within one card of the peak.
     Tail expansions count back from the first-stage pause. With
@@ -197,6 +199,8 @@ def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=
     """
     if type(tail_expansions) is not int or tail_expansions < 1:
         raise ValueError("tail_expansions must be a positive integer")
+    if any(type(limit) is not int or limit < 1 for limit in (first_stage_nodes, fallback_nodes)):
+        raise ValueError("first and fallback node budgets must be positive integers")
     if opening_selector is not None and opening_search is not None:
         raise ValueError("provide either an opening selector or an opening search")
     should_continue = partial(tail_peak_improved, tail_expansions=tail_expansions)
@@ -204,4 +208,5 @@ def solve_tail_progress_initial(board, *, opening_selector=None, opening_search=
                                  use_pending_home=use_pending_home,
                                  cancel_requested=cancel_requested, retain_continuation=retain_continuation,
                                  on_original_queue_pause=on_original_queue_pause,
-                                 original_queue_pause_frontier_limit=original_queue_pause_frontier_limit)
+                                 original_queue_pause_frontier_limit=original_queue_pause_frontier_limit,
+                                 first_stage_nodes=first_stage_nodes, fallback_nodes=fallback_nodes)

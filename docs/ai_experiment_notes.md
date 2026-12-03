@@ -5255,6 +5255,28 @@ python -B -m benchmarks.analyze_four_finalist_tie_successors --verification $sou
 python -B -m benchmarks.analyze_four_finalist_tie_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 固定 5,000 节点的首轮预算回查
+
+在已观察的 8101–8200 上完整复跑首轮 3,750、3,500 和 3,250 节点。剩余预算分别为 1,250、1,500 和 1,750，三组共用 2,500 次展开的窗口规则，按各自的首轮进展决定原队列续搜或模型分支。固定冻结模型、八候选、首档 20 节点、两条晋级至 50 节点，并关闭附加补搜。完整模型探测后的单队列累计上限依次为 1,080、1,330、1,580 节点。上轮终端基线作为逐局核对来源，8201–8250 继续预留。
+
+| 首轮／剩余预算 | 解出局数 | 实际展开节点 | 首轮结束 | 原队列续搜 | 模型分支 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3,750／1,250 | 72 | 165,462 | 68 | 14 | 18 |
+| 3,500／1,500 | 72 | 164,500 | 67 | 16 | 17 |
+| 3,250／1,750 | 69 | 169,279 | 64 | 23 | 13 |
+
+3,500 组的胜局与现行逐局相同。8105 从首轮结束转为原队列续搜，沿当时的相同队列解出。8107 从模型分支转为原队列续搜，仍未解。3,250 组将 8106、8108、8199 从模型分支转为原队列续搜，三局改走原队列后均未解。两种候选分配均无新增胜局。3,250 组累计多展开 3,817 个节点。
+
+两次各实跑 300 个配置，报告逐字节一致。核验独立重跑全部配置，匹配 100 个归档终端基线。三组的所有胜路均可引用现有的 72 份轨迹，逐局在实际预算下重算并核对动作。 [预算分配逐局对照](../reports/routed_initial_budget_splits_8101_8200/comparison.json) · [独立核验](../reports/routed_initial_budget_splits_8101_8200/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_initial_budget_splits_8101_8200'
+$copy = 'reports/routed_initial_budget_splits_8101_8200_reproduction'
+$source = 'reports/four_finalist_tie_holdout_8151_8200/verification.json'
+python -B -m benchmarks.compare_routed_initial_budget_splits --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_initial_budget_splits --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

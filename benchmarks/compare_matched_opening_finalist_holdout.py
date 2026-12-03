@@ -70,7 +70,7 @@ def _inputs(verification, target):
         "readout": refs["readout"], "frozen_manifest": frozen}
 
 
-def _capture_candidate(board, routing, run_probes, *, get_choices=None):
+def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_stage_nodes=FIRST_STAGE_NODES, fallback_nodes=FALLBACK_NODES):
     if get_choices is None:
         get_choices = opening_fusion.opening_probe_candidates
     captured_choices, captured_searches = [], []
@@ -87,7 +87,8 @@ def _capture_candidate(board, routing, run_probes, *, get_choices=None):
 
     with (patch.object(opening_fusion, "opening_probe_candidates", new=shortlist),
           patch.object(opening_probe_search, "search_opening_probes", new=probes)):
-        live = solve_tail_progress_initial(board, tail_expansions=FUSION_TAIL_EXPANSIONS, opening_search=routing.search_opening)
+        live = solve_tail_progress_initial(board, tail_expansions=FUSION_TAIL_EXPANSIONS, opening_search=routing.search_opening,
+                                           first_stage_nodes=first_stage_nodes, fallback_nodes=fallback_nodes)
     if live.route != "model_branch":
         return live, None
     choices, = captured_choices

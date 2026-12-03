@@ -1,0 +1,16 @@
+{
+  "archived_cli_controls_matched": 100,
+  "byte_identical_files": 1,
+  "byte_identical_reproduction": true,
+  "distinct_winning_paths_checked": 72,
+  "model_branches_reprobed": 48,
+  "new_winning_traces_exact_replayed": 0,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "62088a63953e53b529b928e848a20a1927bcb8d6e0e3bbfa2061867c2f7939ea",
+    "size_bytes": 428089
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_configurations_reproduced": 300
+}
