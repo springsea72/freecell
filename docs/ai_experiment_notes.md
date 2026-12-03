@@ -4928,6 +4928,32 @@ python -B -m benchmarks.compare_first_probe_frontier --paired-promotion $source 
 python -B -m benchmarks.compare_first_probe_frontier --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 固定两晋级队列的终选均分回查
+
+实跑 7901–8000 百局的 16 个模型分支。两组均保留原坐标、八候选、20 节点晋级规则及两条队列的实际晋级次序。只改变 50 节点暂停时的终选估值。一组使用首个牌面，另一组对队列顺序中前三个不同牌面取冻结均分。分数相同按原候选顺序，分支总上限为 1,250 节点，所选队列累计至 1,080 节点。逐项核对两组的首档采样、晋级名单、50 节点搜索统计和首个牌面的分数。
+
+| 16 个模型分支 | 单牌面终选 | 前三牌面均分终选 |
+| --- | ---: | ---: |
+| 解出发牌 | 4 | 4 |
+| 晋级可解首步的发牌 | 5 | 5 |
+| 实际展开节点 | 8,999 | 8,994 |
+| 首档估值牌面 | 384 | 384 |
+| 终选估值牌面 | 32 | 96 |
+
+两组均解出 7901、7916、7969、7988。均分改选 7963 和 7964 的队列，两局仍未解出。7996 的坐标 5 和胜步 10 都已晋级，均分分别为 0.02560 和 0.00756，坐标 5 仍排在前面。7981 的胜步还未晋级。终选均分留作历史回查。
+
+两次全量报告逐字节一致。核验复查 32 条晋级队列和 32 个两级配置，独立重搜 18 条不同的终选队列，精确复放 4 条胜路。集中维护重跑了最近三个节点的核验入口，核对 13 个不同的归档引用，并清理 6 份逐字节一致的复跑报告。 [逐局终选和估值](../reports/paired_finalist_frontier_7901_8000/comparison.json) · [独立核验](../reports/paired_finalist_frontier_7901_8000/verification.json)
+
+下一批从 8001–8050 做首次独立检验，比较现行两级评分、保留单牌面首名的两晋级，以及在后一组基础上用首档均分首名处理首档分歧。第三组只在首档两个首名不同时、且均分首名在 50 节点后仍可续搜时优先选它，其余情况沿用冻结单牌面终选。保留现有预算和提前解出行为。候选规则依据历史结果提出，进入后续阶段的条件是独立批次新增胜局且保住全部基线胜局。
+
+~~~powershell
+$primary = 'reports/paired_finalist_frontier_7901_8000'
+$copy = 'reports/paired_finalist_frontier_7901_8000_reproduction'
+$source = 'reports/paired_promotion_7901_8000/verification.json'
+python -B -m benchmarks.compare_paired_finalist_frontier --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paired_finalist_frontier --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

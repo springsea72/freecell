@@ -36,6 +36,10 @@ SETTINGS = {
     "branch_nodes": FALLBACK_NODES, "candidate_limit": OPENING_CANDIDATE_LIMIT, "finalists": ADVANCE,
     "sample_size": frontier.SAMPLE_SIZE, "tie_break": "original_shortlist_order",
 }
+PAIRED_SETTINGS = {
+    **SETTINGS, "first_score_rules": [*METHODS, PAIRED],
+    "paired_promotion": {"first": "single_leader", "second_on_agreement": "single_runner_up", "second_on_disagreement": "mean_leader"},
+}
 
 
 def _result(result):
@@ -56,13 +60,14 @@ def _paired_scores(samples):
     return scores
 
 
-def _sampled_search(boards, score_nodes, *, model, torch, samples, promotion_scores, **options):
+def _sampled_search(boards, score_nodes, *, model, torch, samples, promotion_scores, pause_scorers=None, **options):
     def score_pauses(pauses):
         groups = frontier._samples(pauses, model, torch)
         samples.extend(groups)
         return promotion_scores(groups)
 
-    return search_opening_probes(boards, score_nodes, pause_scorers={FIRST_PROBE_NODES: score_pauses}, **options)
+    scorers = {**(pause_scorers or {}), FIRST_PROBE_NODES: score_pauses}
+    return search_opening_probes(boards, score_nodes, pause_scorers=scorers, **options)
 
 
 def _trial(choices, search, row, scan, source, target):
@@ -169,11 +174,7 @@ def _comparison(verification, target, *, include_paired=False):
     rows = [_measure(scan, row, routing, model, torch, source, target, include_paired=include_paired)
             for scan, (_, row) in zip(scanned, archived, strict=True)]
     methods = (*METHODS, PAIRED) if include_paired else METHODS
-    settings = {**SETTINGS, "first_score_rules": list(methods)}
-    if include_paired:
-        settings["paired_promotion"] = {
-            "first": "single_leader", "second_on_agreement": "single_runner_up", "second_on_disagreement": "mean_leader",
-        }
+    settings = PAIRED_SETTINGS if include_paired else SETTINGS
     return {"source": refs, "settings": settings, "source_deals": baseline.SOURCE_DEALS,
             "reserved_validation_deals": baseline.RESERVED, "cases": rows, "summary": _summary(rows, methods=methods)}
 
@@ -198,21 +199,9 @@ def _paired_comparison(verification, target):
     return {**report, "previous_promotion_comparison": evidence}
 
 
-def verify(comparison, reproduction, target):
-    raw = comparison.read_bytes()
-    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
-        raise ValueError("expected two independent byte-identical comparisons")
-    report = json.loads(raw)
-    if "previous_promotion_comparison" in report:
-        verification, _ = read_file_reference(comparison, report["previous_promotion_comparison"]["verification"])
-        rebuilt = _paired_comparison(verification, comparison)
-    else:
-        verification, _ = read_file_reference(comparison, report["source"]["verification"])
-        rebuilt = _comparison(verification, comparison)
-    if report != rebuilt:
-        raise ValueError("live probes do not reproduce the recorded ranking, coverage or cost")
+def _audit_selected_queues(comparison, cases):
     traces, queues = set(), 0
-    for row in report["cases"]:
+    for row in cases:
         game = FreeCellGame(seed=row["seed"])
         legal = game.generate_legal_moves()
         selected = {}
@@ -232,10 +221,26 @@ def verify(comparison, reproduction, target):
                                                              "path_length": len(outcome["moves"]) + 1})
                     traces.add(path)
         queues += len(selected)
+    return {"selected_queues_reproduced": queues, "winning_traces_exact_replayed": len(traces)}
+
+
+def verify(comparison, reproduction, target):
+    raw = comparison.read_bytes()
+    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
+        raise ValueError("expected two independent byte-identical comparisons")
+    report = json.loads(raw)
+    if "previous_promotion_comparison" in report:
+        verification, _ = read_file_reference(comparison, report["previous_promotion_comparison"]["verification"])
+        rebuilt = _paired_comparison(verification, comparison)
+    else:
+        verification, _ = read_file_reference(comparison, report["source"]["verification"])
+        rebuilt = _comparison(verification, comparison)
+    if report != rebuilt:
+        raise ValueError("live probes do not reproduce the recorded ranking, coverage or cost")
+    cases = report["cases"]
     return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
             "reservation_disjointness_verified": True, "summary_independently_recounted": True,
-            "staged_trials_reproduced": sum(len(row["methods"]) for row in report["cases"]), "selected_queues_reproduced": queues,
-            "winning_traces_exact_replayed": len(traces)}
+            "staged_trials_reproduced": sum(len(row["methods"]) for row in cases), **_audit_selected_queues(comparison, cases)}
 
 
 def main(argv=None):
