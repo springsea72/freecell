@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1b2dcb5a3ab4f15b60290e97ba19cb763a1ef7aaaa556adefae9680e3d142051",
+    "size_bytes": 273738
+  },
+  "reservation_disjointness_verified": true,
+  "schedule_arms_checked": 75,
+  "selected_queues_reproduced": 46,
+  "summary_independently_recounted": true,
+  "terminal_baselines_checked": 25,
+  "winning_traces_exact_replayed": 9
+}

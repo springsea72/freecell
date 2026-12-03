@@ -5004,6 +5004,33 @@ python -B -m benchmarks.analyze_paired_promotion_successors --verification $sour
 python -B -m benchmarks.analyze_paired_promotion_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 两批模型分支的等预算晋级回查
+
+合并 7901–8000 的 16 个模型分支及 8001–8050 的 9 个模型分支。固定八个原坐标候选、20 节点冻结首档及同一冻结单牌面终选，实跑两条到 50、三条到 35、四条到 30 节点三种晋级安排。三种均以 1,250 节点作为分支总预算，为最终所选队列留下累计 1,080 节点。终选逐一核对两份已有全首步报告中的固定预算结果。
+
+| 25 个模型分支 | 两条至 50 | 三条至 35 | 四条至 30 |
+| --- | ---: | ---: | ---: |
+| 解出发牌 | 5 | 4 | 4 |
+| 晋级可解首步的发牌 | 5 | 7 | 8 |
+| 模型分支实际展开 | 14,694 | 15,378 | 14,989 |
+| 首档估值牌面 | 200 | 200 | 200 |
+| 终选估值牌面 | 50 | 75 | 100 |
+
+三条晋级补回 7996，丢失 7988、8003。8029 的胜步 33 在三条晋级时已入围，直到四条至 30 节点才被终选。四条晋级补回 8029、8036 并保住 8003，丢失 7901、7969、7988；这三局原有胜步在四条晋级时都进入终选候选。8011 的入围坐标 2 仍仅在 1,250 节点可解，保留为预算对照。8051–8100 继续预留。
+
+两次实跑的 75 个配置逐字节一致。核验复跑 25 个现行终端基线，独立搜索 46 条不同的终选队列，并精确复放 9 条胜路。 [逐局等预算对照](../reports/equal_cap_promotions_7901_8050/comparison.json) · [独立核验](../reports/equal_cap_promotions_7901_8050/verification.json)
+
+集中维护重跑最近三个节点的验收入口，核对 89 个不同的正式文件引用，清理逐字节一致的 6 份复跑报告和 70 份轨迹副本。
+
+~~~powershell
+$primary = 'reports/equal_cap_promotions_7901_8050'
+$copy = 'reports/equal_cap_promotions_7901_8050_reproduction'
+$first = 'reports/finalist_frontier_successors_7901_8000/verification.json'
+$second = 'reports/paired_promotion_successors_8001_8050/verification.json'
+python -B -m benchmarks.compare_recent_equal_cap_promotions --verification $first $second --output-dir $copy
+python -B -m benchmarks.compare_recent_equal_cap_promotions --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
