@@ -71,13 +71,13 @@ def _inputs(first, second, target):
     return cases, first_context, refs
 
 
-def _measure_pauses(board, *, fixed):
+def _measure_pauses(board, *, fixed, stages=STAGES, cap=CAP):
     observations = []
     pauses = []
     queue = None
-    for stage in STAGES:
+    for stage in stages:
         pauses.clear()
-        if stage == STAGES[0] or fixed:
+        if stage == stages[0] or fixed:
             result, queue = solve_with_continuation(board, stage, PROBE_DEPTH, collapse_symmetries=True,
                                                     on_pause=pauses.append, pause_frontier_limit=1)
         elif queue is not None:
@@ -88,9 +88,9 @@ def _measure_pauses(board, *, fixed):
             raise ValueError("the observed pause did not match the resumable queue")
         observations.append((node, source, result))
     if fixed:
-        final = solve(board, CAP, PROBE_DEPTH, collapse_symmetries=True)
+        final = solve(board, cap, PROBE_DEPTH, collapse_symmetries=True)
     else:
-        final = result if queue is None else queue.resume(CAP, on_pause=None)
+        final = result if queue is None else queue.resume(cap, on_pause=None)
     return observations, final
 
 

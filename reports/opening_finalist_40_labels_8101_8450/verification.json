@@ -1,0 +1,17 @@
+{
+  "byte_identical_files": 19,
+  "byte_identical_reproduction": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b6ffeca00ad7ea5476133120d97d9e371cc04bd2b542244fe6a9ae548a8425f3",
+    "size_bytes": 31065
+  },
+  "reservation_disjointness_verified": true,
+  "snapshots_reproduced": 400,
+  "summary_independently_recounted": true,
+  "terminal_labels_reproduced": 400,
+  "usable_pairs_recounted": {
+    "fit": 90,
+    "review": 12
+  }
+}
