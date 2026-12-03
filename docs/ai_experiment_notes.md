@@ -6487,6 +6487,31 @@ python -B -m benchmarks.build_narrow_window_finalist_labels --fit-verification $
 python -B -m benchmarks.build_narrow_window_finalist_labels --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 最右空闲格代表的双档终选读出四折对照
+
+冻结状态编码器，从冻结状态值初始化两个线性读出，分别使用 40、60 节点真实胜负标签拟合。同局胜负对先在局内平均，各含胜负对的发牌再等权。8451–8700 的 73 个历史暂停按发牌分为四折，各折包含 19、18、18、18 局，贡献胜负对的发牌为 4、4、3、3 局。三个试用配置先比较历史折外八候选联合排名的首位命中，遇到并列再比较少丢现行首位胜步及同局胜负顺序。配置和完整历史拟合权重写入文件后才读取 8701–8800 的观察标签。8801–8850 继续预留。
+
+| 联合排序配置 | 历史折外首位命中 | 历史折外胜步排在负步前 | 观察首位命中 | 观察胜步排在负步前 |
+|---|---:|---:|---:|---:|
+| 现行两档 | 2/14 | 63/103 | 1/4 | 20/33 |
+| 仅换 40 节点读出 | 4/14 | 71/103 | 2/4 | 19/33 |
+| 仅换 60 节点读出 | 3/14 | 74/103 | 1/4 | 16/33 |
+| 两档均换 | 2/14 | 66/103 | 2/4 | 19/33 |
+
+历史折外锁定仅替换 40 节点读出。联合首位新增 8471、8494、8515，失去 8596，保住 8615。单看 40 节点评分，历史折外正确排序从 70 对降到 63 对。上表统计八候选的排序。
+
+按实际三晋级名单重新计算，锁定配置保住 8762 的 21 和 8786 的 20。8729 的坐标 26 在八候选联合排名从第 6 升到第 5，三次强制晋级后依次排第 3、第 2、第 2，均未进入首位。8719 的坐标 25 在三次替换中由首位降到末位。观察结果是对已归档暂停牌面的评分回查，完整分流仍需通过定额实跑核验。 [逐局与各组三晋级排名](../reports/narrow_window_finalist_readouts_8451_8800/comparison.json)
+
+两次报告和权重逐字节一致。独立核验重拟合四折及完整历史权重，在读取观察标签前锁定相同配置，复算 38 局观察排序与 44 组三晋级排序，并核对冻结编码器。665 项单元测试通过。 [核验记录](../reports/narrow_window_finalist_readouts_8451_8800/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_finalist_labels_8451_8800/verification.json'
+$primary = 'reports/narrow_window_finalist_readouts_8451_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.train_narrow_window_finalist_readouts --verification $proof --output-dir $copy
+python -B -m benchmarks.train_narrow_window_finalist_readouts --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

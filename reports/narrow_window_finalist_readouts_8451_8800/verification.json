@@ -1,0 +1,17 @@
+{
+  "byte_identical_files": 2,
+  "byte_identical_reproduction": true,
+  "configuration_and_weights_reproduced_before_review": true,
+  "fit_deals_reproduced": 73,
+  "folds_reproduced": 4,
+  "frozen_encoder_verified": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "e6d2a5ddf643cd6c91389ae5b218e163bca4edbefc6e58e3b80d8e67e31c1748",
+    "size_bytes": 1175181
+  },
+  "review_deals_reproduced": 38,
+  "review_finalist_panels_reproduced": 44,
+  "summary_independently_recounted": true,
+  "training_review_and_reservation_disjointness_verified": true
+}
