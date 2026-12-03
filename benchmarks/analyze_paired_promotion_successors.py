@@ -112,18 +112,21 @@ def _budget_summary(successors, shortlist, methods, cap):
             "expanded_nodes": sum(branch["outcomes"][cap]["expanded_nodes"] for branch in successors), "methods": selectors}
 
 
+def _selected_trial(source, output, expected, first, trial, successors):
+    chosen = trial["selected_index"]
+    branch = successors[chosen - 1]
+    outcome = branch["outcomes"][LOW]
+    cost = _branch_expansions(trial, outcome["expanded_nodes"])
+    _check_cli_outcome(source, output, expected, {**branch, "outcome": outcome}, first, total_expanded=cost)
+    return {"selected_index": chosen, "promoted_indices": [p["opening_index"] for p in trial["second_attempts"]],
+            "branch_expanded_nodes": cost, "total_expanded_nodes": first + cost}
+
+
 def _diagnose(source, row, successors, output):
     details = row["model_diagnostics"]
     first, shortlist = details["first_stage_expanded_nodes"], details["shortlist"]
-    trial_data = {}
-    for method, trial in details["methods"].items():
-        chosen = trial["selected_index"]
-        branch = successors[chosen - 1]
-        outcome = branch["outcomes"][LOW]
-        cost = _branch_expansions(trial, outcome["expanded_nodes"])
-        _check_cli_outcome(source, output, row["methods"][method], {**branch, "outcome": outcome}, first, total_expanded=cost)
-        trial_data[method] = {"selected_index": chosen, "promoted_indices": [p["opening_index"] for p in trial["second_attempts"]],
-                              "branch_expanded_nodes": cost, "total_expanded_nodes": first + cost}
+    trial_data = {method: _selected_trial(source, output, row["methods"][method], first, trial, successors)
+                  for method, trial in details["methods"].items()}
     budgets = {cap: _budget_summary(successors, shortlist, trial_data, cap) for cap in BUDGETS}
     if budgets[LOW]["shortlist_winning_indices"] != details["shortlist_winning_indices"]:
         raise ValueError("the low-budget coordinate scan disagrees with archived shortlist wins")

@@ -5369,6 +5369,29 @@ python -B -m benchmarks.compare_paused_route_window_holdout --verification $sour
 python -B -m benchmarks.compare_paused_route_window_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 分流独立批次的全首步回查
+
+回查 8251–8300 中任一组进入模型分支的发牌。同局两组都进入模型分支时共用同一条已核验模型记录。逐个枚举合法首步坐标及其对称类，先搜索至累计 1,080 节点，仍可续搜的队列继续至累计 1,250 节点。沿用现行搜索优先级、深度和对称处理。每档分别核对胜步是否在八候选、晋级或最终选中的队列中，并保留窗口改选牌局的原队列续搜结果。8301–8350 继续预留。
+
+| 13 个模型分支，共 454 个合法首步 | 累计 1,080 节点 | 累计 1,250 节点 |
+| --- | ---: | ---: |
+| 有可解首步的牌局 | 2 | 3 |
+| 可解坐标 | 5 | 9 |
+| 八候选含可解坐标的牌局 | 1 | 2 |
+| 原终选坐标可解的牌局 | 0 | 0 |
+
+8256 的坐标 31–34 在两档均可解，坐标 31 已晋级，实际终选选了 19。8286 的全部合法首步在两档均未解，原队列的 140 步胜路重放通过。8260 的可解坐标 15 所在对称类漏在八候选外。8296 仅在较高档存在可解首步，入围的坐标 22 未晋级。提高上限后，原终选队列没有新增胜局。
+
+两次扫描的报告和 9 份首步胜局轨迹逐字节一致。核验独立重跑 908 个固定档位搜索、13 个模型分支配置和 9 个改选局的原队列续搜，精确复现 8256 与 8286 的原队列胜路。集中维护重跑窗口回顾、独立 50 局和全首步诊断的核验入口，核对 71 个不同的文件引用，清理 6 份复跑报告和 47 份轨迹副本。 [逐坐标回查](../reports/paused_route_window_successors_8251_8300/successors.json) · [独立核验](../reports/paused_route_window_successors_8251_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_route_window_successors_8251_8300'
+$copy = 'reports/paused_route_window_successors_8251_8300_reproduction'
+$source = 'reports/paused_route_window_holdout_8251_8300/verification.json'
+python -B -m benchmarks.analyze_window_holdout_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_window_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
