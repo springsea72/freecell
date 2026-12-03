@@ -6463,6 +6463,30 @@ python -B -m benchmarks.analyze_narrow_window_promotion_slots --verification $pr
 python -B -m benchmarks.analyze_narrow_window_promotion_slots --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 最右空闲格代表的同预算终选标签
+
+根据 8451–8700 的双路线归档，从 73 次首轮暂停生成历史拟合候选。用 8701–8800 的 38 次首轮暂停单独生成观察复核集。两组逐一重建最右空闲格代表的八候选及其 40、60 节点暂停牌面，并续搜到累计 1,030 节点取得真实胜负。同局、同档且均仍暂停的一胜一负才组成监督对。8801–8850 保持预留。
+
+| 数据分区 | 暂停发牌 | 开局候选 | 每档正例 | 每档负例 | 每档同局胜负对 | 贡献胜负对的发牌 |
+|---|---:|---:|---:|---:|---:|---:|
+| 历史拟合候选 8451–8700 | 73 | 584 | 15 | 569 | 103 | 14 |
+| 观察复核 8701–8800 | 38 | 304 | 5 | 299 | 33 | 4 |
+
+现行 40 节点读出、60 节点冻结估值在历史拟合候选上分别正确排序 70/103、66/103 对，在观察复核上分别正确排序 20/33、17/33 对。历史胜负对来自 14 局，单局最多贡献 12 对，可以进行按发牌分组的小规模拟合对照。观察复核只覆盖 4 局有胜步的发牌，结果按局一起查看。
+
+观察复核的五个正例为 8719 的 25、8729 的 26、8762 的 21，以及 8786 的 20 和 24。五条定额胜路均与归档逐步一致，同时核对了原模型分支及晋级位替换中已记录的暂停结果和现行读出。 [配对汇总](../reports/narrow_window_finalist_labels_8451_8800/comparison.json) · [拟合候选标签](../reports/narrow_window_finalist_labels_8451_8800/fit_finalist_pauses.jsonl) · [观察复核标签](../reports/narrow_window_finalist_labels_8451_8800/review_finalist_pauses.jsonl)
+
+两次标签报告、两份数据和 15 条拟合集胜路逐字节一致。独立核验从头重搜 888 个终选定额结果与 1,776 个暂停牌面，重算配对，并按发牌检查隔离。665 项单元测试通过。 [独立核验](../reports/narrow_window_finalist_labels_8451_8800/verification.json)
+
+~~~powershell
+$fit = 'reports/joint_rank_route_window_8451_8700/verification.json'
+$review = 'reports/narrow_window_promotion_slots_8701_8800/verification.json'
+$primary = 'reports/narrow_window_finalist_labels_8451_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.build_narrow_window_finalist_labels --fit-verification $fit --review-verification $review --output-dir $copy
+python -B -m benchmarks.build_narrow_window_finalist_labels --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
