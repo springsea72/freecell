@@ -5054,6 +5054,30 @@ python -B -m benchmarks.compare_four_finalist_frontier --verification $source --
 python -B -m benchmarks.compare_four_finalist_frontier --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 四晋级终选的 30 节点暂停标签
+
+从 7351–7900 的 49 个模型分支建立拟合候选集，从 7901–8050 的 25 个模型分支建立回顾集。两批的原八候选均按冻结的 20 节点首档评分决定四个晋级位，再把各队列推进到 30 节点。对每条实际晋级队列保存原坐标、对称类、晋级次序、暂停牌面与冻结分数。胜负标签来自同一队列续至累计 1,080 节点的实搜，同时保存累计与新增展开量。
+
+按发牌物理分成两份 JSONL。只用有暂停牌面的队列统计同局胜负对，每组胜步可与同一发牌的未解首步配对。拟合、回顾和预留发牌互斥。核验从对应原坐标独立搜索至 30 节点并续至 1,080 节点，再用直接搜索校验累计上限下的计数和胜负，复放每条归档胜路。8051–8100 继续预留。
+
+| 分区 | 发牌 | 暂停标签 | 可解队列 | 同时有胜负队列的发牌 | 同局胜负对 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 拟合候选 7351–7900 | 49 | 196 | 18 | 12 | 40 |
+| 回顾 7901–8050 | 25 | 100 | 12 | 8 | 26 |
+
+所有实际晋级队列均在 30 节点暂停，并保存了可用于估值的牌面。每局的四条队列作为一组进入后续拟合或验证，按同局配对读取。 [拟合候选标签](../reports/four_finalist_pause_labels_7351_8050/fit_finalist_pauses.jsonl) · [回顾标签](../reports/four_finalist_pause_labels_7351_8050/review_finalist_pauses.jsonl)
+
+两次构建的清单、两份标签文件及 30 份胜路逐字节一致。核验重建了 296 个暂停牌面及对应的累计 1,080 节点结果，精确复放全部胜路。另用当前状态特征编码核对 66 个同局胜负对，每对的两份输入均可区分。 [构建清单](../reports/four_finalist_pause_labels_7351_8050/comparison.json) · [独立核验](../reports/four_finalist_pause_labels_7351_8050/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_pause_labels_7351_8050'
+$copy = 'reports/four_finalist_pause_labels_7351_8050_reproduction'
+$fit = 'reports/finalist_frontier_scores_7351_7900/verification.json'
+$review = 'reports/four_finalist_frontier_7901_8050/verification.json'
+python -B -m benchmarks.build_four_finalist_pause_labels --verification $fit $review --output-dir $copy
+python -B -m benchmarks.build_four_finalist_pause_labels --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

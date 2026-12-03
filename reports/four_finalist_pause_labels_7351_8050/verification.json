@@ -1,0 +1,13 @@
+{
+  "byte_identical_files": 33,
+  "byte_identical_reproduction": true,
+  "pause_labels_exact_reconstructed": 296,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "80cf75a885dd2bd3f393283445d57094c44dbbc3954550c382cfaa7de1448a05",
+    "size_bytes": 244116
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 30
+}
