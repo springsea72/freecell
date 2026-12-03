@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "frozen_encoder_verified": true,
+  "readouts_reproduced_before_review": 2,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a720ed9634aabce26e8d6eb41d1738e7ef539d1e7bb86447c10f13c262a384c4",
+    "size_bytes": 38476
+  },
+  "review_model_branches_reproduced": 5,
+  "review_snapshots_reproduced": 80,
+  "review_terminal_labels_reproduced": 40,
+  "summary_independently_recounted": true,
+  "training_review_and_reservation_disjointness_verified": true
+}

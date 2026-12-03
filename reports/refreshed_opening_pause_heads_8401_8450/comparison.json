@@ -1,0 +1,1692 @@
+{
+  "cases": [
+    {
+      "decisions": {
+        "frozen": {
+          "advanced_indices": [
+            21,
+            1
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 460,
+          "selected_index": 1,
+          "solved": false
+        },
+        "historical": {
+          "advanced_indices": [
+            21,
+            14
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 853,
+          "selected_index": 14,
+          "solved": false
+        },
+        "updated": {
+          "advanced_indices": [
+            21,
+            14
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 853,
+          "selected_index": 14,
+          "solved": false
+        }
+      },
+      "seed": 8410,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              21,
+              1,
+              5,
+              17,
+              34,
+              6,
+              14,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.2038884460926056,
+              "11": -0.06309302151203156,
+              "14": -0.009511932730674744,
+              "17": 0.034277111291885376,
+              "21": 0.20405873656272888,
+              "34": 0.02701389044523239,
+              "5": 0.0779142752289772,
+              "6": 0.00222836434841156
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              21,
+              14,
+              17,
+              34,
+              5,
+              6,
+              1,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -4.516282558441162,
+              "11": -5.1839704513549805,
+              "14": -2.500931739807129,
+              "17": -2.7063467502593994,
+              "21": -0.7012530565261841,
+              "34": -3.18945574760437,
+              "5": -3.475508451461792,
+              "6": -3.9043736457824707
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              21,
+              14,
+              17,
+              34,
+              5,
+              6,
+              1,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -3.1112122535705566,
+              "11": -3.6647515296936035,
+              "14": -1.7391319274902344,
+              "17": -1.7588926553726196,
+              "21": -0.22469212114810944,
+              "34": -2.1459426879882812,
+              "5": -2.4026432037353516,
+              "6": -2.665604591369629
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              1,
+              5,
+              6,
+              17,
+              21,
+              34,
+              14,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.3470311164855957,
+              "11": 0.13884830474853516,
+              "14": 0.1591963917016983,
+              "17": 0.21478593349456787,
+              "21": 0.19651591777801514,
+              "34": 0.18945972621440887,
+              "5": 0.22023054957389832,
+              "6": 0.21728521585464478
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              14,
+              34,
+              17,
+              21,
+              6,
+              5,
+              1,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": 0.7064316272735596,
+              "11": 0.5036895275115967,
+              "14": 1.810703158378601,
+              "17": 1.4439051151275635,
+              "21": 1.3398246765136719,
+              "34": 1.709001064300537,
+              "5": 1.1115477085113525,
+              "6": 1.2535077333450317
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              14,
+              34,
+              17,
+              6,
+              21,
+              5,
+              1,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "1": -2.0818276405334473,
+              "11": -2.502440929412842,
+              "14": -1.5059281587600708,
+              "17": -1.6204506158828735,
+              "21": -1.8976527452468872,
+              "34": -1.5190314054489136,
+              "5": -1.9009995460510254,
+              "6": -1.8333591222763062
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "decisions": {
+        "frozen": {
+          "advanced_indices": [
+            27,
+            33
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 608,
+          "selected_index": 27,
+          "solved": false
+        },
+        "historical": {
+          "advanced_indices": [
+            12,
+            27
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 608,
+          "selected_index": 27,
+          "solved": false
+        },
+        "updated": {
+          "advanced_indices": [
+            27,
+            12
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 608,
+          "selected_index": 27,
+          "solved": false
+        }
+      },
+      "seed": 8422,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              27,
+              33,
+              12,
+              9,
+              2,
+              25,
+              14,
+              6
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.2550511062145233,
+              "14": 0.15080492198467255,
+              "2": 0.1659102737903595,
+              "25": 0.15625861287117004,
+              "27": 0.3066306710243225,
+              "33": 0.27727097272872925,
+              "6": 0.1160106360912323,
+              "9": 0.2050517499446869
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              12,
+              27,
+              25,
+              14,
+              33,
+              6,
+              2,
+              9
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": -1.680647373199463,
+              "14": -2.456190824508667,
+              "2": -2.911348581314087,
+              "25": -2.336273431777954,
+              "27": -1.8285105228424072,
+              "33": -2.669292688369751,
+              "6": -2.8428456783294678,
+              "9": -3.0171263217926025
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              27,
+              12,
+              25,
+              14,
+              33,
+              9,
+              2,
+              6
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": -1.0790280103683472,
+              "14": -1.6041942834854126,
+              "2": -1.933712124824524,
+              "25": -1.5513064861297607,
+              "27": -0.9105634689331055,
+              "33": -1.6725443601608276,
+              "6": -1.9623368978500366,
+              "9": -1.8176054954528809
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              27,
+              9,
+              33,
+              12,
+              6,
+              14,
+              25,
+              2
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.157233327627182,
+              "14": 0.07561630010604858,
+              "2": 0.044453926384449005,
+              "25": 0.05109620839357376,
+              "27": 0.178640216588974,
+              "33": 0.16221623122692108,
+              "6": 0.15701881051063538,
+              "9": 0.17394740879535675
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              14,
+              27,
+              33,
+              6,
+              25,
+              2,
+              9,
+              12
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": 0.5796546936035156,
+              "14": 1.2660675048828125,
+              "2": 0.9128047227859497,
+              "25": 0.9809358716011047,
+              "27": 1.158737301826477,
+              "33": 1.1234580278396606,
+              "6": 1.0533696413040161,
+              "9": 0.7784280776977539
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              6,
+              27,
+              25,
+              33,
+              2,
+              14,
+              9,
+              12
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "12": -2.7704110145568848,
+              "14": -2.621408224105835,
+              "2": -2.4004812240600586,
+              "25": -2.3372583389282227,
+              "27": -2.194456100463867,
+              "33": -2.377248764038086,
+              "6": -1.7937947511672974,
+              "9": -2.7104110717773438
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "decisions": {
+        "frozen": {
+          "advanced_indices": [
+            3,
+            31
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 936,
+          "selected_index": 31,
+          "solved": false
+        },
+        "historical": {
+          "advanced_indices": [
+            11,
+            7
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 921,
+          "selected_index": 7,
+          "solved": false
+        },
+        "updated": {
+          "advanced_indices": [
+            7,
+            3
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 907,
+          "selected_index": 3,
+          "solved": false
+        }
+      },
+      "seed": 8430,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              3,
+              31,
+              9,
+              30,
+              32,
+              21,
+              7,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -0.04061970114707947,
+              "21": 0.010991595685482025,
+              "3": 0.07611042261123657,
+              "30": 0.02839118242263794,
+              "31": 0.07403460144996643,
+              "32": 0.015581049025058746,
+              "7": -0.0012868493795394897,
+              "9": 0.051520489156246185
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              11,
+              7,
+              3,
+              32,
+              31,
+              30,
+              9,
+              21
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -3.0145609378814697,
+              "21": -4.698287487030029,
+              "3": -3.2799408435821533,
+              "30": -3.815718412399292,
+              "31": -3.7391645908355713,
+              "32": -3.5804812908172607,
+              "7": -3.06966233253479,
+              "9": -3.8905839920043945
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              7,
+              3,
+              11,
+              32,
+              31,
+              9,
+              30,
+              21
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -2.257821559906006,
+              "21": -3.132826328277588,
+              "3": -2.232938289642334,
+              "30": -2.858030080795288,
+              "31": -2.568145990371704,
+              "32": -2.3899688720703125,
+              "7": -2.165773868560791,
+              "9": -2.8378920555114746
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              30,
+              31,
+              21,
+              32,
+              3,
+              9,
+              7,
+              11
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -0.09339249134063721,
+              "21": -0.016272619366645813,
+              "3": -0.02098199725151062,
+              "30": 0.037456922233104706,
+              "31": 0.02571013569831848,
+              "32": -0.020356610417366028,
+              "7": -0.08831052482128143,
+              "9": -0.05091692507266998
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              7,
+              32,
+              11,
+              31,
+              21,
+              9,
+              3,
+              30
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": 1.2561259269714355,
+              "21": 1.0401828289031982,
+              "3": 0.8155663013458252,
+              "30": 0.5931997299194336,
+              "31": 1.1276516914367676,
+              "32": 1.306844711303711,
+              "7": 1.3468858003616333,
+              "9": 0.9625469446182251
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              3,
+              32,
+              21,
+              9,
+              7,
+              31,
+              11,
+              30
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "11": -2.52805233001709,
+              "21": -2.2357802391052246,
+              "3": -1.8750861883163452,
+              "30": -2.830958366394043,
+              "31": -2.5155248641967773,
+              "32": -2.2023282051086426,
+              "7": -2.384430408477783,
+              "9": -2.3421621322631836
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "decisions": {
+        "frozen": {
+          "advanced_indices": [
+            30,
+            26
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 529,
+          "selected_index": 30,
+          "solved": false
+        },
+        "historical": {
+          "advanced_indices": [
+            26,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 516,
+          "selected_index": 34,
+          "solved": false
+        },
+        "updated": {
+          "advanced_indices": [
+            26,
+            34
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 516,
+          "selected_index": 34,
+          "solved": false
+        }
+      },
+      "seed": 8436,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              30,
+              26,
+              34,
+              29,
+              7,
+              21,
+              20,
+              15
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "15": 0.020117521286010742,
+              "20": 0.03693576902151108,
+              "21": 0.0938841849565506,
+              "26": 0.2025042027235031,
+              "29": 0.1484527289867401,
+              "30": 0.2063671350479126,
+              "34": 0.18060368299484253,
+              "7": 0.1356339156627655
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              26,
+              34,
+              7,
+              21,
+              30,
+              20,
+              15,
+              29
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "15": -7.2808051109313965,
+              "20": -6.480318546295166,
+              "21": -6.332737445831299,
+              "26": -5.72266149520874,
+              "29": -7.489843845367432,
+              "30": -6.41986608505249,
+              "34": -5.790339946746826,
+              "7": -5.8436994552612305
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              26,
+              34,
+              7,
+              30,
+              21,
+              20,
+              15,
+              29
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "15": -4.581047058105469,
+              "20": -3.9064157009124756,
+              "21": -3.8817124366760254,
+              "26": -3.2252120971679688,
+              "29": -4.696826457977295,
+              "30": -3.5203566551208496,
+              "34": -3.2790768146514893,
+              "7": -3.28549861907959
+            },
+            "winner_ranks": {}
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              21,
+              30,
+              29,
+              20,
+              15,
+              26,
+              7,
+              34
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "15": 0.12479021400213242,
+              "20": 0.1532956212759018,
+              "21": 0.2946321964263916,
+              "26": 0.11311767995357513,
+              "29": 0.15963460505008698,
+              "30": 0.16284790635108948,
+              "34": 0.09101654589176178,
+              "7": 0.10638681799173355
+            },
+            "winner_ranks": {}
+          },
+          "historical": {
+            "ranking": [
+              7,
+              30,
+              34,
+              26,
+              29,
+              20,
+              21,
+              15
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "15": -0.5729767084121704,
+              "20": -0.4049076735973358,
+              "21": -0.4329616129398346,
+              "26": -0.15262052416801453,
+              "29": -0.21586772799491882,
+              "30": -0.12549719214439392,
+              "34": -0.1385713517665863,
+              "7": 0.22204187512397766
+            },
+            "winner_ranks": {}
+          },
+          "updated": {
+            "ranking": [
+              7,
+              34,
+              26,
+              30,
+              20,
+              21,
+              29,
+              15
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 0,
+              "won_ranked_lower": 0
+            },
+            "scores": {
+              "15": -3.333073139190674,
+              "20": -2.7730863094329834,
+              "21": -3.0326061248779297,
+              "26": -2.3324570655822754,
+              "29": -3.1375184059143066,
+              "30": -2.4583969116210938,
+              "34": -2.253448486328125,
+              "7": -2.253443479537964
+            },
+            "winner_ranks": {}
+          }
+        }
+      },
+      "winning_indices": []
+    },
+    {
+      "decisions": {
+        "frozen": {
+          "advanced_indices": [
+            29,
+            28
+          ],
+          "covered_by_top_two": false,
+          "expanded_nodes": 721,
+          "selected_index": 29,
+          "solved": false
+        },
+        "historical": {
+          "advanced_indices": [
+            5,
+            33
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 114,
+          "selected_index": 5,
+          "solved": true
+        },
+        "updated": {
+          "advanced_indices": [
+            5,
+            33
+          ],
+          "covered_by_top_two": true,
+          "expanded_nodes": 114,
+          "selected_index": 5,
+          "solved": true
+        }
+      },
+      "seed": 8449,
+      "stages": {
+        "20": {
+          "frozen": {
+            "ranking": [
+              29,
+              28,
+              19,
+              5,
+              1,
+              33,
+              13,
+              18
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 8,
+              "won_ranked_lower": 4
+            },
+            "scores": {
+              "1": 0.09982222318649292,
+              "13": 0.037085726857185364,
+              "18": 0.010922499001026154,
+              "19": 0.15979202091693878,
+              "28": 0.2146458923816681,
+              "29": 0.25839704275131226,
+              "33": 0.08008112758398056,
+              "5": 0.10484550893306732
+            },
+            "winner_ranks": {
+              "19": 3,
+              "5": 4
+            }
+          },
+          "historical": {
+            "ranking": [
+              5,
+              33,
+              19,
+              29,
+              18,
+              28,
+              1,
+              13
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 11,
+              "won_ranked_lower": 1
+            },
+            "scores": {
+              "1": -2.7552108764648438,
+              "13": -2.812462329864502,
+              "18": -2.2455403804779053,
+              "19": -1.4599056243896484,
+              "28": -2.257904291152954,
+              "29": -1.8457610607147217,
+              "33": -1.0860328674316406,
+              "5": 0.5143262147903442
+            },
+            "winner_ranks": {
+              "19": 3,
+              "5": 1
+            }
+          },
+          "updated": {
+            "ranking": [
+              5,
+              33,
+              19,
+              29,
+              28,
+              18,
+              13,
+              1
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 11,
+              "won_ranked_lower": 1
+            },
+            "scores": {
+              "1": -1.2498087882995605,
+              "13": -1.1214710474014282,
+              "18": -0.9199399948120117,
+              "19": -0.30335864424705505,
+              "28": -0.8935762643814087,
+              "29": -0.41266822814941406,
+              "33": 0.13605831563472748,
+              "5": 1.2205086946487427
+            },
+            "winner_ranks": {
+              "19": 3,
+              "5": 1
+            }
+          }
+        },
+        "50": {
+          "frozen": {
+            "ranking": [
+              29,
+              28,
+              1,
+              19,
+              33,
+              18,
+              13,
+              5
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 3,
+              "won_ranked_lower": 9
+            },
+            "scores": {
+              "1": 0.15585289895534515,
+              "13": -0.028690338134765625,
+              "18": 0.009130924940109253,
+              "19": 0.13085174560546875,
+              "28": 0.2497779130935669,
+              "29": 0.30164217948913574,
+              "33": 0.03749267756938934,
+              "5": -0.06669898331165314
+            },
+            "winner_ranks": {
+              "19": 4,
+              "5": 8
+            }
+          },
+          "historical": {
+            "ranking": [
+              29,
+              28,
+              18,
+              19,
+              1,
+              5,
+              33,
+              13
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 5,
+              "won_ranked_lower": 7
+            },
+            "scores": {
+              "1": -0.2937481701374054,
+              "13": -1.09421706199646,
+              "18": -0.037362489849328995,
+              "19": -0.22609180212020874,
+              "28": 0.5010460019111633,
+              "29": 0.832431972026825,
+              "33": -0.37610915303230286,
+              "5": -0.32369863986968994
+            },
+            "winner_ranks": {
+              "19": 4,
+              "5": 6
+            }
+          },
+          "updated": {
+            "ranking": [
+              29,
+              28,
+              19,
+              5,
+              18,
+              33,
+              1,
+              13
+            ],
+            "same_deal_pairs": {
+              "tied": 0,
+              "won_ranked_higher": 8,
+              "won_ranked_lower": 4
+            },
+            "scores": {
+              "1": -2.1846883296966553,
+              "13": -2.510272979736328,
+              "18": -1.7423654794692993,
+              "19": -1.729952096939087,
+              "28": -1.7176473140716553,
+              "29": -1.5991946458816528,
+              "33": -2.0889809131622314,
+              "5": -1.7334402799606323
+            },
+            "winner_ranks": {
+              "19": 3,
+              "5": 4
+            }
+          }
+        }
+      },
+      "winning_indices": [
+        19,
+        5
+      ]
+    }
+  ],
+  "inputs": {
+    "historical_fit": {
+      "report": {
+        "path": "../opening_pause_value_folds_4651_5050/comparison.json",
+        "sha256": "6128f7a8793f73cbd6146e9cad87e200d6edd37d2aa5a4099b424777f1c3eeff",
+        "size_bytes": 155768
+      },
+      "verification": {
+        "path": "../opening_pause_value_folds_4651_5050/verification.json",
+        "sha256": "eab3f09b288c1edf3a412665f1d1aa25a34c64d0132d3941fd8aabd2dbe5fc74",
+        "size_bytes": 1105
+      }
+    },
+    "historical_weights": {
+      "path": "../opening_pause_value_folds_4651_5050/readouts.json",
+      "sha256": "78469ca49359cc6c5982f17b619ca299c11d1c5d75efcbf363b26a39929535bd",
+      "size_bytes": 8593
+    },
+    "later_review": {
+      "report": {
+        "path": "../routed_head_agreement_successors_8401_8450/successors.json",
+        "sha256": "b59799357f78d7f6c15687065cd42b5400d916b6a6e0b4cf38e5f0d9b2f110dd",
+        "size_bytes": 803067
+      },
+      "verification": {
+        "path": "../routed_head_agreement_successors_8401_8450/verification.json",
+        "sha256": "b2061f2a0acf120b5c55033a0f64e794054bf701e62627ae90b7978e7faed751",
+        "size_bytes": 523
+      }
+    },
+    "recent_labels": {
+      "report": {
+        "path": "../eight_opening_pause_review_8301_8400/comparison.json",
+        "sha256": "79f37d65e205ad6a4aaba9c2678536601298ad71e1608788805baa5f8db5456d",
+        "size_bytes": 13324
+      },
+      "verification": {
+        "path": "../eight_opening_pause_review_8301_8400/verification.json",
+        "sha256": "c83bc571248922d5cf0fb397c305156a2703c72f849c85abdda237d3ba88434d",
+        "size_bytes": 428
+      }
+    }
+  },
+  "readouts": {
+    "path": "readouts.json",
+    "sha256": "8e58bb8dddf6626230057b6296431bd4ce36d8de8f427737b3aa1e496ea72522",
+    "size_bytes": 11064
+  },
+  "reserved_validation_deals": [
+    8451,
+    8452,
+    8453,
+    8454,
+    8455,
+    8456,
+    8457,
+    8458,
+    8459,
+    8460,
+    8461,
+    8462,
+    8463,
+    8464,
+    8465,
+    8466,
+    8467,
+    8468,
+    8469,
+    8470,
+    8471,
+    8472,
+    8473,
+    8474,
+    8475,
+    8476,
+    8477,
+    8478,
+    8479,
+    8480,
+    8481,
+    8482,
+    8483,
+    8484,
+    8485,
+    8486,
+    8487,
+    8488,
+    8489,
+    8490,
+    8491,
+    8492,
+    8493,
+    8494,
+    8495,
+    8496,
+    8497,
+    8498,
+    8499,
+    8500
+  ],
+  "review_dataset": {
+    "path": "review_shortlist_pauses.jsonl",
+    "sha256": "d0418a5891aa7bca5c666d9a436f88ceacb11d41be9076672ff7ee25e932b07f",
+    "size_bytes": 203799
+  },
+  "review_deals": [
+    8401,
+    8402,
+    8403,
+    8404,
+    8405,
+    8406,
+    8407,
+    8408,
+    8409,
+    8410,
+    8411,
+    8412,
+    8413,
+    8414,
+    8415,
+    8416,
+    8417,
+    8418,
+    8419,
+    8420,
+    8421,
+    8422,
+    8423,
+    8424,
+    8425,
+    8426,
+    8427,
+    8428,
+    8429,
+    8430,
+    8431,
+    8432,
+    8433,
+    8434,
+    8435,
+    8436,
+    8437,
+    8438,
+    8439,
+    8440,
+    8441,
+    8442,
+    8443,
+    8444,
+    8445,
+    8446,
+    8447,
+    8448,
+    8449,
+    8450
+  ],
+  "review_labels": {
+    "candidates": 40,
+    "cases": [
+      {
+        "seed": 8410,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              21,
+              1,
+              5,
+              17,
+              34,
+              6,
+              14,
+              11
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              1,
+              5,
+              6,
+              17,
+              21,
+              34,
+              14,
+              11
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8422,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              27,
+              33,
+              12,
+              9,
+              2,
+              25,
+              14,
+              6
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              27,
+              9,
+              33,
+              12,
+              6,
+              14,
+              25,
+              2
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8430,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              3,
+              31,
+              9,
+              30,
+              32,
+              21,
+              7,
+              11
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              30,
+              31,
+              21,
+              32,
+              3,
+              9,
+              7,
+              11
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8436,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              30,
+              26,
+              34,
+              29,
+              7,
+              21,
+              20,
+              15
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              21,
+              30,
+              29,
+              20,
+              15,
+              26,
+              7,
+              34
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8449,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              29,
+              28,
+              19,
+              5,
+              1,
+              33,
+              13,
+              18
+            ],
+            "winner_ranks": {
+              "19": 3,
+              "5": 4
+            }
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              29,
+              28,
+              1,
+              19,
+              33,
+              18,
+              13,
+              5
+            ],
+            "winner_ranks": {
+              "19": 4,
+              "5": 8
+            }
+          }
+        },
+        "winning_indices": [
+          19,
+          5
+        ]
+      }
+    ],
+    "model_branches": 5,
+    "recoverable_seeds": [
+      8449
+    ],
+    "stages": {
+      "20": {
+        "best_winner_in_top_one": [],
+        "best_winner_in_top_two": [],
+        "snapshots": 40
+      },
+      "50": {
+        "best_winner_in_top_one": [],
+        "best_winner_in_top_two": [],
+        "snapshots": 40
+      }
+    },
+    "winning_candidates": 2
+  },
+  "settings": {
+    "epochs": 40,
+    "evaluation": "chronological_observed_review_after_freeze",
+    "feature_stages": [
+      "20",
+      "50"
+    ],
+    "historical_partitions_used_for_fit": [
+      "training",
+      "review"
+    ],
+    "initial_head": "frozen_state_value",
+    "learning_rate": 0.01,
+    "method": "within_deal_pairwise",
+    "optimizer": "Adam",
+    "pairwise_weighting": "mixed_deal_equal_then_pair_average",
+    "target_nodes": 1080,
+    "training_seed": 123,
+    "unit_of_partition": "deal_seed",
+    "weight_decay": 0.01
+  },
+  "summary": {
+    "ranks": {
+      "20": {
+        "frozen": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 8,
+            "won_ranked_lower": 4
+          },
+          "top_1": [],
+          "top_2": []
+        },
+        "historical": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 11,
+            "won_ranked_lower": 1
+          },
+          "top_1": [
+            8449
+          ],
+          "top_2": [
+            8449
+          ]
+        },
+        "updated": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 11,
+            "won_ranked_lower": 1
+          },
+          "top_1": [
+            8449
+          ],
+          "top_2": [
+            8449
+          ]
+        }
+      },
+      "50": {
+        "frozen": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 3,
+            "won_ranked_lower": 9
+          },
+          "top_1": [],
+          "top_2": []
+        },
+        "historical": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 5,
+            "won_ranked_lower": 7
+          },
+          "top_1": [],
+          "top_2": []
+        },
+        "updated": {
+          "same_deal_pairs": {
+            "tied": 0,
+            "won_ranked_higher": 8,
+            "won_ranked_lower": 4
+          },
+          "top_1": [],
+          "top_2": []
+        }
+      }
+    },
+    "terminal_replay": {
+      "frozen": {
+        "expanded_nodes": 3254,
+        "top_two_covered_seeds": [],
+        "winning_seeds": []
+      },
+      "historical": {
+        "expanded_nodes": 3012,
+        "top_two_covered_seeds": [
+          8449
+        ],
+        "winning_seeds": [
+          8449
+        ]
+      },
+      "updated": {
+        "expanded_nodes": 2998,
+        "top_two_covered_seeds": [
+          8449
+        ],
+        "winning_seeds": [
+          8449
+        ]
+      }
+    },
+    "terminal_wins_vs_frozen": {
+      "historical": {
+        "both": [],
+        "gained": [
+          8449
+        ],
+        "lost": []
+      },
+      "updated": {
+        "both": [],
+        "gained": [
+          8449
+        ],
+        "lost": []
+      }
+    }
+  },
+  "training_candidates": 984,
+  "training_seeds": [
+    4652,
+    4653,
+    4661,
+    4667,
+    4671,
+    4676,
+    4682,
+    4685,
+    4687,
+    4693,
+    4699,
+    4701,
+    4713,
+    4714,
+    4715,
+    4716,
+    4720,
+    4721,
+    4726,
+    4727,
+    4734,
+    4737,
+    4741,
+    4742,
+    4745,
+    4748,
+    4753,
+    4756,
+    4759,
+    4760,
+    4763,
+    4772,
+    4775,
+    4781,
+    4783,
+    4787,
+    4792,
+    4793,
+    4801,
+    4809,
+    4812,
+    4814,
+    4816,
+    4819,
+    4822,
+    4826,
+    4827,
+    4831,
+    4834,
+    4836,
+    4837,
+    4840,
+    4845,
+    4848,
+    4851,
+    4855,
+    4863,
+    4871,
+    4874,
+    4876,
+    4879,
+    4880,
+    4882,
+    4883,
+    4884,
+    4886,
+    4891,
+    4898,
+    4899,
+    4900,
+    4906,
+    4913,
+    4914,
+    4915,
+    4920,
+    4921,
+    4924,
+    4925,
+    4928,
+    4933,
+    4934,
+    4935,
+    4939,
+    4941,
+    4942,
+    4945,
+    4951,
+    4952,
+    4957,
+    4965,
+    4980,
+    4982,
+    4983,
+    4985,
+    4988,
+    4992,
+    5000,
+    5001,
+    5007,
+    5010,
+    5011,
+    5014,
+    5015,
+    5018,
+    5030,
+    5035,
+    5038,
+    5047,
+    5049,
+    8306,
+    8312,
+    8324,
+    8327,
+    8337,
+    8346,
+    8348,
+    8351,
+    8355,
+    8357,
+    8365,
+    8366,
+    8389,
+    8397
+  ],
+  "winning_training_candidates": 47
+}

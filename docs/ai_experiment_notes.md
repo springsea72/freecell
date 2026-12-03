@@ -5816,6 +5816,26 @@ python -B -m benchmarks.analyze_head_agreement_holdout_successors --verification
 python -B -m benchmarks.analyze_head_agreement_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 更新两档成对读出与后续发牌复核
+
+合用旧归档的 38 局训练和 71 局历史复核标签，以及 8301–8400 新采的 14 局八候选标签。更新读出时，这 109 局历史数据全部归入拟合。沿用冻结编码器、40 轮 Adam、同局胜负对损失，分别拟合 20、50 节点的线性读出。按发牌隔离拟合与复核，先写出并校验两个读出，再读取 8401–8450 的双路线核验，补齐这批实际八候选的两档暂停牌面。用同一 1,080 节点胜负对照冻结、历史和更新读出，逐局检查排名与按两晋级规则回算的终选。8451–8500 继续预留。
+
+拟合共 123 局、984 条候选，其中 47 条可解。后续复核为 5 个模型分支的 40 条候选及 80 个暂停牌面；两条可解候选都在 8449。20 节点档，冻结、历史、更新评分对同局 12 个胜负对分别排对 8、11、11 个。8449 的可解坐标 5 在冻结评分中排第四，两版学习评分均排第一。50 节点档正确排序依次为 3、5、8 对，更新版把 8449 的坐标 19、5 从历史版的第四、第六提到第三、第四；冻结首名坐标 29 在三版 50 节点评分中都排第一。
+
+按两档统一用同一版评分回算，冻结两档没有解出这 5 局。两版学习读出都把 8449 的坐标 5、33 晋级，终选都选中坐标 5 并解出。五局模型分支累计展开为冻结 3,254、历史 3,012、更新 2,998。两版学习读出的回算胜局集合相同。 [逐局排名和回算](../reports/refreshed_opening_pause_heads_8401_8450/comparison.json) · [复核暂停标签](../reports/refreshed_opening_pause_heads_8401_8450/review_shortlist_pauses.jsonl)
+
+两次运行的读出权重、报告和复核标签逐字节一致。独立核验先重拟合两档并核对冻结权重，再复跑 5 个模型分支，验证 80 个暂停牌面、40 个终局标签和发牌隔离。 [独立核验](../reports/refreshed_opening_pause_heads_8401_8450/verification.json)
+
+~~~powershell
+$primary = 'reports/refreshed_opening_pause_heads_8401_8450'
+$copy = 'reports/refreshed_opening_pause_heads_8401_8450_reproduction'
+$source = 'reports/eight_opening_pause_review_8301_8400/verification.json'
+$fit = 'reports/opening_pause_value_folds_4651_5050/verification.json'
+$later = 'reports/routed_head_agreement_successors_8401_8450/verification.json'
+python -B -m benchmarks.train_refreshed_opening_pause_heads --verification $source --historical-fit $fit --later-review $later --output-dir $copy
+python -B -m benchmarks.train_refreshed_opening_pause_heads --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

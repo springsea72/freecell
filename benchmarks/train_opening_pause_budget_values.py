@@ -70,6 +70,15 @@ def _partition(name, manifest_path, manifest, value, torch):
         grouped[row["seed"]].append(row)
     if list(grouped) != summary["seeds"] or sum(map(len, grouped.values())) != summary["candidates"]:
         raise ValueError(f"{name} does not have the verified deal coverage")
+    result = _encode_deals(grouped, value, torch)
+    positive = {seed: sum(row["outcome"]["solved"] for row in deal["rows"]) for seed, deal in result.items()}
+    if (sum(positive.values()) != summary["winning_candidates"]
+            or [seed for seed, count in positive.items() if count] != summary["recoverable_seeds"]):
+        raise ValueError(f"{name} does not reproduce the verified labels")
+    return result
+
+
+def _encode_deals(grouped, value, torch):
     result = {}
     for seed, rows in grouped.items():
         if (len(rows) != 8 or [row["probe_order"] for row in rows] != list(range(1, 9))
@@ -88,10 +97,6 @@ def _partition(name, manifest_path, manifest, value, torch):
                    for actual, expected in zip(verified, baseline[stage], strict=True)):
                 raise ValueError(f"seed {seed} does not reproduce the frozen pause values")
         result[seed] = {"rows": rows, "features": snapshots, "baseline": baseline}
-    positive = {seed: sum(row["outcome"]["solved"] for row in deal["rows"]) for seed, deal in result.items()}
-    if (sum(positive.values()) != summary["winning_candidates"]
-            or [seed for seed, count in positive.items() if count] != summary["recoverable_seeds"]):
-        raise ValueError(f"{name} does not reproduce the verified labels")
     return result
 
 
