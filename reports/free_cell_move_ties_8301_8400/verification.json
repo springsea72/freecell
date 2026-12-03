@@ -1,0 +1,12 @@
+{
+  "byte_identical_reproduction": true,
+  "card_ordered_layout_budgets_verified": 2856,
+  "mapped_winning_paths_replayed": 132,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "cd08c8e47474c936750880c9986a70aad3acff23fb022d242ea282fcb26f8637",
+    "size_bytes": 3975152
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}

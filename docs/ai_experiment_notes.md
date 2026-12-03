@@ -5663,6 +5663,22 @@ python -B -m benchmarks.compare_opening_free_cell_layouts --verification $first 
 python -B -m benchmarks.compare_opening_free_cell_layouts --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 空闲格动作的同优先级排序
+
+沿用 8301–8400 的 14 个模型分支、476 个合法首步和两档预算。首步后的原样、占用格靠左、占用格靠右三种布局分别运行。实验在空闲格移往归堆或牌列的动作优先级相同时，按源牌的键排序，再按目标列坐标决胜。其他搜索优先级、预算和对称去重沿用现行求解器。对比三种布局在胜负和搜索计数上的差异，同时核对原坐标、入围和实际终选的胜局增减。8401–8450 继续预留。
+
+1,080 和 1,250 两档原先分别有 8 和 4 个坐标的胜负随布局变化。按牌排序后，两档的三种布局均逐坐标得到相同胜负和搜索计数。1,080 档仍有 20 个可解原坐标，增加 8312 的坐标 29 和 8366 的 18、19、20，丢失 8365 的 23–26。8312 的现行终选坐标 26 仍可解。1,250 档从 27 个可解坐标降到 24 个，丢失 8337 的 27–29，包括原终选坐标 28。 [逐坐标对照](../reports/free_cell_move_ties_8301_8400/comparison.json)
+
+两次报告逐字节一致。独立固定预算核验逐一对齐 2,856 个排序、布局与预算组合，复放 132 条映回原坐标的胜路。集中维护重跑双路线回查、空闲格排列与同优先级排序的三个核验入口，核对 17 个不同的文件引用，清理 3 份复跑报告和 8 份轨迹副本。 [独立核验](../reports/free_cell_move_ties_8301_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/free_cell_move_ties_8301_8400'
+$copy = 'reports/free_cell_move_ties_8301_8400_reproduction'
+$source = 'reports/opening_free_cell_layouts_8301_8400/verification.json'
+python -B -m benchmarks.compare_free_cell_move_ties --verification $source --output-dir $copy
+python -B -m benchmarks.compare_free_cell_move_ties --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
