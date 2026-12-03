@@ -147,3 +147,4 @@
 /reports/opening_representatives_holdout_7751_7800/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_representative_successors_7701_7800/traces/**/*.json whitespace=cr-at-eol
 /reports/equal_cap_opening_promotion_holdout_7801_7850/traces/**/*.json whitespace=cr-at-eol
+/reports/equal_cap_opening_promotion_holdout_7851_7900/traces/**/*.json whitespace=cr-at-eol

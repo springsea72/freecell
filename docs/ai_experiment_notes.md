@@ -4735,6 +4735,31 @@ python -B -m benchmarks.compare_equal_cap_opening_promotion_holdout --verificati
 python -B -m benchmarks.compare_equal_cap_opening_promotion_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 固定末档上限的三晋级独立百局复测
+
+在 7851–7900 沿用已锁定的三组配置和首轮路由。冻结及成对首档的两条晋级至 50 节点继续使用正式终端命令，候选仍为冻结首档的三条晋级至 35 节点。合并 7801–7850 后，逐发牌复算胜局得失、可解首步晋级覆盖、终选差异和实际展开量。7901–7950 继续预留。
+
+新批次的 31 局在首轮结束，11 局续搜原队列，8 局进入模型分支。三组解出相同的 33 局，累计展开分别为 87,409、86,369 和 87,008 个节点。8 个模型分支的八候选均没有预算内可解首步。候选相对冻结两晋级改选 5 局的终选队列，5 局均仍失败。
+
+| 配置 | 百局解出 | 百局实际展开 |
+| --- | ---: | ---: |
+| 冻结首档，两条至 50 节点 | 68 | 170,871 |
+| 成对首档，两条至 50 节点 | 68 | 169,942 |
+| 冻结首档，三条至 35 节点 | 68 | 170,759 |
+
+合并后的 13 个模型分支中，仅 7833 的八候选含预算内可解首步，三组都晋级了可解首步并解出。三晋级相对冻结两晋级改选 7 局的终选队列，累计少展开 112 个节点；相对成对两晋级多展开 817 个节点。收束三晋级配置，转向固定已晋级队列后的终选评分对照。
+
+新批次两次各实跑 150 个配置，归档报告和 33 份胜局轨迹逐字节一致。独立核验按发牌复算两批的 300 个配置、晋级覆盖及实际展开量，重跑 104 个候选搜索和 29 条不同的终选队列，精确复放 69 份胜局轨迹。 [逐局对照与百局汇总](../reports/equal_cap_opening_promotion_holdout_7851_7900/comparison.json) · [独立核验](../reports/equal_cap_opening_promotion_holdout_7851_7900/verification.json)
+
+~~~powershell
+$primary = 'reports/equal_cap_opening_promotion_holdout_7851_7900'
+$copy = 'reports/equal_cap_opening_promotion_holdout_7851_7900_reproduction'
+$source = 'reports/equal_cap_opening_promotions_7351_7800/verification.json'
+$previous = 'reports/equal_cap_opening_promotion_holdout_7801_7850/verification.json'
+python -B -m benchmarks.compare_equal_cap_opening_promotion_holdout --verification $source --previous-holdout $previous --output-dir $copy
+python -B -m benchmarks.compare_equal_cap_opening_promotion_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -1,0 +1,37 @@
+{
+  "byte_identical_files": 34,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_promotion_seeds_vs_frozen": [
+    7856,
+    7864,
+    7869,
+    7870,
+    7881,
+    7887,
+    7888,
+    7894
+  ],
+  "failed_outputs_preserved": {
+    "frozen_20": 17,
+    "frozen_20_three_at_35": 17,
+    "pairwise_74_20": 17
+  },
+  "fixed_shortlist_searches_reproduced": 64,
+  "model_branch_arms_checked": 24,
+  "pooled_fixed_shortlist_searches_reproduced": 104,
+  "pooled_model_branch_arms_checked": 39,
+  "pooled_policy_outcomes_recounted": 300,
+  "pooled_selected_queues_reproduced": 29,
+  "pooled_winning_traces_exact_replayed": 69,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "6221b6ab358539b0e2462b1d8b936a397dd523b37533fa4ca06175c017f3073e",
+    "size_bytes": 187108
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 19,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 33
+}
