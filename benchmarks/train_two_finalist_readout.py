@@ -149,13 +149,13 @@ def _check_control(deal, live, choices, search, probes):
             raise ValueError("the recent frozen model differs from its verified finalist plan or result")
 
 
-def _evaluate_case(seed, deal, routing, value, head, torch, target):
+def _evaluate_case(seed, deal, routing, value, head, torch, target, *, max_frozen_gap=None):
     board, methods = FreeCellGame(seed=seed), {}
     labels = {label["index"]: label for label in deal["rows"]}
     probes = None
     for method, scorer in ((SINGLE, None), (PAIRED, head)):
         live, choices, trial = matched._probe(board, routing, scorer, value.model.state_encoder, torch,
-                                             should_continue=routes.DECISIONS[routes.MODEL])
+                                             should_continue=routes.DECISIONS[routes.MODEL], max_frozen_gap=max_frozen_gap)
         measured = splits._describe_probes(choices, trial)
         if method == SINGLE:
             _check_control(deal, live, choices, trial, measured)

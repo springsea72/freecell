@@ -5529,6 +5529,24 @@ python -B -m benchmarks.train_two_finalist_readout --verification $new $old --ou
 python -B -m benchmarks.train_two_finalist_readout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 两晋级终选读出的冻结分差门槛
+
+在同一 96 局的四个外折内，比较全用冻结终选评分与五种改选门槛 0.005、0.01、0.02、0.04、0.08。冻结两队分差至多为门槛时，才由成对读出评分。每个外折只使用其训练发牌做四个分组内折拟合，以内折验证选择门槛。依次优先保住冻结胜局、补回更多胜局、减少展开节点、使用更保守的门槛。将选定的门槛与该外折已归档的成对读出配套，实跑终选。最终门槛由 96 局原始折外结果决定，全量读出与门槛确定后才读取单独保留的 16 局。8301–8350 继续预留。
+
+四个外折依次选出 0.01、0.04、全用冻结评分和 0.01。外折合计 8 局进入学习评分，7360、7430 改选首步且仍未解。两组解出相同的 11 局，带门槛方案少展开 65 个节点。
+
+用全部 96 局的原始折外结果定档时，0.01 与 0.02 都保住 11 个冻结胜局并补回 7568、8246。0.02 比 0.01 少展开 42 个节点，因此固定为最后的候选门槛。16 局观察复核中，8258、8287 改选首步，两组均未解，带门槛方案少展开 3 个节点。唯一有一条可解晋级队列的 8256，冻结分差约为 0.10550，两组均选坐标 19，漏掉可解坐标 31。
+
+两次对照报告逐字节一致。核验重新拟合 16 个内折读出，重跑 192 个外折配置、32 个复核配置和 116 条已选队列，精确重放 11 条胜路。 [逐局和各档对照](../reports/two_finalist_score_gate_7201_8300/comparison.json) · [独立核验](../reports/two_finalist_score_gate_7201_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/two_finalist_score_gate_7201_8300'
+$copy = 'reports/two_finalist_score_gate_7201_8300_reproduction'
+$source = 'reports/two_finalist_readout_7201_8300/verification.json'
+python -B -m benchmarks.calibrate_two_finalist_score_gate --verification $source --output-dir $copy
+python -B -m benchmarks.calibrate_two_finalist_score_gate --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

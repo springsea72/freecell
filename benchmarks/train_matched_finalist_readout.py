@@ -138,11 +138,15 @@ def _folds(manifest):
              "training_seeds": sorted(all_seeds.difference(ordered[index::SETTINGS["folds"]]))} for index in range(SETTINGS["folds"])]
 
 
-def _probe(board, routing, head, encoder, torch, *, should_continue=None):
+def _probe(board, routing, head, encoder, torch, *, should_continue=None, max_frozen_gap=None):
     def run(boards, raw_score, **options):
         def score(stage, nodes):
             if stage != SECOND_PROBE_NODES or head is None:
                 return raw_score(stage, nodes)
+            if max_frozen_gap is not None:
+                frozen = raw_score(stage, nodes)
+                if max(frozen) - min(frozen) > max_frozen_gap:
+                    return frozen
             features = torch.tensor([state_to_features(state_dict_from_key(node.state_key)) for node in nodes], dtype=torch.float32)
             with torch.inference_mode():
                 scores = head(encoder(features)).flatten().tolist()
