@@ -194,3 +194,4 @@
 /reports/opening_finalist_joint_root_holdout_8651_8700/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_joint_root_successors_8651_8700/traces/**/*.json whitespace=cr-at-eol
 /reports/joint_rank_paused_routes_8601_8700/traces/**/*.json whitespace=cr-at-eol
+/reports/joint_rank_route_window_8451_8700/traces/**/*.json whitespace=cr-at-eol

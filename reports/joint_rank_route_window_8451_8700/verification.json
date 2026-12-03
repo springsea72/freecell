@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 5,
+  "byte_identical_reproduction": true,
+  "live_changed_window_trials_reproduced": 9,
+  "new_winning_traces_exact_replayed": 4,
+  "older_first_stages_reproduced": 150,
+  "older_route_trials_reproduced": 100,
+  "recent_route_trials_from_verified_source": 46,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b60ddbdf0aa8a3be7947f2b6d152959e3f462894403161e3e333c35ac09943a4",
+    "size_bytes": 565446
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}

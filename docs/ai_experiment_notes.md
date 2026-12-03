@@ -6307,6 +6307,29 @@ python -B -m benchmarks.compare_joint_rank_paused_routes --verification $source 
 python -B -m benchmarks.compare_joint_rank_paused_routes --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 2,500 与 2,850 展开分流窗口的观察回查
+
+对 8451–8600 所有 3,750 节点首轮暂停逐局实跑两条路线，并合并 8601–8700 已核验的双路线记录。两条路线分别是原队列续至 5,000 和三晋级联合排序模型分支。冻结两份读出、5,000 节点总预算和原晋级探测参数，比较 2,500 与 2,850 两个分流窗口。窗口依据从首次达到基础牌堆峰值到首轮暂停之间的展开数选择路线，严格小于窗口时续搜原队列。统计两组全批胜负、分流和累计展开，并重跑所有改走另一条路线的发牌，核对较宽窗口的实搜结果。候选需保住现行全部胜局并新增胜局，8701–8750 继续预留。
+
+| 展开窗口 | 250 局解出 | 累计展开 | 首轮解出 | 原队列续搜 | 模型分支 |
+|---:|---:|---:|---:|---:|---:|
+| 2,500 | 193 | 358,336 | 177 | 50 | 23 |
+| 2,850 | 194 | 362,032 | 177 | 59 | 14 |
+
+较宽窗口让 9 局改为继续原队列，补回 8528、8657，丢掉 8592，累计多展开 3,696 个节点。因此 2,850 未达到保住原有胜局的验收条件。8451–8600 中原联合排序解出的 8494、8589、8592、8596，原队列续至 5,000 均未解。8528 首次达到峰值后到暂停共展开 2,585 次，8592 为 2,598 次。严格小于窗口的分流规则为两局留出了可进一步核验的窗口范围。 [逐局、胜负和路由变化](../reports/joint_rank_route_window_8451_8700/comparison.json) · [8528 原队列胜路](../reports/joint_rank_route_window_8451_8700/traces/seed_008528/continuation.json)
+
+两次报告和 4 条新归档胜路逐字节一致。独立核验回查 150 个早期首轮，复跑 100 个双路线配置，核对后续已验证的 46 个双路线配置，并用 2,850 窗口实跑全部 9 个改分流发牌。665 项单元测试通过。 [独立核验](../reports/joint_rank_route_window_8451_8700/verification.json)
+
+集中维护重跑五局全首步、两批双路线和本次窗口回查的核验入口，校验 80 个不同文件引用，清理 3 份报告和 51 条胜路的逐字节一致副本，并同步 README、实验记录和项目交接。
+
+~~~powershell
+$primary = 'reports/joint_rank_route_window_8451_8700'
+$copy = 'reports/joint_rank_route_window_8451_8700_reproduction'
+$source = 'reports/joint_rank_paused_routes_8601_8700/verification.json'
+python -B -m benchmarks.compare_joint_rank_route_window --verification $source --output-dir $copy
+python -B -m benchmarks.compare_joint_rank_route_window --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
