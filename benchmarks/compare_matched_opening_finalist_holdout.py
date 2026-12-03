@@ -29,7 +29,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json
 from fusion_routing import FUSION_TAIL_EXPANSIONS
 from game_model import FreeCellGame
-from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, solve_tail_progress_initial
+from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, _solve_routed_initial, solve_tail_progress_initial
 import opening_fusion
 import opening_probe_search
 from opening_probe_search import ADVANCE, FIRST_PROBE_NODES, PROBE_DEPTH, SECOND_PROBE_NODES
@@ -70,7 +70,8 @@ def _inputs(verification, target):
         "readout": refs["readout"], "frozen_manifest": frozen}
 
 
-def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_stage_nodes=FIRST_STAGE_NODES, fallback_nodes=FALLBACK_NODES):
+def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_stage_nodes=FIRST_STAGE_NODES,
+                       fallback_nodes=FALLBACK_NODES, should_continue=None):
     if get_choices is None:
         get_choices = opening_fusion.opening_probe_candidates
     captured_choices, captured_searches = [], []
@@ -85,10 +86,12 @@ def _capture_candidate(board, routing, run_probes, *, get_choices=None, first_st
         captured_searches.append(result)
         return result
 
+    solve_initial = (partial(solve_tail_progress_initial, tail_expansions=FUSION_TAIL_EXPANSIONS) if should_continue is None
+                     else partial(_solve_routed_initial, should_continue=should_continue))
     with (patch.object(opening_fusion, "opening_probe_candidates", new=shortlist),
           patch.object(opening_probe_search, "search_opening_probes", new=probes)):
-        live = solve_tail_progress_initial(board, tail_expansions=FUSION_TAIL_EXPANSIONS, opening_search=routing.search_opening,
-                                           first_stage_nodes=first_stage_nodes, fallback_nodes=fallback_nodes)
+        live = solve_initial(board, opening_search=routing.search_opening, first_stage_nodes=first_stage_nodes,
+                             fallback_nodes=fallback_nodes)
     if live.route != "model_branch":
         return live, None
     choices, = captured_choices

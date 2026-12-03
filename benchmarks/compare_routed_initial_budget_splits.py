@@ -58,10 +58,11 @@ def _outcome(result, limit, expanded, opening):
             "path_length": len(result.moves) + int(opening is not None) if result.solved else 0}
 
 
-def _trial(board, routing, first_nodes):
+def _trial(board, routing, first_nodes, *, should_continue=None):
     fallback = TOTAL_NODES - first_nodes
     probes = partial(search_opening_probes, fallback_nodes=fallback)
-    live, captured = _capture_candidate(board, routing, probes, first_stage_nodes=first_nodes, fallback_nodes=fallback)
+    live, captured = _capture_candidate(board, routing, probes, first_stage_nodes=first_nodes, fallback_nodes=fallback,
+                                        should_continue=should_continue)
     trial = {"route": live.route, "first_stage_expanded_nodes": live.first.expanded_nodes,
              "first_stage": _first_stage(live.first, live.peak_foundation_cards, live.first_peak_expansion)}
     if captured is None:
@@ -174,15 +175,16 @@ def run(verification, output):
             "cases": rows, "summary": _summary(rows)}
 
 
-def _audit_trial(board, trial, routing, first_nodes):
+def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None):
     stats = FoundationStats()
     first = solve(board, first_nodes, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats)
     stage = _first_stage(first, stats.peak_cards, stats.first_peak_expansion)
     if trial["first_stage"] != stage or trial["first_stage_expanded_nodes"] != first.expanded_nodes:
         raise ValueError("independent first-stage search changed the progress record")
+    decision = should_continue or partial(tail_peak_improved, tail_expansions=FUSION_TAIL_EXPANSIONS)
     if first.reason != "max_nodes_exceeded":
         route, limit, terminal = "first_stage", first_nodes, first
-    elif tail_peak_improved(stats.peak_cards, stats.first_peak_expansion, first.expanded_nodes, tail_expansions=FUSION_TAIL_EXPANSIONS):
+    elif decision(stats.peak_cards, stats.first_peak_expansion, first.expanded_nodes):
         route, limit = "continuation", TOTAL_NODES
         terminal = solve(board, limit, INITIAL_DEPTH, collapse_symmetries=True)
     else:
@@ -194,7 +196,7 @@ def _audit_trial(board, trial, routing, first_nodes):
             raise ValueError("the root search outcome does not match the independent search")
         return terminal, None
 
-    reprobed, terminal, opening = _trial(board, routing, first_nodes)
+    reprobed, terminal, opening = _trial(board, routing, first_nodes, should_continue=should_continue)
     if {key: value for key, value in trial.items() if key != "winning_path"} != reprobed:
         raise ValueError("the live shortlist, probes or selected outcome did not reproduce")
     probes, outcome = trial["probes"], trial["outcome"]

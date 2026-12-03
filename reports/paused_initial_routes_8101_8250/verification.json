@@ -1,0 +1,16 @@
+{
+  "actual_window_routes_matched": 54,
+  "byte_identical_files": 6,
+  "byte_identical_reproduction": true,
+  "distinct_winning_paths_checked": 10,
+  "new_winning_traces_exact_replayed": 5,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c08b787ef20f64de88075dfd68978ecbed67a6e2ca0ab5aac2a1a7d966a1c067",
+    "size_bytes": 259626
+  },
+  "reservation_disjointness_verified": true,
+  "route_trials_reproduced": 108,
+  "source_deals_checked": 150,
+  "summary_independently_recounted": true
+}

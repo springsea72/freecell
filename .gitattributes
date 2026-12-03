@@ -162,3 +162,4 @@
 /reports/four_finalist_tie_holdout_8151_8200/traces/**/*.json whitespace=cr-at-eol
 /reports/four_finalist_tie_successors_8101_8200/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_budget_split_holdout_8201_8250/traces/**/*.json whitespace=cr-at-eol
+/reports/paused_initial_routes_8101_8250/traces/**/*.json whitespace=cr-at-eol

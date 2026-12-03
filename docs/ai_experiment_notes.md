@@ -5298,6 +5298,28 @@ python -B -m benchmarks.compare_routed_budget_split_holdout --verification $sour
 python -B -m benchmarks.compare_routed_budget_split_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 首轮暂停后的双路线回查
+
+合并已观察的 8101–8250，取现行首轮 3,750 节点后仍有可续搜队列的发牌。每局实跑两条路线，一条沿原队列续搜至累计 5,000 节点，另一条使用相同的 1,250 节点剩余预算，从初始牌面按冻结模型探测八个首步，首档 20 节点、两条晋级至 50 节点，正常终选队列累计上限 1,080 节点。两条路线共用同一个首轮暂停结果，关闭附加补搜。核对现行 2,500 次展开窗口选中的路线是否与归档实际结果一致，8251–8300 继续预留。
+
+| 54 个暂停局的路线 | 实际解出 | 暂停后展开 | 含首轮展开 |
+| --- | ---: | ---: | ---: |
+| 全走原队列续搜 | 4 | 50,703 | 213,682 |
+| 全走模型分支 | 6 | 37,462 | 200,441 |
+| 现行窗口逐局分流 | 5 | 42,054 | 205,033 |
+
+原队列独有 8124、8176、8210、8228。模型分支独有 8106、8108、8117、8186、8199、8235。两条路线均可解的牌局为 0，两条均未解的为 44。现行窗口各选 27 局，漏掉原队列可解的 8176、8210 和模型分支可解的 8117、8186、8235。加上 96 个首轮直接胜局，现行合计解出 101 局；逐局取可解路线得到的观察上限为 106 局。
+
+两次各实跑 108 个配置，报告和 5 份新增胜路逐字节一致。独立核验重跑首轮、两种路线及模型终选，复核 54 个实际窗口结果和 10 份不同胜路。集中维护再次运行预算回查、独立 50 局和本节双路线回查的核验入口，核对 124 个不同的文件引用，清理 6 份已比对的报告和 34 份轨迹副本。 [逐局双路线回查](../reports/paused_initial_routes_8101_8250/comparison.json) · [独立核验](../reports/paused_initial_routes_8101_8250/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_initial_routes_8101_8250'
+$copy = 'reports/paused_initial_routes_8101_8250_reproduction'
+$source = 'reports/routed_budget_split_holdout_8201_8250/verification.json'
+python -B -m benchmarks.compare_paused_initial_routes --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paused_initial_routes --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
