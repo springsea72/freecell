@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "exact_new_winning_traces": 1,
+  "historical_root_replays": 199,
+  "history_and_observation_are_disjoint": true,
+  "live_held_out_model_branches_reproduced": 783,
+  "lock_reproduced_before_observation": true,
+  "matched_deal_folds": 4,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "4012b4b37949460f1bda75dbacb038a9f9ec745d5d9fa7c065d8be9777b93259",
+    "size_bytes": 1558079
+  },
+  "reserved_deals_used": false
+}

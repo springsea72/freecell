@@ -1,0 +1,382 @@
+{
+  "eligible": [
+    "age_only"
+  ],
+  "folds": [
+    {
+      "fold": 1,
+      "rules": {
+        "age_only": {
+          "high_window": 3027,
+          "low_window": 3027,
+          "partners": "current_partners",
+          "peak_split": null
+        },
+        "age_with_peak": {
+          "high_window": 3020,
+          "low_window": 1760,
+          "partners": "joint_partners",
+          "peak_split": 15
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "rules": {
+        "age_only": {
+          "high_window": 3027,
+          "low_window": 3027,
+          "partners": "current_partners",
+          "peak_split": null
+        },
+        "age_with_peak": {
+          "high_window": 3027,
+          "low_window": 2500,
+          "partners": "current_partners",
+          "peak_split": 7
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "rules": {
+        "age_only": {
+          "high_window": 3020,
+          "low_window": 3020,
+          "partners": "current_partners",
+          "peak_split": null
+        },
+        "age_with_peak": {
+          "high_window": 3020,
+          "low_window": 1770,
+          "partners": "current_partners",
+          "peak_split": 8
+        }
+      }
+    },
+    {
+      "fold": 4,
+      "rules": {
+        "age_only": {
+          "high_window": 3027,
+          "low_window": 3027,
+          "partners": "current_partners",
+          "peak_split": null
+        },
+        "age_with_peak": {
+          "high_window": 3027,
+          "low_window": 2500,
+          "partners": "current_partners",
+          "peak_split": 7
+        }
+      }
+    }
+  ],
+  "full_training_rules": {
+    "age_only": {
+      "high_window": 3027,
+      "low_window": 3027,
+      "partners": "current_partners",
+      "peak_split": null
+    },
+    "age_with_peak": {
+      "high_window": 3027,
+      "low_window": 2500,
+      "partners": "current_partners",
+      "peak_split": 7
+    }
+  },
+  "out_of_fold_summary": {
+    "age_only": {
+      "historical": {
+        "added": [
+          8176,
+          8210,
+          8346,
+          8528,
+          8657
+        ],
+        "baseline_wins": [
+          8124,
+          8228,
+          8256,
+          8258,
+          8268,
+          8286,
+          8317,
+          8370,
+          8384,
+          8387,
+          8409,
+          8423,
+          8435,
+          8438,
+          8458,
+          8462,
+          8469,
+          8478,
+          8515,
+          8549,
+          8552,
+          8556,
+          8571,
+          8574,
+          8598,
+          8615
+        ],
+        "lost": [],
+        "route_changes": [
+          8106,
+          8107,
+          8127,
+          8176,
+          8190,
+          8199,
+          8210,
+          8250,
+          8266,
+          8306,
+          8327,
+          8337,
+          8346,
+          8357,
+          8365,
+          8389,
+          8410,
+          8449,
+          8467,
+          8519,
+          8528,
+          8560,
+          8569,
+          8584,
+          8592,
+          8596,
+          8610,
+          8631,
+          8657,
+          8666,
+          8671,
+          8672
+        ],
+        "wins": [
+          8124,
+          8176,
+          8210,
+          8228,
+          8256,
+          8258,
+          8268,
+          8286,
+          8317,
+          8346,
+          8370,
+          8384,
+          8387,
+          8409,
+          8423,
+          8435,
+          8438,
+          8458,
+          8462,
+          8469,
+          8478,
+          8515,
+          8528,
+          8549,
+          8552,
+          8556,
+          8571,
+          8574,
+          8598,
+          8615,
+          8657
+        ]
+      },
+      "new_training_deals": {
+        "added": [
+          9005
+        ],
+        "baseline_wins": [
+          9047,
+          9127,
+          9165,
+          9166,
+          9190,
+          9200
+        ],
+        "lost": [],
+        "route_changes": [
+          9005,
+          9029,
+          9050,
+          9076,
+          9116,
+          9128,
+          9139,
+          9140,
+          9148,
+          9150,
+          9155,
+          9175,
+          9184,
+          9186
+        ],
+        "wins": [
+          9005,
+          9047,
+          9127,
+          9165,
+          9166,
+          9190,
+          9200
+        ]
+      }
+    },
+    "age_with_peak": {
+      "historical": {
+        "added": [
+          8176,
+          8210,
+          8346,
+          8528,
+          8672
+        ],
+        "baseline_wins": [
+          8124,
+          8228,
+          8256,
+          8258,
+          8268,
+          8286,
+          8317,
+          8370,
+          8384,
+          8387,
+          8409,
+          8423,
+          8435,
+          8438,
+          8458,
+          8462,
+          8469,
+          8478,
+          8515,
+          8549,
+          8552,
+          8556,
+          8571,
+          8574,
+          8598,
+          8615
+        ],
+        "lost": [],
+        "route_changes": [
+          8106,
+          8127,
+          8176,
+          8186,
+          8210,
+          8233,
+          8245,
+          8250,
+          8266,
+          8306,
+          8331,
+          8337,
+          8346,
+          8357,
+          8389,
+          8449,
+          8467,
+          8519,
+          8528,
+          8555,
+          8560,
+          8592
+        ],
+        "wins": [
+          8124,
+          8176,
+          8210,
+          8228,
+          8256,
+          8258,
+          8268,
+          8286,
+          8317,
+          8346,
+          8370,
+          8384,
+          8387,
+          8409,
+          8423,
+          8435,
+          8438,
+          8458,
+          8462,
+          8469,
+          8478,
+          8515,
+          8528,
+          8549,
+          8552,
+          8556,
+          8571,
+          8574,
+          8598,
+          8615,
+          8672
+        ]
+      },
+      "new_training_deals": {
+        "added": [
+          9005
+        ],
+        "baseline_wins": [
+          9047,
+          9127,
+          9165,
+          9166,
+          9190,
+          9200
+        ],
+        "lost": [
+          9127
+        ],
+        "route_changes": [
+          9005,
+          9029,
+          9036,
+          9050,
+          9076,
+          9094,
+          9113,
+          9122,
+          9127,
+          9128,
+          9132,
+          9148,
+          9155,
+          9174,
+          9175
+        ],
+        "wins": [
+          9005,
+          9047,
+          9165,
+          9166,
+          9190,
+          9200
+        ]
+      }
+    }
+  },
+  "selected": {
+    "high_window": 3027,
+    "low_window": 3027,
+    "partners": "current_partners",
+    "peak_split": null
+  },
+  "selected_family": "age_only"
+}

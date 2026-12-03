@@ -7222,6 +7222,33 @@ python -B -m benchmarks.compare_new_training_deal_routes --verification $proof -
 python -B -m benchmarks.compare_new_training_deal_routes --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 历史与新组两种分流条件
+
+8101–8700 的 199 个首轮暂停复用五个核验归档中的 180 条原队列结果，补跑 19 条原队列至 5,000 节点，补得 8346。50 个旧条目原本记录的是强制模型分支；本轮根据 3,750 节点暂停时的归堆峰值和距峰值展开次数重建现行分流。结合 9001–9200 的 62 个暂停，形成固定预算下的 261 局双路线证据。 [双路线结果与归档出处](../reports/peak_routed_training_deals_8101_9200/comparison.json)
+
+每折只在训练发牌上重拟晋级搭档和分流规则，用同一组验证发牌评估。单窗口统一使用距峰值展开次数，双窗口按峰值归堆张数分组。两族规则都先要求保住训练中的现行胜局，再选新增胜局最多的配置，平局优先选改变路线更少的配置。分流和晋级的训练均排除该折全部验证发牌。
+
+| 折外分流 | 历史 199 局胜数 | 新组 62 局胜数 | 新增胜局 | 丢掉现行胜局 |
+|---|---:|---:|---|---|
+| 现行 2,500 次窗口 | 26 | 6 | 无 | 无 |
+| 单窗口 | 31 | 7 | 8176、8210、8346、8528、8657、9005 | 无 |
+| 按归堆峰值分组的双窗口 | 31 | 6 | 8176、8210、8346、8528、8672、9005 | 9127 |
+
+只用距峰值展开次数的方案通过折外历史门槛，全量训练后锁定 3,027 次。双窗口的全量配置是峰值低于 7 张时 2,500 次，达到 7 张时 3,027 次。在 8701–8950 的 77 个观察暂停中，两种全量配置均无新增胜局，并丢掉 8786。8786 峰值 13 张、距峰值 2,938 次，只能走模型分支解出。现行 2,500 次窗口继续使用，8951–9000 保持预留。 [历史配置锁定](../reports/peak_routed_training_deals_8101_9200/selection.json)
+
+在 261 局中，使用现行模型晋级时，有 38 局仅原队列可解、2 局仅模型分支可解。改用折外联合晋级时，这两个数为 39 和 4。按路线胜负监督的下一轮，需要在每个训练折保留这两个方向的证据。
+
+两次报告与锁定记录逐字节一致。独立核验重跑 199 个历史原队列和 783 个折外模型分支，核对复用结果和新胜路的完整走法。669 项测试通过。 [核验记录](../reports/peak_routed_training_deals_8101_9200/verification.json)
+
+~~~powershell
+$proof = 'reports/new_training_dual_routes_9001_9200/verification.json'
+$primary = 'reports/peak_routed_training_deals_8101_9200'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_peak_routed_training_deals --verification $proof --output-dir $primary
+python -B -m benchmarks.compare_peak_routed_training_deals --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_peak_routed_training_deals --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

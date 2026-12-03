@@ -227,3 +227,4 @@
 /reports/new_finalist_training_labels_9001_9200/traces/**/*.json whitespace=cr-at-eol
 /reports/augmented_promotion_partners_8101_9200/new_promotion_pauses.jsonl -text
 /reports/new_training_dual_routes_9001_9200/traces/**/*.json whitespace=cr-at-eol
+/reports/peak_routed_training_deals_8101_9200/traces/**/*.json whitespace=cr-at-eol
