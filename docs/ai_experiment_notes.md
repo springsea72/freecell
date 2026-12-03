@@ -5928,6 +5928,28 @@ python -B -m benchmarks.compare_routed_later_finalist_holdout --verification $so
 python -B -m benchmarks.compare_routed_later_finalist_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 60 节点终选的第二批独立对照
+
+首次启用 8501–8550。沿用第一批的现行终端基线，以及 20 节点保留冻结首名、由更新读出选另一晋级位、60 节点冻结终选的候选规则。保持原冻结模型、更新读出、两组预算与分流窗口。搜索前核对首批已核验报告及胜路的摘要、本批与既有观察和拟合发牌的隔离，以及 8551–8600 的预留范围。两批结果从逐局记录合计，按全部 100 局保住基线胜局且至少新增一局判断是否进入终端试用评估。
+
+| 发牌范围 | 现行解出 | 候选解出 | 候选独有胜局 | 现行独有胜局 | 候选展开差值 |
+| --- | ---: | ---: | --- | --- | ---: |
+| 8451–8500 | 37 | 38 | 8494 | — | −160 |
+| 8501–8550 | 39 | 39 | — | — | +18 |
+| 两批合计 | 76 | 77 | 8494 | — | −142 |
+
+第二批有 37 局止于首轮、10 局继续原队列、3 局进入模型分支。3 个模型分支均改变了晋级。8512 的终选从坐标 3 变成 1，两个方案均未解。8519 和 8528 分别续搜相同的坐标 10 和 30，均未解。合计 6 个模型分支中，6 局改变晋级，3 局改变终选，只有 8494 胜负发生变化。现行及候选在 100 局中分别展开 143,231 和 143,089 个节点，模型分支分别展开 23,543 和 23,401 个节点。 [逐局报告与 100 局汇总](../reports/routed_later_finalist_replication_8501_8550/comparison.json)
+
+两次复测的报告和 39 份胜路逐字节一致。独立核验重跑第二批 100 个配置和 6 条所选模型队列，精确重放第二批全部胜路，并根据首批所核验的归档重新汇总 100 局。测试发牌与 123 局更新读出拟合集合隔离，661 项单元测试通过。 [独立核验](../reports/routed_later_finalist_replication_8501_8550/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_later_finalist_replication_8501_8550'
+$copy = 'reports/routed_later_finalist_replication_8501_8550_reproduction'
+$source = 'reports/routed_later_finalist_holdout_8451_8500/verification.json'
+python -B -m benchmarks.compare_routed_later_finalist_replication --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_later_finalist_replication --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

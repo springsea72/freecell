@@ -125,21 +125,26 @@ def _summary(rows):
             "qualifies_for_followup": bool(delta["candidate_only"]) and not delta["control_only"]}
 
 
-def run(verification, output):
-    routing, window, model, count, data_splits, refs = _inputs(verification, output / "comparison.json")
-    print(f"verified the fixed rule and isolated {count} previously observed deals from {DEALS[0]}–{DEALS[-1]}", file=sys.stderr, flush=True)
+def _measure_deals(deals, routing, window, model, output):
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder) / "trace.json"
-        for seed in DEALS:
+        for seed in deals:
             measured = {}
             search = observed._search(model, CANDIDATE, measured)
             row = paired._case(seed, routing, window, output, scratch, BUDGETS, None, candidate_probes=search)
             row["updated_20"] = _scores(row["methods"][CANDIDATE], measured)
             rows.append(row)
             if len(rows) % 10 == 0:
-                print(f"compared {len(rows)}/{len(DEALS)} independent deals", file=sys.stderr, flush=True)
+                print(f"compared {len(rows)}/{len(deals)} independent deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def run(verification, output):
+    routing, window, model, count, data_splits, refs = _inputs(verification, output / "comparison.json")
+    print(f"verified the fixed rule and isolated {count} previously observed deals from {DEALS[0]}–{DEALS[-1]}", file=sys.stderr, flush=True)
+    rows = _measure_deals(DEALS, routing, window, model, output)
     return {"inputs": refs, "settings": SETTINGS, "historical_deals_isolated": count, "splits": data_splits, "deals": DEALS,
             "reserved_validation_deals": RESERVED, "cases": rows, "summary": _summary(rows)}
 
