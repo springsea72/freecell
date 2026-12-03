@@ -173,3 +173,4 @@
 /reports/two_finalist_gate_successors_8301_8350/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_original_leader_8101_8350/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_original_leader_holdout_8351_8400/traces/**/*.json whitespace=cr-at-eol
+/reports/routed_original_leader_successors_8351_8400/traces/**/*.json whitespace=cr-at-eol

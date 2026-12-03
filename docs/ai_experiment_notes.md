@@ -5630,6 +5630,22 @@ python -B -m benchmarks.compare_routed_original_leader_holdout --verification $s
 python -B -m benchmarks.compare_routed_original_leader_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 8351–8400 模型分支的双路线回查
+
+提取独立对照中实际进入模型分支的 7 局。从原始发牌重现 3,750 节点的首轮暂停，把原队列续到总上限 5,000。另逐一枚举合法首步和对称类，按相同搜索规则检查每条队列累计 1,080、1,250 节点的胜负。把已选坐标与独立固定预算搜索对齐，分别核对现行两晋级与原首名替换在入围、晋级、终选时的覆盖。1,250 档是单条首步队列的诊断上限，完整探测后的现行终选上限仍为 1,080。8401–8450 继续预留。
+
+7 局的原队列继续到 5,000 均未解。共搜索 238 个合法坐标，233 条暂停队列继续到较高档。1,080 和 1,250 两档分别有 5 和 8 个可解坐标，均集中在 8365、8366 的两个对称类。8365 的两个实际终选坐标 31、5 在两档均未解，入围的可解坐标 23 冻结首档排第八，两组都未晋级。8366 的 18–21 只相差目标空闲格，1,080 档仅坐标 21 解出，入围代表 18 在 1,250 档才解出。坐标 18 在实跑的两组均未晋级。另外 5 局在两档均未找到可解首步。 [双路线与逐坐标记录](../reports/routed_original_leader_successors_8351_8400/successors.json)
+
+两次回查的报告与 8 份胜路逐字节一致。核验独立重跑 476 个固定上限搜索、14 个模型分支配置和 7 条原队列，精确重放 8 条胜路。 [独立核验](../reports/routed_original_leader_successors_8351_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_original_leader_successors_8351_8400'
+$copy = 'reports/routed_original_leader_successors_8351_8400_reproduction'
+$source = 'reports/routed_original_leader_holdout_8351_8400/verification.json'
+python -B -m benchmarks.analyze_original_leader_holdout_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_original_leader_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
