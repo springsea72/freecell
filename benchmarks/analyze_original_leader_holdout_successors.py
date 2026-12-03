@@ -113,8 +113,8 @@ def run(verification, output):
             "reserved_validation_deals": holdout.RESERVED, "cases": rows, "summary": _summary(rows)}
 
 
-def _audit_root(board, seed, root, routing, comparison, reproduction, traces):
-    result, opening = splits._audit_trial(board, root, routing, FIRST_STAGE_NODES, should_continue=routes.DECISIONS[routes.CONTINUE])
+def _audit_root(board, seed, root, routing, comparison, reproduction, traces, *, first_nodes=FIRST_STAGE_NODES):
+    result, opening = splits._audit_trial(board, root, routing, first_nodes, should_continue=routes.DECISIONS[routes.CONTINUE])
     if not result.solved:
         if "winning_path" in root:
             raise ValueError("an unsuccessful original queue published a winning trace")

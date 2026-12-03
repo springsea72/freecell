@@ -98,11 +98,11 @@ def _shortest_win(child, outcome, upper, known_failure, *, recorded=None):
     return {"minimum_nodes": high, "one_below_reason": below.reason}
 
 
-def _minima(seed, successors, *, recorded=None):
+def _minima(seed, successors, *, recorded=None, budgets=BUDGETS):
     results = {}
     for (_, child, identity), branch in zip(scan._coordinates(seed), successors, strict=True):
         low = 0
-        for cap in BUDGETS:
+        for cap in budgets:
             outcome = branch["outcomes"][cap]
             if outcome["solved"]:
                 key = str(identity["index"])

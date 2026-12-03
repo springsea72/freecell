@@ -6261,6 +6261,30 @@ python -B -m benchmarks.compare_opening_finalist_joint_root_holdout --verificati
 python -B -m benchmarks.compare_opening_finalist_joint_root_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 3,680 节点独立批次的全首步与分流回查
+
+回查 8651–8700 中至少有一组实际走入模型分支的 8657、8666、8671、8672、8698。按原发牌枚举所有合法首步及首步后的对称类，逐坐标核对 1,030、1,070、1,100 三档终选预算与 1,250、1,320 两档完整补搜预算。对可解坐标额外验证最低累计上限及少一个节点时的结果。另从 3,750 和 3,680 两个实际首轮暂停点分别将原队列续至 5,000。对唯一改走原队列的 8672，从同一 3,680 节点暂停强制走模型分支，使用原来的三晋级与联合排序，再把实际选中的坐标与定额搜索对齐。
+
+| 发牌 | 合法首步 | 对称类 | 1,030、1,070、1,100 档各自可解首步数 | 1,250 档 | 1,320 档 | 原队列续至 5,000 |
+|---|---:|---:|---:|---:|---:|---|
+| 8657 | 37 | 13 | 0 | 0 | 0 | 解出 |
+| 8666 | 35 | 11 | 0 | 0 | 0 | 未解 |
+| 8671 | 33 | 9 | 0 | 8 | 8 | 未解 |
+| 8672 | 34 | 10 | 4 | 4 | 4 | 未解 |
+| 8698 | 36 | 12 | 0 | 2 | 7 | 未解 |
+
+8657 从两个暂停点续搜都复现同一条原队列胜路。8672 的坐标 5 已入围并晋级，最低上限仅 739 节点。强制走模型分支后，固定联合排序在 1,100 节点上限下仍选中未解的坐标 17，本局还存在终选漏选。8671 两组联合排序选中的坐标 13 最少需要 1,133 节点，超过实跑上限。8698 的可解坐标 15 在八候选中，最少需要 1,250 节点，三组均未将它晋级。 [定额胜负、最低上限和分流记录](../reports/opening_finalist_joint_root_successors_8651_8700/successors.json) · [8657 的原队列胜路](../reports/opening_finalist_joint_root_successors_8651_8700/traces/seed_008657/original_queue.json)
+
+两次报告与 46 条胜路逐字节一致。独立核验重搜 875 个坐标预算组合、10 次原队列续搜、15 个归档配置和 1 个强制模型分支，复核 19 个最低可解上限。665 项单元测试通过。8701–8750 继续预留。 [独立核验](../reports/opening_finalist_joint_root_successors_8651_8700/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_joint_root_successors_8651_8700'
+$copy = 'reports/opening_finalist_joint_root_successors_8651_8700_reproduction'
+$source = 'reports/opening_finalist_joint_root_holdout_8651_8700/verification.json'
+python -B -m benchmarks.analyze_opening_finalist_joint_root_holdout_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_opening_finalist_joint_root_holdout_successors --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

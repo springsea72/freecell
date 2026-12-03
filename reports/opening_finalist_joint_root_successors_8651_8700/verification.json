@@ -1,0 +1,17 @@
+{
+  "archived_trials_reproduced": 15,
+  "byte_identical_files": 47,
+  "byte_identical_reproduction": true,
+  "fixed_budget_outcomes_reproduced": 875,
+  "forced_model_trials_reproduced": 1,
+  "opening_minima_reproduced": 19,
+  "original_queue_trials_reproduced": 10,
+  "report": {
+    "path": "successors.json",
+    "sha256": "79282a0bfe511ea4a12a2e2e4e82c77dcf8148fe2b44f6eb27cd7933b4b6ff18",
+    "size_bytes": 1165396
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 46
+}
