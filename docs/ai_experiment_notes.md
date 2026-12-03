@@ -4637,6 +4637,30 @@ python -B -m benchmarks.compare_opening_representatives_holdout --verification $
 python -B -m benchmarks.compare_opening_representatives_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 类内代表的独立百局复测
+
+在 7751–7800 沿用前一批锁定的四组配置和终端路由。每局保持候选类顺序、20／50 节点探测、两个晋级位和冻结终选。合并先前的 7701–7750 后，按发牌逐局核对两种代表的得失局、搜索展开量、晋级和终选。下一批 7801–7850 继续预留。
+
+新批次 50 局中，36 局在首轮结束，11 局续搜原队列，3 局进入模型分支。四组配置解出了相同的 39 局。更换代表后，冻结首档的展开量持平，成对首档多展开 114 个节点。7799 在两种首档下都改选了末档续搜坐标，四个坐标均耗尽预算。
+
+| 首档评分 | 百局更换前后胜局 | 百局更换前后实际展开 |
+| --- | ---: | ---: |
+| 冻结 | 76 → 76 | 135,635 → 135,925 |
+| 成对读出 | 75 → 75 | 135,200 → 135,400 |
+
+合并的 9 个模型分支上，冻结动作类内首名仍与合法顺序最前的坐标一致。更换代表后，冻结与成对首档分别有 5 和 9 局的晋级坐标顺序改变，4 和 3 局的终选坐标改变。两种首档各自的胜局名单保持一致，收束全量替换对照。下一步在这 9 局逐个实搜合法首步。
+
+新批次 200 个配置的实跑报告和 40 份胜局轨迹逐字节复现。两批合并独立核对 400 个配置结果，并精确重放 77 份胜局轨迹。 [逐局对照与合并汇总](../reports/opening_representatives_holdout_7751_7800/comparison.json) · [独立核验](../reports/opening_representatives_holdout_7751_7800/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_representatives_holdout_7751_7800'
+$copy = 'reports/opening_representatives_holdout_7751_7800_reproduction'
+$source = 'reports/opening_class_representatives_7351_7700/verification.json'
+$previous = 'reports/opening_representatives_holdout_7701_7750/verification.json'
+python -B -m benchmarks.compare_opening_representatives_holdout --verification $source --previous-holdout $previous --output-dir $copy
+python -B -m benchmarks.compare_opening_representatives_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

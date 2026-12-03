@@ -144,3 +144,4 @@
 /reports/matched_finalist_readout_holdout_7651_7700/traces/**/*.json whitespace=cr-at-eol
 /reports/matched_finalist_successors_7551_7700/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_representatives_holdout_7701_7750/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_representatives_holdout_7751_7800/traces/**/*.json whitespace=cr-at-eol

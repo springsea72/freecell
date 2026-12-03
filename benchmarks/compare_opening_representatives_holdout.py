@@ -33,12 +33,14 @@ from trace_io import move_to_dict
 CANDIDATES = {method: f"legal_{method}" for method in METHODS}
 ARMS = (*METHODS, *CANDIDATES.values())
 NEXT_DEALS = list(range(7751, 7801))
+RESERVED_DEALS = list(range(7801, 7851))
+SUMMARY_KEY = "summary_independently_recounted"
 SETTINGS = {**history.SETTINGS, "representatives": ["current", "legal_order"], "first_stage_nodes": FIRST_STAGE_NODES,
             "tail_expansions": FUSION_TAIL_EXPANSIONS, "retry_options": []}
 
 
 def _inputs(verification, target):
-    source, report, evidence = _archive(verification, target, summary_key="summary_independently_recounted")
+    source, report, evidence = _archive(verification, target, summary_key=SUMMARY_KEY)
     receipt = json.loads(verification.read_bytes())
     proofs = {name: read_file_reference(source, report["inputs"][name]["verification"])[0] for name in history.SOURCES}
     cases, routing, refs = history._inputs(proofs, source)
@@ -145,24 +147,76 @@ def _summary(rows):
                                                     if row["diagnostics"]["legal_order"] != row["diagnostics"]["frozen_action"]]}
 
 
-def run(verification, output):
+def _cohort_matches(report, refs, count, splits, deals, reserved):
+    return (report["inputs"] == refs and report["settings"] == SETTINGS and report["historical_deals_isolated"] == count
+            and report["splits"] == splits and report["deals"] == deals and [row["seed"] for row in report["cases"]] == deals
+            and report["reserved_validation_deals"] == reserved and report["terminal_trials_checked"] == len(deals) * len(METHODS)
+            and report["candidate_trials_checked"] == len(deals) * len(CANDIDATES))
+
+
+def _plan(verification, target, previous_holdout):
+    window, fit, routing, count, splits, refs = _inputs(verification, target)
+    if previous_holdout is None:
+        return window, fit, routing, count, splits, refs, DEALS, NEXT_DEALS, None
+
+    source, earlier, evidence = _archive(previous_holdout, target, summary_key=SUMMARY_KEY)
+    proof = json.loads(previous_holdout.read_bytes())
+    relative_refs = _references(source, earlier["inputs"], target)
+    if (not _cohort_matches({**earlier, "inputs": relative_refs}, refs, count, splits, DEALS, NEXT_DEALS)
+            or earlier["summary"] != _summary(earlier["cases"]) or proof["reservation_disjointness_verified"] is not True
+            or proof["terminal_trials_reproduced"] != earlier["terminal_trials_checked"]
+            or proof["candidate_trials_reproduced"] != earlier["candidate_trials_checked"]):
+        raise ValueError("expected the verified first representative holdout with identical settings")
+    count, splits = _replication_plan(target, refs, splits, count, DEALS, NEXT_DEALS)
+    _replication_plan(target, refs, splits, count, NEXT_DEALS, RESERVED_DEALS)
+    return (window, fit, routing, count, splits, {**refs, "first_representative_holdout": evidence},
+            NEXT_DEALS, RESERVED_DEALS, (source, earlier, proof))
+
+
+def _pooled_summary(earlier, recent):
+    rows = earlier["cases"] + recent["cases"]
+    deals = [row["seed"] for row in rows]
+    if deals != DEALS + NEXT_DEALS:
+        raise ValueError("the pooled comparison must contain the two independent cohorts in seed order")
+    pooled = _summary(rows)
+    first, second = (report["summary"] for report in (earlier, recent))
+    if pooled["routes"] != dict(Counter(first["routes"]) + Counter(second["routes"])):
+        raise ValueError("the pooled route counts do not match the separate cohorts")
+    for arm, result in pooled["methods"].items():
+        a, b = first["methods"][arm], second["methods"][arm]
+        if result != {field: value + b[field] for field, value in a.items()}:
+            raise ValueError("the pooled arm totals do not match the separate cohorts")
+    for arm, result in pooled["pairs"].items():
+        a, b = first["pairs"][arm], second["pairs"][arm]
+        if result != {field: value + b[field] for field, value in a.items()}:
+            raise ValueError("the pooled pair differences do not match the separate cohorts")
+    for field in ("model_branch_seeds", "action_and_legal_disagreement_seeds"):
+        if pooled[field] != first[field] + second[field]:
+            raise ValueError("the pooled branch seeds do not match the separate cohorts")
+    return deals, pooled
+
+
+def run(verification, output, *, previous_holdout=None):
     output = output.resolve()
     target = output / "comparison.json"
-    window, fit, routing, count, splits, refs = _inputs(verification, target)
+    window, fit, routing, count, splits, refs, deals, reserved, previous = _plan(verification, target, previous_holdout)
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder) / "trace.json"
-        for seed in DEALS:
+        for seed in deals:
             try:
                 rows.append(_case_with_representatives(seed, window, fit, routing, output, scratch))
             except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
                 raise ValueError(f"seed {seed}: {exc}") from exc
             if len(rows) % 10 == 0:
-                print(f"compared both representative rules on {len(rows)}/{len(DEALS)} reserved deals", file=sys.stderr, flush=True)
-    return {"inputs": refs, "settings": SETTINGS, "historical_deals_isolated": count, "splits": splits, "deals": DEALS,
-            "reserved_validation_deals": NEXT_DEALS, "cases": rows, "summary": _summary(rows),
-            "terminal_trials_checked": len(rows) * len(METHODS), "candidate_trials_checked": len(rows) * len(CANDIDATES)}
+                print(f"compared both representative rules on {len(rows)}/{len(deals)} reserved deals", file=sys.stderr, flush=True)
+    report = {"inputs": refs, "settings": SETTINGS, "historical_deals_isolated": count, "splits": splits, "deals": deals,
+              "reserved_validation_deals": reserved, "cases": rows, "summary": _summary(rows),
+              "terminal_trials_checked": len(rows) * len(METHODS), "candidate_trials_checked": len(rows) * len(CANDIDATES)}
+    if previous is not None:
+        report["pooled_deals"], report["pooled_summary"] = _pooled_summary(previous[1], report)
+    return report
 
 
 def _audit_branch(row, models):
@@ -211,20 +265,8 @@ def _audit_branch(row, models):
     return len(searches)
 
 
-def verify(comparison, reproduction, target):
-    raw = comparison.read_bytes()
-    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
-        raise ValueError("expected independent byte-identical representative holdout reports")
-    report = json.loads(raw)
-    source, _ = read_file_reference(comparison, report["inputs"]["historical_representatives"]["verification"])
-    _, _, routing, count, splits, refs = _inputs(source, comparison)
+def _audit_cohort(comparison, report, models, reproduction=None):
     rows = report["cases"]
-    if (report["inputs"] != refs or report["settings"] != SETTINGS or report["historical_deals_isolated"] != count
-            or report["splits"] != splits or report["deals"] != DEALS or [row["seed"] for row in rows] != DEALS
-            or report["reserved_validation_deals"] != NEXT_DEALS or report["terminal_trials_checked"] != len(DEALS) * len(METHODS)
-            or report["candidate_trials_checked"] != len(DEALS) * len(CANDIDATES)):
-        raise ValueError("holdout settings, fitted seeds or terminal source evidence changed")
-    models = routing[FROZEN]._opening_models()
     paths, searches, branch_arms = {}, 0, 0
     for row in rows:
         methods = row["methods"]
@@ -251,21 +293,52 @@ def verify(comparison, reproduction, target):
             fields = {key: outcome[key] for key in (*SEARCH_COUNT_FIELDS, "expanded_nodes", "reason", "path_length", "opening")}
             parameters = (row["seed"], outcome["node_limit"], outcome["search_start_step"], fields)
             if relative not in paths:
-                copy = reproduction.parent / relative
-                if same_file_path(trace, copy) or copy.read_bytes() != payload:
-                    raise ValueError("a winning trace differs from its independently produced copy")
+                if reproduction is not None:
+                    copy = reproduction.parent / relative
+                    if same_file_path(trace, copy) or copy.read_bytes() != payload:
+                        raise ValueError("a winning trace differs from its independently produced copy")
                 _replay_winner(trace, *parameters)
                 paths[relative] = parameters
             elif paths[relative] != parameters:
                 raise ValueError("a shared trace refers to different parameters or search counts")
-    if (_summary(rows) != report["summary"] or any({path.relative_to(root) for path in (root / "traces").rglob("*.json")}
-                                                 != paths.keys() for root in (comparison.parent, reproduction.parent))):
+    roots = (comparison.parent,) if reproduction is None else (comparison.parent, reproduction.parent)
+    if (_summary(rows) != report["summary"] or
+            any({path.relative_to(root) for path in (root / "traces").rglob("*.json")} != paths.keys() for root in roots)):
         raise ValueError("the paired summary or trace inventory does not match the reproduced outcomes")
+    return {"winning_traces_exact_replayed": len(paths), "model_branch_arms_checked": branch_arms,
+            "selected_queues_reproduced": searches}
+
+
+def verify(comparison, reproduction, target):
+    raw = comparison.read_bytes()
+    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
+        raise ValueError("expected independent byte-identical representative holdout reports")
+    report = json.loads(raw)
+    source, _ = read_file_reference(comparison, report["inputs"]["historical_representatives"]["verification"])
+    previous_holdout = None
+    if "first_representative_holdout" in report["inputs"]:
+        previous_holdout, _ = read_file_reference(comparison, report["inputs"]["first_representative_holdout"]["verification"])
+    _, _, routing, count, splits, refs, deals, reserved, previous = _plan(source, comparison, previous_holdout)
+    if not _cohort_matches(report, refs, count, splits, deals, reserved):
+        raise ValueError("holdout settings, fitted seeds or terminal source evidence changed")
+    models = routing[FROZEN]._opening_models()
+    audit = _audit_cohort(comparison, report, models, reproduction)
+    pooled = {}
+    if previous is not None:
+        old_path, earlier, proof = previous
+        old = _audit_cohort(old_path, earlier, models)
+        pooled_deals, pooled_summary = _pooled_summary(earlier, report)
+        if (any(proof[key] != value for key, value in old.items()) or
+                proof["byte_identical_files"] != 1 + old["winning_traces_exact_replayed"] or
+                report["pooled_deals"] != pooled_deals or report["pooled_summary"] != pooled_summary):
+            raise ValueError("the independently verified cohorts do not match the pooled results")
+        pooled = {f"pooled_{key}": value + old[key] for key, value in audit.items()}
+        pooled["pooled_policy_outcomes_recounted"] = len(pooled_deals) * len(ARMS)
     return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
-            "summary_independently_recounted": True, "reservation_disjointness_verified": True,
-            "byte_identical_files": 1 + len(paths), "winning_traces_exact_replayed": len(paths),
+            SUMMARY_KEY: True, "reservation_disjointness_verified": True,
+            "byte_identical_files": 1 + audit["winning_traces_exact_replayed"],
             "terminal_trials_reproduced": report["terminal_trials_checked"], "candidate_trials_reproduced": report["candidate_trials_checked"],
-            "model_branch_arms_checked": branch_arms, "selected_queues_reproduced": searches}
+            **audit, **pooled}
 
 
 def main(argv=None):
@@ -274,14 +347,17 @@ def main(argv=None):
     task = parser.add_mutually_exclusive_group(required=True)
     task.add_argument("--verification", type=Path, help="verified 27-deal historical class representative comparison")
     task.add_argument("--compare-to", type=Path, help="independent reproduction of comparison.json")
+    parser.add_argument("--previous-holdout", type=Path, help="verified first representative holdout, to run the next cohort")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     comparison = args.output_dir / "comparison.json"
     try:
         if args.compare_to is None:
             target = comparison
-            result = run(args.verification, args.output_dir)
+            result = run(args.verification, args.output_dir, previous_holdout=args.previous_holdout)
         else:
+            if args.previous_holdout is not None:
+                raise ValueError("verification obtains the first cohort from the comparison")
             target = args.output_dir / "verification.json"
             if any(same_file_path(target, path) for path in (comparison, args.compare_to)):
                 raise ValueError("write the verification record to a separate path")
