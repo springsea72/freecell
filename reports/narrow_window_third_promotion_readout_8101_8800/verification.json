@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 2,
+  "byte_identical_reproduction": true,
+  "configuration_and_weights_reproduced_before_review": true,
+  "fit_deals_reproduced": 199,
+  "fit_review_and_reservation_disjointness_verified": true,
+  "folds_reproduced": 4,
+  "frozen_encoder_verified": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "806ef4c5eab6a5767f7f9d8adf9c240b4351329ea2ec65f2e821865a5560bd67",
+    "size_bytes": 637313
+  },
+  "review_deals_reproduced": 38,
+  "summary_independently_recounted": true
+}

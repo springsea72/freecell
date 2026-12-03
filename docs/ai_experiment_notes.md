@@ -6584,6 +6584,30 @@ python -B -m benchmarks.extend_narrow_window_promotion_labels --early-verificati
 python -B -m benchmarks.extend_narrow_window_promotion_labels --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 第三位晋级读出的发牌四折对照
+
+冻结编码器和原晋级前两位。只用每局剩余的六个候选，以 910 节点终选胜负拟合一个 20 节点成对线性读出。同局各胜负对先取平均，再对带胜负对的发牌等权。比较现行第三位、全用新读出和现行与新读出联合排序。联合排序按两者中较差的名次排序，并列先用现行名次再用原候选顺序。历史采用条件是保住现行全部覆盖并新增至少一局，配置和权重锁定后才读取 8701–8800 的观察标签。8801–8850 继续预留。
+
+| 第三位排序 | 历史折外三晋级覆盖 | 历史胜步排在负步前 | 观察三晋级覆盖 | 观察胜步排在负步前 |
+|---|---:|---:|---:|---:|
+| 现行 | 9 局 | 20/44 | 2 局 | 2/5 |
+| 新读出 | 8 局 | 15/44 | 3 局 | 5/5 |
+| 联合排序 | 7 局 | 14/44 | 2 局 | 4/5 |
+
+历史折外锁定现行规则。两个试用均无新增覆盖。新读出在 8246 用另一个可解坐标 20 替换当前的 16，保住该局；在 8552 将唯一可解的 29 排到第 6，丢失覆盖。联合排序丢失 8246、8552 两局。观察复核中，新读出把 8729 的可解坐标 26 从第 4 升到第 1，联合排序升到第 2。8762 和 8786 的胜步仍在固定的两个晋级位，所有配置都保有候选覆盖。这里比较的是晋级覆盖和定额标签，候选进入终选后的可解性另需实跑。 [逐局分数、排名与覆盖](../reports/narrow_window_third_promotion_readout_8101_8800/comparison.json)
+
+两次报告和权重逐字节一致。独立核验重拟合四折及完整历史权重，在读取观察标签前锁定相同配置，复算 199 局历史排序和 38 局观察排序，并核对编码器保持冻结。665 项单元测试通过。 [独立核验](../reports/narrow_window_third_promotion_readout_8101_8800/verification.json)
+
+本轮集中维护复跑 910 节点晋级标签、历史扩充和第三位四折对照的三个核验入口，校验 37 个不同文件引用，清理逐字节一致的三份复跑报告、三份标签、一份权重和 21 条胜路副本，并同步项目文档。
+
+~~~powershell
+$proof = 'reports/narrow_window_promotion_expansion_8101_8800/verification.json'
+$primary = 'reports/narrow_window_third_promotion_readout_8101_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.train_narrow_window_third_promotion --verification $proof --output-dir $copy
+python -B -m benchmarks.train_narrow_window_third_promotion --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
