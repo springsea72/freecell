@@ -161,12 +161,12 @@ def _case(archived, models, readout, output, target, review_source=None, *, fixe
     return labels
 
 
-def _stage_summary(labels, stage):
+def _stage_summary(labels, stage, *, score_field=None):
     eligible = [row for row in labels if row["snapshots"][stage] is not None]
     wins = [row for row in eligible if row["outcome"]["solved"]]
     losses = [row for row in eligible if not row["outcome"]["solved"]]
     pairs = [(win, loss) for win in wins for loss in losses]
-    field = "learned_value" if stage == str(STAGES[0]) else "frozen_value"
+    field = score_field or ("learned_value" if stage == str(STAGES[0]) else "frozen_value")
     margins = [win["snapshots"][stage][field] - loss["snapshots"][stage][field] for win, loss in pairs]
     return {"positive": len(wins), "negative": len(losses),
             "pairs": [[win["index"], loss["index"]] for win, loss in pairs], "current_readout": field,

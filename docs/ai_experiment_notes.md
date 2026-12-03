@@ -6538,6 +6538,27 @@ python -B -m benchmarks.compare_narrow_window_later_finalist_probes --verificati
 python -B -m benchmarks.compare_narrow_window_later_finalist_probes --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 910 节点终选上限的第三位晋级标签
+
+从验收过的 73 个历史拟合暂停和 38 个观察暂停重建最右空闲格八候选。保存各队列 20 节点的暂停牌面、冻结估值和现行读出分数，再按 120 节点探测档对应的 910 节点终选上限独立定额取胜负。按现行晋级先选冻结首名，再由 20 节点读出选两个晋级伙伴。第三位的训练范围只含前两位之外的六个候选，继续按同局胜负配对。8801–8850 继续预留。
+
+| 数据分区 | 暂停发牌 | 八候选正例 / 候选 | 八候选胜负对 | 第三位正例 / 候选 | 第三位胜负对 | 贡献第三位胜负对的发牌 |
+|---|---:|---:|---:|---:|---:|---:|
+| 历史拟合 8451–8700 | 73 | 7 / 584 | 49 | 3 / 438 | 15 | 3 |
+| 观察复核 8701–8800 | 38 | 4 / 304 | 26 | 1 / 228 | 5 | 1 |
+
+历史拟合集的 8552 依靠现行第三位的坐标 29 保有胜步。8592 的坐标 27 和 8661 的坐标 25 可通过替换第三位新增覆盖，当前三晋级名单均没有它们。观察复核中，8729 的 26 是唯一可通过第三位新增覆盖的坐标。8762 的坐标 21、8786 的坐标 20 和 24 已由受保护的前两位覆盖。8719 的坐标 25 在较短的 910 上限内未解。第三位历史胜负对只来自三局，每局各五对，四折无法各保留一局带第三位胜负对的发牌。 [逐局配对与第三位覆盖](../reports/narrow_window_promotion_labels_8451_8800/comparison.json)
+
+两次报告、两份分区数据和十一条胜路逐字节一致。独立核验重搜 888 个首档暂停和 888 个定额结果，核对全部 38 局观察晋级顺序，并复算按发牌隔离及局内配对。665 项单元测试通过。 [独立核验](../reports/narrow_window_promotion_labels_8451_8800/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_later_finalist_probes_8701_8800/verification.json'
+$primary = 'reports/narrow_window_promotion_labels_8451_8800'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.build_narrow_window_promotion_labels --verification $proof --output-dir $copy
+python -B -m benchmarks.build_narrow_window_promotion_labels --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
