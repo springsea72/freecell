@@ -1,0 +1,16 @@
+{
+  "archived_model_controls_matched": 50,
+  "byte_identical_files": 1,
+  "byte_identical_reproduction": true,
+  "fixed_cap_outcomes_reproduced": 202,
+  "independent_probe_observations_matched": 300,
+  "live_configurations_reproduced": 200,
+  "new_winning_traces_exact_replayed": 0,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "06e5b1e14f24412821ba466183f859d65f184ef30b4da8ccfb8d2a594d1b1af0",
+    "size_bytes": 1198780
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}

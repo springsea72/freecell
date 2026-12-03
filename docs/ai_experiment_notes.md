@@ -5883,6 +5883,30 @@ python -B -m benchmarks.compare_routed_updated_head_rules --verification $source
 python -B -m benchmarks.compare_routed_updated_head_rules --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 两晋级队列的 60 和 65 节点暂停
+
+沿用 8101–8450 的 50 个实际模型分支、八候选和 20 节点首档。两条晋级队列固定为首档冻结首名与更新评分最高的另一条。逐条重现 50 节点暂停，再对同一队列续搜至 60、65，记录两个评分及实际搜索计数。四种实跑终选交叉使用 60 或 65 节点的暂停牌面与冻结或更新评分。更新评分沿用已归档的 50 节点系数。总上限为 5,000 节点，完整探测后，60 与 65 档的终选队列累计上限分别为 1,070 与 1,065。对每档分别独立重搜两晋级坐标与此前已知的胜步，逐一核对胜负、节点计数及原胜路。按是否参与更新版权重拟合列出结果，8451–8500 继续预留。
+
+| 终选评分 | 350 局解出 | 新增 | 丢失 | 相对基线展开差值 |
+| --- | ---: | --- | --- | ---: |
+| 现行冻结 50 节点 | 242 | — | — | 0 |
+| 冻结 60 节点 | 243 | 8449 | — | +192 |
+| 更新 60 节点 | 242 | 8327、8449 | 8199、8312 | +1,224 |
+| 冻结 65 节点 | 240 | — | 8108、8199 | +895 |
+| 更新 65 节点 | 239 | 8327 | 8106、8108、8199、8312 | +296 |
+
+两个较短终选上限都精确重现 8 个已知可解坐标的原胜路。两条晋级队列覆盖其中 7 局，参与拟合的 8365 未晋级。冻结 60 节点在 8199 选回坐标 22，在 8449 改选坐标 5。8250 的可解坐标 1 在两档均能复现，四组都选择未解坐标 6。冻结 60 节点是唯一保住全部基线胜局且新增未拟合发牌的方案。它在未参与拟合的 336 局中解出 242 局，较基线多一局并少展开 162 个节点。固定该方案进入 8451–8500 的独立测试。 [逐局暂停、终选与定额胜负](../reports/routed_later_finalist_pauses_8101_8450/comparison.json)
+
+两次报告逐字节一致。独立核验重跑 200 个终选配置、202 个定额坐标搜索，并用从头定额探测核对 300 个暂停观测。661 项单元测试通过。 [独立核验](../reports/routed_later_finalist_pauses_8101_8450/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_later_finalist_pauses_8101_8450'
+$copy = 'reports/routed_later_finalist_pauses_8101_8450_reproduction'
+$source = 'reports/routed_updated_head_rules_8101_8450/verification.json'
+python -B -m benchmarks.compare_routed_later_finalist_pauses --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_later_finalist_pauses --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

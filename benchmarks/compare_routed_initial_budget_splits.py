@@ -182,7 +182,7 @@ def run(verification, output):
 
 
 def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None, run_probes=search_opening_probes, advance=ADVANCE,
-                 promoted_opening_indices=None, preferred_opening_index=None):
+                 promoted_opening_indices=None, preferred_opening_index=None, second_probe_nodes=SECOND_PROBE_NODES):
     stats = FoundationStats()
     first = solve(board, first_nodes, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats)
     stage = _first_stage(first, stats.peak_cards, stats.first_peak_expansion)
@@ -208,12 +208,13 @@ def _audit_trial(board, trial, routing, first_nodes, *, should_continue=None, ru
     if {key: value for key, value in trial.items() if key != "winning_path"} != reprobed:
         raise ValueError("the live shortlist, probes or selected outcome did not reproduce")
     _audit_opening_branch(board, trial, terminal, opening, first.expanded_nodes, TOTAL_NODES - first_nodes, advance=advance,
-                          promoted_opening_indices=promoted_opening_indices, preferred_opening_index=preferred_opening_index)
+                          promoted_opening_indices=promoted_opening_indices, preferred_opening_index=preferred_opening_index,
+                          second_probe_nodes=second_probe_nodes)
     return terminal, opening
 
 
 def _audit_opening_branch(board, trial, terminal, opening, preceding_expanded, fallback, *, advance=ADVANCE,
-                          promoted_opening_indices=None, preferred_opening_index=None):
+                          promoted_opening_indices=None, preferred_opening_index=None, second_probe_nodes=SECOND_PROBE_NODES):
     probes, outcome = trial["probes"], trial["outcome"]
     chosen, limit = probes["selected_index"], outcome["selected_opening_nodes"]
     fixed, selected = None, None
@@ -230,7 +231,8 @@ def _audit_opening_branch(board, trial, terminal, opening, preceding_expanded, f
                  "allocated_nodes": outcome["opening_nodes_allocated"],
                  "branch_expanded_nodes": outcome["total_expanded_nodes"] - preceding_expanded},
                 probes["shortlist"], fixed, fallback_nodes=fallback, advance=advance,
-                promoted_opening_indices=promoted_opening_indices, preferred_opening_index=preferred_opening_index)
+                promoted_opening_indices=promoted_opening_indices, preferred_opening_index=preferred_opening_index,
+                second_probe_nodes=second_probe_nodes)
 
 
 def verify(comparison, reproduction, target):
