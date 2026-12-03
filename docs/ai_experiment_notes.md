@@ -7306,6 +7306,31 @@ python -B -m benchmarks.compare_augmented_queue_routes --verification "$labels/v
 python -B -m benchmarks.compare_augmented_queue_routes --compare-to "$studyCopy/comparison.json" --output-dir $study
 ~~~
 
+### 分流独赢局的临界节点上限
+
+从训练组 350 个首轮暂停中选取两条路线只有一条能解的 53 局。49 局由原队列解出，4 局由现行模型分支解出。固定 3,750 节点首轮与现行三晋级模型，原队列从首轮暂停续搜，模型分支从终选队列累计 120 节点处续搜。每次只提高一个保留节点，直至第一次解出。模型分支额外计入其他探测队列的 340 节点，并实跑临界上限及其前一档的完整三晋级流程。观察组仅核对 seed 隔离，8951–9000 继续预留。 [逐局上限、分配区间与胜路](../reports/augmented_route_limits_8101_9500/comparison.json)
+
+| seed | 唯一可解路线 | 所选队列最小累计上限 | 首轮后该路线至少需要 | 另一条路线最多可用 |
+| --- | --- | ---: | ---: | ---: |
+| 8574 | 原队列 | 4,916 | 1,166 | 84 |
+| 9376 | 原队列 | 4,998 | 1,248 | 2 |
+| 8246 | 模型分支 | 863 | 1,203 | 47 |
+| 8623 | 模型分支 | 855 | 1,195 | 55 |
+| 9383 | 模型分支 | 778 | 1,118 | 132 |
+| 9461 | 模型分支 | 849 | 1,189 | 61 |
+
+统一分配要保住现行的 41 个独赢局，原队列至少须留 1,166 节点。即使只补回模型成本最低的 9383，模型也至少需要 1,118 节点，整局上限须达 6,034。覆盖全部 53 条已测胜路须达 6,201，比现行多 1,201 节点。若按发牌决定后续预算，先对原队列追加至多 47 节点可保留全部四条模型胜路所需的节点；选回原队列时可直接继续使用同一队列。
+
+两次测量的对照和 53 条胜路逐字节一致。独立核验重新扫描每条路线，核对 28,222 个未解上限、212 个独立定额结果和 8 个完整模型临界配置，并复放 53 条胜路。669 项测试通过。 [独立核验](../reports/augmented_route_limits_8101_9500/verification.json)
+
+~~~powershell
+$source = 'reports/augmented_queue_routes_8101_9500/verification.json'
+$primary = 'reports/augmented_route_limits_8101_9500'
+$copy = 'reports/augmented_route_limits_8101_9500_reproduction'
+python -B -m benchmarks.measure_augmented_route_limits --verification $source --output-dir $copy
+python -B -m benchmarks.measure_augmented_route_limits --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

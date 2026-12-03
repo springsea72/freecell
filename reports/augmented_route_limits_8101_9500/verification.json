@@ -1,0 +1,12 @@
+{
+  "byte_identical_reproduction": true,
+  "fresh_boundary_searches": 212,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "69a1d13d92c795a1c6e70f45ce7790a96ffc5d21b1cddce6cc211b07c1a114d8",
+    "size_bytes": 956075
+  },
+  "staged_model_boundary_searches": 8,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_exact_replayed": 53
+}
