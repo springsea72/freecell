@@ -7201,6 +7201,27 @@ python -B -m benchmarks.compare_augmented_promotion_partners --verification $pro
 python -B -m benchmarks.compare_augmented_promotion_partners --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 新训练发牌的双路线对照
+
+对 9001–9200 的 62 个首轮暂停补齐实际两条搜索路线。沿用 3,750 节点首轮和 5,000 节点整局上限，复用原有 38 次原队列续搜、现行晋级及两种新搭档的模型分支。原先走模型分支的 24 局从相同首轮暂停继续原队列至 5,000，补回 9005、9154。结合此前结果，原队列共有 8 局可解，现行模型分支没有独有胜局，两种新搭档的折外模型分支均额外解出 9004。逐局选择可解路线的上限为 9 局，现行分流在这 62 局中解出 6 局。 [双路线逐局结果](../reports/new_training_dual_routes_9001_9200/comparison.json)
+
+分流仍按首轮暂停距首次达到归堆峰值的展开次数决定。每折只用该折的训练发牌重拟搭档评分，再以新组训练发牌选择窗口和模型分支策略。四折只用各自训练折的结果保护现行胜局并寻找新增胜局，验证折全程隔离。折外共解出 5 局，现行为 6 局；没有新增胜局，丢掉了 9127。完整新组拟合的 3,027 次窗口在训练数据中补回 9005、9154，放到 8701–8950 的 77 个已观察暂停中没有新增胜局，还丢掉 8786。最终保留现行的 2,500 次窗口和晋级规则，8951–9000 继续预留。 [四折和最终选择](../reports/new_training_dual_routes_9001_9200/selection.json)
+
+9004 距峰值 1,971 次展开，9127 距峰值 2,006 次。按现行窗口定义，窗口至多为 1,971 时，9004 才会改走模型分支；窗口大于 2,006 时，9127 才会留在可解的原队列。单一窗口无法同时作出这两项选择。
+
+独立核验从初始牌面复跑新组 62 局、观察组 77 局的原队列定额结果，并重跑 124 个验证折模型分支。复拟合的四折结果、锁定配置、两条新增原队列胜路均逐字节一致。669 项测试通过。 [核验记录](../reports/new_training_dual_routes_9001_9200/verification.json)
+
+集中维护复跑最近三个交付的四个核验入口，核对 36 个文件引用，清理 21 份与正式归档逐字节一致的复跑副本，其中包括 12 条胜路。同步 README、实验记录和项目交接。
+
+~~~powershell
+$proof = 'reports/augmented_promotion_partners_8101_9200/verification.json'
+$primary = 'reports/new_training_dual_routes_9001_9200'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_new_training_deal_routes --verification $proof --output-dir $primary
+python -B -m benchmarks.compare_new_training_deal_routes --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_new_training_deal_routes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

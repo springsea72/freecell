@@ -1,0 +1,208 @@
+{
+  "chosen": {
+    "partners": "current_partners",
+    "window": 2500
+  },
+  "fold_policies": [
+    {
+      "fold": 1,
+      "selected": {
+        "partners": "paired_partners",
+        "window": 1901
+      },
+      "training": {
+        "added": [
+          9004,
+          9180
+        ],
+        "baseline_winning_seeds": [
+          9165,
+          9166,
+          9190,
+          9200
+        ],
+        "lost": [],
+        "route_changes": [
+          9004,
+          9015,
+          9020,
+          9060,
+          9099,
+          9110,
+          9158,
+          9179,
+          9180
+        ],
+        "winning_seeds": [
+          9004,
+          9165,
+          9166,
+          9180,
+          9190,
+          9200
+        ]
+      }
+    },
+    {
+      "fold": 2,
+      "selected": {
+        "partners": "current_partners",
+        "window": 3027
+      },
+      "training": {
+        "added": [
+          9005,
+          9154
+        ],
+        "baseline_winning_seeds": [
+          9047,
+          9127,
+          9165,
+          9166,
+          9190
+        ],
+        "lost": [],
+        "route_changes": [
+          9005,
+          9029,
+          9050,
+          9139,
+          9140,
+          9148,
+          9154,
+          9155,
+          9184,
+          9186
+        ],
+        "winning_seeds": [
+          9005,
+          9047,
+          9127,
+          9154,
+          9165,
+          9166,
+          9190
+        ]
+      }
+    },
+    {
+      "fold": 3,
+      "selected": {
+        "partners": "paired_partners",
+        "window": 2342
+      },
+      "training": {
+        "added": [
+          9180
+        ],
+        "baseline_winning_seeds": [
+          9047,
+          9127,
+          9166,
+          9200
+        ],
+        "lost": [],
+        "route_changes": [
+          9014,
+          9015,
+          9113,
+          9180
+        ],
+        "winning_seeds": [
+          9047,
+          9127,
+          9166,
+          9180,
+          9200
+        ]
+      }
+    },
+    {
+      "fold": 4,
+      "selected": {
+        "partners": "current_partners",
+        "window": 3027
+      },
+      "training": {
+        "added": [
+          9005,
+          9154
+        ],
+        "baseline_winning_seeds": [
+          9047,
+          9127,
+          9165,
+          9190,
+          9200
+        ],
+        "lost": [],
+        "route_changes": [
+          9005,
+          9050,
+          9076,
+          9116,
+          9128,
+          9139,
+          9148,
+          9150,
+          9154,
+          9175,
+          9186
+        ],
+        "winning_seeds": [
+          9005,
+          9047,
+          9127,
+          9154,
+          9165,
+          9190,
+          9200
+        ]
+      }
+    }
+  ],
+  "full_training_fit": {
+    "partners": "current_partners",
+    "window": 3027
+  },
+  "matched_fold_outcomes": {
+    "added": [],
+    "baseline_winning_seeds": [
+      9047,
+      9127,
+      9165,
+      9166,
+      9190,
+      9200
+    ],
+    "lost": [
+      9127
+    ],
+    "route_changes": [
+      9014,
+      9020,
+      9029,
+      9036,
+      9076,
+      9094,
+      9113,
+      9116,
+      9127,
+      9128,
+      9132,
+      9140,
+      9150,
+      9155,
+      9174,
+      9175,
+      9184
+    ],
+    "winning_seeds": [
+      9047,
+      9165,
+      9166,
+      9190,
+      9200
+    ]
+  }
+}

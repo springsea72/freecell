@@ -1,0 +1,17 @@
+{
+  "byte_identical_files": 4,
+  "byte_identical_reproduction": true,
+  "held_out_partner_trials_reproduced": 124,
+  "lock_reproduced_before_observation": true,
+  "matched_deal_folds_reproduced": 4,
+  "new_original_queue_results": 24,
+  "observed_original_queues_reproduced": 77,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "8bccf5bb421df9001fff703a6c6adcee79d2c332fbc6fd8d91d4521eec537bd0",
+    "size_bytes": 782712
+  },
+  "reserved_deals_used": false,
+  "training_original_queues_reproduced": 62,
+  "winning_traces_exact_replayed": 2
+}
