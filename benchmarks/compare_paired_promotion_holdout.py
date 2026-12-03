@@ -147,11 +147,11 @@ def _diagnostics(captured):
             "applied_priority": usable}
 
 
-def _terminal_case(seed, window, output, scratch):
+def _terminal_case(seed, window, output, scratch, *, trace_method=FROZEN):
     scratch.write_bytes(SENTINEL)
     route, first_stage, outcome = _measure(seed, TERMINAL_MODE, window, scratch, existing_output=SENTINEL)
     if outcome["solved"]:
-        path = output / "traces" / f"seed_{seed:06d}" / f"{FROZEN}.json"
+        path = output / "traces" / f"seed_{seed:06d}" / f"{trace_method}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         raw = scratch.read_bytes()
         path.write_bytes(raw)

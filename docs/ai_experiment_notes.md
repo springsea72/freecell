@@ -5277,6 +5277,27 @@ python -B -m benchmarks.compare_routed_initial_budget_splits --verification $sou
 python -B -m benchmarks.compare_routed_initial_budget_splits --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 首轮 3,500 节点的独立 50 局
+
+首次启用 8201–8250，配对现行 `--fusion-two-stage` 的首轮 3,750 节点和候选首轮 3,500 节点。两组总上限为 5,000 节点，共用 2,500 次展开的分流窗口、冻结模型、八候选、20 节点探测和两条至 50 节点的晋级规则。完整探测后终选累计上限分别为 1,080 和 1,330 节点。归档校验覆盖 4,450 个历史发牌和冻结模型数据分割，8251–8300 继续预留。
+
+| 方案 | 解出局数 | 实际展开节点 | 首轮结束 | 原队列续搜 | 模型分支 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 首轮 3,750 | 29 | 93,355 | 28 | 13 | 9 |
+| 首轮 3,500 | 29 | 93,301 | 28 | 13 | 9 |
+
+两组胜局和分流逐局一致。9 个模型分支均选中相同的首步，两组均未解出。3,500 组少展开 54 个节点，约占整批现行展开的 0.06%。观察百局中的节省幅度在独立批次未复现，现行入口继续使用 3,750 节点。
+
+两次各实跑 100 个配置，报告和 29 份胜局轨迹逐字节一致。独立核验逐局重跑两组分流与搜索，复查 18 个模型分支配置，并精确重跑 29 份不同胜路。 [逐局独立对照](../reports/routed_budget_split_holdout_8201_8250/comparison.json) · [核验记录](../reports/routed_budget_split_holdout_8201_8250/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_budget_split_holdout_8201_8250'
+$copy = 'reports/routed_budget_split_holdout_8201_8250_reproduction'
+$source = 'reports/routed_initial_budget_splits_8101_8200/verification.json'
+python -B -m benchmarks.compare_routed_budget_split_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_budget_split_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

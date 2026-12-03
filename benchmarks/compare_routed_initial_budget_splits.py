@@ -83,11 +83,15 @@ def _trial(board, routing, first_nodes):
     return trial, live.result, live.opening_move
 
 
-def _check_control(archived, trial):
+def _check_terminal_control(archived, trial):
     expected = archived["methods"][FROZEN]
     if (trial["route"] != archived["route"] or trial["first_stage"] != archived["first_stage"]
             or trial["outcome"] != {key: value for key, value in expected.items() if key != "trace"}):
         raise ValueError("the split control differs from the verified terminal CLI")
+
+
+def _check_control(archived, trial):
+    _check_terminal_control(archived, trial)
     if trial["route"] == "model_branch":
         details = archived["model_diagnostics"]
         if (trial["probes"] != {"shortlist": details["shortlist"], **details["methods"][FROZEN]}
@@ -97,6 +101,19 @@ def _check_control(archived, trial):
 
 def _path_moves(result, opening):
     return list(map(move_to_dict, result.moves if opening is None else [opening, *result.moves]))
+
+
+def _record_path(output, seed, method, trial, result, opening, paths):
+    moves = _path_moves(result, opening)
+    for previous, reference in paths:
+        if moves == previous:
+            trial["winning_path"] = reference
+            return
+    path = output / "traces" / f"seed_{seed:06d}" / f"{method}.json"
+    prefix = () if opening is None else (opening,)
+    exact = _result(result, path, output, seed, trial["outcome"]["node_limit"], INITIAL_DEPTH - len(prefix), prefix=prefix)
+    trial["winning_path"] = exact["trace"]
+    paths.append((moves, exact["trace"]))
 
 
 def _case(source, archived, routing, output):
@@ -113,26 +130,16 @@ def _case(source, archived, routing, output):
         if method == CONTROL:
             _check_control(archived, trial)
         if result.solved:
-            moves = _path_moves(result, opening)
-            for previous, reference in paths:
-                if moves == previous:
-                    trial["winning_path"] = reference
-                    break
-            else:
-                path = output / "traces" / f"seed_{seed:06d}" / f"{method}.json"
-                prefix = () if opening is None else (opening,)
-                exact = _result(result, path, output, seed, trial["outcome"]["node_limit"], INITIAL_DEPTH - len(prefix), prefix=prefix)
-                trial["winning_path"] = exact["trace"]
-                paths.append((moves, exact["trace"]))
+            _record_path(output, seed, method, trial, result, opening, paths)
         if method == CONTROL and result.solved and trial["winning_path"] != paths[0][1]:
             raise ValueError("the split control changed the archived winning path")
         trials[method] = trial
     return {"seed": seed, "methods": trials}
 
 
-def _summary(rows):
+def _summary(rows, *, splits=SPLITS):
     methods, wins, pairs = {}, {}, {}
-    for method in SPLITS:
+    for method in splits:
         trials = [row["methods"][method] for row in rows]
         wins[method] = {row["seed"] for row, trial in zip(rows, trials, strict=True) if trial["outcome"]["solved"]}
         methods[method] = {"winning_seeds": sorted(wins[method]), "routes": dict(Counter(trial["route"] for trial in trials)),
