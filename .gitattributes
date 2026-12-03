@@ -219,3 +219,5 @@
 /reports/narrow_window_same_pause_score_holdout_8901_8950/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_same_pause_score_successors_8901_8950/traces/**/*.json whitespace=cr-at-eol
 /reports/narrow_window_staged_finalist_scores_8101_8950/traces/**/*.json whitespace=cr-at-eol
+/reports/narrow_window_staged_finalist_budget_labels_8101_8950/*.jsonl -text
+/reports/narrow_window_staged_finalist_budget_labels_8101_8950/traces/**/*.json whitespace=cr-at-eol

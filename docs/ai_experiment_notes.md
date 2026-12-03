@@ -6990,6 +6990,30 @@ python -B -m benchmarks.compare_staged_finalist_scores --verification $proof --o
 python -B -m benchmarks.compare_staged_finalist_scores --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 实际终选预算的分阶段胜负标签
+
+沿用 8101–8700 的 199 个历史暂停与 8701–8950 的三组观察暂停。每局记录原来晋级的三条队列，包括后来在 40 节点筛选中淘汰的队列。归档 40、80、120 节点的暂停牌面、冻结估值和现有学习读出，并实跑 990、1,030、1,070 节点的定额胜负。每个预算和探测深度分别按同一发牌生成有暂停牌面的胜负对。历史四折按发牌隔离，优先均衡有监督对的发牌。观察组分别保存，8951–9000 继续预留。
+
+| 续搜累计上限 | 历史含胜步发牌 | 历史获胜坐标 | 历史同局胜负对 | 三组观察的同局胜负对合计 |
+|---|---:|---:|---:|---:|
+| 990 | 15 | 15 | 30 | 14 |
+| 1,030 | 20 | 22 | 40 | 14 |
+| 1,070 | 27 | 29 | 54 | 16 |
+
+历史共 597 个晋级坐标，观察合计 231 个，均保存三个暂停深度。四折各验证 49 至 50 局。三个预算下，每折验证集分别有 6–8、10、12–14 对同局胜负。历史发牌各进入一次验证集，三个观察组均在拟合和验证折之外。
+
+1,070 节点标签下，历史学习读出在 40、80、120 节点分别排对 36、34、28 对，分母均为 54。三个观察组合计 16 对，学习读出分别排对 9、13、10 对。8623 的坐标 13 三档均可解，80 节点冻结评分排末位、学习读出排首位。8830 的坐标 13 也在 80 节点学习读出排首位，在冻结评分排第二。8863 的胜步 32 在 80 节点学习读出排首位、冻结评分排末位。8932 的胜步 4 在 40 节点两档评分中均排第二，80 节点学习读出将它提到首位，120 节点两档都把它排到首位。 [配对统计与四折清单](../reports/narrow_window_staged_finalist_budget_labels_8101_8950/comparison.json) · [历史标签](../reports/narrow_window_staged_finalist_budget_labels_8101_8950/historical_finalist_labels.jsonl)
+
+两次报告、四份标签和 38 条不同胜路逐字节一致。独立核验对 828 个候选分别从首步后牌面重跑三个暂停和三个续搜上限，核对 2,484 个暂停、2,484 个定额结果、每条胜路及四折隔离。668 项单元测试通过。 [独立核验](../reports/narrow_window_staged_finalist_budget_labels_8101_8950/verification.json)
+
+~~~powershell
+$proof = 'reports/narrow_window_staged_finalist_scores_8101_8950/verification.json'
+$primary = 'reports/narrow_window_staged_finalist_budget_labels_8101_8950'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.build_staged_finalist_budget_labels --verification $proof --output-dir $copy
+python -B -m benchmarks.build_staged_finalist_budget_labels --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
