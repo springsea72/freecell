@@ -1,0 +1,50 @@
+{
+  "byte_identical_reproduction": true,
+  "held_out_deals_reproduced": 350,
+  "live_changed_routes_reproduced": {
+    "observed": {
+      "decisions": {
+        "paired_encoding": 14,
+        "paired_encoding_separate": 21,
+        "paired_encoding_to_model": 8,
+        "paired_encoding_to_root": 13,
+        "paired_values": 2,
+        "paired_values_separate": 8,
+        "paired_values_to_root": 8,
+        "queue_readout": 2,
+        "queue_readout_separate": 9,
+        "queue_readout_to_root": 9
+      },
+      "unique_searches": 28
+    },
+    "training": {
+      "decisions": {
+        "paired_encoding": 74,
+        "paired_encoding_separate": 65,
+        "paired_encoding_to_model": 24,
+        "paired_encoding_to_root": 41,
+        "paired_values": 46,
+        "paired_values_separate": 44,
+        "paired_values_to_model": 10,
+        "paired_values_to_root": 34,
+        "queue_readout": 42,
+        "queue_readout_separate": 54,
+        "queue_readout_to_model": 10,
+        "queue_readout_to_root": 44,
+        "stats_readout": 27,
+        "stats_readout_separate": 33,
+        "stats_readout_to_model": 27,
+        "stats_readout_to_root": 6
+      },
+      "unique_searches": 130
+    }
+  },
+  "lock_reproduced_before_observation": true,
+  "matched_folds_reproduced": 4,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "2eff93301fa810c57cf56cd73b4944b151310efcddf761faaec3be0666a07e61",
+    "size_bytes": 1050441
+  },
+  "reserved_deals_used": false
+}

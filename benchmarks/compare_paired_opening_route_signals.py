@@ -96,11 +96,15 @@ def _capture(row, snapshot, runtime, *, audit):
 
 
 def _features(groups, snapshots, runtimes, model, torch, *, audit):
-    features = prior._encode_snapshots(snapshots.values(), model, torch)
     captured = {}
     for name, cohort in groups.items():
         captured.update({row["seed"]: _capture(row, snapshots[row["seed"]], runtimes[name], audit=audit) for row in cohort})
         print(f"captured opening and queue evidence for {len(cohort)} pauses in {name}", file=sys.stderr, flush=True)
+    return _encode_captured(snapshots, captured, model, torch), captured
+
+
+def _encode_captured(snapshots, captured, model, torch):
+    features = prior._encode_snapshots(snapshots.values(), model, torch)
     scalar = {}
     for seed, row in captured.items():
         opening = [item["score"] for item in row["opening"]]
@@ -108,7 +112,7 @@ def _features(groups, snapshots, runtimes, model, torch, *, audit):
         scalar[seed] = [max(opening) - max(queue), sum(opening) / len(opening) - sum(queue) / len(queue)]
     features[PAIRED_VALUES] = {seed: [*vector, *scalar[seed]] for seed, vector in features[prior.QUEUE].items()}
     features[PAIRED_ENCODING] = {seed: [*vector, *captured[seed]["encoding_difference"]] for seed, vector in features[PAIRED_VALUES].items()}
-    return features, captured
+    return features
 
 
 def _folds(groups, folds, features, torch):

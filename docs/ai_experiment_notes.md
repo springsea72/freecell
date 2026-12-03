@@ -7390,6 +7390,33 @@ python -B -m benchmarks.compare_paired_opening_route_signals --compare-to "$copy
 python -B -m benchmarks.compare_paired_opening_route_signals --time "$primary/verification.json" --output-dir $primary
 ~~~
 
+### 两个改选方向的分流门槛
+
+固定现行 3,750 节点首轮和 5,000 节点总上限，沿用 350 个训练暂停的四折及已核验的首轮牌面、开局估值与编码差。分别对统计、原队列、成对估值和成对编码四种评分比较三个配置，只允许模型改走原队列、只允许原队列改走模型、两个方向各用自己的门槛。评分和门槛都在折内拟合。每个方向先保住训练中的现行胜局，再按新增胜局数、改选次数及门槛高低选择。对称门槛的逐局评分和胜负复现上轮结果。 [逐局结果](../reports/directional_route_gates_8101_9500/comparison.json) · [锁定权重和门槛](../reports/directional_route_gates_8101_9500/directional_readouts.json)
+
+| 通过训练折外门槛的配置 | 折外胜局 | 相对现行新增 | 观察胜局 | 相对现行丢失 |
+| --- | ---: | --- | ---: | --- |
+| 现行窗口 | 42 | — | 9 | — |
+| 统计评分，仅改走原队列 | 43 | 8528 | 9 | — |
+| 原队列评分，仅改走原队列 | 45 | 8346、8528、9005 | 8 | 8932 |
+| 成对估值，仅改走原队列 | 45 | 8346、9005、9376 | 8 | 8932 |
+| 成对编码，仅改走原队列 | 45 | 8346、8657、9005 | 6 | 8762、8786、8932 |
+| 成对编码，两方向分别校准 | 45 | 8346、8657、9005 | 6 | 8762、8786、8932 |
+
+训练折外有五种配置保住全部 42 局且新增胜局。其中四种新增三局，按输入计算量和改选次数择定原队列单向评分。全量拟合的改选门槛为 0.37024。锁定后在观察组改走原队列 9 局，没有新增胜局，丢掉模型分支能解出的 8932。单向改走模型的四种评分在训练折外均无新增胜局。
+
+77 个观察暂停中，5 局仅原队列可解、4 局仅现行模型分支可解、68 局两条固定路线都未解。现行窗口已解出两条路线合计覆盖的全部 9 局。这个观察组的新增胜局需要来自不同的搜索路线或模型首步。8951–9000 继续预留。 [观察组双路线归档](../reports/new_training_dual_routes_9001_9200/comparison.json)
+
+独立核验复拟合四折，实跑 130 个训练发牌和 28 个观察发牌的改选路线。同一发牌的同一路线只实跑一次。两次对照及冻结权重逐字节一致，669 项测试通过。 [独立核验](../reports/directional_route_gates_8101_9500/verification.json)
+
+~~~powershell
+$source = 'reports/paired_opening_route_signals_8101_9500/verification.json'
+$primary = 'reports/directional_route_gates_8101_9500'
+$copy = 'reports/directional_route_gates_8101_9500_reproduction'
+python -B -m benchmarks.compare_directional_route_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_directional_route_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
