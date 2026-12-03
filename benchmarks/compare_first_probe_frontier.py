@@ -1,8 +1,7 @@
-"""Compare frozen single-board and three-board scores at opening promotion."""
+"""Compare frozen single-board, three-board and paired opening promotions."""
 
 import argparse
 from dataclasses import asdict
-from functools import partial
 import json
 from pathlib import Path
 import sys
@@ -11,9 +10,10 @@ from artifact_integrity import read_file_reference, same_file_path
 from benchmarks import analyze_finalist_frontier_successors as baseline
 from benchmarks import compare_finalist_frontier_scores as frontier
 from benchmarks.analyze_opening_first_probe_cli_successors import _branch_expansions
+from benchmarks.calibrate_opening_fusion_route import _archive
 from benchmarks.compare_fusion_two_stage_cli_holdout import _replay_winner
 from benchmarks.compare_matched_opening_finalist_holdout import _capture_candidate, _probes
-from benchmarks.compare_opening_first_probe_readout_cli import FROZEN
+from benchmarks.compare_opening_first_probe_readout_cli import FROZEN, _references
 from benchmarks.verify_initial_single_branch_comparison import _reference
 from console_io import configure_console_encoding
 from dataset_jsonl import write_json
@@ -28,6 +28,7 @@ from trace_io import move_to_dict
 
 
 SINGLE, MEAN = METHODS = (frontier.SINGLE, frontier.MEAN)
+PAIRED = "single_leader_with_mean_leader"
 CAP = baseline.TARGET_NODES
 SETTINGS = {
     **baseline.SCAN_SETTINGS, "first_score_rules": list(METHODS), "second_score_rule": SINGLE,
@@ -39,6 +40,29 @@ SETTINGS = {
 
 def _result(result):
     return {**asdict(result), "moves": list(map(move_to_dict, result.moves))}
+
+
+def _paired_scores(samples):
+    # The search callback sorts by descending score. Return scores encoding promotion order.
+    order = sorted(range(len(samples)), key=lambda index: -samples[index][0]["value"])
+    if len(order) > 1:
+        mean_leader = max(range(len(samples)), key=lambda index: frontier._sample_score(MEAN, samples[index]))
+        if mean_leader != order[0]:
+            order.remove(mean_leader)
+            order.insert(1, mean_leader)
+    scores = [0.0] * len(samples)
+    for rank, index in enumerate(order):
+        scores[index] = -float(rank)
+    return scores
+
+
+def _sampled_search(boards, score_nodes, *, model, torch, samples, promotion_scores, **options):
+    def score_pauses(pauses):
+        groups = frontier._samples(pauses, model, torch)
+        samples.extend(groups)
+        return promotion_scores(groups)
+
+    return search_opening_probes(boards, score_nodes, pause_scorers={FIRST_PROBE_NODES: score_pauses}, **options)
 
 
 def _trial(choices, search, row, scan, source, target):
@@ -70,7 +94,7 @@ def _trial(choices, search, row, scan, source, target):
             "branch_expanded_nodes": search.expanded, "outcome": outcome}
 
 
-def _measure(scan, row, routing, model, torch, source, target):
+def _measure(scan, row, routing, model, torch, source, target, *, include_paired=False):
     seed = row["seed"]
     board = FreeCellGame(seed=seed)
     live, captured = _capture_candidate(board, routing, search_opening_probes)
@@ -88,13 +112,11 @@ def _measure(scan, row, routing, model, torch, source, target):
         raise ValueError("the live single-board baseline differs from the verified terminal baseline")
     sampled = []
 
-    def score_pauses(pauses):
-        samples = frontier._samples(pauses, model, torch)
-        sampled.extend(samples)
-        return [frontier._sample_score(MEAN, group) for group in samples]
+    def score(_budget, nodes):
+        return score_pending_openings(nodes, model, torch)
 
-    candidate = search_opening_probes((choice.board for choice in choices), lambda _, nodes: score_pending_openings(nodes, model, torch),
-                                      pause_scorers={FIRST_PROBE_NODES: score_pauses})
+    candidate = _sampled_search((choice.board for choice in choices), score, model=model, torch=torch, samples=sampled,
+                                promotion_scores=lambda groups: [frontier._sample_score(MEAN, group) for group in groups])
     mean = _trial(choices, candidate, row, scan, source, target)
     scored = (probe["opening_index"] for probe in mean["first_attempts"] if probe["score"] is not None)
     samples = dict(zip(scored, sampled, strict=True))
@@ -103,6 +125,18 @@ def _measure(scan, row, routing, model, torch, source, target):
     if restored != single["first_attempts"]:
         raise ValueError("sampling three boards changed the first probes or their leading-board scores")
     trials = {SINGLE: single, MEAN: mean}
+    if include_paired:
+        paired_samples = []
+        search = _sampled_search((choice.board for choice in choices), score, model=model, torch=torch, samples=paired_samples,
+                                 promotion_scores=_paired_scores)
+        paired = _trial(choices, search, row, scan, source, target)
+        if paired_samples != sampled or [entry["opening_index"] for entry in paired["first_attempts"]] != indices:
+            raise ValueError("the paired rule did not use the same first-probe samples")
+        single_order, mean_leader = single["ranked_indices"], mean["ranked_indices"][0]
+        expected = single_order[:2] if mean_leader == single_order[0] else [single_order[0], mean_leader]
+        if [entry["opening_index"] for entry in paired["second_attempts"]] != expected:
+            raise ValueError("the two live promotions differ from the independently ranked controls")
+        trials[PAIRED] = paired
     for method, trial in trials.items():
         trial["scored_boards"] = {
             "promotion": len(samples) if method == SINGLE else sum(map(len, samples.values())),
@@ -113,29 +147,55 @@ def _measure(scan, row, routing, model, torch, source, target):
             "methods": trials}
 
 
-def _summary(rows):
+def _summary(rows, *, methods=METHODS):
     baseline_wins = {row["seed"] for row in rows if row["methods"][SINGLE]["outcome"]["solved"]}
-    methods = {}
-    for method in METHODS:
+    results = {}
+    for method in methods:
         trials = [row["methods"][method] for row in rows]
         wins = {row["seed"] for row, trial in zip(rows, trials, strict=True) if trial["outcome"]["solved"]}
-        methods[method] = {
+        results[method] = {
             "winning_seeds": sorted(wins), "added_wins": sorted(wins - baseline_wins), "lost_wins": sorted(baseline_wins - wins),
             "promoted_winning_seeds": [row["seed"] for row, trial in zip(rows, trials, strict=True) if trial["promoted_winning_indices"]],
             "promoted_winning_coordinates": sum(len(trial["promoted_winning_indices"]) for trial in trials),
             "branch_expanded_nodes": sum(trial["branch_expanded_nodes"] for trial in trials),
             "scored_boards": {stage: sum(trial["scored_boards"][stage] for trial in trials) for stage in ("promotion", "selection")},
         }
-    return {"shortlist_covered_seeds": [row["seed"] for row in rows if row["shortlist_winning_indices"]], "methods": methods}
+    return {"shortlist_covered_seeds": [row["seed"] for row in rows if row["shortlist_winning_indices"]], "methods": results}
 
 
-def _comparison(verification, target):
+def _comparison(verification, target, *, include_paired=False):
     source, scanned, archived, routing, refs = baseline.load_verified_scan(verification, target)
     model, _, torch = routing._opening_models()
-    rows = [_measure(scan, row, routing, model, torch, source, target)
+    rows = [_measure(scan, row, routing, model, torch, source, target, include_paired=include_paired)
             for scan, (_, row) in zip(scanned, archived, strict=True)]
-    return {"source": refs, "settings": SETTINGS, "source_deals": baseline.SOURCE_DEALS,
-            "reserved_validation_deals": baseline.RESERVED, "cases": rows, "summary": _summary(rows)}
+    methods = (*METHODS, PAIRED) if include_paired else METHODS
+    settings = {**SETTINGS, "first_score_rules": list(methods)}
+    if include_paired:
+        settings["paired_promotion"] = {
+            "first": "single_leader", "second_on_agreement": "single_runner_up", "second_on_disagreement": "mean_leader",
+        }
+    return {"source": refs, "settings": settings, "source_deals": baseline.SOURCE_DEALS,
+            "reserved_validation_deals": baseline.RESERVED, "cases": rows, "summary": _summary(rows, methods=methods)}
+
+
+def _paired_comparison(verification, target):
+    previous, archive, evidence = _archive(verification, target, summary_key="summary_independently_recounted")
+    receipt = json.loads(verification.read_bytes())
+    if (receipt["reservation_disjointness_verified"] is not True
+            or receipt["staged_trials_reproduced"] != len(archive["cases"]) * len(METHODS)):
+        raise ValueError("expected the verified two-rule promotion comparison")
+    scan, _ = read_file_reference(previous, archive["source"]["verification"])
+    report = _comparison(scan, target, include_paired=True)
+    controls = [{**row, "methods": {method: row["methods"][method] for method in METHODS}} for row in report["cases"]]
+    archive["source"] = _references(previous, archive["source"], target)
+    for row in archive["cases"]:
+        for trial in row["methods"].values():
+            outcome = trial["outcome"]
+            if outcome["solved"]:
+                outcome["trace"] = _reference(*read_file_reference(previous, outcome["trace"]), target)
+    if archive != {**report, "settings": SETTINGS, "cases": controls, "summary": _summary(controls)}:
+        raise ValueError("the existing two rules differ from the verified comparison")
+    return {**report, "previous_promotion_comparison": evidence}
 
 
 def verify(comparison, reproduction, target):
@@ -143,8 +203,13 @@ def verify(comparison, reproduction, target):
     if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
         raise ValueError("expected two independent byte-identical comparisons")
     report = json.loads(raw)
-    verification, _ = read_file_reference(comparison, report["source"]["verification"])
-    if report != _comparison(verification, comparison):
+    if "previous_promotion_comparison" in report:
+        verification, _ = read_file_reference(comparison, report["previous_promotion_comparison"]["verification"])
+        rebuilt = _paired_comparison(verification, comparison)
+    else:
+        verification, _ = read_file_reference(comparison, report["source"]["verification"])
+        rebuilt = _comparison(verification, comparison)
+    if report != rebuilt:
         raise ValueError("live probes do not reproduce the recorded ranking, coverage or cost")
     traces, queues = set(), 0
     for row in report["cases"]:
@@ -169,7 +234,7 @@ def verify(comparison, reproduction, target):
         queues += len(selected)
     return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
             "reservation_disjointness_verified": True, "summary_independently_recounted": True,
-            "staged_trials_reproduced": len(report["cases"]) * len(METHODS), "selected_queues_reproduced": queues,
+            "staged_trials_reproduced": sum(len(row["methods"]) for row in report["cases"]), "selected_queues_reproduced": queues,
             "winning_traces_exact_replayed": len(traces)}
 
 
@@ -178,15 +243,19 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     task = parser.add_mutually_exclusive_group(required=True)
     task.add_argument("--verification", type=Path, help="verified 7901–8000 full successor scan")
+    task.add_argument("--paired-promotion", type=Path, help="verified single-board versus three-board promotion comparison")
     task.add_argument("--compare-to", type=Path, help="independent reproduction of comparison.json")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     comparison = args.output_dir / "comparison.json"
     try:
-        if args.verification is not None:
+        if args.verification is not None or args.paired_promotion is not None:
             target = comparison
+            if args.output_dir.exists():
+                raise FileExistsError(args.output_dir)
+            result = (_comparison(args.verification, comparison) if args.verification is not None
+                      else _paired_comparison(args.paired_promotion, comparison))
             args.output_dir.mkdir(parents=True, exist_ok=False)
-            result = _comparison(args.verification, comparison)
         else:
             target = args.output_dir / "verification.json"
             if any(same_file_path(target, path) for path in (comparison, args.compare_to)):
