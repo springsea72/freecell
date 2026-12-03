@@ -4504,6 +4504,30 @@ python -B -m benchmarks.build_matched_finalist_pause_labels --verification repor
 python -B -m benchmarks.build_matched_finalist_pause_labels --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 合并 92 局的最终价值读出四折验证
+
+合并 5601–5950 已验收的 50 个模型分支与 7201–7600 的 42 个模型分支，共 242 条标签。较早的 100 条来自冻结首档晋级的队列，新增的 142 条来自两种首档实际晋级队列的并集。两批都使用 50 节点暂停牌面和 1,080 节点胜负结果，共有 16 局提供 30 个同局胜负对。按发牌与批次分层四折，每折用其他三折拟合同局胜负排序。共享编码器和原价值头冻结，只更新复制的线性读出。7601–7650 保持预留。
+
+在每个验证折上实际运行冻结首档和成对首档。每种首档均比较现有 50 节点冻结评分及该折拟合读出，沿用同一八候选、两档探测、两个晋级位及最终预算。两种最终评分保持实际晋级名单和暂停牌面一致，所选队列另以固定上限的新搜索核对。
+
+| 首档评分 | 冻结终选解出 | 折外读出解出 | 冻结终选分支展开 | 折外读出分支展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 冻结首档 | 12/92 | 10/92 | 61,701 | 63,143 |
+| 成对首档 | 13/92 | 13/92 | 62,618 | 62,620 |
+
+使用冻结首档时，新读出新增 5844、7423、7568，损失 5764、5812、5813、7401、7480。使用成对首档时，新读出补回 7547，损失 7401，累计多展开 2 个节点。每折留出 23 局，均含 4 个提供胜负对的独立发牌。用全部 92 局拟合的最终读出固定供下一批成对首档配对验证。
+
+两次报告、读出及 26 份胜局轨迹逐字节一致。独立复核重新拟合四个折内读出和一个全量读出，核对 368 个折外最终选择并精确重跑胜局。 [逐局报告](../reports/matched_finalist_readout_5601_7600/comparison.json) · [独立核验](../reports/matched_finalist_readout_5601_7600/verification.json)
+
+~~~powershell
+$primary = 'reports/matched_finalist_readout_5601_7600'
+$copy = 'reports/matched_finalist_readout_5601_7600_reproduction'
+$legacy = 'reports/opening_finalist_readouts_5601_5950/verification.json'
+$recent = 'reports/matched_finalist_pause_labels_7201_7600/verification.json'
+python -B -m benchmarks.train_matched_finalist_readout --verification $recent --legacy-verification $legacy --output-dir $copy
+python -B -m benchmarks.train_matched_finalist_readout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

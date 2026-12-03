@@ -1,0 +1,21 @@
+{
+  "byte_identical_files": 28,
+  "byte_identical_reproduction": true,
+  "fitted_heads_independently_matched": 5,
+  "fold_seed_disjointness_verified": true,
+  "frozen_model_verified": true,
+  "out_of_fold_choices_checked": 368,
+  "readout": {
+    "path": "readout.json",
+    "sha256": "f774467efb4ab1fa901ae558dbdf50d98dc0c35f16b9e1feca6bbccd475f7194",
+    "size_bytes": 20905
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "798168c2b648c539e694030cea6e0e8709cf9fdeaf7ac418719b3ee948637e26",
+    "size_bytes": 1179689
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "winning_traces_exact_replayed": 26
+}
