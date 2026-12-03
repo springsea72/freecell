@@ -98,27 +98,27 @@ def _plan(case, live, accepted, models):
     return choices, search, {"seed": case["seed"], "shortlist": indices, **observed}
 
 
-def _pause_result(board, *, staged):
+def _pause_result(board, *, staged, second_nodes=SECOND_NODES, cap=CAP):
     pauses = []
     if staged:
         _, queue = solve_with_continuation(board, FIRST_PROBE_NODES, PROBE_DEPTH, collapse_symmetries=True)
         if queue is None:
             raise ValueError("an actual ranked finalist did not preserve its first-probe queue")
-        second = queue.resume(SECOND_NODES, on_pause=pauses.append, pause_frontier_limit=1)
+        second = queue.resume(second_nodes, on_pause=pauses.append, pause_frontier_limit=1)
     else:
-        second, queue = solve_with_continuation(board, SECOND_NODES, PROBE_DEPTH, collapse_symmetries=True,
+        second, queue = solve_with_continuation(board, second_nodes, PROBE_DEPTH, collapse_symmetries=True,
                                                 on_pause=pauses.append, pause_frontier_limit=1)
     node, source = paused_opening_node(second, pauses)
     if node is not None and queue is None:
         raise ValueError("a finalist pause has no resumable queue")
-    result = second if node is None else queue.resume(CAP, on_pause=None)
+    result = second if node is None else queue.resume(cap, on_pause=None)
     return second, node, source, result
 
 
 def _label(seed, choice, rank, probe, measured, outcome):
     second, node, source, result = measured
     if (second, node, source) != (probe.result, probe.pending, probe.source):
-        raise ValueError("the reconstructed 30-node finalist differs from the live search")
+        raise ValueError("the reconstructed finalist pause differs from the live search")
     snapshot = None if node is None else _snapshot(_pending_record(node, source), node, second)
     return {"seed": seed, "index": choice.index, "move": move_to_dict(choice.move), "symmetry_class": choice.symmetry_class,
             "promotion_rank": rank, "frozen_value": probe.value, "snapshot": snapshot, "outcome": outcome,
@@ -181,13 +181,13 @@ def run(fit, review, output):
     return {"inputs": refs, "settings": SETTINGS, "reserved_validation_deals": RESERVED, "partitions": partitions}
 
 
-def _audit_label(label, row, choice, rank, probe, comparison, reproduction):
-    measured = _pause_result(choice.board, staged=False)
+def _audit_label(label, row, choice, rank, probe, comparison, reproduction, *, second_nodes=SECOND_NODES, cap=CAP):
+    measured = _pause_result(choice.board, staged=False, second_nodes=second_nodes, cap=cap)
     outcome = label["outcome"]
     _check_result(measured[-1], outcome)
-    _check_result(solve(choice.board, CAP, PROBE_DEPTH, collapse_symmetries=True), outcome)
+    _check_result(solve(choice.board, cap, PROBE_DEPTH, collapse_symmetries=True), outcome)
     if label != _label(row["seed"], choice, rank, probe, measured, outcome):
-        raise ValueError("a directly reconstructed 30-node sample differs from its label")
+        raise ValueError("a directly reconstructed finalist sample differs from its label")
     if not outcome["solved"]:
         if "trace" in outcome:
             raise ValueError("a failed finalist has a winning trace")
@@ -198,7 +198,7 @@ def _audit_label(label, row, choice, rank, probe, comparison, reproduction):
     if (path.resolve() != (comparison.parent / relative).resolve() or same_file_path(path, copy)
             or copy.read_bytes() != payload or json.loads(payload)["moves"] != [label["move"], *outcome["moves"]]):
         raise ValueError("the winning trace does not match its coordinate, moves or independent reproduction")
-    _replay_winner(path, row["seed"], CAP, 1, {**outcome, "opening": label["move"], "path_length": len(outcome["moves"]) + 1})
+    _replay_winner(path, row["seed"], cap, 1, {**outcome, "opening": label["move"], "path_length": len(outcome["moves"]) + 1})
     return relative
 
 

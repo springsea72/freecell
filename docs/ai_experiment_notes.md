@@ -5486,6 +5486,27 @@ python -B -m benchmarks.compare_paused_route_values --verification $source --out
 python -B -m benchmarks.compare_paused_route_values --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 两晋级终选的 50 节点暂停标签
+
+使用 8101–8300 的首轮暂停发牌，按冻结首档评分和原八候选实跑两晋级，保存每条实际晋级队列在累计 50 节点时用于终选估值的牌面。标签来自该队列续搜至累计 1,080 节点的真实胜负，保存发牌、合法首步坐标、对称类、暂停来源和搜索计数。8101–8250 归入拟合候选，8251–8300 单独保留作观察复核，两个 JSONL 按发牌隔离。8301–8350 继续预留。
+
+| 分区 | 发牌数 | 50 节点暂停牌面 | 可解队列 | 同局胜负对 |
+| --- | ---: | ---: | ---: | ---: |
+| 8101–8250 拟合候选 | 54 | 108 | 7 | 7 |
+| 8251–8300 观察复核 | 16 | 32 | 1 | 1 |
+
+拟合候选中的胜负对来自 8106、8108、8117、8186、8199、8235 和 8246。8246 的可解首步 31 已经晋级，原终选选了 4。观察复核中只有 8256 构成胜负对，可解首步 31 已晋级，原终选选了 19。两份数据合计 8 条可解队列，其中 6 条已被原终选选中。复核段只有一个同局胜负对，训练时保留整段按发牌复核。
+
+两次实跑的报告、两个 JSONL 和 8 份胜局轨迹逐字节一致。核验重跑 70 个原两档模型分支，从新建队列直接构建 140 个 50 节点暂停牌面，再按累计 1,080 节点核对全部标签。 [标签目录与逐局清单](../reports/two_finalist_pause_labels_8101_8300/comparison.json) · [独立核验](../reports/two_finalist_pause_labels_8101_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/two_finalist_pause_labels_8101_8300'
+$copy = 'reports/two_finalist_pause_labels_8101_8300_reproduction'
+$source = 'reports/paused_route_values_8101_8300/verification.json'
+python -B -m benchmarks.build_two_finalist_pause_labels --verification $source --output-dir $copy
+python -B -m benchmarks.build_two_finalist_pause_labels --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
