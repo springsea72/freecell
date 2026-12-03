@@ -6810,6 +6810,30 @@ python -B -m benchmarks.compare_wider_40_node_probes --promotion-verification $p
 python -B -m benchmarks.compare_wider_40_node_probes --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 独立百局的双路线回查
+
+在 8801–8900 的 28 个首轮暂停上重现实际路线，并逐局补齐另一条路线。两者共用 3,750 节点首轮和 5,000 节点总预算。原队列沿实际搜索继续到 5,000，模型分支沿用最右空闲格八候选、20 节点三晋级、120 节点探测、40 与 120 节点联合终选及 910 节点续搜上限。72 局在首轮已经解出。8901–8950 继续预留。
+
+| 发牌 | 首轮解出 | 首轮暂停 | 原队列独有胜局 | 模型分支独有胜局 | 两路均未解 | 现行分流总胜局 |
+|---|---:|---:|---|---|---:|---:|
+| 8801–8850 | 33 | 17 | 8808、8811 | 无 | 15 | 35 |
+| 8851–8900 | 39 | 11 | 无 | 8863 | 10 | 40 |
+| 合计 | 72 | 28 | 8808、8811 | 8863 | 25 | 75 |
+
+三个暂停胜局各只有一条路线可解，现行窗口均选中可解路线。8808、8811 在首轮暂停时刚达到归堆峰值，均续搜原队列。8863 距首次达到峰值已展开 3,348 个节点，走模型分支并解出。两个晋级失利发牌 8812、8843、两个终选失利发牌 8830、8840，以及八个入围名单内无 910 节点胜步的发牌，原队列续至 5,000 节点同样未解。按每局任一可解路线计，百局观察上限仍为 75。 [逐局双路线](../reports/narrow_window_single_score_routes_8801_8900/comparison.json)
+
+两次报告逐字节相同。独立核验重跑 100 个首轮、56 个双路线配置，核对全部实际分流和原归档胜路。667 项单元测试通过。 [独立核验](../reports/narrow_window_single_score_routes_8801_8900/verification.json)
+
+集中维护复跑双伙伴晋级、扩大 40 节点探测及本次双路线回查的三个核验入口，校验 33 个不同文件引用。清理三份复跑报告、两份锁定记录及 17 条胜路的逐字节一致副本，并同步 README、实验记录和交接文档。
+
+~~~powershell
+$proof = 'reports/narrow_window_single_score_successors_8801_8900/verification.json'
+$primary = 'reports/narrow_window_single_score_routes_8801_8900'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_single_score_holdout_routes --shortlist-verification $proof --output-dir $copy
+python -B -m benchmarks.compare_single_score_holdout_routes --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
