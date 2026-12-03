@@ -4594,6 +4594,28 @@ python -B -m benchmarks.analyze_matched_finalist_readout_successors --verificati
 python -B -m benchmarks.analyze_matched_finalist_readout_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 固定候选类的代表对照
+
+使用 7351–7450 和 7551–7700 的 27 局历史模型分支。每局固定现有八个对称类及处理顺序，分别使用现有坐标、冻结动作分数加启发式调整后的类内首名，以及合法顺序最前的类内坐标。每种代表都用冻结首档和成对首档实跑，20／50 节点探测，两条队列晋级，冻结终选，所选队列累计续至 1,080 节点。沿用两份全首步回查的可解坐标标签。
+
+两种替代规则在全部 27 局选出相同的坐标。八候选覆盖从 11 局增至 13 局，两种替代都纳入 7595 的坐标 26 和 7698 的坐标 5。冻结首档晋级覆盖由 6 局增至 8 局，并解出 7595。7698 的坐标 5 在冻结首档晋级后输给坐标 21。成对首档两局均未晋级可解坐标，且在 7695 改选了未解的坐标 9。7430 的三种设置均保留坐标 23，唯一可解坐标 26 继续未入围。
+
+| 首档评分 | 现有代表解出 | 替代代表解出 | 模型分支实际展开 |
+| --- | ---: | ---: | ---: |
+| 冻结 | 3 | 4 | 17,502 → 17,309 |
+| 成对读出 | 4 | 3 | 17,751 → 18,395 |
+
+162 次实跑逐字节复现。独立核验按原候选类复算了晋级、终选和展开量，核对 54 次现有终端结果，精确重放 8 条不同的胜局路径。7701–7750 留给下一轮配对验证。 [逐局对照](../reports/opening_class_representatives_7351_7700/comparison.json) · [独立核验](../reports/opening_class_representatives_7351_7700/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_class_representatives_7351_7700'
+$copy = 'reports/opening_class_representatives_7351_7700_reproduction'
+$earlier = 'reports/opening_first_probe_readout_cli_successors_7351_7450/verification.json'
+$recent = 'reports/matched_finalist_successors_7551_7700/verification.json'
+python -B -m benchmarks.compare_opening_class_representatives --verification $earlier $recent --output-dir $copy
+python -B -m benchmarks.compare_opening_class_representatives --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

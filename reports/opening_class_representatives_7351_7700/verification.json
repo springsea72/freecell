@@ -1,0 +1,17 @@
+{
+  "byte_identical_reproduction": true,
+  "case_count": 27,
+  "phase_counts": {
+    "continuation": 162
+  },
+  "report": {
+    "path": "comparison.json",
+    "sha256": "9390a8aa9b6b685e134a04b8c5d4393b899d31de02651263bf2dbefb6c84579f",
+    "size_bytes": 518263
+  },
+  "reservation_disjointness_verified": true,
+  "setting_arms_checked": 162,
+  "summary_independently_recounted": true,
+  "terminal_baselines_checked": 54,
+  "winning_paths_exact_replayed": 8
+}
