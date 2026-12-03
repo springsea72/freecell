@@ -176,6 +176,10 @@ def verify(comparison, reproduction, target):
     if (report["inputs"] != refs or report["source_deals"] != SOURCE_DEALS or report["reserved_validation_deals"] != RESERVED
             or report["settings"] != SETTINGS or report["deals"] != [row["seed"] for _, row in archived]):
         raise ValueError("the scan report uses different evidence, settings, or deal lists")
+    return _verify_cases(comparison, reproduction, target, raw, report, archived)
+
+
+def _verify_cases(comparison, reproduction, target, raw, report, archived):
     measured = {"model_branches": len(archived), "legal_coordinates": 0, "winning_coordinates": 0,
                 "recoverable_seeds": [], "winning_symmetry_classes": 0, "mixed_symmetry_seeds": [],
                 "first_missed_stage": {method: {stage: [] for stage in STAGES} for method in METHODS}}

@@ -4571,6 +4571,29 @@ python -B -m benchmarks.compare_matched_finalist_readout_holdout --verification 
 python -B -m benchmarks.compare_matched_finalist_readout_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 最终读出复测的全首步回查
+
+从 7551–7700 三批已核验终端对照取出全部 14 个模型分支。固定实际终选上限 1,080、默认搜索顺序、对称去重及深度 199，分别实搜每一个合法首步坐标。复跑两种现有终端设置的八候选、晋级和终选，逐局核对原选择、计数及轨迹，以首次漏掉全部可解坐标的阶段归类。7701–7750 保持预留。
+
+| 固定预算下的结果 | 冻结首档 | 成对首档 |
+| --- | --- | --- |
+| 已解 | 7570、7695 | 7551、7570、7695 |
+| 有可解坐标，八候选未覆盖 | 7595、7698 | 7595、7698 |
+| 可解坐标已入围，均未晋级 | 7560、7593、7683 | 7560、7568、7593、7683 |
+| 可解坐标已晋级，终选选择了另一条队列 | 7551、7568 | — |
+| 上限内无可解坐标 | 5 局 | 5 局 |
+
+481 个合法首步中，57 个坐标在 1,080 节点内可解，覆盖 9 局及 19 个对称类。7595 的八候选使用坐标 29，同类只有坐标 26 可解。7698 的八候选使用坐标 7，同类的 5、6 可解。7695 也存在同类胜负分化，两种设置都选到了可解首步。下一轮将固定候选类，比较不同类内代表进入两档搜索后的实际表现。
+
+两次实跑的报告和 57 份胜局轨迹逐字节一致，独立复核核对了 481 个坐标、28 个终端选择及每个对称类的胜负，精确重跑全部胜局轨迹。 [逐局回查](../reports/matched_finalist_successors_7551_7700/successors.json) · [独立核验](../reports/matched_finalist_successors_7551_7700/verification.json)
+
+~~~powershell
+$primary = 'reports/matched_finalist_successors_7551_7700'
+$copy = 'reports/matched_finalist_successors_7551_7700_reproduction'
+python -B -m benchmarks.analyze_matched_finalist_readout_successors --verification reports/matched_finalist_readout_holdout_7651_7700/verification.json --output-dir $copy
+python -B -m benchmarks.analyze_matched_finalist_readout_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
