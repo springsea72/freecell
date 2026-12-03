@@ -169,3 +169,5 @@
 /reports/paused_queue_preview_8101_8300/traces/**/*.json whitespace=cr-at-eol
 /reports/queue_preview_limits_8101_8300/traces/**/*.json whitespace=cr-at-eol
 /reports/two_finalist_pause_labels_8101_8300/traces/**/*.json whitespace=cr-at-eol
+/reports/two_finalist_score_gate_holdout_8301_8350/traces/**/*.json whitespace=cr-at-eol
+/reports/two_finalist_gate_successors_8301_8350/traces/**/*.json whitespace=cr-at-eol

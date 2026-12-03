@@ -5564,6 +5564,22 @@ python -B -m benchmarks.compare_two_finalist_score_gate_holdout --verification $
 python -B -m benchmarks.compare_two_finalist_score_gate_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 8301–8350 模型分支的全首步回查
+
+从独立对照提取实际进入模型分支的 7 局。按原发牌枚举每个合法首步和对称类，分别核对该队列累计 1,080 和 1,250 节点的搜索结果。第二档从第一档的暂停点续搜。用归档的实际首步、八候选和晋级名单定位可解队列最早被漏掉的环节。另一条实际晋级队列若在 1,080 节点可解，使用同一归档成对读出回查无门槛终选，并记录原门槛是否允许改选。8351–8400 继续预留。
+
+共扫描 238 个合法首步，223 条队列从 1,080 节点档续到 1,250。1,080 档有 15 个可解坐标，分属 4 个对称类，覆盖 8312、8327。8312 由现行配置解出。8327 的可解坐标 5 已入围，在 20 节点档排第三，冻结值比第二名低约 0.02058。1,250 档有 19 个可解坐标，分属 5 个对称类，新增可解发牌 8337。8337 已选中的坐标 28 在 1,250 档解出，另外四局在两档均未找到可解首步。7 局均没有另一条实际晋级队列能在 1,080 节点内解出，本次没有触发无门槛读出回查。 [逐坐标对照](../reports/two_finalist_gate_successors_8301_8350/successors.json)
+
+两次扫描的报告和 19 份轨迹逐字节一致。核验独立重跑两个档位共 476 个固定上限配置与 7 个现行模型分支，精确重放 19 条胜路。集中维护重跑了门槛定档、独立 50 局和本节回查的验收入口，核对 86 个不同的文件引用，清理 4 份逐字节一致的复跑报告及核验记录和 54 份轨迹副本。 [独立核验](../reports/two_finalist_gate_successors_8301_8350/verification.json)
+
+~~~powershell
+$primary = 'reports/two_finalist_gate_successors_8301_8350'
+$copy = 'reports/two_finalist_gate_successors_8301_8350_reproduction'
+$source = 'reports/two_finalist_score_gate_holdout_8301_8350/verification.json'
+python -B -m benchmarks.analyze_two_finalist_gate_holdout_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_two_finalist_gate_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
