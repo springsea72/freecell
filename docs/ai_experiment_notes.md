@@ -5598,6 +5598,22 @@ python -B -m benchmarks.compare_routed_three_finalists --verification $source --
 python -B -m benchmarks.compare_routed_three_finalists --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 八候选原首名的两晋级替换
+
+8122、8327 的可解首步都是八候选的原首名、冻结首档第三名。在已观察的 8101–8350 实跑两种替换规则。八候选原首名恰好为冻结首档第三名且队列仍暂停时，用它替换第二名。两组分别用冻结评分终选，或在替换队列仍待搜时优先续搜它。总上限 5,000、首轮 3,750、分流窗口 2,500，完整探测后仍给最终队列 1,080 节点。8351–8400 保留作首次独立检验。
+
+38 个模型分支中，11 局触发替换，均为基线未解局。只替换时改选 5 局，保住相同的 174 个胜局，少展开 289 个节点。优先续搜时改选 11 局，补回 8122 的坐标 27 和 8327 的坐标 5，胜路分别为 94 步、97 步，总共解出 176 局，少展开 1,169 个节点。用来提出规则的两局也包含在这个结果中。候选达到回顾对照的后续独立检验条件。 [逐局对照](../reports/routed_original_leader_8101_8350/comparison.json)
+
+两次对照的报告和两份新增胜路逐字节一致。核验对齐 250 个现行结果，独立重跑 38 个现行模型分支与 76 个候选配置，精确重放两份新增胜路。 [独立核验](../reports/routed_original_leader_8101_8350/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_original_leader_8101_8350'
+$copy = 'reports/routed_original_leader_8101_8350_reproduction'
+$source = 'reports/routed_three_finalists_8101_8350/verification.json'
+python -B -m benchmarks.compare_routed_original_leader --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_original_leader --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

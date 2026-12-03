@@ -178,7 +178,7 @@ def _rank_pending(probes, order):
 
 
 def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None, second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE,
-                preferred_opening_index=None, fallback_nodes=FALLBACK_NODES):
+                preferred_opening_index=None, fallback_nodes=FALLBACK_NODES, promoted_opening_indices=None):
     first, second = (trial[key] for key in ("first_attempts", "second_attempts"))
     order = {index: rank for rank, index in enumerate(shortlist)}
     phase = trial["phase"]
@@ -187,10 +187,13 @@ def _verify_arm(trial, shortlist, fixed, *, continuation_cap=None, second_probe_
             or not first or (first_win and second)):
         raise ValueError("first probes did not follow the fixed class order")
     if not first_win:
-        ranked = _rank_pending(first, order)[:advance]
+        pending = [probe["opening_index"] for probe in _rank_pending(first, order)]
+        promoted = pending[:advance] if promoted_opening_indices is None else promoted_opening_indices
+        if len(promoted) != min(len(pending), advance) or len(set(promoted)) != len(promoted) or set(promoted) - set(pending):
+            raise ValueError("the expected promotions must preserve the number of pending queues")
         if second_win:
-            ranked = ranked[:len(second)]
-        if [probe["opening_index"] for probe in second] != [probe["opening_index"] for probe in ranked]:
+            promoted = promoted[:len(second)]
+        if [probe["opening_index"] for probe in second] != promoted:
             raise ValueError("the promoted queues do not match the first scores")
     if second_win and not second:
         raise ValueError("a second-stage win requires a promoted queue")

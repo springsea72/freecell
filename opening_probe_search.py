@@ -68,11 +68,13 @@ def _rank_pending(attempts, budget, score_nodes, searches, pause_scorers, *, pro
 def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_probe_nodes=FIRST_PROBE_NODES,
                           second_probe_nodes=SECOND_PROBE_NODES, advance=ADVANCE, cancel_requested=None,
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
-                          fallback_nodes=FALLBACK_NODES):
+                          fallback_nodes=FALLBACK_NODES, promote_finalists=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
     shortlist positions, and returns scores in that order.
+    A promotion callback selects the same number of queues from the ranked
+    pending first probes as the default selection would promote.
     """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
@@ -108,7 +110,15 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
             phase = "first_probe_win" if result.solved else "cancelled"
             return OpeningProbeSearch(first, second, phase, position, first_probe_nodes, result, spent, expanded)
 
-    for attempt in _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)[:advance]:
+    ranked = _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)
+    promoted = ranked[:advance]
+    if promote_finalists is not None:
+        promoted = list(promote_finalists(tuple(ranked), advance))
+        selected = {id(attempt) for attempt in promoted}
+        if len(promoted) != min(len(ranked), advance) or len(selected) != len(promoted) or selected - {id(attempt) for attempt in ranked}:
+            raise ValueError("promotion must select the original number of distinct pending queues")
+
+    for attempt in promoted:
         position = attempt.position
         queue, pauses = searches[position]
         pauses.clear()

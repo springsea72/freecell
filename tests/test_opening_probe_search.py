@@ -76,6 +76,22 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         result = search_opening_probes((child,), self._score, preferred_finalist=unexpected)
         self.assertEqual(("first_probe_win", 0, FIRST_PROBE_NODES), (result.phase, result.chosen, result.limit))
 
+    def test_promotion_can_replace_a_queue_without_changing_the_budget(self):
+        ordinary = search_opening_probes(self.children, self._score)
+
+        def replace_second(ranked, advance):
+            self.assertEqual(2, advance)
+            return ranked[0], ranked[2]
+
+        replaced = search_opening_probes(self.children, self._score, promote_finalists=replace_second)
+        self.assertEqual([0, 2], [attempt.position for attempt in replaced.second])
+        self.assertEqual((ordinary.first, ordinary.limit, ordinary.spent), (replaced.first, replaced.limit, replaced.spent))
+
+    def test_promotion_rejects_duplicate_queues_and_count_changes(self):
+        for promote in (lambda ranked, _advance: (ranked[0], ranked[0]), lambda ranked, _advance: ranked[:3]):
+            with self.subTest(promote=promote), self.assertRaisesRegex(ValueError, "distinct pending queues"):
+                search_opening_probes(self.children, self._score, promote_finalists=promote)
+
     def test_finalist_scorer_uses_original_positions_for_ties(self):
         def score(stage, nodes):
             self.assertEqual(stage, FIRST_PROBE_NODES)
