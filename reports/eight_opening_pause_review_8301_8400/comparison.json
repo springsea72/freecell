@@ -1,0 +1,742 @@
+{
+  "dataset": {
+    "path": "shortlist_pauses.jsonl",
+    "sha256": "0aa8a86c16e5cc2b1d2ae77edb99cbda2527e06a9c0a0bb3f76ba57b0f140031",
+    "size_bytes": 572277
+  },
+  "inputs": {
+    "first_scan": {
+      "report": {
+        "path": "../two_finalist_gate_successors_8301_8350/successors.json",
+        "sha256": "14ae3af3d621f4fe244b51d9f9eaeb51aad79468a217dd115a5defcae9e6b798",
+        "size_bytes": 887960
+      },
+      "verification": {
+        "path": "../two_finalist_gate_successors_8301_8350/verification.json",
+        "sha256": "06fa60783df5e9e5505a222f4ccfd98a04c87f69481604ae1df156c587824b64",
+        "size_bytes": 472
+      }
+    },
+    "second_scan": {
+      "report": {
+        "path": "../routed_original_leader_successors_8351_8400/successors.json",
+        "sha256": "b318567d70ee0e0bd160764c8e4b6ce6415443a15a24d191ebba3e0204179101",
+        "size_bytes": 481957
+      },
+      "verification": {
+        "path": "../routed_original_leader_successors_8351_8400/verification.json",
+        "sha256": "2fabc35edd7cb35609fada14a6ddd8e76bcb6c5c936f6cbf472b5a2764806d62",
+        "size_bytes": 521
+      }
+    },
+    "value_checkpoint": {
+      "path": "../initial_opening_value_frozen_4401_4450/shared_encoder/policy.pt",
+      "sha256": "30f3c79d1fdac77d4b836195ebd44e3d13347c4258dd0e8847981ed29ece62d6",
+      "size_bytes": 237133
+    }
+  },
+  "reserved_validation_deals": [
+    8401,
+    8402,
+    8403,
+    8404,
+    8405,
+    8406,
+    8407,
+    8408,
+    8409,
+    8410,
+    8411,
+    8412,
+    8413,
+    8414,
+    8415,
+    8416,
+    8417,
+    8418,
+    8419,
+    8420,
+    8421,
+    8422,
+    8423,
+    8424,
+    8425,
+    8426,
+    8427,
+    8428,
+    8429,
+    8430,
+    8431,
+    8432,
+    8433,
+    8434,
+    8435,
+    8436,
+    8437,
+    8438,
+    8439,
+    8440,
+    8441,
+    8442,
+    8443,
+    8444,
+    8445,
+    8446,
+    8447,
+    8448,
+    8449,
+    8450
+  ],
+  "settings": {
+    "all_deep_final_cap": 900,
+    "branch_nodes": 1250,
+    "candidate_limit": 8,
+    "collapse_symmetries": true,
+    "depth": 199,
+    "partition": "observed_review",
+    "probe_limits": [
+      20,
+      50
+    ],
+    "scope": "all_original_shortlist_openings",
+    "score": "frozen",
+    "target_nodes": 1080,
+    "tie_break": "original_shortlist_order",
+    "unit_of_partition": "deal_seed"
+  },
+  "source_deals": [
+    8301,
+    8302,
+    8303,
+    8304,
+    8305,
+    8306,
+    8307,
+    8308,
+    8309,
+    8310,
+    8311,
+    8312,
+    8313,
+    8314,
+    8315,
+    8316,
+    8317,
+    8318,
+    8319,
+    8320,
+    8321,
+    8322,
+    8323,
+    8324,
+    8325,
+    8326,
+    8327,
+    8328,
+    8329,
+    8330,
+    8331,
+    8332,
+    8333,
+    8334,
+    8335,
+    8336,
+    8337,
+    8338,
+    8339,
+    8340,
+    8341,
+    8342,
+    8343,
+    8344,
+    8345,
+    8346,
+    8347,
+    8348,
+    8349,
+    8350,
+    8351,
+    8352,
+    8353,
+    8354,
+    8355,
+    8356,
+    8357,
+    8358,
+    8359,
+    8360,
+    8361,
+    8362,
+    8363,
+    8364,
+    8365,
+    8366,
+    8367,
+    8368,
+    8369,
+    8370,
+    8371,
+    8372,
+    8373,
+    8374,
+    8375,
+    8376,
+    8377,
+    8378,
+    8379,
+    8380,
+    8381,
+    8382,
+    8383,
+    8384,
+    8385,
+    8386,
+    8387,
+    8388,
+    8389,
+    8390,
+    8391,
+    8392,
+    8393,
+    8394,
+    8395,
+    8396,
+    8397,
+    8398,
+    8399,
+    8400
+  ],
+  "summary": {
+    "candidates": 112,
+    "cases": [
+      {
+        "seed": 8306,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              8,
+              26,
+              32,
+              12,
+              14,
+              25,
+              5,
+              1
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              26,
+              12,
+              14,
+              1,
+              25,
+              8,
+              32,
+              5
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8312,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              26,
+              5,
+              33,
+              25,
+              21,
+              10,
+              1,
+              14
+            ],
+            "winner_ranks": {
+              "10": 6,
+              "26": 1,
+              "33": 3
+            }
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              26,
+              1,
+              5,
+              33,
+              10,
+              21,
+              14,
+              25
+            ],
+            "winner_ranks": {
+              "10": 5,
+              "26": 1,
+              "33": 4
+            }
+          }
+        },
+        "winning_indices": [
+          26,
+          33,
+          10
+        ]
+      },
+      {
+        "seed": 8324,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              6,
+              34,
+              26,
+              9,
+              3,
+              25,
+              18,
+              30
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              34,
+              9,
+              25,
+              30,
+              18,
+              26,
+              3,
+              6
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8327,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              28,
+              32,
+              5,
+              13,
+              2,
+              9,
+              21,
+              18
+            ],
+            "winner_ranks": {
+              "5": 3
+            }
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              28,
+              5,
+              32,
+              18,
+              13,
+              21,
+              2,
+              9
+            ],
+            "winner_ranks": {
+              "5": 2
+            }
+          }
+        },
+        "winning_indices": [
+          5
+        ]
+      },
+      {
+        "seed": 8337,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              28,
+              25,
+              24,
+              30,
+              4,
+              7,
+              9,
+              17
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              7,
+              28,
+              4,
+              24,
+              9,
+              25,
+              30,
+              17
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8346,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              28,
+              5,
+              6,
+              32,
+              27,
+              15,
+              20,
+              11
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              6,
+              11,
+              20,
+              32,
+              28,
+              27,
+              5,
+              15
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8348,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              6,
+              34,
+              2,
+              11,
+              28,
+              7,
+              17,
+              27
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              11,
+              6,
+              28,
+              34,
+              17,
+              2,
+              27,
+              7
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8351,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              30,
+              8,
+              17,
+              21,
+              12,
+              34,
+              2,
+              13
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              21,
+              13,
+              8,
+              12,
+              2,
+              30,
+              34,
+              17
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8355,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              8,
+              26,
+              13,
+              18,
+              17,
+              2,
+              31,
+              23
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              13,
+              8,
+              17,
+              2,
+              26,
+              23,
+              18,
+              31
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8357,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              14,
+              6,
+              24,
+              19,
+              27,
+              30,
+              34,
+              35
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              6,
+              14,
+              34,
+              30,
+              35,
+              24,
+              27,
+              19
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8365,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              31,
+              13,
+              5,
+              33,
+              19,
+              9,
+              14,
+              23
+            ],
+            "winner_ranks": {
+              "23": 8
+            }
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              33,
+              5,
+              31,
+              9,
+              14,
+              23,
+              13,
+              19
+            ],
+            "winner_ranks": {
+              "23": 6
+            }
+          }
+        },
+        "winning_indices": [
+          23
+        ]
+      },
+      {
+        "seed": 8366,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              1,
+              34,
+              16,
+              33,
+              10,
+              5,
+              18,
+              26
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              5,
+              16,
+              33,
+              1,
+              34,
+              10,
+              26,
+              18
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8389,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              4,
+              5,
+              30,
+              29,
+              20,
+              21,
+              13,
+              12
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              29,
+              20,
+              5,
+              30,
+              13,
+              4,
+              12,
+              21
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      },
+      {
+        "seed": 8397,
+        "stages": {
+          "20": {
+            "probe_wins": [],
+            "ranking": [
+              14,
+              31,
+              19,
+              8,
+              12,
+              9,
+              26,
+              1
+            ],
+            "winner_ranks": {}
+          },
+          "50": {
+            "probe_wins": [],
+            "ranking": [
+              9,
+              8,
+              26,
+              1,
+              14,
+              31,
+              19,
+              12
+            ],
+            "winner_ranks": {}
+          }
+        },
+        "winning_indices": []
+      }
+    ],
+    "model_branches": 14,
+    "recoverable_seeds": [
+      8312,
+      8327,
+      8365
+    ],
+    "stages": {
+      "20": {
+        "best_winner_in_top_one": [
+          8312
+        ],
+        "best_winner_in_top_two": [
+          8312
+        ],
+        "snapshots": 112
+      },
+      "50": {
+        "best_winner_in_top_one": [
+          8312
+        ],
+        "best_winner_in_top_two": [
+          8312,
+          8327
+        ],
+        "snapshots": 112
+      }
+    },
+    "winning_candidates": 5
+  }
+}

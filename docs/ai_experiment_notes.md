@@ -5703,6 +5703,23 @@ python -B -m benchmarks.compare_free_cell_card_orders --verification $source --o
 python -B -m benchmarks.compare_free_cell_card_orders --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 八候选的 20 与 50 节点暂停复核
+
+取 8301–8400 的 14 个实际模型分支，沿用当时的八候选、原坐标和冻结价值模型。每条首步队列分别记录累计 20、50 节点时实际待展开的牌面、来源、搜索计数和分数。继续同一队列到 1,080 节点，与此前逐坐标核验的结果逐项对齐，以真实胜负计算两档的前一、前二覆盖；同分沿用原候选顺序。若八条队列均探测至 50 节点，1,250 节点分支分配下只能给最终队列累计 900 节点。本节的 1,080 标签用于比较评分排序。8401–8450 继续预留。
+
+112 条候选队列在两档均取得暂停牌面，在 1,080 节点内有 5 条可解，分布于 8312、8327、8365。两档前一都只覆盖 8312。20 节点档前二也只覆盖 8312，50 节点档额外覆盖 8327。8327 的坐标 5 从第三升到第二，8365 的坐标 23 从第八升到第六。8366 在该预算内可解的坐标 21 未入围，因此不计入八候选的覆盖分母。 [排序与胜负汇总](../reports/eight_opening_pause_review_8301_8400/comparison.json) · [暂停标签数据](../reports/eight_opening_pause_review_8301_8400/shortlist_pauses.jsonl)
+
+两次报告和 JSONL 标签数据逐字节一致。独立核验从每个首步后继重新以固定上限搜索，复现 14 个实际模型分支、224 个暂停牌面和 112 个终局标签。 [独立核验](../reports/eight_opening_pause_review_8301_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/eight_opening_pause_review_8301_8400'
+$copy = 'reports/eight_opening_pause_review_8301_8400_reproduction'
+$first = 'reports/two_finalist_gate_successors_8301_8350/verification.json'
+$second = 'reports/routed_original_leader_successors_8351_8400/verification.json'
+python -B -m benchmarks.build_eight_opening_pause_review --verification $first --second-scan $second --output-dir $copy
+python -B -m benchmarks.build_eight_opening_pause_review --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

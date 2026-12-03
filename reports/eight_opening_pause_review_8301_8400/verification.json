@@ -1,0 +1,14 @@
+{
+  "byte_identical_dataset": true,
+  "byte_identical_reproduction": true,
+  "model_branch_trials_reproduced": 14,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "79f37d65e205ad6a4aaba9c2678536601298ad71e1608788805baa5f8db5456d",
+    "size_bytes": 13324
+  },
+  "reservation_disjointness_verified": true,
+  "snapshots_reproduced": 224,
+  "summary_independently_recounted": true,
+  "terminal_labels_reproduced": 112
+}

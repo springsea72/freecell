@@ -8,6 +8,7 @@
 /reports/matched_finalist_pause_labels_7201_7600/finalist_pauses.jsonl -text
 /reports/four_finalist_pause_labels_7351_8050/*.jsonl -text
 /reports/two_finalist_pause_labels_8101_8300/*.jsonl -text
+/reports/eight_opening_pause_review_8301_8400/*.jsonl -text
 
 # These older trace archives were fingerprinted as CRLF before Git normalized their blobs.
 /reports/retry_divergence_branches_4051_4200/traces/**/*.json text eol=crlf
