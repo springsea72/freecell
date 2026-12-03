@@ -138,7 +138,7 @@ def _folds(manifest):
              "training_seeds": sorted(all_seeds.difference(ordered[index::SETTINGS["folds"]]))} for index in range(SETTINGS["folds"])]
 
 
-def _probe(board, routing, head, encoder, torch):
+def _probe(board, routing, head, encoder, torch, *, should_continue=None):
     def run(boards, raw_score, **options):
         def score(stage, nodes):
             if stage != SECOND_PROBE_NODES or head is None:
@@ -152,7 +152,7 @@ def _probe(board, routing, head, encoder, torch):
 
         return search_opening_probes(boards, score, **options)
 
-    live, (choices, probe) = _capture_candidate(board, routing, run)
+    live, (choices, probe) = _capture_candidate(board, routing, run, should_continue=should_continue)
     if (live.route != "model_branch" or probe.phase != "continuation" or probe.spent != FALLBACK_NODES
             or probe.limit != CAP or len(probe.second) != ADVANCE or not all(entry.pending is not None for entry in probe.second)):
         raise ValueError("an evaluated branch changed its two-finalist budget or pause inventory")

@@ -244,7 +244,7 @@ def run(verification, target, *, checking=False):
             "review": {"cases": review_rows, "summary": _summary(review_rows)}}
 
 
-def _audit_queues(report, comparison, *, sections=("fit_out_of_fold", "review")):
+def _audit_queues(report, comparison, *, sections=("fit_out_of_fold", "review"), cap=dataset.CAP):
     queues, traces = 0, set()
     for name in sections:
         for row in report[name]["cases"]:
@@ -258,14 +258,14 @@ def _audit_queues(report, comparison, *, sections=("fit_out_of_fold", "review"))
                     child = board.clone()
                     if not child.apply_move(move):
                         raise ValueError("a selected coordinate is illegal")
-                    fixed[index] = solve(child, dataset.CAP, PROBE_DEPTH, collapse_symmetries=True)
+                    fixed[index] = solve(child, cap, PROBE_DEPTH, collapse_symmetries=True)
                 _check_result(fixed[index], outcome)
                 if outcome["solved"]:
                     trace, payload = read_file_reference(comparison, outcome["trace"])
                     if trace.resolve() not in traces:
                         if json.loads(payload)["moves"] != [move_to_dict(move), *outcome["moves"]]:
                             raise ValueError("a selected trace has different moves")
-                        _replay_winner(trace, row["seed"], dataset.CAP, 1,
+                        _replay_winner(trace, row["seed"], cap, 1,
                                        {**outcome, "opening": move_to_dict(move), "path_length": len(outcome["moves"]) + 1})
                         traces.add(trace.resolve())
             queues += len(fixed)
