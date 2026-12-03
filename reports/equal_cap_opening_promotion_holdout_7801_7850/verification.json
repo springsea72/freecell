@@ -1,0 +1,29 @@
+{
+  "byte_identical_files": 37,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_promotion_seeds_vs_frozen": [
+    7820,
+    7829,
+    7833,
+    7835,
+    7836
+  ],
+  "failed_outputs_preserved": {
+    "frozen_20": 15,
+    "frozen_20_three_at_35": 15,
+    "pairwise_74_20": 15
+  },
+  "fixed_shortlist_searches_reproduced": 40,
+  "model_branch_arms_checked": 15,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "a2f4059e26b1171f6789e9bbea017333acb0cf9124b1266ba2fb5e3289a7b482",
+    "size_bytes": 150558
+  },
+  "reservation_disjointness_verified": true,
+  "selected_queues_reproduced": 10,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 36
+}

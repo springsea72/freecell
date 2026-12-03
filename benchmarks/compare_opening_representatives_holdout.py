@@ -225,16 +225,22 @@ def _audit_branch(row, models):
     details = row["diagnostics"]
     if any(details[key] != value for key, value in identities.items()) or details["trials"].keys() != set(ARMS):
         raise ValueError("the holdout changed the class order or its recorded coordinates")
+    shortlists = {arm: identities["current" if arm in METHODS else "legal_order"] for arm in ARMS}
+    return _audit_branch_queues(row, board, details["first_stage_expanded_nodes"], shortlists, details["trials"])
+
+
+def _audit_branch_queues(row, board, first_stage_expanded, shortlists, trials, *, probe_options=None):
+    probe_options = {} if probe_options is None else probe_options
     stats = FoundationStats()
     first = solve(board, FIRST_STAGE_NODES, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats)
     if (row["first_stage"] != {"first_stage_reason": first.reason, "peak_foundation_cards": str(stats.peak_cards),
                                "first_peak_expansion": str(stats.first_peak_expansion)} or
-            details["first_stage_expanded_nodes"] != first.expanded_nodes or first.solved):
+            first_stage_expanded != first.expanded_nodes or first.solved):
         raise ValueError("the shared root search differs from the terminal report")
     legal = board.generate_legal_moves()
     searches = {}
-    for arm, trial in details["trials"].items():
-        shortlist = identities["current" if arm in METHODS else "legal_order"]
+    for arm, trial in trials.items():
+        shortlist = shortlists[arm]
         chosen = trial["selected_index"]
         outcome = row["methods"][arm]
         limit = outcome["selected_opening_nodes"]
@@ -261,7 +267,8 @@ def _audit_branch(row, models):
             raise ValueError("the search offset or effective cap differs from the selected queue")
         history._verify_arm({**trial, "phase": outcome["opening_probe_phase"], "selected_limit": limit,
                              "allocated_nodes": outcome["opening_nodes_allocated"], "outcome": result,
-                             "branch_expanded_nodes": outcome["total_expanded_nodes"] - first.expanded_nodes}, shortlist, fixed)
+                             "branch_expanded_nodes": outcome["total_expanded_nodes"] - first.expanded_nodes}, shortlist, fixed,
+                            **probe_options.get(arm, {}))
     return len(searches)
 
 
