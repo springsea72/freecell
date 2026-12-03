@@ -225,3 +225,4 @@
 /reports/narrow_window_expanded_finalist_readouts_8101_8950/additional_pauses.jsonl -text
 /reports/new_finalist_training_labels_9001_9200/shortlist_labels.jsonl -text
 /reports/new_finalist_training_labels_9001_9200/traces/**/*.json whitespace=cr-at-eol
+/reports/augmented_promotion_partners_8101_9200/new_promotion_pauses.jsonl -text

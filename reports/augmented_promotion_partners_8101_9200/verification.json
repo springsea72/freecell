@@ -1,0 +1,19 @@
+{
+  "actual_branches_reproduced": {
+    "historical": 597,
+    "new_training_deals": 186,
+    "observed_8801_8900": 84,
+    "observed_8901_8950": 33,
+    "review_8701_8800": 114
+  },
+  "byte_identical_reproduction": true,
+  "lock_reproduced_before_observation": true,
+  "matched_folds_reproduced": 4,
+  "new_fixed_probe_results_reproduced": 496,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "aae1668479131550f8adf65a0bc3080ab0592e39c656edcff0a31f0a18f0805d",
+    "size_bytes": 1223595
+  },
+  "reserved_deals_used": false
+}

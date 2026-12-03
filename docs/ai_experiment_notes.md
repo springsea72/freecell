@@ -7176,6 +7176,31 @@ python -B -m benchmarks.compare_augmented_finalist_readouts --verification "$lab
 python -B -m benchmarks.compare_augmented_finalist_readouts --compare-to "$fitCopy/comparison.json" --output-dir $fit
 ~~~
 
+### 新增发牌的晋级搭档对照
+
+补采新组 62 个首轮暂停中所有 496 个入围候选的 20 节点牌面、冻结估值和现有学习估值，复用已核验的 910 节点定额结果。原历史 199 个暂停使用已有 20 节点牌面。训练时从每局的成对损失排除受保护的冻结首名，原历史有 11 局、80 对搭档胜负样本，新组有 8 局、56 对。沿用前轮的四个按发牌隔离的验证折。晋级时保留冻结首名，比较现行两个学习搭档、按新成对评分选两个搭档、以及按现有与新评分的联合名次选两个搭档。其余搜索设置相同，仍在三条队列的 40 和 120 节点处联合评分，只续搜最终选中的一条队列，累计上限 910。 [补采牌面](../reports/augmented_promotion_partners_8101_9200/new_promotion_pauses.jsonl)
+
+| 晋级方法 | 原历史含胜步的晋级名单 | 原历史模型分支胜局 | 新组含胜步的晋级名单 | 新组模型分支胜局 |
+|---|---:|---:|---:|---:|
+| 现行搭档 | 9 | 3 | 2 | 0 |
+| 成对评分搭档 | 4 | 3 | 4 | 1 |
+| 联合评分搭档 | 7 | 3 | 3 | 1 |
+
+新组六局漏晋级的七个可解坐标，在原学习搭档顺序中排第 3 至第 7。两种新晋级方案都选入并解出 9004 的坐标 35；该局的现行分流走原队列，原队列在 5,000 节点内未解。成对评分还将 9050 的坐标 4 送进终选，终选仍选坐标 12。联合评分在原历史组补回 8672，丢掉 8409，成对评分还丢掉了 8246。两种新方案都未达到历史门槛。 [逐局晋级与终选对照](../reports/augmented_promotion_partners_8101_9200/comparison.json)
+
+锁定现行晋级后复核 77 个观察暂停。两种新方案都在晋级时排除了 8863 的胜步。联合评分保住 8932，成对评分丢掉 8932。8830、8840 的现行晋级胜步仍在两种新名单中，终选依然未解。8951–9000 继续完全预留。 [历史锁定和全量拟合权重](../reports/augmented_promotion_partners_8101_9200/readouts.json)
+
+独立重跑捕获了相同的 496 个 20 节点牌面和四折权重，在开局搜索入口复现 1,014 次晋级与终选，核对晋级队列、固定续搜上限、完整胜负和展开计数。两次运行和独立核验的补采数据、权重记录与比较报告逐字节一致。669 项测试通过。 [核验记录](../reports/augmented_promotion_partners_8101_9200/verification.json)
+
+~~~powershell
+$proof = 'reports/augmented_finalist_readouts_8101_9200/verification.json'
+$primary = 'reports/augmented_promotion_partners_8101_9200'
+$copy = "${primary}_reproduction"
+python -B -m benchmarks.compare_augmented_promotion_partners --verification $proof --output-dir $primary
+python -B -m benchmarks.compare_augmented_promotion_partners --verification $proof --output-dir $copy
+python -B -m benchmarks.compare_augmented_promotion_partners --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
