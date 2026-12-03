@@ -78,26 +78,34 @@ def _capture(row, *, audit):
     if (queue is None or len(pauses) != 1 or first.expanded_nodes != row["first_stage_expanded"]
             or stats.peak_cards != row["peak_cards"] or first.expanded_nodes - stats.first_peak_expansion != row["peak_age"]):
         raise ValueError(f"the 3,750-node root pause did not match verified routing data on {seed}")
-    pause = pauses[0]
-    pending = pending_head(pause)[:COUNT] or (pause.active,)
     if audit and solve(board, peak.FIRST, INITIAL_DEPTH, collapse_symmetries=True) != first:
         raise ValueError(f"the first pause is not equivalent to a from-root capped solve on {seed}")
-    return {"seed": seed, "peak_age": row["peak_age"], "peak_cards": row["peak_cards"], "expanded_nodes": first.expanded_nodes,
+    return _pause_record(seed, first, stats, pauses[0])
+
+
+def _pause_record(seed, first, stats, pause):
+    pending = pending_head(pause)[:COUNT] or (pause.active,)
+    return {"seed": seed, "peak_age": first.expanded_nodes - stats.first_peak_expansion,
+            "peak_cards": stats.peak_cards, "expanded_nodes": first.expanded_nodes,
             "during_expansion": pause.during_expansion,
             "positions": [{"node_id": node.node_id, "depth": node.depth, "state": state_dict_from_key(node.state_key)} for node in pending]}
 
 
 def _features(rows, model, torch, *, audit, snapshots):
+    captured = [_capture(row, audit=audit) for row in rows]
+    snapshots.extend(captured)
+    return _encode_snapshots(captured, model, torch)
+
+
+def _encode_snapshots(snapshots, model, torch):
     result = {name: {} for name in CANDIDATES}
-    for row in rows:
-        snap = _capture(row, audit=audit)
-        snapshots.append(snap)
+    for snap in snapshots:
         stats = [snap["peak_age"] / peak.FIRST, (snap["peak_cards"] or 0) / 52]
         features = torch.tensor([state_to_features(node["state"]) for node in snap["positions"]], dtype=torch.float32)
         with torch.inference_mode():
             encoding = model.state_encoder(features).mean(dim=0).tolist()
-        result[STATS][row["seed"]] = stats
-        result[QUEUE][row["seed"]] = stats + encoding
+        result[STATS][snap["seed"]] = stats
+        result[QUEUE][snap["seed"]] = stats + encoding
     return result
 
 

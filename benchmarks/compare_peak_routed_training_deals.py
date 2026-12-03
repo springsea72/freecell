@@ -249,6 +249,13 @@ def _same_models(predicted, reference):
             raise ValueError("the projected promotion or terminal choice differs from the verified live trial")
 
 
+def _rebase_trace(outcome, source, target):
+    if "trace" not in outcome:
+        return outcome
+    path, raw = read_file_reference(source, outcome["trace"])
+    return {**outcome, "trace": _reference(path, raw, target)}
+
+
 def _run(proof, output, *, audit=False):
     target = output / "comparison.json"
     previous, data, prior_ref = _inputs(proof, target)
@@ -256,7 +263,11 @@ def _run(proof, output, *, audit=False):
     output.mkdir(parents=True, exist_ok=audit)
     archive, sources, archive_refs = _archived_roots({case["seed"] for case in cases[OLD]}, target)
     roots = {case["seed"]: _historical_root(case, archive.get(case["seed"]), output, audit=audit) for case in cases[OLD]}
-    roots.update({row["seed"]: {key: value for key, value in row.items() if key != "model"} for row in previous["training"]["cases"]})
+    source, _ = read_file_reference(target, prior_ref["report"])
+    labels_source, _ = read_file_reference(source, previous["inputs"]["new_deal_labels"])
+    for row in previous["training"]["cases"]:
+        roots[row["seed"]] = {**{key: value for key, value in row.items() if key != "model"},
+                              "root": _rebase_trace(row["root"], source, target)}
     if roots.keys() != {case["seed"] for group in cases.values() for case in group} or roots.keys() & set(reserved):
         raise ValueError("the fixed historical, additional and reserved sets do not line up")
     print(f"bound {len(archive)} archived and {len(cases[OLD]) - len(archive)} newly measured historical root outcomes", file=sys.stderr, flush=True)
@@ -304,6 +315,9 @@ def _run(proof, output, *, audit=False):
                 terminal = {row["index"]: row["outcomes"][str(recent.collection.CAP)] for row in labels[seed]}
                 live = {method: promotion._trial(choices, runtime, method, weights, terminal) for method in promotion.METHODS}
                 _same_models(data["model"], live)
+            if name == NEW:
+                data["model"] = {method: {**trial, "outcome": _rebase_trace(trial["outcome"], labels_source, target)}
+                                 for method, trial in data["model"].items()}
             matched[seed] = data
             for family, rule in policies.items():
                 decisions[family][seed] = _decision(data, rule)

@@ -12,7 +12,7 @@
   "ordered_pending_positions_reproduced": 1352,
   "report": {
     "path": "comparison.json",
-    "sha256": "47e79c2c32591bb6e270e912722fc73cebf2d5af7f325f3e3c483d88fdb9960e",
+    "sha256": "c1ef05864b44f603061749edff3c5022dd61721f23ac5745fe7ff2592919db2a",
     "size_bytes": 285521
   },
   "reserved_deals_used": false,

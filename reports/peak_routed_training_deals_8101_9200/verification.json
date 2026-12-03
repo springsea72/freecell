@@ -8,8 +8,8 @@
   "matched_deal_folds": 4,
   "report": {
     "path": "comparison.json",
-    "sha256": "4012b4b37949460f1bda75dbacb038a9f9ec745d5d9fa7c065d8be9777b93259",
-    "size_bytes": 1558079
+    "sha256": "b0b403453e4d25ebd2bd5980af221656371b3a5b0e449395d13ee4dabac41f75",
+    "size_bytes": 1558239
   },
   "reserved_deals_used": false
 }

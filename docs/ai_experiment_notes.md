@@ -7274,6 +7274,38 @@ python -B -m benchmarks.compare_queue_state_routes --verification $proof --outpu
 python -B -m benchmarks.compare_queue_state_routes --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 增补分流训练的发牌对照
+
+将 9201–9500 的 300 局用于分流训练，保持 8951–9000 预留。冻结首轮 3,750 节点上限、总上限 5,000 节点和现行三晋级模型分支。首轮解出 211 局，89 局暂停。对每个暂停保存队首四个待展开牌面，并实跑原队列续搜和模型分支。原队列独有 11 个胜局，模型分支独有 9383 和 9461。现行窗口选中 10 个胜局，两条路线合计覆盖 13 个。 [双路线标签](../reports/additional_route_training_9201_9500/comparison.json) · [待展开牌面](../reports/additional_route_training_9201_9500/queue_snapshots.jsonl)
+
+沿用原来 261 个暂停的四折，将新增暂停按独赢路线分组，组内按 seed 轮流排入四个验证折。每折比较只用原训练组与同时加入新训练组的读出，两种读出预测同一组留出发牌。统计输入为距峰值的展开次数和峰值归堆张数，队列输入再加入四个待展开牌面的平均冻结编码。分类正则及改选门槛的拟合方式沿用上轮。历史锁定后复核 8701–8950 中 77 个已观察的首轮暂停。 [训练前后对照](../reports/augmented_queue_routes_8101_9500/comparison.json) · [权重和锁定配置](../reports/augmented_queue_routes_8101_9500/readouts.json)
+
+| 折外分流 | 历史 199 个暂停 | 9001–9200 的 62 个暂停 | 9201–9500 的 89 个暂停 | 合计 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行窗口 | 26 | 6 | 10 | 42 |
+| 统计评分，增补前 | 26 | 5 | 10 | 41 |
+| 统计评分，增补后 | 26 | 5 | 10 | 41 |
+| 队列评分，增补前 | 26 | 6 | 10 | 42 |
+| 队列评分，增补后 | 27 | 6 | 10 | 43 |
+
+增补后的队列评分补回 8246、8346、9005，丢掉现行的 8574、9127。新增批次中，两种评分均未补回模型独赢的 9383、9461。队列原始评分在 9461 已偏向模型，分值未达到折内拟合的改选门槛。两种读出均未通过历史门槛，复核观察组前锁定现行窗口。两个读出在观察的 77 个暂停中都保留现行 9 局胜局。8786 的队列原始评分由 +0.555 变为 −0.711，增补后偏向可解的模型路线。8951–9000 继续预留。
+
+采集核验独立重跑 300 个首轮、178 个定额路线，重采 356 个待展开牌面，并复放 13 条胜路。拟合核验重算四折的 700 份增补前后预测，逐局实跑核对 71 项改选，同局同路线只重跑一次。669 项测试通过。 [采集核验](../reports/additional_route_training_9201_9500/verification.json) · [拟合核验](../reports/augmented_queue_routes_8101_9500/verification.json)
+
+集中维护复跑最近三个交付的四个核验入口。峰值分流报告中复用的 9004、9005、9154 胜路引用已改为相对各自引用报告的路径，并更新后续归档的文件摘要。校验 75 个不同的文件引用，清理 24 份与正式归档逐字节一致的复跑副本，其中包括 14 条胜路。同步 README、实验记录和项目交接。
+
+~~~powershell
+$queueProof = 'reports/queue_state_routes_8101_9200/verification.json'
+$labels = 'reports/additional_route_training_9201_9500'
+$labelCopy = 'reports/additional_route_training_9201_9500_reproduction'
+$study = 'reports/augmented_queue_routes_8101_9500'
+$studyCopy = 'reports/augmented_queue_routes_8101_9500_reproduction'
+python -B -m benchmarks.build_additional_route_training --verification $queueProof --output-dir $labelCopy
+python -B -m benchmarks.build_additional_route_training --compare-to "$labelCopy/comparison.json" --output-dir $labels
+python -B -m benchmarks.compare_augmented_queue_routes --verification "$labels/verification.json" --output-dir $studyCopy
+python -B -m benchmarks.compare_augmented_queue_routes --compare-to "$studyCopy/comparison.json" --output-dir $study
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

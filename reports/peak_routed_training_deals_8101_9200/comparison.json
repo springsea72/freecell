@@ -42563,7 +42563,7 @@
                 "reason": "won",
                 "solved": true,
                 "trace": {
-                  "path": "traces/seed_009004/index_35_910.json",
+                  "path": "../new_finalist_training_labels_9001_9200/traces/seed_009004/index_35_910.json",
                   "sha256": "3829caaea226b35926f9116f75fd0d3588208b924be8f2ca3fc399a8885ca3b7",
                   "size_bytes": 11355
                 }
@@ -43174,7 +43174,7 @@
                 "reason": "won",
                 "solved": true,
                 "trace": {
-                  "path": "traces/seed_009004/index_35_910.json",
+                  "path": "../new_finalist_training_labels_9001_9200/traces/seed_009004/index_35_910.json",
                   "sha256": "3829caaea226b35926f9116f75fd0d3588208b924be8f2ca3fc399a8885ca3b7",
                   "size_bytes": 11355
                 }
@@ -43877,7 +43877,7 @@
             "reason": "won",
             "solved": true,
             "trace": {
-              "path": "traces/seed_009005/root_5000.json",
+              "path": "../new_training_dual_routes_9001_9200/traces/seed_009005/root_5000.json",
               "sha256": "4fb9cd1b4fc063156c2ddb239d5cbc9a5aa368a9014ea8781a708eee4c84b49c",
               "size_bytes": 11685
             }
@@ -49005,7 +49005,7 @@
             "reason": "won",
             "solved": true,
             "trace": {
-              "path": "traces/seed_009154/root_5000.json",
+              "path": "../new_training_dual_routes_9001_9200/traces/seed_009154/root_5000.json",
               "sha256": "5798b8b2aaf0cc23443de3bcad7458764511b3fb0c9178436731b680d4a03650",
               "size_bytes": 11904
             }
