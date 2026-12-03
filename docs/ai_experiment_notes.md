@@ -5392,6 +5392,30 @@ python -B -m benchmarks.analyze_window_holdout_successors --verification $source
 python -B -m benchmarks.analyze_window_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 待展开队列归堆信号回顾
+
+在已观察的 8101–8300 对照现行 2,500 次窗口、250 次窗口，以及在 250 次窗口上加入待展开队列信号。首轮 3,750 节点后，若前 20 个待展开牌面中有一个归堆数距峰值至多一张且可立即归堆，则沿原队列继续。三组共享 5,000 节点总上限和同一冻结模型分支。每局重跑首轮并检查暂停位置；已记录的路线沿用核验结果，缺少的原队列续搜直接从这次暂停续到总上限。8301–8350 继续预留。
+
+| 已观察批次 | 2,500 次窗口胜局 | 250 次窗口胜局 | 250 次加归堆信号胜局 |
+| --- | ---: | ---: | ---: |
+| 8101–8200 | 72 | 74 | 73 |
+| 8201–8250 | 29 | 30 | 30 |
+| 8251–8300 | 38 | 36 | 36 |
+| 合计 | 139 | 140 | 139 |
+| 实际展开节点合计 | 324,485 | 316,793 | 324,262 |
+
+70 局在首轮暂停，25 局触发归堆信号，其中 20 局从短窗口的模型分支改为原队列续搜。信号保留了短窗口补回的 8117、8186、8235。8256、8286 均未触发，仍漏解；8106 触发后改走原队列，新增一局失利。8266、8270 的原队列此前无归档，补跑至累计 5,000 节点均未解。加信号较短窗口少解 1 局、多展开 7,469 个节点。
+
+两次报告逐字节一致。独立核验用完整暂停队列重跑 200 个首轮及 70 份快照，实际重跑 20 个归堆信号改选和 2 条补测路线。 [逐局信号对照](../reports/paused_queue_home_signal_8101_8300/comparison.json) · [独立核验](../reports/paused_queue_home_signal_8101_8300/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_queue_home_signal_8101_8300'
+$copy = 'reports/paused_queue_home_signal_8101_8300_reproduction'
+$source = 'reports/paused_route_window_holdout_8251_8300/verification.json'
+python -B -m benchmarks.compare_paused_queue_home_signal --verification $source --output-dir $copy
+python -B -m benchmarks.compare_paused_queue_home_signal --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

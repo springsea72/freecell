@@ -1,0 +1,16 @@
+{
+  "byte_identical_files": 1,
+  "byte_identical_reproduction": true,
+  "changed_signal_routes_reproduced": 20,
+  "first_stages_reproduced": 200,
+  "new_route_searches_reproduced": 2,
+  "new_winning_traces_exact_replayed": 0,
+  "pending_snapshots_reproduced": 70,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c51327cf1d897b46ee7cb542afc21f5496750a129ad6ea3a09ff759d3b525273",
+    "size_bytes": 605913
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true
+}
