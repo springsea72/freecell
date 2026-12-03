@@ -4393,6 +4393,27 @@ python -B -m benchmarks.compare_matched_opening_finalist_counts --verification r
 python -B -m benchmarks.compare_matched_opening_finalist_counts --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 成对三晋级的独立 50 局对照
+
+开始前固定预留发牌 7451–7500，核对与此前 3,700 个评估发牌、拟合与回顾发牌、模型训练及校准清单的隔离。冻结两晋级和成对两晋级通过现有终端入口实跑。成对三晋级复用同一个分流和首步探测求解器，在实验脚本中把晋级位设为三个。三组沿用 5,000 节点总预算与 1,250 节点分支预算，关闭补搜。正常续搜时，两个及三个晋级位分别给最终队列留下 1,080、1,050 节点。
+
+| 配置 | 解出 | 展开节点 |
+| --- | ---: | ---: |
+| 冻结两晋级 | 39/50 | 67,465 |
+| 成对两晋级 | 39/50 | 67,920 |
+| 成对三晋级 | 39/50 | 67,751 |
+
+三种设置解出的是同一批发牌。5 局进入模型分支，成对三晋级相较成对两晋级在 7473、7480、7489 改选了最终首步。只有 7480 的八候选包含可解首步，在两个上限内都有同样的 4 个可解坐标。三组分别从首步 23、19、33 解出 7480。成对三晋级相较成对两晋级少展开 169 个节点，相较冻结两晋级多展开 286 个节点。下一批会按相同配置复测，7501–7550 留作独立发牌。
+
+每次完整运行分别核对 100 次真实终端调用与 50 次三晋级搜索。两次报告和 41 份胜局轨迹逐字节一致，轨迹均精确重跑。另核对 80 次候选的固定上限搜索和三组各 11 次未解时保留已有输出。 [逐局对照](../reports/matched_opening_finalist_holdout_7451_7500/comparison.json) · [独立核验](../reports/matched_opening_finalist_holdout_7451_7500/verification.json)
+
+~~~powershell
+$primary = 'reports/matched_opening_finalist_holdout_7451_7500'
+$copy = 'reports/matched_opening_finalist_holdout_7451_7500_reproduction'
+python -B -m benchmarks.compare_matched_opening_finalist_holdout --verification reports/matched_opening_finalist_counts_7201_7450/verification.json --output-dir $copy
+python -B -m benchmarks.compare_matched_opening_finalist_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
