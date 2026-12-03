@@ -5229,6 +5229,32 @@ python -B -m benchmarks.compare_four_finalist_tie_holdout --replicate $source --
 python -B -m benchmarks.compare_four_finalist_tie_holdout --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 独立百局的全首步两档回查
+
+回查 8101–8200 的 18 个模型分支，在 625 个合法首步坐标上各搜索至累计 1,080 节点；610 条仍可续搜的队列继续至累计 1,250 节点。两档均使用现行搜索优先级、深度和对称处理，保留各组实际入围、晋级和终选坐标。按搜索档位分别查验预算内无胜步、对称类漏入围、代表坐标漏入围、漏晋级和漏终选。保留 8201–8250 供独立对照。
+
+| 诊断项 | 累计 1,080 节点 | 累计 1,250 节点 |
+| --- | ---: | ---: |
+| 有可解首步的牌局 | 5 | 7 |
+| 可解首步坐标 | 15 | 29 |
+| 可解首步所在的对称类数 | 5 | 11 |
+| 八候选覆盖可解首步的牌局 | 4 | 5 |
+| 八候选覆盖可解首步所在对称类的牌局 | 4 | 6 |
+
+在 1,080 节点档，14 局的八候选没有可解首步。8177 的坐标 5 可解，所在对称类未入围；其余 13 局的所有合法首步均未解。8122 的可解坐标 27 已入围，在现行两晋级未晋级，四晋级原候选顺序选中并解出，读出优先最终漏选。
+
+在 1,250 节点档，8176 的坐标 18–21 可解，均未入围。8190 的坐标 1 可解，已经入围但三组均未晋级。8177 新增坐标 4 可解，八候选的坐标 3 与它同类，仍未解。三组原来选中的队列在加档后均无新增胜局。
+
+两次扫描的报告和 29 份胜局轨迹逐字节一致。独立核验重跑 1,250 个固定档位搜索、54 个实际终选配置和 31 条不同的终选队列。集中维护重跑两批终选对照及本节回查的核验入口，核对 116 个不同的文件引用，清理 6 份已比对的报告与 102 份轨迹副本。 [两档逐坐标回查](../reports/four_finalist_tie_successors_8101_8200/successors.json) · [独立核验](../reports/four_finalist_tie_successors_8101_8200/verification.json)
+
+~~~powershell
+$primary = 'reports/four_finalist_tie_successors_8101_8200'
+$copy = 'reports/four_finalist_tie_successors_8101_8200_reproduction'
+$source = 'reports/four_finalist_tie_holdout_8151_8200/verification.json'
+python -B -m benchmarks.analyze_four_finalist_tie_successors --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_four_finalist_tie_successors --compare-to "$primary/successors.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

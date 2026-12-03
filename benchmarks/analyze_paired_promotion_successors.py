@@ -131,7 +131,7 @@ def _diagnose(source, row, successors, output):
             "successors": successors, "budgets": budgets}
 
 
-def _summary(rows):
+def _summary(rows, *, methods=holdout.METHODS):
     budgets = {}
     for cap in BUDGETS:
         candidates = [row["budgets"][cap] for row in rows]
@@ -144,7 +144,7 @@ def _summary(rows):
             "shortlist_coordinate_covered_seeds": [row["seed"] for row in rows if row["budgets"][cap]["shortlist_winning_indices"]],
             "first_missed_stages": {method: {stage: [row["seed"] for row in rows
                                                    if row["budgets"][cap]["methods"][method]["first_missed_stage"] == stage]
-                                             for stage in STAGES} for method in holdout.METHODS},
+                                             for stage in STAGES} for method in methods},
         }
     return {"model_branches": len(rows), "legal_coordinates": sum(len(row["successors"]) for row in rows),
             "resumed_coordinates": sum(branch["outcomes"][LOW]["reason"] == "max_nodes_exceeded"
@@ -154,7 +154,7 @@ def _summary(rows):
                                        if not row["budgets"][LOW]["winning_indices"] and row["budgets"][HIGH]["winning_indices"]],
             "selected_wins_only_at_higher_budget": {method: [
                 row["seed"] for row in rows if not row["budgets"][LOW]["methods"][method]["selected_coordinate_wins"]
-                and row["budgets"][HIGH]["methods"][method]["selected_coordinate_wins"]] for method in holdout.METHODS}}
+                and row["budgets"][HIGH]["methods"][method]["selected_coordinate_wins"]] for method in methods}}
 
 
 def run(verification, output):
