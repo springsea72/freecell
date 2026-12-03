@@ -5320,6 +5320,31 @@ python -B -m benchmarks.compare_paused_initial_routes --verification $source --o
 python -B -m benchmarks.compare_paused_initial_routes --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 分流窗口选择与观察段复核
+
+沿用 8101–8250 已核验的双路线归档，首轮 3,750 节点、剩余 1,250 节点。首轮暂停时，有归堆峰值且距首次达到峰值的展开次数小于窗口才沿原队列续搜。8101–8200 对照六种窗口，按丢失现行胜局最少、新增胜局最多、展开最少、窗口最短依次排序。窗口确定后，在已观察的 8201–8250 只复核选中窗口和现行 2,500 次窗口。8251–8300 继续预留。
+
+| 8101–8200 窗口 | 解出 | 新增胜局 | 丢失胜局 | 实际展开节点 |
+| --- | ---: | --- | --- | ---: |
+| 250 | 74 | 8117、8186 | 无 | 160,472 |
+| 1,000 | 74 | 8117、8186 | 无 | 160,749 |
+| 1,500 | 74 | 8117、8186 | 无 | 161,662 |
+| 2,000 | 72 | 无 | 无 | 163,656 |
+| 2,500 | 72 | 无 | 无 | 165,462 |
+| 3,000 | 71 | 8176 | 8106、8199 | 167,784 |
+
+250、1,000 和 1,500 次窗口解出相同的 74 局，250 次窗口以展开最少入选。它在选择段将 13 局从原队列续搜改为模型分支，少展开 4,990 个节点。在 8201–8250 的观察段复核中，250 次窗口将 11 局改走模型分支，保住现行 29 个胜局并补回 8235，实际展开从 93,355 降到 92,129。两段合计补回 3 局，少展开 6,216 个节点。
+
+两次归档计算逐字节一致。核验独立重算选择段 600 个配置和复核段 100 个配置，实跑 24 个改选路线，逐步匹配 3 份新增胜路。 [逐局窗口对照](../reports/paused_route_windows_8101_8250/comparison.json) · [独立核验](../reports/paused_route_windows_8101_8250/verification.json)
+
+~~~powershell
+$primary = 'reports/paused_route_windows_8101_8250'
+$copy = 'reports/paused_route_windows_8101_8250_reproduction'
+$source = 'reports/paused_initial_routes_8101_8250/verification.json'
+python -B -m benchmarks.calibrate_paused_route_windows --verification $source --output-dir $copy
+python -B -m benchmarks.calibrate_paused_route_windows --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
