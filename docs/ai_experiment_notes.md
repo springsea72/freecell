@@ -5982,6 +5982,31 @@ python -B -m benchmarks.compare_opening_finalist_60_cli_holdout --verification $
 python -B -m benchmarks.compare_opening_finalist_60_cli_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 60 节点终选的四种组合与首步回查
+
+回查 8451–8600 中实际进入模型分支的 14 局。保持原八候选、20 节点首档、两个晋级位、分流窗口和 5,000 节点总上限。晋级分别采用冻结评分前二和保留冻结首名并由成对读出选另一位，终选分别采用 50 和 60 节点冻结评分，实跑四种组合。两条队列均探测完时，50 和 60 档终选的累计上限分别为 1,080 和 1,070。逐一从原发牌的每个合法首步开始，在两个累计上限下独立核对胜负，保留每个上限的精确胜路。根据可解坐标与对称类，逐局检查候选覆盖、晋级和终选。8601–8650 继续预留。
+
+| 晋级 | 冻结终选档 | 模型分支胜局 | 首步分支展开节点 |
+| --- | ---: | --- | ---: |
+| 冻结前二 | 50 | 8592 | 9,550 |
+| 冻结前二 | 60 | 8592 | 9,437 |
+| 保留冻结首名，成对读出补另一位 | 50 | 8589 | 10,206 |
+| 保留冻结首名，成对读出补另一位 | 60 | 8494、8589、8592 | 9,328 |
+
+8494 的可解坐标 30 由成对读出送入晋级，50 档终选仍选未解的 13，60 档选中 30。8589 的可解坐标 18 也由成对读出晋级，在 50、60 两档均被选中。8592 的可解坐标 24 在四组都晋级，成对读出晋级配 50 档时终选改为未解的 16，其余三组均选中 24。
+
+485 个合法坐标在两个累计上限下各有相同的 24 个可解坐标，分布在 8494、8589、8592、8596，覆盖 6 个对称类。四局八候选都包含实际可解的坐标，另外 10 局在两档预算内均无可解坐标。8596 在八候选中唯一可解的坐标为 25，排冻结首档第三、成对读出第二，四组均未晋级。 [逐组合与全首步回查](../reports/opening_finalist_60_cli_successors_8451_8600/successors.json)
+
+两次回查的报告和 48 份带累计上限的胜路逐字节一致。独立核验重跑 56 个模型分支配置，其中 28 个对应已归档的现行和试用配置，并重跑 970 个定额首步搜索。661 项单元测试通过。 [独立核验](../reports/opening_finalist_60_cli_successors_8451_8600/verification.json)
+
+~~~powershell
+$primary = 'reports/opening_finalist_60_cli_successors_8451_8600'
+$copy = 'reports/opening_finalist_60_cli_successors_8451_8600_reproduction'
+$source = 'reports/opening_finalist_60_cli_holdout_8551_8600/verification.json'
+python -B -m benchmarks.analyze_opening_finalist_60_cli_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.analyze_opening_finalist_60_cli_holdout --compare-to "$copy/successors.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

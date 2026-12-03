@@ -66,15 +66,16 @@ def _move_trace(seed, index, budget):
     return Path("traces") / f"seed_{seed:06d}" / f"move_{index:03d}_nodes_{budget}.json"
 
 
-def _measure(seed, index, opening, child, output):
-    low, queue = solve_with_continuation(child, int(LOW), PROBE_DEPTH, collapse_symmetries=True)
+def _measure(seed, index, opening, child, output, *, budgets=BUDGETS, share_unchanged=True):
+    lower_cap, higher_cap = budgets
+    low, queue = solve_with_continuation(child, int(lower_cap), PROBE_DEPTH, collapse_symmetries=True)
     if (queue is not None) != (low.reason == "max_nodes_exceeded"):
         raise ValueError("the lower-budget result did not match its resumable queue")
-    high = queue.resume(int(HIGH)) if queue is not None else low
-    lower = _result(low, output / _move_trace(seed, index, LOW), output, seed, int(LOW), PROBE_DEPTH, prefix=(opening,))
-    higher = lower if high == low else _result(
-        high, output / _move_trace(seed, index, HIGH), output, seed, int(HIGH), PROBE_DEPTH, prefix=(opening,))
-    return {LOW: lower, HIGH: higher}
+    high = queue.resume(int(higher_cap)) if queue is not None else low
+    lower = _result(low, output / _move_trace(seed, index, lower_cap), output, seed, int(lower_cap), PROBE_DEPTH, prefix=(opening,))
+    higher = lower if share_unchanged and high == low else _result(
+        high, output / _move_trace(seed, index, higher_cap), output, seed, int(higher_cap), PROBE_DEPTH, prefix=(opening,))
+    return {lower_cap: lower, higher_cap: higher}
 
 
 def _coordinates(seed):
@@ -112,10 +113,10 @@ def _budget_summary(successors, shortlist, methods, cap):
             "expanded_nodes": sum(branch["outcomes"][cap]["expanded_nodes"] for branch in successors), "methods": selectors}
 
 
-def _selected_trial(source, output, expected, first, trial, successors):
+def _selected_trial(source, output, expected, first, trial, successors, *, cap=LOW):
     chosen = trial["selected_index"]
     branch = successors[chosen - 1]
-    outcome = branch["outcomes"][LOW]
+    outcome = branch["outcomes"][cap]
     cost = _branch_expansions(trial, outcome["expanded_nodes"])
     _check_cli_outcome(source, output, expected, {**branch, "outcome": outcome}, first, total_expanded=cost)
     return {"selected_index": chosen, "promoted_indices": [p["opening_index"] for p in trial["second_attempts"]],
@@ -134,9 +135,10 @@ def _diagnose(source, row, successors, output):
             "successors": successors, "budgets": budgets}
 
 
-def _summary(rows, *, methods=holdout.METHODS):
+def _summary(rows, *, methods=holdout.METHODS, scan_budgets=BUDGETS):
+    lower_cap, higher_cap = scan_budgets
     budgets = {}
-    for cap in BUDGETS:
+    for cap in scan_budgets:
         candidates = [row["budgets"][cap] for row in rows]
         budgets[cap] = {
             "winning_coordinates": sum(len(row["winning_indices"]) for row in candidates),
@@ -150,14 +152,14 @@ def _summary(rows, *, methods=holdout.METHODS):
                                              for stage in STAGES} for method in methods},
         }
     return {"model_branches": len(rows), "legal_coordinates": sum(len(row["successors"]) for row in rows),
-            "resumed_coordinates": sum(branch["outcomes"][LOW]["reason"] == "max_nodes_exceeded"
+            "resumed_coordinates": sum(branch["outcomes"][lower_cap]["reason"] == "max_nodes_exceeded"
                                        for row in rows for branch in row["successors"]),
             "budgets": budgets,
             "newly_recoverable_seeds": [row["seed"] for row in rows
-                                       if not row["budgets"][LOW]["winning_indices"] and row["budgets"][HIGH]["winning_indices"]],
+                                       if not row["budgets"][lower_cap]["winning_indices"] and row["budgets"][higher_cap]["winning_indices"]],
             "selected_wins_only_at_higher_budget": {method: [
-                row["seed"] for row in rows if not row["budgets"][LOW]["methods"][method]["selected_coordinate_wins"]
-                and row["budgets"][HIGH]["methods"][method]["selected_coordinate_wins"]] for method in methods}}
+                row["seed"] for row in rows if not row["budgets"][lower_cap]["methods"][method]["selected_coordinate_wins"]
+                and row["budgets"][higher_cap]["methods"][method]["selected_coordinate_wins"]] for method in methods}}
 
 
 def run(verification, output):
@@ -175,21 +177,22 @@ def run(verification, output):
             "cases": rows, "summary": _summary(rows)}
 
 
-def _audit_coordinates(comparison, reproduction, row, traces):
+def _audit_coordinates(comparison, reproduction, row, traces, *, budgets=BUDGETS, share_unchanged=True):
     seed = row["seed"]
+    lower_cap, higher_cap = budgets
     for (_, child, identity), branch in zip(_coordinates(seed), row["successors"], strict=True):
-        if set(branch["outcomes"]) != set(BUDGETS) or any(branch[k] != v for k, v in identity.items()):
+        if set(branch["outcomes"]) != set(budgets) or any(branch[k] != v for k, v in identity.items()):
             raise ValueError("the scan differs from the original legal moves or their symmetric classes")
-        low_won = branch["outcomes"][LOW]["solved"]
-        for cap in BUDGETS:
+        low_won = branch["outcomes"][lower_cap]["solved"]
+        for cap in budgets:
             expected = branch["outcomes"][cap]
             actual = _search_result(solve(child, int(cap), PROBE_DEPTH, collapse_symmetries=True))
             if ({key: value for key, value in expected.items() if key != "trace"} != actual
                     or (not actual["solved"] and "trace" in expected)
-                    or (cap == HIGH and low_won and expected != branch["outcomes"][LOW])):
+                    or (share_unchanged and cap == higher_cap and low_won and expected != branch["outcomes"][lower_cap])):
                 raise ValueError(f"seed {seed}, opening {identity['index']}: independent {cap}-node search differs")
             if actual["solved"]:
-                budget = LOW if low_won else HIGH
+                budget = lower_cap if share_unchanged and low_won else cap
                 path, payload = read_file_reference(comparison, expected["trace"])
                 relative = _move_trace(seed, identity["index"], budget)
                 if path.resolve() != (comparison.parent / relative).resolve():

@@ -183,3 +183,4 @@
 /reports/routed_later_finalist_holdout_8451_8500/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_later_finalist_replication_8501_8550/traces/**/*.json whitespace=cr-at-eol
 /reports/opening_finalist_60_cli_holdout_8551_8600/traces/**/*.json whitespace=cr-at-eol
+/reports/opening_finalist_60_cli_successors_8451_8600/traces/**/*.json whitespace=cr-at-eol
