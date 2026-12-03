@@ -1,0 +1,31 @@
+{
+  "byte_identical_files": 38,
+  "byte_identical_reproduction": true,
+  "candidate_trials_reproduced": 50,
+  "changed_promotions_vs_pairwise_two": [
+    7501,
+    7508,
+    7522,
+    7531,
+    7543,
+    7547
+  ],
+  "failed_outputs_preserved": {
+    "frozen_20": 13,
+    "pairwise_74_20": 14,
+    "pairwise_74_20_top_three": 14
+  },
+  "fixed_cap_searches_reproduced": 96,
+  "pooled_fixed_cap_searches_recounted": 176,
+  "pooled_policy_outcomes_recounted": 300,
+  "pooled_winning_traces_exact_replayed": 78,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "355232819619ccde74ad8fc6b91431573652b600b5a05bd1d26c7966081718b6",
+    "size_bytes": 322631
+  },
+  "reservation_disjointness_verified": true,
+  "summary_independently_recounted": true,
+  "terminal_trials_reproduced": 100,
+  "winning_traces_exact_replayed": 37
+}

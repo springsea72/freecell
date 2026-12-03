@@ -1,4 +1,4 @@
-"""Compare two released terminal modes and the frozen three-finalist trial on 7451–7500."""
+"""Compare two released terminal modes and the frozen three-finalist trial on reserved deals."""
 
 import argparse
 from collections import Counter
@@ -39,6 +39,7 @@ from trace_io import move_to_dict
 
 THREE = "pairwise_74_20_top_three"
 METHODS = (FROZEN, MATCHED, THREE)
+REPLICATION = list(range(7501, 7551))
 SETTINGS = {**HISTORICAL_SETTINGS, "terminal_methods": [FROZEN, MATCHED], "candidate": THREE,
             "first_stage_nodes": FIRST_STAGE_NODES, "tail_expansions": FUSION_TAIL_EXPANSIONS, "retry_options": []}
 
@@ -179,15 +180,48 @@ def _summary(rows):
             "model_branch_seeds": [row["seed"] for row in rows if row["route"] == "model_branch"]}
 
 
-def run(verification, output):
+def _plan(verification, target, previous_holdout):
+    window, fit, routing, count, splits, refs = _inputs(verification, target)
+    if previous_holdout is None:
+        return window, fit, routing, count, splits, refs, RESERVED, None
+    source, earlier, evidence = _archive(previous_holdout, target, summary_key=SUMMARY_KEY)
+    proof = json.loads(previous_holdout.read_bytes())
+    rows = earlier["cases"]
+    unique_traces = {result["trace"]["path"] for row in rows for result in row["methods"].values() if result["solved"]}
+    if (earlier["settings"] != SETTINGS or _references(source, earlier["inputs"], target) != refs
+            or earlier["deals"] != RESERVED or [row["seed"] for row in rows] != RESERVED
+            or earlier["splits"] != splits or earlier["historical_deals_isolated"] != count
+            or earlier["summary"] != _summary(rows) or proof["reservation_disjointness_verified"] is not True
+            or proof["byte_identical_reproduction"] is not True or proof["byte_identical_files"] != len(unique_traces) + 1
+            or proof["winning_traces_exact_replayed"] != len(unique_traces)
+            or earlier["terminal_trials_checked"] != 100 or proof["terminal_trials_reproduced"] != 100
+            or earlier["candidate_trials_checked"] != 50 or proof["candidate_trials_reproduced"] != 50
+            or proof["failed_outputs_preserved"] != earlier["failed_outputs_preserved"]):
+        raise ValueError("expected the verified first 50-deal terminal comparison with the same weights and budgets")
+    count, splits = _replication_plan(target, refs, splits, count, RESERVED, REPLICATION)
+    return window, fit, routing, count, splits, {**refs, "first_holdout": evidence}, REPLICATION, (source, earlier)
+
+
+def _cap_losses(rows):
+    losses = {}
+    for row in rows:
+        if row["route"] == "model_branch":
+            winners = row["model_diagnostics"]["methods"][THREE]["shortlist_winning_indices"]
+            lost = sorted(set(winners[str(CAPS[BASELINE])]) - set(winners[str(CAPS[CANDIDATE])]))
+            if lost:
+                losses[str(row["seed"])] = lost
+    return losses
+
+
+def run(verification, output, *, previous_holdout=None):
     output = output.resolve()
     target = output / "comparison.json"
-    window, fit, routing, count, splits, refs = _inputs(verification, target)
+    window, fit, routing, count, splits, refs, deals, previous = _plan(verification, target, previous_holdout)
     output.mkdir(parents=True, exist_ok=False)
     rows = []
     with TemporaryDirectory(dir=output) as folder:
         scratch = Path(folder) / "trace.json"
-        for seed in RESERVED:
+        for seed in deals:
             try:
                 row = _case(seed, window, fit, output, scratch)
                 live, captured = _candidate(FreeCellGame(seed=seed), routing[MATCHED])
@@ -199,10 +233,15 @@ def run(verification, output):
             except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
                 raise ValueError(f"seed {seed}: {exc}") from exc
             if len(rows) % 10 == 0:
-                print(f"compared three configurations on {len(rows)}/{len(RESERVED)} deals", file=sys.stderr, flush=True)
-    return {"inputs": refs, "settings": SETTINGS, "deals": RESERVED, "splits": splits, "historical_deals_isolated": count,
-            "cases": rows, "summary": _summary(rows), "terminal_trials_checked": 2 * len(rows), "candidate_trials_checked": len(rows),
-            "failed_outputs_preserved": {method: sum(not row["methods"][method]["solved"] for row in rows) for method in METHODS}}
+                print(f"compared three configurations on {len(rows)}/{len(deals)} deals", file=sys.stderr, flush=True)
+    result = {"inputs": refs, "settings": SETTINGS, "deals": deals, "splits": splits, "historical_deals_isolated": count,
+              "cases": rows, "summary": _summary(rows), "terminal_trials_checked": 2 * len(rows), "candidate_trials_checked": len(rows),
+              "failed_outputs_preserved": {method: sum(not row["methods"][method]["solved"] for row in rows) for method in METHODS}}
+    if previous is not None:
+        joined = previous[1]["cases"] + rows
+        result.update(pooled_deals=[row["seed"] for row in joined], pooled_summary=_summary(joined),
+                      lost_shortlist_coordinates_at_1050=_cap_losses(joined))
+    return result
 
 
 def _check_trial(row):
@@ -265,18 +304,8 @@ def _check_trial(row):
     return promotions[MATCHED] != actual, sum(map(len, fixed.values()))
 
 
-def verify(comparison, reproduction, target):
-    raw = comparison.read_bytes()
-    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
-        raise ValueError("expected independent byte-identical holdout reports")
-    report = json.loads(raw)
-    verification, _ = read_file_reference(comparison, report["inputs"]["historical_comparison"]["verification"])
-    _, _, _, count, splits, refs = _inputs(verification, comparison)
+def _audit_cohort(comparison, report, reproduction=None):
     rows = report["cases"]
-    if (report["inputs"] != refs or report["settings"] != SETTINGS or report["deals"] != RESERVED
-            or [row["seed"] for row in rows] != RESERVED or count != report["historical_deals_isolated"]
-            or splits != report["splits"] or report["terminal_trials_checked"] != 100 or report["candidate_trials_checked"] != 50):
-        raise ValueError("the independent holdout evidence or reserved seeds differ")
     traces, expanded, wins, routes = {}, Counter(), {method: set() for method in METHODS}, Counter()
     changed_promotions, fixed_count = [], 0
     for row in rows:
@@ -300,12 +329,13 @@ def verify(comparison, reproduction, target):
             wins[method].add(seed)
             path, payload = read_file_reference(comparison, result["trace"])
             relative = path.resolve().relative_to(comparison.parent.resolve())
-            copy = reproduction.parent / relative
             counts = {key: result[key] for key in (*SEARCH_COUNT_FIELDS, "expanded_nodes", "reason", "path_length", "opening")}
             parameters = seed, result["node_limit"], result["search_start_step"], counts
             if relative not in traces:
-                if same_file_path(path, copy) or copy.read_bytes() != payload:
-                    raise ValueError("a reproduced victory trace differs")
+                if reproduction is not None:
+                    copy = reproduction.parent / relative
+                    if same_file_path(path, copy) or copy.read_bytes() != payload:
+                        raise ValueError("a reproduced victory trace differs")
                 _replay_winner(path, *parameters)
                 traces[relative] = parameters
             elif traces[relative] != parameters:
@@ -315,15 +345,55 @@ def verify(comparison, reproduction, target):
         expected = {"solved": len(seeds), "winning_seeds": sorted(seeds), "total_expanded_nodes": expanded[method]}
         if report["summary"]["methods"][method] != expected:
             raise ValueError("an independent win or expansion count disagrees")
+    roots = (comparison.parent,) if reproduction is None else (comparison.parent, reproduction.parent)
     if (report["summary"] != _summary(rows) or report["summary"]["routes"] != dict(routes)
             or report["failed_outputs_preserved"] != failures
             or any({path.relative_to(root) for path in (root / "traces").rglob("*.json")} != set(traces)
-                   for root in (comparison.parent, reproduction.parent))):
+                   for root in roots)):
         raise ValueError("paired summary, protected outputs or trace inventory differs")
+    return changed_promotions, fixed_count, len(traces)
+
+
+def verify(comparison, reproduction, target):
+    raw = comparison.read_bytes()
+    if same_file_path(comparison, reproduction) or raw != reproduction.read_bytes():
+        raise ValueError("expected independent byte-identical holdout reports")
+    report = json.loads(raw)
+    verification, _ = read_file_reference(comparison, report["inputs"]["historical_comparison"]["verification"])
+    first_holdout = None
+    if "first_holdout" in report["inputs"]:
+        first_holdout, _ = read_file_reference(comparison, report["inputs"]["first_holdout"]["verification"])
+    _, _, _, count, splits, refs, deals, previous = _plan(verification, comparison, first_holdout)
+    rows = report["cases"]
+    if (report["inputs"] != refs or report["settings"] != SETTINGS or report["deals"] != deals
+            or [row["seed"] for row in rows] != deals or count != report["historical_deals_isolated"]
+            or splits != report["splits"] or report["terminal_trials_checked"] != 100 or report["candidate_trials_checked"] != 50):
+        raise ValueError("the independent holdout evidence or reserved seeds differ")
+    changed_promotions, fixed_count, traces = _audit_cohort(comparison, report, reproduction)
+    pooled = {}
+    if previous is not None:
+        source, earlier = previous
+        earlier_changes, earlier_fixed, earlier_traces = _audit_cohort(source, earlier)
+        previous_proof = json.loads(first_holdout.read_bytes())
+        joined = earlier["cases"] + rows
+        calculated = _summary(joined)
+        for method in METHODS:
+            prior, batch = (cohort["summary"]["methods"][method] for cohort in (earlier, report))
+            if calculated["methods"][method] != {key: value + batch[key] for key, value in prior.items()}:
+                raise ValueError("the independently recounted cohort outcomes do not add up")
+        if (report["pooled_deals"] != [row["seed"] for row in joined] or report["pooled_summary"] != calculated
+                or report["lost_shortlist_coordinates_at_1050"] != _cap_losses(joined)
+                or previous_proof["fixed_cap_searches_reproduced"] != earlier_fixed
+                or previous_proof["winning_traces_exact_replayed"] != earlier_traces
+                or previous_proof["changed_promotions_vs_pairwise_two"] != earlier_changes):
+            raise ValueError("the previous verification or pooled outcomes disagree with their recount")
+        pooled = {"pooled_policy_outcomes_recounted": len(joined) * len(METHODS),
+                  "pooled_winning_traces_exact_replayed": earlier_traces + traces,
+                  "pooled_fixed_cap_searches_recounted": earlier_fixed + fixed_count}
     return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True, "summary_independently_recounted": True,
-            "reservation_disjointness_verified": True, "byte_identical_files": 1 + len(traces), "terminal_trials_reproduced": 100,
-            "candidate_trials_reproduced": 50, "fixed_cap_searches_reproduced": fixed_count, "winning_traces_exact_replayed": len(traces),
-            "failed_outputs_preserved": failures, "changed_promotions_vs_pairwise_two": changed_promotions}
+            "reservation_disjointness_verified": True, "byte_identical_files": 1 + traces, "terminal_trials_reproduced": 100,
+            "candidate_trials_reproduced": 50, "fixed_cap_searches_reproduced": fixed_count, "winning_traces_exact_replayed": traces,
+            "failed_outputs_preserved": report["failed_outputs_preserved"], "changed_promotions_vs_pairwise_two": changed_promotions, **pooled}
 
 
 def main(argv=None):
@@ -332,14 +402,17 @@ def main(argv=None):
     task = parser.add_mutually_exclusive_group(required=True)
     task.add_argument("--verification", type=Path, help="verified historical finalist-count comparison")
     task.add_argument("--compare-to", type=Path, help="independent reproduction of comparison.json")
+    parser.add_argument("--previous-holdout", type=Path, help="verified 7451–7500 comparison for the 7501–7550 replication")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     comparison = args.output_dir / "comparison.json"
     try:
         if args.compare_to is None:
             target = comparison
-            result = run(args.verification, args.output_dir)
+            result = run(args.verification, args.output_dir, previous_holdout=args.previous_holdout)
         else:
+            if args.previous_holdout is not None:
+                raise ValueError("the comparison report already declares its previous holdout")
             target = args.output_dir / "verification.json"
             if any(same_file_path(target, source) for source in (comparison, args.compare_to)):
                 raise ValueError("write the verification record to a separate path")
