@@ -5580,6 +5580,24 @@ python -B -m benchmarks.analyze_two_finalist_gate_holdout_successors --verificat
 python -B -m benchmarks.analyze_two_finalist_gate_holdout_successors --compare-to "$primary/successors.json" --output-dir $copy
 ~~~
 
+### 固定总预算下的两晋级与三晋级
+
+在已观察的 8101–8350 对照现行两晋级和三晋级。两组沿用 5,000 节点总上限、首轮 3,750 节点及 2,500 次展开的分流窗口。在实际模型分支使用同一八候选和冻结首档评分，分别推进两条、三条队列至累计 50 节点，再用冻结估值选终局队列。第三条队列占用 30 节点，完整探测后终选累计上限由 1,080 降到 1,050。复用四批已核验的现行结果，另在实际模型分支实跑三晋级。在三晋级的实际终选上限内逐条独立搜索所有晋级队列，用于区分终选失误和预算不足。8351–8400 继续预留。
+
+250 局中有 38 局进入模型分支。两晋级解出 174 局，三晋级解出 173 局。三晋级改选 8 局，少展开 398 个节点，丢失 8199 且没有补回胜局。8199 的原胜步是坐标 22，在 1,050 上限的独立搜索未解，三晋级最终改选坐标 14。
+
+三晋级漏掉两条在 1,050 节点档可解的晋级队列。8122 的坐标 27 解出时展开 111 个节点，终选选了坐标 31。8327 的坐标 5 解出时展开 168 个节点，终选仍选坐标 28。两个可解首步都是八候选的原首名，也是冻结首档的第三名。 [逐局对照](../reports/routed_three_finalists_8101_8350/comparison.json)
+
+两次对照报告逐字节一致。独立核验重跑 250 个现行配置、38 个三晋级配置及 114 次晋级队列的固定上限搜索，逐局核对已选胜路。 [独立核验](../reports/routed_three_finalists_8101_8350/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_three_finalists_8101_8350'
+$copy = 'reports/routed_three_finalists_8101_8350_reproduction'
+$source = 'reports/two_finalist_score_gate_holdout_8301_8350/verification.json'
+python -B -m benchmarks.compare_routed_three_finalists --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_three_finalists --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
