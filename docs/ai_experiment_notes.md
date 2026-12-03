@@ -5614,6 +5614,22 @@ python -B -m benchmarks.compare_routed_original_leader --verification $source --
 python -B -m benchmarks.compare_routed_original_leader --compare-to "$primary/comparison.json" --output-dir $copy
 ~~~
 
+### 原首名替换的独立 50 局
+
+首次启用 8351–8400。基线逐局运行现行 `--fusion-two-stage`。候选固定已归档的规则，当八候选原首名恰好排冻结首档第三且仍暂停时，用它替换第二名，晋级后如果仍可继续就优先续搜。两组使用同一冻结模型、5,000 节点总上限、3,750 首轮节点、2,500 次展开分流窗口和 1,080 节点终选上限。预设采用评估条件为保住所有基线胜局且至少新增一局。8401–8450 继续预留。
+
+两组解出相同的 31 局。28 局止于首轮、15 局继续原队列、7 局进入模型分支；7 个模型分支均未解。8365 是唯一触发局，八候选原首名坐标 5 替换首档第二名坐标 13，终选从基线坐标 31 改成坐标 5。两组均未解，候选多展开 112 个节点，全批累计分别为 96,156 和 96,268。该规则仍为实验候选。 [逐局对照](../reports/routed_original_leader_holdout_8351_8400/comparison.json)
+
+两次对照的报告和 31 份轨迹逐字节一致。独立核验重新运行 100 个配置，重跑 14 条所选模型队列并精确重放 31 条胜路。集中维护重跑晋级数、回顾替换与独立 50 局的三个核验入口，核对 220 个不同的文件引用，清理 3 份复跑报告和 33 份轨迹副本。 [独立核验](../reports/routed_original_leader_holdout_8351_8400/verification.json)
+
+~~~powershell
+$primary = 'reports/routed_original_leader_holdout_8351_8400'
+$copy = 'reports/routed_original_leader_holdout_8351_8400_reproduction'
+$source = 'reports/routed_original_leader_8101_8350/verification.json'
+python -B -m benchmarks.compare_routed_original_leader_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_original_leader_holdout --compare-to "$primary/comparison.json" --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

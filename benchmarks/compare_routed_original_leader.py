@@ -107,6 +107,17 @@ def _case(source, archived, routing, output):
     return {"seed": seed, "swap": substitution, "methods": methods}
 
 
+def _check_substitution(control, trial, swap):
+    probes, base = trial["probes"], control["probes"]
+    promoted = [probe["opening_index"] for probe in probes["second_attempts"]]
+    phase = trial["outcome"]["opening_probe_phase"]
+    expected = swap["promoted"][:len(promoted)] if phase == "second_probe_win" else swap["promoted"]
+    if (any(trial[key] != control[key] for key in ("route", "first_stage", "first_stage_expanded_nodes"))
+            or probes["shortlist"] != base["shortlist"] or probes["first_attempts"] != base["first_attempts"]
+            or expected != promoted or (phase == "continuation" and trial["outcome"]["node_limit"] != SETTINGS["finalist_cap"])):
+        raise ValueError("the swap changed the shortlist, first probes, route or budget")
+
+
 def _summary(rows):
     substitutions = []
     selections = {name: [] for name in SEARCHES}
@@ -121,15 +132,8 @@ def _summary(rows):
             continue
         substitutions.append(row["seed"])
         for method, trial in ((SUBSTITUTE, substitute), (PREFER, prefer)):
-            probes, base = trial["probes"], control["probes"]
-            promoted = [probe["opening_index"] for probe in probes["second_attempts"]]
-            phase = trial["outcome"]["opening_probe_phase"]
-            expected = swap["promoted"][:len(promoted)] if phase == "second_probe_win" else swap["promoted"]
-            if (any(trial[key] != control[key] for key in ("route", "first_stage", "first_stage_expanded_nodes"))
-                    or probes["shortlist"] != base["shortlist"] or probes["first_attempts"] != base["first_attempts"]
-                    or expected != promoted or (phase == "continuation" and trial["outcome"]["node_limit"] != SETTINGS["finalist_cap"])):
-                raise ValueError("the swap changed the shortlist, first probes, route or budget")
-            if probes["selected_index"] != base["selected_index"]:
+            _check_substitution(control, trial, swap)
+            if trial["probes"]["selected_index"] != control["probes"]["selected_index"]:
                 selections[method].append(row["seed"])
         if substitute["probes"]["second_attempts"] != prefer["probes"]["second_attempts"]:
             raise ValueError("the final preference changed which queues were probed")
