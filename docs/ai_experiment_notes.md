@@ -6237,6 +6237,30 @@ python -B -m benchmarks.compare_opening_finalist_joint_root_budgets --verificati
 python -B -m benchmarks.compare_opening_finalist_joint_root_budgets --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 3,680 节点首轮的独立 50 局
+
+首次启用 8651–8700。固定已验收的两晋级 60 节点试用、原 3,750 节点首轮的联合排序，以及经已观察批次选出的 3,680 节点首轮联合排序。两组联合排序沿用同一套 20 节点晋级、40 与 60 节点评分和三条队列各 60 节点的探测安排，完整探测后的终选上限分别为 1,030 和 1,100。两晋级试用的完整终选上限为 1,070，逐局另由真实终端复现。三组共用 5,000 节点总上限、2,500 次展开分流窗口和冻结模型。搜索前核对拟合、历史观察和预留范围，分别用两个对照组配对统计新增及丢失的胜局。8701–8750 继续预留。
+
+| 方案 | 50 局解出 | 累计展开 | 首轮解出 | 原队列续搜 | 模型分支 |
+|---|---:|---:|---:|---:|---:|
+| 两晋级 60 节点试用 | 37 | 69,905 | 37 | 8 | 5 |
+| 3,750 节点首轮联合排序 | 37 | 69,469 | 37 | 8 | 5 |
+| 3,680 节点首轮联合排序 | 37 | 70,270 | 37 | 9 | 4 |
+
+三组解出同一批 37 局。3,680 档较两晋级试用多展开 365 个节点，较原联合排序多展开 801 个。唯一改变分流的 8672 在两组对照中均走模型分支并选坐标 17，3,680 档改为继续原队列，较原联合排序多展开 958 个节点，三组均未解。两组联合排序在 8671、8698 分别选坐标 13、26，两晋级试用分别选 22、33，结果均未解。3,680 档相对两组对照均未新增胜局，8701–8750 继续预留。 [逐局路线、胜负与计数](../reports/opening_finalist_joint_root_holdout_8651_8700/comparison.json)
+
+基线 50 局的真实终端结果逐局核对通过。两次报告及 74 条胜路逐字节一致。独立核验重跑 150 个配置和 14 条所选模型队列，重建 54 个暂停观测并精确复放胜路。发牌与 4,900 个已观察发牌及两份读出的拟合集隔离。665 项单元测试通过。 [独立核验](../reports/opening_finalist_joint_root_holdout_8651_8700/verification.json)
+
+集中维护重跑全首步回查、首轮预算调整和本次独立对照的核验入口，校验 217 个不同文件引用，清理 3 份报告和 165 份胜路的逐字节一致副本，并同步 README、实验记录与项目交接。
+
+~~~powershell
+$primary = 'reports/opening_finalist_joint_root_holdout_8651_8700'
+$copy = 'reports/opening_finalist_joint_root_holdout_8651_8700_reproduction'
+$source = 'reports/opening_finalist_joint_root_budgets_8601_8650/verification.json'
+python -B -m benchmarks.compare_opening_finalist_joint_root_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_opening_finalist_joint_root_holdout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

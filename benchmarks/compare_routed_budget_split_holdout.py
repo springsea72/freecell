@@ -97,8 +97,9 @@ def run(verification, output):
 
 
 def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, candidate_decision=None,
-                 candidate_probes=search_opening_probes, candidate_audit_options=None, control_audit_options=None):
-    control_method, candidate_method = budgets
+                 candidate_probes=search_opening_probes, candidate_audit_options=None, control_audit_options=None,
+                 method_audit_options=None):
+    control_method = next(iter(budgets))
     traces, branches = set(), 0
     for row in rows:
         seed = row["seed"]
@@ -107,13 +108,16 @@ def _audit_cases(comparison, reproduction, rows, routing, *, budgets=SPLITS, can
             raise ValueError("a configuration is missing from the paired holdout")
         for method, first_nodes in budgets.items():
             trial = row["methods"][method]
-            decision = candidate_decision if method == candidate_method else None
-            run_probes = candidate_probes if method == candidate_method else search_opening_probes
+            is_candidate = method != control_method
+            decision = candidate_decision if is_candidate else None
+            run_probes = candidate_probes if is_candidate else search_opening_probes
             options = {"run_probes": run_probes}
-            if method == candidate_method and candidate_audit_options is not None:
+            if is_candidate and candidate_audit_options is not None:
                 options.update(candidate_audit_options(row))
             if method == control_method and control_audit_options is not None:
                 options.update(control_audit_options(row))
+            if method_audit_options is not None:
+                options.update(method_audit_options(method, row))
             result, opening = observed._audit_trial(board, trial, routing, first_nodes, should_continue=decision,
                                                      **options)
             branches += trial["route"] == "model_branch"
