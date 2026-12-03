@@ -55,11 +55,12 @@ def _inputs(verification, target):
                                                    "weights": _reference(*read_file_reference(source, report["inputs"]["weights"]), target)}
 
 
-def _search(model, readout, measured, *, promoted_positions=None, second_probe_nodes=three.PROBE):
+def _search(model, readout, measured, *, promoted_positions=None, second_probe_nodes=three.PROBE,
+            combine_finalist_scores=score_joint_opening_finalists):
     return partial(heads._search(model, heads.LEARNED_FINAL, measured, finalist_readout=readout,
                                  promoted_positions=promoted_positions),
                    advance=three.COUNT, second_probe_nodes=second_probe_nodes, finalist_score_at=EARLIER,
-                   combine_finalist_scores=score_joint_opening_finalists)
+                   combine_finalist_scores=combine_finalist_scores)
 
 
 def _rankings(observations, shortlist, *, second_probe_nodes=three.PROBE):

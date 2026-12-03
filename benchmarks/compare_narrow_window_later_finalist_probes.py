@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import isclose
 from pathlib import Path
 import sys
 
@@ -88,12 +89,20 @@ def _check_fixed_winners(board, indices):
 
 
 def _arm(board, target, routing, model, readout, initial, name, planned, expected, fixed, probe, *, saved=None,
-         duplicate=None, traces=None):
+         duplicate=None, traces=None, score_stage=None):
     measured = {}
     shortlist = initial["probes"]["shortlist"]
     positions = None if name == "archived_finalists" else tuple(shortlist.index(index) for index in planned)
-    search = ranks._search(model, readout, measured, promoted_positions=positions, second_probe_nodes=probe)
     method = f"{name}_probe_{probe}"
+    options = {}
+    if score_stage is not None:
+        if score_stage not in (ranks.EARLIER, probe):
+            raise ValueError("single-stage selection requires a measured finalist pause")
+        def single_score(_positions, earlier, later):
+            return earlier if score_stage == ranks.EARLIER else later
+        options["combine_finalist_scores"] = single_score
+        method += f"_score_{score_stage}"
+    search = ranks._search(model, readout, measured, promoted_positions=positions, second_probe_nodes=probe, **options)
     if saved is None:
         trial, result, opening = splits._trial(board, routing, FIRST_STAGE_NODES, should_continue=reps.DECISION,
                                                run_probes=search, get_choices=reps._rightmost_choices)
@@ -115,15 +124,24 @@ def _arm(board, target, routing, model, readout, initial, name, planned, expecte
     observations = pauses._pauses(pauses._children(board, planned), planned, model, independent=saved is not None,
                                  probe_limits=(ranks.EARLIER, probe), finalist_readout=readout)
     ranking = ranks._rankings(observations, shortlist, second_probe_nodes=probe)
-    rank_scores = {index: -place for place, index in enumerate(ranking["joint"], 1)}
+    order = ranking["joint" if score_stage is None else str(score_stage)]
+    if score_stage is None:
+        scores = {index: -place for place, index in enumerate(order, 1)}
+    else:
+        field = "learned" if score_stage == ranks.EARLIER else "frozen"
+        scores = {row["opening_index"]: row[field] for row in observations[str(score_stage)]}
     expected_probes = [
         {**{key: row[key] for key in ("opening_index", "reason", "pause_source", "expanded_nodes")},
-         "score": rank_scores.get(row["opening_index"])}
+         "score": scores.get(row["opening_index"]) if row["pause_source"] is not None else None}
         for row in observations[str(probe)]
     ]
     chosen = probes["selected_index"]
-    if probes["second_attempts"] != expected_probes or not ranking["joint"] or ranking["joint"][0] != chosen or (
-        probe == PROBES[0] and ranking["joint"] != expected
+    def same_probe(actual, expected):
+        score, reference = actual["score"], expected["score"]
+        same_score = score == reference if score is None or reference is None else isclose(score, reference, rel_tol=0, abs_tol=1e-6)
+        return same_score and all(actual[key] == expected[key] for key in ("opening_index", "reason", "pause_source", "expanded_nodes"))
+    if not all(same_probe(actual, expected) for actual, expected in zip(probes["second_attempts"], expected_probes, strict=True)) or (
+        not order or order[0] != chosen or (score_stage is None and probe == PROBES[0] and order != expected)
     ):
         raise ValueError("the later scores or 60-node bridge changed the verified ranking")
     winning = [int(index) for index, row in fixed.items() if row["solved"]]

@@ -1,0 +1,23 @@
+{
+  "historical_original_panel_pairs": {
+    "score_120": {
+      "added": [
+        8471,
+        8552,
+        8672
+      ],
+      "lost": [
+        8409,
+        8623
+      ]
+    },
+    "score_40": {
+      "added": [
+        8449,
+        8494
+      ],
+      "lost": []
+    }
+  },
+  "selected_method": "score_40"
+}
