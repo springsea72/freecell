@@ -7686,7 +7686,7 @@ python -B -m benchmarks.compare_finalist_backup_scores --compare-to "$copy/compa
 
 四折在训练内独立选中同一规则，备选取联合评分次名，按较高的 120 节点分差触发。用各折锁定的门槛和额度，留出合计触发 38 局，补回 10424，保住现行全部 1,475 个胜局。四折合计解出 1,476 局。其他固定信号规则未通过无损增胜门槛。
 
-四段重拟合后，锁定条件为「备选冻结值减现行冻结值」大于或等于 `-0.016260892152786255`。触发时预留 786 节点，先将现行队列续搜至累计 124 节点，未解再将备选队列续搜至累计 906 节点。该配置在全量训练段触发 44 次并补回 9887、10424、10734，保住现行胜局。独立 50 局试验采用这份锁定配置，8951–9000 尚未运行。
+四段重拟合后，锁定条件为「备选冻结值减现行冻结值」大于或等于 `-0.016260892152786255`。触发时预留 786 节点，先将现行队列续搜至累计 124 节点，未解再将备选队列续搜至累计 906 节点。该配置在全量训练段触发 44 次并补回 9887、10424、10734，保住现行胜局。 [按局备选续搜的独立 50 局对照](#按局备选续搜的独立-50-局对照)
 
 独立核验重建 239 个终选面板，复跑 364 个实际续搜计划，其中 125 个使用按局预留。另用全部整数额度和训练分数门槛独立扫查 48 个折内配置，核对四折和全量重拟合。两份对照与独立重建逐字节一致，669 项测试通过。 [独立核验](../reports/finalist_backup_gates_9501_11500/verification.json)
 
@@ -7698,6 +7698,27 @@ $primary = 'reports/finalist_backup_gates_9501_11500'
 $copy = 'reports/finalist_backup_gates_9501_11500_reproduction'
 python -B -m benchmarks.compare_finalist_backup_gates --verification $source --output-dir $copy
 python -B -m benchmarks.compare_finalist_backup_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+### 按局备选续搜的独立 50 局对照
+
+从已核验报告读取锁定规则后，在 8951–9000 的 50 个独立发牌上对照现行单队列和按局预留。两组共享 3,750 节点首轮、现行分流、八候选、三晋级与 5,000 节点整局上限。进入模型分支时，触发组先将现行首选续搜至累计 124 节点，未解再将联合评分次名续搜至累计 906 节点。触发与否由冻结的 120 节点分差门槛决定。独立发牌与拟合发牌按 seed 隔离。 [逐局分流、实际预算与胜路](../reports/finalist_backup_holdout_8951_9000/comparison.json)
+
+| 方案 | 首轮胜局 | 原队列续搜胜局 | 模型分支胜局 | 总胜局 | 展开节点 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 现行单队列 | 29 | 1 | 0 | 30 | 88,904 |
+| 按局备选续搜 | 29 | 1 | 0 | 30 | 89,139 |
+
+共有 13 局续搜原队列、8 局进入模型分支。8964、8978、8997 触发并执行了两条队列续搜，两组都未解出这三局。新增与损失胜局均为零，按局预留多展开 235 个节点，未达到保住现行胜局并新增一局的试用门槛。
+
+独立核验复跑 50 局、8 个模型分支和 3 个触发计划，逐条对照固定额度搜索和实际暂停队列续搜。两份对照、独立重建和 30 条可复放胜路逐字节一致。669 项测试通过。8951–9000 已用作独立验收。 [独立复验记录](../reports/finalist_backup_holdout_8951_9000/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_backup_gates_9501_11500/verification.json'
+$primary = 'reports/finalist_backup_holdout_8951_9000'
+$copy = 'reports/finalist_backup_holdout_8951_9000_reproduction'
+python -B -m benchmarks.compare_finalist_backup_holdout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_finalist_backup_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
 ### 三批发牌的 CPU 计时

@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "gated_schedules_reproduced": 3,
+  "holdout_deals_reproduced": 50,
+  "locked_gate_used_without_refitting": true,
+  "model_branches_reproduced": 8,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "006d9d2add4a09c42c114c7964bf91b8453b8178d22eca5fec6638853b3635c2",
+    "size_bytes": 90674
+  },
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 30
+}
