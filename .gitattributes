@@ -237,3 +237,4 @@
 /reports/additional_finalist_training_labels_9201_9500/shortlist_labels.jsonl -text
 /reports/additional_finalist_training_labels_9201_9500/traces/**/*.json whitespace=cr-at-eol
 /reports/finalist_panel_supervision_8101_9500/panel_labels.jsonl -text
+/reports/corrected_finalist_budget_intervals_8101_9500/traces/**/*.json whitespace=cr-at-eol

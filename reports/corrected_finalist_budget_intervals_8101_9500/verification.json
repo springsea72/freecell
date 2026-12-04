@@ -1,0 +1,21 @@
+{
+  "aligned_prior_minima": 17,
+  "byte_identical_reproduction": true,
+  "disjoint_training_and_reservation_verified": true,
+  "live_reserve_boundaries_reproduced": {
+    "additional_training_deals": 4,
+    "historical": 6,
+    "new_training_deals": 2,
+    "observed_8801_8900": 16,
+    "observed_8901_8950": 4,
+    "review_8701_8800": 0
+  },
+  "matched_deals": 427,
+  "new_fixed_and_resumed_minima_reproduced": 4,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "77500d17d2c820d2751f292682aaf0103a13a1cb81d588181bf6d2f03a4f31a3",
+    "size_bytes": 368285
+  },
+  "reserved_deals_used": false
+}

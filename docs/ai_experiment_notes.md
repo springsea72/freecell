@@ -7584,6 +7584,35 @@ python -B -m benchmarks.compare_augmented_terminal_corrections --verification $s
 python -B -m benchmarks.compare_augmented_terminal_corrections --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 校正终选分歧时的双队列预算
+
+对齐 350 个训练暂停的折外终选和 77 个已观察暂停，固定现行八候选、三晋级与分流。模型分支先用 460 个节点完成探测，此时每条晋级队列已累计 120 个节点。现行首选和校正首选相同就续搜至累计 910 个节点。两者分歧时，从共同剩余的 790 个节点中预留 `r` 给校正首选，先续搜现行首选至 `910 - r`，未解再续搜校正首选至 `120 + r`。整局上限为 5,000 个节点。 [逐局最小上限和分配区间](../reports/corrected_finalist_budget_intervals_8101_9500/comparison.json)
+
+沿用 17 条历史及观察胜路的已核验上限。9001–9500 新测的四条晋级胜路分别是 9047 的 35（883 节点）、9120 的 8（864 节点）、9383 的 17（778 节点）和 9461 的 31（849 节点）。重点分歧如下，校正列取增补校正直接终选。 [新测胜路及独立核验](../reports/corrected_finalist_budget_intervals_8101_9500/verification.json)
+
+| 范围 | 发牌 | 现行首选 | 校正首选 | 获胜所需的校正预留节点 |
+| --- | ---: | ---: | ---: | --- |
+| 训练折外 | 8250 | 8 | 4 | 至少 682 |
+| 训练折外 | 9120 | 34 | 8 | 至少 744 |
+| 训练折外 | 9383 | 17 | 25 | 至多 132 |
+| 观察 | 8830 | 21 | 13 | 至少 718 |
+| 观察 | 8840 | 12 | 16 | 至少 450 |
+| 观察 | 8863 | 32 | 4 | 至多 80 |
+| 观察 | 8932 | 4 | 18 | 至多 166 |
+
+扫过 0–790 的整数预留额度后，两个校正配置在观察组均无固定额度能保住现行全部胜局并补回一局。直接终选在训练折外的现行模型分流上，用预留 744 个节点可补回 8250 和 9120。折外损失的 8623 和 9383 在现行分流中走原队列。若单独评估模型分支，预留 744 个节点会失去这两条模型胜路。固定额度扫查仅用于诊断。现行终选继续使用。 [固定额度扫查](../reports/corrected_finalist_budget_intervals_8101_9500/comparison.json)
+
+独立核验用新起的单队列搜索与真实暂停队列续搜分别复核四个新上限，并依次实跑 32 个双队列临界额度。两份对照、四条新胜路和独立重建逐字节一致。669 项测试通过。8951–9000 继续预留。 [独立核验](../reports/corrected_finalist_budget_intervals_8101_9500/verification.json)
+
+~~~powershell
+$source = 'reports/augmented_terminal_corrections_8101_9500/verification.json'
+$prior = 'reports/narrow_window_finalist_continuation_splits_8101_8950/verification.json'
+$primary = 'reports/corrected_finalist_budget_intervals_8101_9500'
+$copy = 'reports/corrected_finalist_budget_intervals_8101_9500_reproduction'
+python -B -m benchmarks.measure_corrected_finalist_budget_intervals --verification $source --historical-verification $prior --output-dir $copy
+python -B -m benchmarks.measure_corrected_finalist_budget_intervals --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
