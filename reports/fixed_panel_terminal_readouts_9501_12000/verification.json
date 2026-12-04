@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "held_out_blocks_reproduced": 5,
+  "held_out_deals_reproduced": 301,
+  "live_continuations_reproduced": 496,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "54062b59e22e20cd1cc6417f1bffef4830aa8996594086a60e48fd0820fb0c11",
+    "size_bytes": 805826
+  },
+  "training_reservation_disjointness_verified": true
+}

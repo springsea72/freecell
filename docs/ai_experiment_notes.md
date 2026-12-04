@@ -8179,6 +8179,32 @@ python -B -m benchmarks.collect_terminal_candidate_snapshots --verification $sou
 python -B -m benchmarks.collect_terminal_candidate_snapshots --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 固定三晋级名单的终选评分
+
+轮流留出 9501–12000 中的五个发牌段，每段各含 500 局。对实际进入模型分支的 301 局固定现行三晋级名单，在 40、120 节点各拟合同结构的独立评分。分别以训练发牌内的三晋级候选和全部八入围候选建立胜负对，监督信号是首步分支能否在 910 节点内求解。每组读出分别验证两档联合排序，以及两档首选一致时接替现行终选。两档首选分歧时沿用现行联合评分。各折训练排除整段留出发牌，8951–9000 继续与训练隔离。 [五折参数与锁定候选](../reports/fixed_panel_terminal_readouts_9501_12000/fold_readouts.json)
+
+从真实终选暂停处续搜各方案选中的分支，每局合计额度为 5,000 节点。同局同首步共享一次实跑，各段分别实跑 105、84、87、115、105 条分支，共 496 条。以保住全部 7 个现行模型胜局且新增至少 1 局为独立验证的入围条件。 [逐局对照](../reports/fixed_panel_terminal_readouts_9501_12000/comparison.json)
+
+| 训练范围和终选规则 | 模型胜局数 | 新增 | 丢失 | 改选局数 |
+| --- | ---: | --- | --- | ---: |
+| 现行联合评分 | 7 | 无 | 无 | 0 |
+| 三晋级候选，两档联合 | 5 | 10734 | 9502、10405、10588 | 115 |
+| 三晋级候选，两档一致 | 7 | 无 | 无 | 24 |
+| 八入围候选，两档联合 | 7 | 10424、10734 | 9502、10588 | 141 |
+| 八入围候选，两档一致 | 8 | 10424 | 无 | 42 |
+
+现行漏选的六局中，10424 的两档八候选读出均选中可解首步 16，现行终选选了 33。10734 仅两种联合方案选中可解首步 21。9887、10035、10373、10971 的五种方案选择相同。八候选档位一致是唯一达到入围条件的方案，已用全部 301 个训练发牌重新拟合两档参数并锁定。留出的前瞻独立对照使用 12001–12050，本轮搜索与拟合数据止于 12000。 [独立复验](../reports/fixed_panel_terminal_readouts_9501_12000/verification.json)
+
+两次正常实跑的报告和参数逐字节一致。独立重建进一步逐条复算 496 次终选续搜及其定额结果。674 项测试通过。
+
+~~~powershell
+$source = 'reports/terminal_candidate_snapshots_9501_12000/verification.json'
+$primary = 'reports/fixed_panel_terminal_readouts_9501_12000'
+$copy = 'reports/fixed_panel_terminal_readouts_9501_12000_reproduction'
+python -B -m benchmarks.compare_fixed_panel_terminal_readouts --verification $source --output-dir $copy
+python -B -m benchmarks.compare_fixed_panel_terminal_readouts --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
