@@ -7948,6 +7948,30 @@ python -B -m benchmarks.compare_first_probe_route_gates --verification $source -
 python -B -m benchmarks.compare_first_probe_route_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 晋级后的分流决策点
+
+沿用模型首档的八条 20 节点队列和现行三晋级名单。三条晋级队列各续到 40 节点，在任何一条继续向 120 节点探测前给出分流选择。继续模型时，用原先三条活队列及已保存的 40 节点样本完成现行联合评分与终选。切回原队列时计入 160 + 3 × 20 = 220 个已分配节点，保留的原队列续到累计 4,780，整局额度仍为 5,000。 [两条路线与逐局预算](../reports/finalist_probe_route_choice_9501_11500/comparison.json)
+
+| 发牌段 | 模型分支 | 继续模型解出 | 切回原队列解出 |
+| --- | ---: | ---: | ---: |
+| 9501–10000 | 65 | 2 | 3 |
+| 10001–10500 | 48 | 1 | 1 |
+| 10501–11000 | 58 | 1 | 2 |
+| 11001–11500 | 68 | 2 | 1 |
+| 合计 | 239 | 6 | 7 |
+
+继续模型的晋级顺序、终选、终选续搜上限、实际展开量及六条胜路与现行搜索逐局一致。切回原队列保住 9681、9773、9790、10289、10587、10953、11206。9790 的最低胜路上限为 4,766，距新上限还余 14 节点。归档了 717 个晋级队列的暂停牌面、冻结和现行 40 节点评分，以及从 20 节点以来新增的展开和生成数。8951–9000 与本批隔离。 [40 节点信号](../reports/finalist_probe_route_choice_9501_11500/finalist_probe_signals.jsonl)
+
+独立核验用定额搜索查验 717 条 40 节点队列的暂停牌面、239 条模型终选续搜和 239 条原队列续搜。两份报告、信号数据和 7 条新上限胜路与独立重建逐字节一致。674 项测试通过。 [独立复验](../reports/finalist_probe_route_choice_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/first_probe_route_choice_9501_11500/verification.json'
+$primary = 'reports/finalist_probe_route_choice_9501_11500'
+$copy = 'reports/finalist_probe_route_choice_9501_11500_reproduction'
+python -B -m benchmarks.verify_finalist_probe_route_choice --verification $source --output-dir $copy
+python -B -m benchmarks.verify_finalist_probe_route_choice --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

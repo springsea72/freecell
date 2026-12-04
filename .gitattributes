@@ -248,3 +248,5 @@
 /reports/model_to_root_progress_9501_11500/first_stage_progress.jsonl -text
 /reports/first_probe_route_choice_9501_11500/first_probe_signals.jsonl -text
 /reports/first_probe_route_choice_9501_11500/traces/**/*.json whitespace=cr-at-eol
+/reports/finalist_probe_route_choice_9501_11500/finalist_probe_signals.jsonl -text
+/reports/finalist_probe_route_choice_9501_11500/traces/**/*.json whitespace=cr-at-eol

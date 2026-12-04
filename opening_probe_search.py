@@ -112,7 +112,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
                           combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None,
-                          pause_at_finalists=False, continue_after_first_probe=None):
+                          pause_at_finalists=False, continue_after_first_probe=None, continue_after_finalist_probe=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -132,6 +132,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     continue_after_first_probe receives the scored probes in shortlist order,
     allocated nodes and expanded nodes. Returning false stops before promotion.
     Returning true continues with the same live queues.
+    With a finalist scoring limit, continue_after_finalist_probe receives both
+    the first and earlier finalist probes, allocated nodes and expanded nodes.
+    Returning false stops before the later finalist probes. Continuing uses
+    the same queues and runs the usual finalist scoring.
     """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
@@ -148,6 +152,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         raise ValueError("an earlier finalist scoring limit requires a scorer and must lie between the probes")
     if combine_finalist_scores is not None and (finalist_score_at is None or finalist_scorer is None):
         raise ValueError("combining finalist scores requires an earlier scoring limit")
+    if continue_after_finalist_probe is not None and finalist_score_at is None:
+        raise ValueError("a finalist probe decision requires an earlier scoring limit")
     if intermediate_scorer is not None and intermediate_advance is None:
         raise ValueError("an intermediate scorer requires an intermediate width")
     if intermediate_advance is not None and (
@@ -198,7 +204,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
             raise ValueError("promotion must select the original number of distinct pending queues")
 
     completed_probe_limit = first_probe_nodes
-    if intermediate_advance is not None:
+    sampled = {}
+    if intermediate_advance is not None or continue_after_finalist_probe is not None:
         completed_probe_limit = finalist_score_at
         for attempt in promoted:
             sample = _sample_finalist(attempt.position, searches, finalist_score_at, cancel_requested)
@@ -209,9 +216,17 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                 phase = "intermediate_probe_win" if sample.result.solved else "cancelled"
                 return OpeningProbeSearch(first, second, phase, sample.position, finalist_score_at, sample.result, spent, expanded,
                                           intermediate=intermediate)
+        sampled = {attempt.position: attempt for attempt in intermediate}
+        if continue_after_finalist_probe is not None and not continue_after_finalist_probe(
+            tuple(first), tuple(intermediate), spent, expanded,
+        ):
+            return OpeningProbeSearch(first, second, "finalist_probe_stop", None, finalist_score_at, None, spent, expanded,
+                                      intermediate=intermediate)
         surviving = [attempt for attempt in intermediate if attempt.pending is not None]
+        earlier_finalists = {attempt.position: attempt for attempt in surviving}
+
+    if intermediate_advance is not None:
         if surviving:
-            earlier_finalists = {attempt.position: attempt for attempt in surviving}
             score_intermediate = intermediate_scorer if intermediate_scorer is not None else finalist_scorer
             for attempt, score in zip(surviving, score_intermediate(surviving), strict=True):
                 attempt.value = score
@@ -227,8 +242,9 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     for attempt in promoted:
         position = attempt.position
         queue, pauses = searches[position]
-        result = attempt.result
-        if finalist_score_at is not None and intermediate_advance is None:
+        start = sampled.get(position, attempt).result
+        result = start
+        if finalist_score_at is not None and completed_probe_limit == first_probe_nodes:
             sample = _sample_finalist(position, searches, finalist_score_at, cancel_requested)
             result = sample.result
             if sample.pending is not None:
@@ -240,7 +256,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         node, source = paused_opening_node(result, pauses)
         second.append(OpeningProbe(position, result, node, source))
         spent += second_probe_nodes - completed_probe_limit
-        expanded += result.expanded_nodes - attempt.result.expanded_nodes
+        expanded += result.expanded_nodes - start.expanded_nodes
         if result.solved or result.reason == "cancelled":
             phase = "second_probe_win" if result.solved else "cancelled"
             return OpeningProbeSearch(first, second, phase, position, second_probe_nodes, result, spent, expanded,

@@ -1,3 +1,4 @@
+from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
@@ -113,6 +114,43 @@ class OpeningProbeContinuationTests(unittest.TestCase):
             continued = search_opening_probes(self.children, self._score, continue_after_first_probe=lambda *_args: True)
         self.assertEqual(ordinary, continued)
         self.assertEqual(len(self.children), start.call_count)
+
+    def test_finalist_probe_decision_can_stop_at_the_shared_checkpoint(self):
+        observed = []
+
+        def decide(first, finalists, spent, expanded):
+            observed.append((first, finalists, spent, expanded))
+            return False
+
+        def late_scores(_attempts):
+            self.fail("stopping at the finalist checkpoint should skip terminal scoring")
+
+        result = search_opening_probes(
+            self.children, self._score, advance=3, second_probe_nodes=120,
+            finalist_score_at=40, finalist_scorer=late_scores, continue_after_finalist_probe=decide,
+        )
+        self.assertEqual(("finalist_probe_stop", None, 40, None, []),
+                         (result.phase, result.chosen, result.limit, result.result, result.second))
+        self.assertEqual([0, 1, 2], [probe.position for probe in result.intermediate])
+        expansions = {probe.position: probe.result.expanded_nodes for probe in (*result.first, *result.intermediate)}
+        self.assertEqual([(tuple(result.first), tuple(result.intermediate), 220, sum(expansions.values()))], observed)
+        self.assertEqual((220, sum(expansions.values())), (result.spent, result.expanded))
+
+    def test_finalist_probe_decision_keeps_original_queues_and_scores_on_continue(self):
+        options = {
+            "advance": 3, "second_probe_nodes": 120, "finalist_score_at": 40,
+            "finalist_scorer": lambda probes: [float(probe.position) for probe in probes],
+            "combine_finalist_scores": score_joint_opening_finalists,
+        }
+        ordinary = search_opening_probes(self.children, self._score, **options)
+        with patch("opening_probe_search.solve_with_continuation", wraps=solve_with_continuation) as start:
+            continued = search_opening_probes(
+                self.children, self._score, continue_after_finalist_probe=lambda *_args: True, **options,
+            )
+        self.assertEqual(ordinary, replace(continued, intermediate=[]))
+        self.assertEqual(len(self.children), start.call_count)
+        for probe in continued.intermediate:
+            self.assertEqual(solve(self.children[probe.position], 40, PROBE_DEPTH, collapse_symmetries=True), probe.result)
 
     def test_promotion_can_replace_a_queue_without_changing_the_budget(self):
         ordinary = search_opening_probes(self.children, self._score)
@@ -256,6 +294,21 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         self.assertEqual(("intermediate_probe_win", 0, 5, 5), (result.phase, result.chosen, result.limit, result.spent))
         self.assertEqual([], result.second)
         self.assertEqual(solve(child, 5, PROBE_DEPTH, collapse_symmetries=True), result.result)
+
+    def test_finalist_probe_win_bypasses_the_route_decision(self):
+        child = FreeCellGame(deal=[[Card(Suit.SPADES, 13), Card(Suit.SPADES, 12)], [], [], [], [], [], [], []])
+        child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 12 if suit is Suit.SPADES else 14)]
+                            for suit in Suit}
+
+        def unexpected(*_args):
+            self.fail("the promoted queue already solved the deal")
+
+        result = search_opening_probes(
+            [child], self._score, first_probe_nodes=1, second_probe_nodes=6,
+            finalist_score_at=5, finalist_scorer=unexpected, continue_after_finalist_probe=unexpected,
+        )
+        self.assertEqual(("intermediate_probe_win", 0, 5, 5), (result.phase, result.chosen, result.limit, result.spent))
+        self.assertTrue(result.result.solved)
 
     def test_joint_scores_resolve_equal_values_in_original_shortlist_order(self):
         self.assertEqual([-3, -1, -2], score_joint_opening_finalists([5, 1, 3], [0, 0, 0], [0, 0, 0]))

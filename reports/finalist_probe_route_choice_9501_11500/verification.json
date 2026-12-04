@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "charged_root_continuations_reproduced": 239,
+  "independent_finalist_probes_reproduced": 717,
+  "model_continuations_reproduced": 239,
+  "new_root_traces_reproduced": 7,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c8843e8ba6585c5de309083a60fe999224979651757bc64fe34bbcbea9c96663",
+    "size_bytes": 251635
+  },
+  "training_reservation_disjointness_verified": true
+}
