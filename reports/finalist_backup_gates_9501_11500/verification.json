@@ -1,0 +1,30 @@
+{
+  "byte_identical_reproduction": true,
+  "held_out_blocks_reproduced": 4,
+  "live_schedules_by_block": {
+    "10001": {
+      "schedules": 104,
+      "splits": 56
+    },
+    "10501": {
+      "schedules": 68,
+      "splits": 10
+    },
+    "11001": {
+      "schedules": 83,
+      "splits": 15
+    },
+    "9501": {
+      "schedules": 109,
+      "splits": 44
+    }
+  },
+  "model_panels_reproduced": 239,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "7b6828a8a39d9984b47b7aa2fa1c8a734f3ea2c85322f92395361f200a52fe3e",
+    "size_bytes": 568071
+  },
+  "reserved_deals_used": false,
+  "training_reservation_disjointness_verified": true
+}

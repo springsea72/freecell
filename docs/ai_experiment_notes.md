@@ -7680,6 +7680,26 @@ python -B -m benchmarks.compare_finalist_backup_scores --verification $source --
 python -B -m benchmarks.compare_finalist_backup_scores --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 按终选分差触发备选续搜
+
+沿用 9501–11500 的四个训练段，在现行联合评分次名和 120 节点冻结估值最高的非首选中选择备选。每种备选分别检验备选减现行的 40 节点分差、120 节点分差，以及按已冻结尺度归一后从 40 到 120 节点的分差变化。各信号分别检验大于或等于门槛和小于或等于门槛，共 12 种规则。每次留出整段 500 局，只用其余三段选择规则、门槛和额度。训练内先保住全部现行胜局，再比较新增胜局数、触发局数和预留节点数。 [分差门槛、训练选择及留出结果](../reports/finalist_backup_gates_9501_11500/comparison.json)
+
+四折在训练内独立选中同一规则，备选取联合评分次名，按较高的 120 节点分差触发。用各折锁定的门槛和额度，留出合计触发 38 局，补回 10424，保住现行全部 1,475 个胜局。四折合计解出 1,476 局。其他固定信号规则未通过无损增胜门槛。
+
+四段重拟合后，锁定条件为「备选冻结值减现行冻结值」大于或等于 `-0.016260892152786255`。触发时预留 786 节点，先将现行队列续搜至累计 124 节点，未解再将备选队列续搜至累计 906 节点。该配置在全量训练段触发 44 次并补回 9887、10424、10734，保住现行胜局。独立 50 局试验采用这份锁定配置，8951–9000 尚未运行。
+
+独立核验重建 239 个终选面板，复跑 364 个实际续搜计划，其中 125 个使用按局预留。另用全部整数额度和训练分数门槛独立扫查 48 个折内配置，核对四折和全量重拟合。两份对照与独立重建逐字节一致，669 项测试通过。 [独立核验](../reports/finalist_backup_gates_9501_11500/verification.json)
+
+集中维护复跑三段预算采集、备选队列评分和按局门槛三个核验入口。核验 31 个不同的归档文件引用，清理与正式归档逐字节一致的 13 份复跑副本，其中含 10 条胜路。
+
+~~~powershell
+$source = 'reports/finalist_backup_scores_9501_11500/verification.json'
+$primary = 'reports/finalist_backup_gates_9501_11500'
+$copy = 'reports/finalist_backup_gates_9501_11500_reproduction'
+python -B -m benchmarks.compare_finalist_backup_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_finalist_backup_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
