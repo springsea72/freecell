@@ -7469,6 +7469,34 @@ python -B -m benchmarks.compare_additional_promotion_partners --verification $so
 python -B -m benchmarks.compare_additional_promotion_partners --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 只替换一个晋级搭档
+
+沿用 350 个训练暂停和前次锁定的按发牌隔离四折。保留冻结首名，从现行三晋级名单之外取成对评分最高的候选。分别比较保留现行第二个晋级首步和保留现行第三个晋级首步，每次最多换掉一个搭档。对照直接替换与按分差触发的替换。后一种只接受挑战者分数更高的替换，门槛仅用本折训练发牌校准。 [逐局评分、晋级和终选](../reports/single_partner_replacement_8101_9500/comparison.json)
+
+训练内优先保住现行晋级覆盖和模型胜局，再按整局新增胜局、模型新增胜局和改选次数选择门槛。八候选、40 与 120 节点联合终选、910 节点终选队列上限和 5,000 节点整局上限相同。先锁定方案和门槛，再复核 8701–8950 的 77 个已观察暂停。8951–9000 继续预留。 [锁定门槛和权重](../reports/single_partner_replacement_8101_9500/single_partner_lock.json)
+
+| 方案 | 训练折外晋级覆盖 | 训练折外模型胜局 | 观察模型胜局 | 观察整局胜局 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行晋级 | 13 | 5 | 4 | 9 |
+| 保留第二个，直接替换第三个 | 14 | 6 | 2 | 7 |
+| 保留第三个，直接替换第二个 | 9 | 3 | 4 | 9 |
+| 保留第二个，分差达到门槛才替换第三个 | 12 | 5 | 4 | 9 |
+| 保留第三个，分差达到门槛才替换第二个 | 14 | 5 | 4 | 9 |
+
+两种直接替换都能让 9260 的坐标 11 晋级并解出。它所属的验证折中，替换第三个晋级首步的分差为 0.155，门槛为 0.269，替换第二个的分差为 0.381，门槛为 0.397。两个门槛均保留了现行名单。保留第三个且按门槛替换的方案保住了现有 13 局的晋级覆盖和 5 局模型胜局，并让 9050 的胜步 4 晋级，终选仍选了未解的 12。保留第二个且按门槛替换的方案失去 8552 的覆盖。
+
+观察组中直接替换第三个晋级首步会丢失 8863 和 8932 的胜步。全量训练出的门槛保住两局，两个门槛方案都没有新增整局胜局。训练折外锁定现行晋级。 [逐局对照](../reports/single_partner_replacement_8101_9500/comparison.json)
+
+独立核验复拟合四折，实跑 1,050 个训练开局搜索和 231 个观察开局搜索。模型搜索核对八个候选、替换后的晋级顺序、终选、定额搜索计数和胜负。对照与锁定记录逐字节一致，669 项测试通过。 [独立核验](../reports/single_partner_replacement_8101_9500/verification.json)
+
+~~~powershell
+$source = 'reports/additional_promotion_partners_8101_9500/verification.json'
+$primary = 'reports/single_partner_replacement_8101_9500'
+$copy = 'reports/single_partner_replacement_8101_9500_reproduction'
+python -B -m benchmarks.compare_single_partner_replacement --verification $source --output-dir $copy
+python -B -m benchmarks.compare_single_partner_replacement --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

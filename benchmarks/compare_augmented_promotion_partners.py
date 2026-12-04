@@ -136,10 +136,14 @@ def _partners(group, baseline):
     return [row for row in group if row["index"] != lead]
 
 
-def _trial(choices, runtime, method, coefficients, outcomes):
+def _trial(choices, runtime, method, coefficients, outcomes, *, finalists=None):
     _, (value, torch, heads), readout = runtime
-    if method == CONTROL:
-        run = ranks._search(runtime[1], readout, {}, second_probe_nodes=120)
+    if method == CONTROL or finalists is not None:
+        positions = None
+        if finalists is not None:
+            by_index = {choice.index: index for index, choice in enumerate(choices)}
+            positions = [by_index[index] for index in finalists]
+        run = ranks._search(runtime[1], readout, {}, second_probe_nodes=120, promoted_positions=positions)
     else:
         weights = (torch.tensor([coefficients["weight"]], dtype=torch.float32), torch.tensor([coefficients["bias"]], dtype=torch.float32))
 
@@ -209,9 +213,9 @@ def _row(case, rows, runtime, weights):
             "frozen_ranking": frozen_rank, "current_partner_ranking": old_rank, "winning_indices": sorted(winners), "methods": methods}
 
 
-def _summary(rows):
+def _summary(rows, *, methods=METHODS):
     coverage, wins, routed = {}, {}, {}
-    for method in METHODS:
+    for method in methods:
         coverage[method] = {row["seed"] for row in rows if row["methods"][method]["covered"]}
         wins[method] = {row["seed"] for row in rows if (row["methods"][method]["outcome"] or {}).get("solved")}
         routed[method] = {row["seed"] for row in rows if (row["seed"] in wins[method] if row["route"] == "model_branch"
@@ -220,7 +224,7 @@ def _summary(rows):
                      "lost_coverage": sorted(coverage[CONTROL] - coverage[method]), "wins": sorted(wins[method]),
                      "added_wins": sorted(wins[method] - wins[CONTROL]), "lost_wins": sorted(wins[CONTROL] - wins[method]),
                      "routed_added": sorted(routed[method] - routed[CONTROL]), "routed_lost": sorted(routed[CONTROL] - routed[method])}
-            for method in METHODS}
+            for method in methods}
 
 
 def _run(proof, output, *, audit=False):
