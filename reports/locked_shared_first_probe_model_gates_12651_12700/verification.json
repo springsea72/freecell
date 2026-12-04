@@ -1,0 +1,17 @@
+{
+  "byte_identical_reproduction": true,
+  "deals_reproduced": 50,
+  "first_probes_cold_checked": 48,
+  "full_game_arms_reproduced": 100,
+  "gate_scores_reproduced": 6,
+  "locked_readouts_used_without_refitting": true,
+  "qualifies": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "93d1d13f900694680492ea09c0f93ddba970ec1fb75bcc444a55242528e161b8",
+    "size_bytes": 155964
+  },
+  "switches_reproduced": 6,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 35
+}

@@ -8688,6 +8688,31 @@ python -B -m benchmarks.compare_shared_first_probe_model_gates --verification $s
 python -B -m benchmarks.compare_shared_first_probe_model_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 锁定共享首步门槛的 50 局独立对照
+
+在预留的 12651–12700 上从各自初始牌面实跑现行与锁定方案。锁定方案读取六段对照导出的门槛，整批发牌都与拟合隔离。两侧采用同一 3,750 节点首阶段、初始分流和 5,000 节点整局上限。只在进入现行模型分支并取得八个 20 节点暂停后评分。门槛放行时，所选原队列累计可用 1,110 节点；其余情况沿用现行晋级和终选。逐局记录门槛分数、原首步、最终选择、胜负和实际展开。
+
+两个方案解出完全相同的 35 局，现行共展开 76,581 节点，锁定方案共展开 77,629 节点。六个模型分支都评分并改路，六局均未解。额外 1,048 次展开全部发生在改路局。其余 44 局的路线、结果、胜路和展开节点一致。这批发牌的新增胜局为零，未达到桌面试用条件。 [逐局结果](../reports/locked_shared_first_probe_model_gates_12651_12700/comparison.json)
+
+| 发牌 | 现行首步 | 锁定首步 | 增加的展开节点 |
+| --- | ---: | ---: | ---: |
+| 12666 | 8 | 21 | 106 |
+| 12688 | 23 | 37 | 64 |
+| 12691 | 24 | 28 | 102 |
+| 12692 | 14 | 1 | 179 |
+| 12695 | 29 | 20 | 473 |
+| 12699 | 31 | 7 | 124 |
+
+逐局复核了 100 条整局路线、48 个独立定额的首步暂停、6 个门槛决定及 35 条不同胜路。两次实跑和独立冷跑的报告与胜路逐字节一致，680 项测试通过。12651–12700 纳入观察集，供诊断使用并继续与拟合隔离。 [独立核验](../reports/locked_shared_first_probe_model_gates_12651_12700/verification.json)
+
+~~~powershell
+$source = 'reports/shared_first_probe_model_gates_9501_12550/verification.json'
+$primary = 'reports/locked_shared_first_probe_model_gates_12651_12700'
+$copy = 'reports/locked_shared_first_probe_model_gates_12651_12700_reproduction'
+python -B -m benchmarks.compare_locked_shared_first_probe_model_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_locked_shared_first_probe_model_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

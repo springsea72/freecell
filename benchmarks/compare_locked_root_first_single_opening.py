@@ -106,7 +106,7 @@ def _audit_root(board, seed, cap, result, snapshot):
         raise ValueError("an independently capped root search changed its result or pending frontier")
 
 
-def _trial(seed, method, runtime, fits, output, *, audit):
+def _trial(seed, method, runtime, fits, output, *, audit, model_trial=None):
     board, stats, pauses = FreeCellGame(seed=seed), FoundationStats(), []
     frontier_limit = study.reader.COUNT
     first, queue = solve_with_continuation(board, FIRST_STAGE_NODES, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats,
@@ -122,8 +122,11 @@ def _trial(seed, method, runtime, fits, output, *, audit):
         return {"first_stage": stage, "initial_route": paired.FIRST, **_root_result(seed, first, paired.FIRST, FIRST_STAGE_NODES, output)}
     if not tail_peak_improved(stats.peak_cards, stats.first_peak_expansion, first.expanded_nodes, tail_expansions=paired.holdout.WINDOW):
         choices = paired.promotion._choices(seed, runtime)
-        search = paired.first_probe._probe(choices, runtime)
-        trial = paired._model_arm(seed, search, choices, first, output, {}, audit=audit)
+        if model_trial is None:
+            search = paired.first_probe._probe(choices, runtime)
+            trial = paired._model_arm(seed, search, choices, first, output, {}, audit=audit)
+        else:
+            trial = model_trial(seed, choices, first, stats)
         return {"first_stage": stage, "initial_route": paired.MODEL, "route": paired.MODEL, **trial}
     arm = {"first_stage": stage, "initial_route": paired.ROOT}
     if method == CANDIDATE:
