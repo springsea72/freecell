@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "direct_frontiers_matched": 717,
+  "distinct_live_switches_reproduced": 184,
+  "final_pause_controls_reproduced": 239,
+  "held_out_blocks_reproduced": 4,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "7f06c92dbe9fda7c11adfec9501127e07a68ea6cff5659ed2ee38beace8470cd",
+    "size_bytes": 288464
+  },
+  "training_reservation_disjointness_verified": true
+}

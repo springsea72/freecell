@@ -76,6 +76,10 @@ def _replay(case, snapshot, target, *, audit):
     recovered, queue = _capture(case, audit=audit)
     if recovered != snapshot:
         raise ValueError(f"the switched route did not reuse the actual first-pause frontier on {case['seed']}")
+    return _resume_verified(case, queue, target, audit=audit)
+
+
+def _resume_verified(case, queue, target, *, audit):
     result = queue.resume(inventory.TOTAL, on_pause=None)
     reference = case["root"]
     if collection._head(result) != {key: value for key, value in reference.items() if key != "trace"}:
@@ -92,9 +96,9 @@ def _replay(case, snapshot, target, *, audit):
 _to_root = partial(direction._allow, target=peak.CONTINUE)
 
 
-def _fit(rows, features, torch):
+def _fit(rows, features, torch, *, methods=FEATURES):
     fits, training = {}, {}
-    for name in FEATURES:
+    for name in methods:
         head = queue_features._fit(rows, features[name], torch)
         scores = queue_features._scores(head, rows, features[name], torch)
         margin = queue_features._choose_margin(rows, scores, decide=_to_root)
@@ -107,7 +111,7 @@ def _fit(rows, features, torch):
     return fits, training
 
 
-def _held_out(rows, fits, features, snapshots, target, torch, *, audit):
+def _held_out(rows, fits, features, snapshots, target, torch, *, audit, replay=_replay):
     scores = {name: queue_features._scores(head, rows, features[name], torch) for name, (head, _) in fits.items()}
     records = []
     for row in rows:
@@ -118,14 +122,14 @@ def _held_out(rows, fits, features, snapshots, target, torch, *, audit):
         record = {"seed": seed, "exclusive_winner": queue_features._truth(row), "scores": values,
                   "decisions": {name: {"route": route, "solved": solved} for name, (route, solved) in routes.items()}}
         if any(route == peak.CONTINUE for route, _ in routes.values()):
-            record["live_original_queue"] = _replay(row, snapshots[seed], target, audit=audit)
+            record["live_original_queue"] = replay(row, snapshots[seed], target, audit=audit)
         records.append(record)
     return records
 
 
-def _summary(rows, records):
+def _summary(rows, records, *, methods=METHODS):
     return {name: peak._summary(rows, {row["seed"]: (row["decisions"][name]["route"], row["decisions"][name]["solved"])
-                                     for row in records}) for name in METHODS}
+                                     for row in records}) for name in methods}
 
 
 def _run(proof, output, *, audit=False):

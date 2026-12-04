@@ -7874,6 +7874,30 @@ python -B -m benchmarks.measure_model_to_root_split_limits --verification $sourc
 python -B -m benchmarks.measure_model_to_root_split_limits --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 首轮搜索进展的分流对照
+
+在 9501–11500 的 239 个实际模型分支中，从同一真实原队列依次运行至累计 2,500、3,000、3,750 节点。每档保存基础牌峰值、峰值距暂停的展开步数和最多四个待展开牌面。最后一档与已核验的直接 3,750 节点暂停逐项匹配。比较仅用末档统计或队列信号，以及加入前两段相邻变化的对应评分。拟合和门槛校准只在其余三个训练段进行。模型分支切回原队列时，从分段恢复所得的队列直接续搜至累计 5,000 节点。 [三档快照、拟合和留出实跑](../reports/model_to_root_progress_9501_11500/comparison.json)
+
+| 方案 | 切回原队列 | 整局解出 | 新增胜局 | 损失胜局 |
+| --- | ---: | ---: | --- | --- |
+| 现行分流 | 0 | 6 | 无 | 无 |
+| 仅末档统计 | 137 | 9 | 9773、9790、10289、11206 | 10405 |
+| 末档统计加阶段变化 | 145 | 8 | 9681、9773、10289、11206 | 9670、10405 |
+| 仅末档队列评分 | 134 | 5 | 10289、11206 | 10405、10588、11181 |
+| 末档队列评分加阶段变化 | 85 | 6 | 10289、11206 | 10405、11181 |
+
+末档的两组对照逐局复现前次分流评分和决策。加入阶段变化后，队列评分减少 49 次切回并保住 10588，仍丢掉 10405 和 11181。统计变化补回了 9681，同时失去 9670，10405 仍被切回。7 个原队列独赢局和 10405 的基础牌峰值在这三档中都相同。两种进展评分均未通过保住全部现行胜局并新增一局的验收。
+
+独立核验将 717 个分段暂停的完整待展开前沿、活动位置、峰值和搜索计数与各档独立定额运行逐项对照，并实跑 184 个不同的切回计划。对照、暂停数据和拟合参数逐字节复现。669 项测试通过。8951–9000 与本批训练按发牌隔离。 [独立核验](../reports/model_to_root_progress_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/model_to_root_split_limits_9501_11500/verification.json'
+$primary = 'reports/model_to_root_progress_9501_11500'
+$copy = 'reports/model_to_root_progress_9501_11500_reproduction'
+python -B -m benchmarks.compare_model_to_root_progress --verification $source --output-dir $copy
+python -B -m benchmarks.compare_model_to_root_progress --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
