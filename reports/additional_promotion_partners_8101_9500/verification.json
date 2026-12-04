@@ -1,0 +1,16 @@
+{
+  "byte_identical_reproduction": true,
+  "fixed_budget_model_branches_reproduced": {
+    "observed": 231,
+    "training": 1064
+  },
+  "held_out_scope_predictions_reproduced": 700,
+  "lock_reproduced_before_observation": true,
+  "matched_folds_reproduced": 4,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "c5348237086f7b79ecaa5384d447e5481f0644a17a64061473c0c9ac3a67c5d7",
+    "size_bytes": 2696417
+  },
+  "reserved_deals_used": false
+}

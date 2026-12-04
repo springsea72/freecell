@@ -243,9 +243,12 @@ def _trials_for(head, entries, features, scores, labels, torch):
 def _same_models(predicted, reference):
     for method, trial in predicted.items():
         original = reference[method]
-        original_result = original["outcome"]
+        result = trial["outcome"]
+        previous = original["outcome"]
+        outcome = None if result is None else {key: value for key, value in result.items() if key != "trace"}
+        original_result = None if previous is None else {key: value for key, value in previous.items() if key != "trace"}
         if (trial["finalists"] != original["finalists"] or trial["selected"] != original["selected"]
-                or original_result != {key: value for key, value in trial["outcome"].items() if key != "trace"}):
+                or original_result != outcome):
             raise ValueError("the projected promotion or terminal choice differs from the verified live trial")
 
 
