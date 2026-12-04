@@ -8449,6 +8449,30 @@ python -B -m benchmarks.measure_root_first_budget --verification $source --outpu
 python -B -m benchmarks.measure_root_first_budget --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 较早切换的单首步训练标签
+
+对六段共 546 局原队列路由，单独实测原队列在 4,100、4,200、4,300 节点的搜索结果和待展开牌面。同一局的八个候选首步保持原冻结名单次序，每个候选分别独享余下的 900、800、700 节点。候选记录保留原始着法、对称类、冻结估值和价值排名，未支付探测额度的评分可由同一牌局和着法复现。 [逐局牌面和首步标签](../reports/root_first_single_openings_9501_12550/cases.jsonl)
+
+历史 456 局沿用相同首步、深度和去对称规则下的 910 节点完整标签。已有胜局实跑最小额度和低一节点的边界，并对照原胜路。已有未解局在同一确定性搜索的较低额度也未解，核验时逐局另外实跑一个未解候选。新段 90 局将八个候选都从 700 节点续到 800 和 900，核验时用三个固定上限独立重跑。 [采集范围、预算和统计](../reports/root_first_single_openings_9501_12550/comparison.json)
+
+| 原队列上限 | 单首步上限 | 原队列提前解出 | 有可解候选的现行未解局 | 有可解候选的剩余现行胜局 | 冻结融合首选命中新增机会 | 冻结价值首选命中新增机会 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,100 | 900 | 36 | 34 | 4 | 5 | 7 |
+| 4,200 | 800 | 47 | 13 | 2 | 0 | 2 |
+| 4,300 | 700 | 64 | 4 | 1 | 0 | 0 |
+
+两种冻结首选都未补回任何尚未提前解出的现行胜局。如果一律改路，三档分别损失 73、62、45 个现行胜局。900 节点档的 34 个新增机会中，两种冻结首选合计覆盖 10 局。16 局的首个可解候选排在原名单第 4 至第 7 位。新发现的 12484 可由首步 10 解出，至少需要 890 节点。900、800、700 节点三档分别有 53、20、6 个首步胜负标签为胜。下一轮同时考察首步打分和是否改路，原队列未提前解出时保留直接续到 5,000 节点的选项。 [六段结果和候选名单](../reports/root_first_single_openings_9501_12550/comparison.json)
+
+独立重建复验了 1,638 个原队列检查点、13,104 个首步定额标签、56 个最小额度边界和 120 条胜路，正式归档逐字节一致。上一轮预算的四个代表局也复查了未指定新额度时的结果和牌面。678 项测试通过。 [独立复验](../reports/root_first_single_openings_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/root_first_budget_9501_12550/verification.json'
+$primary = 'reports/root_first_single_openings_9501_12550'
+$copy = 'reports/root_first_single_openings_9501_12550_reproduction'
+python -B -m benchmarks.collect_root_first_single_openings --verify --output-dir $primary
+python -B -m benchmarks.collect_root_first_single_openings --verification $source --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

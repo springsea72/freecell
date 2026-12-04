@@ -58,7 +58,7 @@ def _inputs(proof, target):
     return groups, ranges, signals, runtime, excluded, opportunities, {"verified_preprobe_gate": reference, **refs}
 
 
-def _root_checkpoints(row, recorded, output, *, audit):
+def _root_checkpoints(row, recorded, output, *, audit, caps=ROOT_CAPS):
     seed = row["seed"]
     board, stats, pauses = FreeCellGame(seed=seed), FoundationStats(), []
     frontier_limit = base.root_reader.COUNT
@@ -74,7 +74,7 @@ def _root_checkpoints(row, recorded, output, *, audit):
         if head(baseline) != {k: v for k, v in row["root"]["direct"]["outcome"].items() if k != "trace"}:
             raise ValueError("the independent incumbent root outcome changed")
     result, terminal_cap, outcome = first, None, None
-    for cap in ROOT_CAPS:
+    for cap in caps:
         pauses.clear()
         if terminal_cap is None:
             result = queue.resume(cap, on_pause=pauses.append, pause_frontier_limit=frontier_limit)

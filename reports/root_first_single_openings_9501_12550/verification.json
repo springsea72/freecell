@@ -1,0 +1,19 @@
+{
+  "byte_identical_reproduction": true,
+  "candidate_sources_verified": {
+    "archived_910": 3648,
+    "measured": 720
+  },
+  "deals_reproduced": 546,
+  "minimum_boundaries_reproduced": 56,
+  "opening_outcomes_reproduced": 13104,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "701a9b08c666d1747b6fc22fc1c2ed4f25714ecf7523ca2bd13c82c2a410011d",
+    "size_bytes": 32869
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "root_checkpoints_reproduced": 1638,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 120
+}
