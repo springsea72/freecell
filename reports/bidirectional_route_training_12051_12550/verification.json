@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "charged_root_returns_reproduced": 292,
+  "first_stages_reproduced": 500,
+  "paired_deals_reproduced": 146,
+  "replacement_trials_reproduced": 1460,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "4c516bf28567d33e838bc576a1f8d3b7f4d24435a3feca2cefcb95bcbe98cdfd",
+    "size_bytes": 1358876
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 71
+}

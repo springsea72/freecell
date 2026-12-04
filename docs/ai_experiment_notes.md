@@ -8249,6 +8249,30 @@ python -B -m benchmarks.measure_locked_terminal_misses --verification $source --
 python -B -m benchmarks.measure_locked_terminal_misses --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 双向路由训练标签
+
+在新发牌 12051–12550 中实跑 500 局，354 局在首阶段解出。其余 146 局全部从 3,750 节点暂停配对实跑，含现行原队列续搜 90 局和现行模型路由 56 局。为每局采集原队列直接续搜、支付八个 20 节点探测后续搜、支付三晋级候选的 40 节点探测后续搜，以及对应的模型续搜结果。两次探测的整局配额分别占用 160 和 220 节点，留下 4,840 和 4,780 节点给原队列。保存首阶段四个待展开牌面、20 节点八候选信号、40 节点晋级信号和常规终选的两档牌面。 [逐局报告](../reports/bidirectional_route_training_12051_12550/comparison.json) [决策点信号](../reports/bidirectional_route_training_12051_12550/route_signals.jsonl)
+
+| 决策点 | 仅原队列解出 | 仅现行模型终选解出 | 均解出 | 均未解 |
+| --- | ---: | ---: | ---: | ---: |
+| 首阶段暂停 | 19 | 2 | 1 | 124 |
+| 20 节点探测后 | 16 | 2 | 1 | 127 |
+| 40 节点探测后 | 16 | 2 | 1 | 127 |
+
+在现行模型路由的 56 局中，直接改走原队列可补回 12435、12511，也会丢掉 12242、12270。支付任一探测开销后切回只补回 12511，仍丢掉这两个模型胜局。在现行原队列路由的 90 局中，一律改走普通模型终选没有增胜，会丢掉 17 个现行胜局。12317、12471 的原队列需要保留直接续搜的预算，两档探测后的剩余额度都不足以解出。 [逐局得失](../reports/bidirectional_route_training_12051_12550/comparison.json)
+
+固定每局现行领跑首步，实跑其余两个晋级位的 1,460 种单搭档替换，全部采用现行联合终选和原整局预算。48 个方案解出，相对每局的未替换模型方案有 24 个增胜方案和 6 个丢胜方案。相对实际路由，替换方案在 8 个未解局找到胜路，其中 6 局原走模型，12250、12307 原走原队列。12250 有 3 个成功的替换方案，12307 有 1 个。这里只记录逐方案胜负，未来选择规则须在隔离的发牌段评价。 [替换名单和开销](../reports/bidirectional_route_training_12051_12550/comparison.json)
+
+独立重建复验 500 次首阶段搜索、146 局成对标签、292 次计费原队列续搜、1,460 次替换和 71 条胜路。报告、决策点信号和胜路逐字节一致，675 项测试通过。12001–12050 和 8951–9000 保持隔离，12551–12600 继续留作独立验收。 [独立复验](../reports/bidirectional_route_training_12051_12550/verification.json)
+
+~~~powershell
+$source = 'reports/locked_terminal_misses_12001_12050/verification.json'
+$primary = 'reports/bidirectional_route_training_12051_12550'
+$copy = 'reports/bidirectional_route_training_12051_12550_reproduction'
+python -B -m benchmarks.collect_bidirectional_route_training --verification $source --output-dir $copy
+python -B -m benchmarks.collect_bidirectional_route_training --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

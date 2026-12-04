@@ -256,3 +256,5 @@
 /reports/terminal_candidate_snapshots_9501_12000/terminal_candidates.jsonl -text
 /reports/locked_terminal_readout_12001_12050/traces/**/*.json whitespace=cr-at-eol
 /reports/locked_terminal_misses_12001_12050/traces/**/*.json whitespace=cr-at-eol
+/reports/bidirectional_route_training_12051_12550/route_signals.jsonl -text
+/reports/bidirectional_route_training_12051_12550/traces/**/*.json whitespace=cr-at-eol
