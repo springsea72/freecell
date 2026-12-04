@@ -47,9 +47,10 @@ def _inputs(proof, target):
     return source, cases, measured, runtime, reserved, {"verified_opening_opportunities": reference}
 
 
-def _capture(source, archived, measured, choices, runtime, target, *, audit):
+def _capture(source, archived, measured, choices, runtime, target, *, audit, paused=None):
     seed = archived["seed"]
-    paused = backup._prepare(choices, runtime, archived)
+    if paused is None:
+        paused = backup._prepare(choices, runtime, archived)
     records = promotion._capture(seed, choices, runtime, audit=audit)
     labels = measured["candidates"]
     if (measured["first"] != archived["first"] or measured["incumbent"] != archived["incumbent"]

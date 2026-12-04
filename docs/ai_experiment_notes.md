@@ -8071,6 +8071,36 @@ python -B -m benchmarks.measure_extended_opening_opportunities --compare-to "$co
 
 第三个交付后集中复跑新段成对训练标签、五段分流留出对照和新段八候选定额回查三个核验入口。校验 46 个不同的正式归档引用，清理 13 份与正式归档逐字节一致的复跑副本，其中含 8 条胜路。同步 README、实验记录和项目交接，维护计数归零。
 
+### 扩充后的晋级动作评分
+
+用五个 500 局发牌段轮流留出。逐局对齐 2,408 个 20 节点候选牌面与 910 节点独立定额标签。保护冻结首选，搭档读出按同一发牌内可解与未解候选的成对差训练。新段补充 28 个训练对，合计 180 个。四个原训练折重新拟合，各折参数与原报告一致，原 717 个实跑计划逐局复现。扩充对照沿用三个晋级位置、现行 120 节点终选与 910 节点终选续搜额度。8951–9000 与拟合及留出评估隔离。 [逐局晋级及终选结果](../reports/expanded_promotion_readouts_9501_12000/comparison.json)
+
+| 五段留出方案 | 晋级覆盖 | 整局解出 | 新段晋级覆盖 | 新段解出 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行搭档 | 13 | 7 | 1 | 1 |
+| 成对读出 | 18 | 8 | 4 | 2 |
+| 联合评分 | 18 | 4 | 2 | 0 |
+
+成对读出补回 10424、10734、11593，失去 9502、11181。9502 的胜步 4 未晋级。11181 仍覆盖胜步 19，终选改为未解的 32。联合评分失去 11164、11181、11511，三局仍有可解候选晋级。两种评分均未通过保住全部现行胜局并至少新增一局的启用条件，采用现行晋级。
+
+| 新段原晋级漏选局 | 成对读出 | 联合评分 |
+| --- | --- | --- |
+| 11538 | 胜步 13 晋级，终选 5 未解 | 无可解候选晋级 |
+| 11593 | 胜步 30 晋级并解出 | 无可解候选晋级 |
+| 11744 | 无可解候选晋级 | 无可解候选晋级 |
+| 11792 | 胜步 36 晋级，终选 13 未解 | 胜步 36 晋级，终选 13 未解 |
+
+独立复验重拟四个原折和五个扩充折，核对全部 301 个模型分支的 1,381 个实际晋级与终选计划。每局额度为 5,000 节点，报告和读出参数逐字节一致，674 项测试通过。 [独立复验](../reports/expanded_promotion_readouts_9501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/extended_opening_opportunities_11501_12000/verification.json'
+$control = 'reports/routed_promotion_readouts_9501_11500/verification.json'
+$primary = 'reports/expanded_promotion_readouts_9501_12000'
+$copy = 'reports/expanded_promotion_readouts_9501_12000_reproduction'
+python -B -m benchmarks.compare_expanded_promotion_readouts --verification $source --original-verification $control --output-dir $copy
+python -B -m benchmarks.compare_expanded_promotion_readouts --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
