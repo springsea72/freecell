@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "cold_shortlist_witnesses_reproduced": 34,
+  "legal_openings_reproduced": 585,
+  "minimum_traces_reproduced": 0,
+  "new_budget_results_reproduced": 898,
+  "observation_deals_used_for_fitting": false,
+  "observed_deals_reproduced": 17,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "4917e20704d802d2a62f36fcff9d94666f436c44e2805fc2d1bf261db127be2d",
+    "size_bytes": 510313
+  },
+  "reused_budget_results_verified": 272
+}

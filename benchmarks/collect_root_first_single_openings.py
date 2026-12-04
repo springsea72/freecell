@@ -95,11 +95,11 @@ def _archive_label(seed, choice, label, historical, *, audit, check_loss):
     return minimum, winner, None
 
 
-def _measure(choice, *, audit):
-    result, queue = solve_with_continuation(choice.board, OPENING_CAPS[0], PROBE_DEPTH, collapse_symmetries=True)
+def _measure(choice, *, audit, caps=OPENING_CAPS):
+    result, queue = solve_with_continuation(choice.board, caps[0], PROBE_DEPTH, collapse_symmetries=True)
     measurements = {}
-    for cap in OPENING_CAPS:
-        if cap > OPENING_CAPS[0] and result.reason == "max_nodes_exceeded":
+    for cap in caps:
+        if cap > caps[0] and result.reason == "max_nodes_exceeded":
             result = queue.resume(cap)
         if audit and result != solve(choice.board, cap, PROBE_DEPTH, collapse_symmetries=True):
             raise ValueError("a fresh opening at a fixed budget differs from its continued search")

@@ -8539,6 +8539,22 @@ python -B -m benchmarks.measure_locked_root_first_misses --verification $source 
 python -B -m benchmarks.measure_locked_root_first_misses --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 未解局的全部合法首步
+
+逐局枚举首步的真实着法坐标，沿用现行搜索顺序和首步深度，并在后续队列启用对称去重。这一步仍实跑同类其他坐标，以覆盖搜索顺序受牌面位置影响的可能性。记录着法的对称类、冻结动作排名、冻结价值排名和融合排名。所有发牌继续作为观察资料。 [逐着法结果](../reports/locked_root_first_all_openings_12551_12600/comparison.json)
+
+17 局共有 585 个合法首步，分属 177 个对称类。沿用 136 个原名单着法的两个已核验结果。新增实跑的 449 个着法中，330 个与名单内着法同类，119 个分属 41 个名单外的对称类。900 和 910 节点两档均无可解着法。12551 的 36 个合法首步均未解，名单外的对称类为 3、4、10、12，包含 16 个实际着法。 [全部额度与对称类汇总](../reports/locked_root_first_all_openings_12551_12600/comparison.json)
+
+两次采集与独立冷跑的报告逐字节一致。复验重跑了 898 个新增定额结果，逐条核对沿用的 272 个结果，并每局选一个原名单着法在两档重新实跑。另用两个历史胜路复核跨过 900 节点时的最小获胜上限，678 项测试通过。 [独立核验](../reports/locked_root_first_all_openings_12551_12600/verification.json)
+
+~~~powershell
+$source = 'reports/locked_root_first_misses_12551_12600/verification.json'
+$primary = 'reports/locked_root_first_all_openings_12551_12600'
+$copy = 'reports/locked_root_first_all_openings_12551_12600_reproduction'
+python -B -m benchmarks.measure_locked_root_first_all_openings --verification $source --output-dir $copy
+python -B -m benchmarks.measure_locked_root_first_all_openings --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
