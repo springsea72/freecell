@@ -27,6 +27,7 @@ root_reader = paired.root_features
 METHODS = {"stats_scalar": (root_reader.STATS, panels.SCALAR), "stats_encoded": (root_reader.STATS, panels.ENCODED),
            "queue_scalar": (root_reader.QUEUE, panels.SCALAR), "queue_encoded": (root_reader.QUEUE, panels.ENCODED)}
 CONTROL, RETURN, MODEL, LOCK = "direct_root", "paid_root", "model", "readouts.json"
+PREVIEW_RETURN = "preview_root"
 SETTINGS = {"methods": {name: list(features) for name, features in METHODS.items()},
             "root_features": root_reader.SETTINGS, "opening_fit": panels.SETTINGS["optimizer"],
             "root_targets": "prefer_direct_root_on_incumbent_wins_else_probe_if_any_model_plan_solves",
@@ -181,7 +182,8 @@ def _decision(case, score, proposal, fit):
             "post_score": value, "panel_index": index, "finalists": case["panels"][index]}
 
 
-def _live_probe(seed, choices, runtime, observed, models, records, case, *, audit, evaluate_post=None):
+def _live_probe(seed, choices, runtime, observed, models, records, case, *, audit, evaluate_post=None,
+                preview_depth=None, evaluate_preview=None):
     _, (value, torch, heads), readout = runtime
     chosen = None
 
@@ -218,10 +220,17 @@ def _live_probe(seed, choices, runtime, observed, models, records, case, *, audi
     def early(probes):
         return score_pending_openings_with_readout([probe.pending for probe in probes], value, torch, readout)
 
+    def preview(limit, probes, spent, expanded):
+        signal = paired.first_probe._signals(seed, choices, (probes, spent, expanded), runtime, audit=False)
+        for name, fit in models.items():
+            evaluate_preview(name, fit, records[name], {"nodes_per_opening": limit, **signal})
+        return records[next(iter(models))]["route"] != PREVIEW_RETURN
+
     return search_opening_probes((choice.board for choice in choices), lambda _stage, nodes: score_pending_openings(nodes, value, torch),
                                  advance=3, second_probe_nodes=paired.diagnosis.LATE, finalist_score_at=paired.checkpoint.FINALIST_CAP,
                                  promote_finalists=promote, finalist_scorer=early, combine_finalist_scores=score_joint_opening_finalists,
-                                 continue_after_first_probe=select)
+                                 continue_after_first_probe=select, preview_nodes=(preview_depth,) if preview_depth is not None else (),
+                                 continue_after_preview=preview if preview_depth is not None else None)
 
 
 def _bind_outcome(actual, expected, source, scratch, target):
@@ -244,17 +253,17 @@ def _bind_outcome(actual, expected, source, scratch, target):
 
 
 def _replay(case, archived, entry, fits, records, runtime, source, scratch, target, *, audit,
-            validate_entry=None, evaluate_post=None, verify_controls=False):
+            validate_entry=None, evaluate_post=None, verify_controls=False, evaluate_preview=None, preview_source=None):
     seed = case["seed"]
     signatures = {}
     for name, record in records.items():
         if record["route"] != CONTROL or verify_controls:
-            signatures.setdefault((record["route"], record.get("panel_index")), []).append(name)
+            signatures.setdefault((record["route"], record.get("panel_index"), record.get("preview_depth")), []).append(name)
     if not signatures:
         return []
     _, (value, torch, _), _ = runtime
     results = []
-    for (route, index), names in signatures.items():
+    for (route, index, preview_depth), names in signatures.items():
         board, stats, pauses = FreeCellGame(seed=seed), FoundationStats(), []
         first, queue = solve_with_continuation(board, FIRST_STAGE_NODES, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats,
                                                on_pause=pauses.append, pause_frontier_limit=root_reader.COUNT)
@@ -276,14 +285,20 @@ def _replay(case, archived, entry, fits, records, runtime, source, scratch, targ
         if route != CONTROL:
             choices = paired.promotion._choices(seed, runtime)
             search = _live_probe(seed, choices, runtime, {**archived, "root_stats": live_entry[root_reader.STATS][seed]},
-                                 {name: fits[name] for name in names}, records, case, audit=audit, evaluate_post=evaluate_post)
-        if route in (CONTROL, RETURN):
+                                 {name: fits[name] for name in names}, records, case, audit=audit, evaluate_post=evaluate_post,
+                                 preview_depth=preview_depth, evaluate_preview=evaluate_preview)
+        if route in (CONTROL, RETURN, PREVIEW_RETURN):
             spent = expanded_probes = 0
             arm = "direct"
             if route == RETURN:
                 if search.phase != "first_probe_stop" or search.spent != paired.first_probe.FIRST_PROBE_ALLOCATION:
                     raise ValueError("the root return did not pay exactly for its eight probes")
                 spent, expanded_probes, arm = search.spent, search.expanded, "after_20"
+            elif route == PREVIEW_RETURN:
+                if (search.phase != "preview_probe_stop" or search.limit != preview_depth
+                        or search.spent != preview_depth * paired.OPENING_CANDIDATE_LIMIT):
+                    raise ValueError("the root return did not pay exactly for its eight preview probes")
+                spent, expanded_probes, arm = search.spent, search.expanded, f"after_{preview_depth}"
             cap = paired.TOTAL - spent
             terminal = queue.resume(cap, on_pause=None)
             expanded = terminal.expanded_nodes + expanded_probes
@@ -300,10 +315,13 @@ def _replay(case, archived, entry, fits, records, runtime, source, scratch, targ
             expected = case["row"]["model"] if index == 0 else case["row"]["replacements"][index-1]
             if actual["finalists"] != case["panels"][index][:len(actual["finalists"])]:
                 raise ValueError("the physical model probes did not use the chosen panel")
-        result = _bind_outcome(actual, expected, source, scratch, target)
+        result = _bind_outcome(actual, expected, preview_source if route == PREVIEW_RETURN else source, scratch, target)
         if any(records[name]["solved"] != result["outcome"]["solved"] for name in names):
             raise ValueError("the archived plan label disagreed with the live 5,000-node result")
-        results.append({"methods": names, "route": route, "panel_index": index, "result": result})
+        item = {"methods": names, "route": route, "panel_index": index, "result": result}
+        if preview_depth is not None:
+            item["preview_depth"] = preview_depth
+        results.append(item)
     return results
 
 
