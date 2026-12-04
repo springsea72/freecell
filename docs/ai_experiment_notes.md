@@ -8022,6 +8022,29 @@ python -B -m benchmarks.collect_finalist_route_training --verification $source -
 python -B -m benchmarks.collect_finalist_route_training --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 晋级后分流门槛的五段留出
+
+把 11501–12000 的 62 个新模型分支并入 9501–11500 的 239 个旧模型分支。先重拟原四折对照，逐折确认参数、归一化、门槛、逐局决策和实际续搜结果复现。扩充后按五个 500 局发牌段轮流留出，每折只在其余段拟合评分、选择门槛。原四段各自留出时可以使用新段，新段留出时只使用原四段。8951–9000 与所有拟合和评分隔离。 [逐局结果与拟合选项](../reports/expanded_finalist_route_gates_9501_12000/comparison.json)
+
+| 方案 | 原四段拟合的折外胜局 | 扩充拟合后原四段胜局 | 新段折外胜局 | 五段合计 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行策略 | 6 | 6 | 1 | 7 |
+| 20 节点分差 | 9 | 7 | 1 | 8 |
+| 加 40 节点分差 | 7 | 6 | 0 | 6 |
+| 再加两档搜索进展 | 7 | 6 | 1 | 7 |
+
+20 节点分差组新增 9773、10289、11660，失去 10405、11511。40 节点分差组新增 9773、10289、10953。搜索进展组另新增 11660，两组均失去 9670、10405、10588、11511。各组均误切 10405 与新段的 11511，未达到保住全部现行胜局并至少新增一局的启用条件。
+
+在实时分流点复算原四段和扩充后的评分，合并同一发牌的相同路线，共实跑 519 个计划，其中继续模型 301 个、切回原队列 218 个。两条路线的整局额度均为 5,000 节点。独立复拟原四折和扩充五折，用定额搜索核对这些计划，报告与参数逐字节一致。674 项测试通过。 [独立复验](../reports/expanded_finalist_route_gates_9501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_route_training_11501_12000/verification.json'
+$primary = 'reports/expanded_finalist_route_gates_9501_12000'
+$copy = 'reports/expanded_finalist_route_gates_9501_12000_reproduction'
+python -B -m benchmarks.compare_expanded_finalist_route_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_expanded_finalist_route_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
