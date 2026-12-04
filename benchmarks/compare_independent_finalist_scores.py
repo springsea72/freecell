@@ -150,7 +150,7 @@ def _training_rows(groups, known, routes, runtimes, reference):
     return all_rows
 
 
-def _live(choices, runtime, outcomes, readout, margin, *, gated):
+def _live(choices, runtime, outcomes, readout, margin, *, gated, correction=None):
     _, (value, torch, heads), terminal_readout = runtime
     independent = {}
 
@@ -163,11 +163,15 @@ def _live(choices, runtime, outcomes, readout, margin, *, gated):
         nodes = [attempt.pending for attempt in pending]
         if readout is not None:
             independent["40"] = [score_pending_openings_with_readout([node], value, torch, terminal_readout)[0] for node in nodes]
+            if correction is not None:
+                independent["early_nodes"] = nodes
         return score_pending_openings_with_readout(nodes, value, torch, terminal_readout)
 
     def frozen(stage, nodes):
         if readout is not None and stage == 120:
             independent["120"] = [score_pending_openings([node], value, torch)[0] for node in nodes]
+            if correction is not None:
+                independent["late_nodes"] = nodes
         return score_pending_openings(nodes, value, torch)
 
     def combine(positions, earlier, later):
@@ -175,6 +179,9 @@ def _live(choices, runtime, outcomes, readout, margin, *, gated):
         if readout is None:
             return baseline
         scores = _scores(readout, dict(zip(positions, zip(independent["40"], independent["120"], strict=True), strict=True)))
+        if correction is not None:
+            for position, delta in zip(positions, correction(independent["early_nodes"], independent["late_nodes"]), strict=True):
+                scores[position] += delta
         candidate = max(scores, key=lambda p: (scores[p], -p))
         incumbent = positions[max(range(len(baseline)), key=baseline.__getitem__)]
         gap = scores[candidate] - scores[incumbent]

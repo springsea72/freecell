@@ -7555,6 +7555,35 @@ python -B -m benchmarks.compare_independent_finalist_scores --verification $sour
 python -B -m benchmarks.compare_independent_finalist_scores --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 增补训练发牌后的终选牌面校正
+
+固定现行八候选、三晋级、终选累计 910 节点及整局 5,000 节点。评分以每折已核验的八候选独立组合分值为共同起点，再用 120 与 40 节点的牌面编码差学习无偏置的线性校正。两个校正头分别使用历史发牌及加入 9001–9500 的发牌拟合。同局胜负对按发牌等权。两种校正的改选门槛在相同的完整训练折上校准，以便比较增加校正训练数据的影响。 [逐局终选与分流](../reports/augmented_terminal_corrections_8101_9500/comparison.json)
+
+两种训练范围预测相同的 350 个折外暂停，对照现行联合名次和单独使用起始分值的门槛方案。先根据折外是否保住现有胜局并新增胜局锁定配置，再实跑 77 个已观察暂停。8951–9000 继续预留。 [校正权重和锁定记录](../reports/augmented_terminal_corrections_8101_9500/terminal_corrections.json)
+
+| 方案 | 350 个训练暂停的折外模型胜局 | 77 个观察暂停的模型胜局 | 观察整局胜局 |
+| --- | ---: | ---: | ---: |
+| 现行联合名次 | 5 | 4 | 9 |
+| 独立起始分值，按门槛改选 | 6 | 3 | 8 |
+| 历史校正，直接终选 | 5 | 3 | 8 |
+| 历史校正，按门槛改选 | 4 | 4 | 9 |
+| 增补校正，直接终选 | 6 | 5 | 9 |
+| 增补校正，按门槛改选 | 4 | 5 | 9 |
+
+增补校正直接终选时，折外补回 8250、8552、9120，丢掉 8623、9383。加上门槛后仍丢掉原模型分支能解出的 9383。两种校正均未通过折外验收，观察前锁定现行终选。
+
+观察中，增补校正分别选中 8830 的 13 和 8840 的 16，并保住历史校正直接改选时丢掉的 8762。增补方案仍丢掉 8863、8932，因此整局胜局合计和现行相同。它新增的另一个模型胜局 8808 已由现行分流的原队列解出。现行终选继续使用。
+
+独立核验复拟合四折并实跑 2,100 个训练开局和 462 个观察开局，对照和锁定权重逐字节一致。669 项测试通过。 [独立核验](../reports/augmented_terminal_corrections_8101_9500/verification.json)
+
+~~~powershell
+$source = 'reports/independent_finalist_scores_8101_9500/verification.json'
+$primary = 'reports/augmented_terminal_corrections_8101_9500'
+$copy = 'reports/augmented_terminal_corrections_8101_9500_reproduction'
+python -B -m benchmarks.compare_augmented_terminal_corrections --verification $source --output-dir $copy
+python -B -m benchmarks.compare_augmented_terminal_corrections --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
