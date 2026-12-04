@@ -7745,6 +7745,30 @@ python -B -m benchmarks.measure_routed_opening_opportunities --verification $sou
 python -B -m benchmarks.measure_routed_opening_opportunities --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 用八候选胜负训练晋级评分
+
+沿用 9501–11500 的四个训练段和 239 个实际模型分支。逐局复现八候选的 20 节点暂停牌面，使用已核验的累计 910 节点胜负标注。配对训练保留冻结首名，其余候选按同局胜负配对，有胜负对的发牌等权。共有 1,912 个暂停和 152 对胜负。每折只用其余三个发牌段拟合线性评分，在留出段实跑三晋级、现行 40 和 120 节点联合终选与 910 节点续搜；整局上限为 5,000 节点。联合方法用现行与新评分的名次合并选择两个搭档。 [折外实跑和训练配置](../reports/routed_promotion_readouts_9501_11500/comparison.json)
+
+| 晋级评分 | 有可解首步晋级 | 整局解出 | 新增胜局 | 损失胜局 |
+| --- | ---: | ---: | --- | --- |
+| 现行搭档评分 | 12 | 6 | 无 | 无 |
+| 20 节点配对评分 | 12 | 6 | 10035、10424 | 9502、11181 |
+| 现行与配对名次联合 | 15 | 5 | 11112 | 11164、11181 |
+
+配对评分让 10035 的可解坐标 31 晋级并解出。10424 的胜步 16 原已晋级，更换搭档后被终选选中。联合评分让 11112 的胜步 31 晋级并解出，也让 11164 在可解坐标 18 仍晋级时改选到未解的 6。11181 的两种训练方案都保留了可解坐标 19，却选中未解的 32。两项训练都未达到保住现行全部胜局并增加整局胜数的门槛，后续评估需同时核对晋级名单及随之改变的终选。
+
+独立核验用定额搜索复现 1,912 个候选暂停和四折训练，实跑 717 个晋级与终选方案，核对定额终选与已核验胜路。两份产物及独立重建逐字节一致，669 项测试通过。8951–9000 按发牌与本批训练隔离。 [独立核验](../reports/routed_promotion_readouts_9501_11500/verification.json)
+
+集中维护复跑独立 50 局、分流与晋级回查、20 节点晋级评分三个核验入口。校验 90 个不同的归档文件引用，清理与正式归档逐字节一致的 66 份复跑副本，其中含 61 条胜路。
+
+~~~powershell
+$source = 'reports/routed_opening_opportunities_9501_11500/verification.json'
+$primary = 'reports/routed_promotion_readouts_9501_11500'
+$copy = 'reports/routed_promotion_readouts_9501_11500_reproduction'
+python -B -m benchmarks.compare_routed_promotion_readouts --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_promotion_readouts --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

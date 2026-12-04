@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "candidate_probes_reproduced": 1912,
+  "held_out_blocks_reproduced": 4,
+  "live_promotion_and_terminal_trials_reproduced": 717,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "0c95e1a5519e7e29670daf57b7d64c4dfed956a7a73e40f7c798f92f51b52321",
+    "size_bytes": 461730
+  },
+  "training_reservation_disjointness_verified": true
+}

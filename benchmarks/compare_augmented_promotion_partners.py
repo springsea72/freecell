@@ -136,7 +136,7 @@ def _partners(group, baseline):
     return [row for row in group if row["index"] != lead]
 
 
-def _trial(choices, runtime, method, coefficients, outcomes, *, finalists=None):
+def _trial_search(choices, runtime, method, coefficients, *, finalists=None):
     _, (value, torch, heads), readout = runtime
     if method == CONTROL or finalists is not None:
         positions = None
@@ -168,7 +168,11 @@ def _trial(choices, runtime, method, coefficients, outcomes, *, finalists=None):
             return search_opening_probes(boards, score, advance=staged.WIDTH, promote_finalists=promote, finalist_scorer=early,
                                          second_probe_nodes=120, finalist_score_at=40, combine_finalist_scores=score_joint_opening_finalists)
 
-    search = run((choice.board for choice in choices), lambda _stage, pending: score_pending_openings(pending, value, torch))
+    return run((choice.board for choice in choices), lambda _stage, pending: score_pending_openings(pending, value, torch))
+
+
+def _trial(choices, runtime, method, coefficients, outcomes, *, finalists=None):
+    search = _trial_search(choices, runtime, method, coefficients, finalists=finalists)
     probes = collection.splits._describe_probes(choices, search)
     finalists = [item["opening_index"] for item in probes["second_attempts"]]
     selected = probes["selected_index"]
