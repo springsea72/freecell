@@ -8045,6 +8045,32 @@ python -B -m benchmarks.compare_expanded_finalist_route_gates --verification $so
 python -B -m benchmarks.compare_expanded_finalist_route_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 新段入围首步的定额回查
+
+在 11501–12000 的 62 个实际模型分支中，逐局复现八个首档候选、三条晋级队列在 40 节点的牌面、120 节点终选及原有模型选步。把八个候选从首步落子后的牌面各自独立搜到 910 节点，给 496 个候选标注定额胜负。使用已归档的原队列累计 4,780 节点结果，与每个发牌的候选胜负配对。8951–9000 与训练隔离。 [逐局定额标签与数据来源](../reports/extended_opening_opportunities_11501_12000/comparison.json)
+
+| 含可解候选的发牌 | 910 节点内可解的首步坐标 | 现行结果 |
+| --- | --- | --- |
+| 11511 | 30 | 晋级并解出 |
+| 11538 | 13 | 漏在晋级前 |
+| 11593 | 30、25 | 漏在晋级前 |
+| 11744 | 36 | 漏在晋级前 |
+| 11792 | 36 | 漏在晋级前 |
+
+共六个可解候选，分布在五局。现行晋级覆盖其中一局，终选也解出这局。另四局的原队列也未解。11570、11660 仍为原队列独赢，两局在八个候选中均无 910 节点胜路。其余 55 局的原队列和八个候选均未解。合并原四段后共有 2,408 个候选标签、45 个可解候选，覆盖 301 个模型分支中的 29 局。现行解出其中 7 局，16 局有可解候选但均未晋级，6 局的可解候选已晋级但未终选。
+
+独立复验用 186 条留存晋级队列和 310 条重新起搜的未晋级队列对照各自的定额结果，并重搜 62 条原队列。复用原有的 11511 模型胜路，新增五条胜路逐步回放。报告和胜路与独立重建逐字节一致，674 项测试通过。 [独立复验](../reports/extended_opening_opportunities_11501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/expanded_finalist_route_gates_9501_12000/verification.json'
+$primary = 'reports/extended_opening_opportunities_11501_12000'
+$copy = 'reports/extended_opening_opportunities_11501_12000_reproduction'
+python -B -m benchmarks.measure_extended_opening_opportunities --verification $source --output-dir $copy
+python -B -m benchmarks.measure_extended_opening_opportunities --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付后集中复跑新段成对训练标签、五段分流留出对照和新段八候选定额回查三个核验入口。校验 46 个不同的正式归档引用，清理 13 份与正式归档逐字节一致的复跑副本，其中含 8 条胜路。同步 README、实验记录和项目交接，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
