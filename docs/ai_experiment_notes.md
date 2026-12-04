@@ -8713,6 +8713,24 @@ python -B -m benchmarks.compare_locked_shared_first_probe_model_gates --verifica
 python -B -m benchmarks.compare_locked_shared_first_probe_model_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 共享首步门槛切换后的六个未解局
+
+按 50 局报告锁定六个切换局，逐局复跑现行与锁定路线，再用原八个候选首步分别核对 910、1,110 和 1,250 节点的固定额度结果。三档均采用默认搜索顺序，单个候选的额度只计其自身队列。910 节点对应现行终选，1,110 节点对应共享探测后的续跑，1,250 节点对应探测前将首阶段的余额全给一个队列。逐一重放最小额度胜路，核对八个首步的原始着法、对称类、20 节点分数和排序。本次发牌保留为观察集。
+
+48 个候选在 910 节点内均未解。1,110 和 1,250 节点解出同样的两个首步。12691 的首步 32 最少需要 962 节点，12695 的首步 29 最少需要 1,048 节点；冻结价值把它们都排在第六位。12695 的现行终选本来就是首步 29，在 910 节点内未解，锁定方案改选首步 20。另四局的八个候选在 1,250 节点内均未解，名单外着法待测。 [逐局预算与胜路](../reports/locked_shared_first_probe_misses_12651_12700/comparison.json)
+
+独立冷跑核对了 144 个定额结果、12 个现行及锁定路线结果和两条最小额度胜路。报告与胜路在两次实跑和独立冷跑中逐字节一致，680 项测试通过。 [独立核验](../reports/locked_shared_first_probe_misses_12651_12700/verification.json)
+
+第三个交付后的集中维护复跑了六段门槛对照、50 局独立对照和六局诊断的核验入口。校验 96 个不同的正式归档引用，回放 85 条胜路。逐文件对比后清理三个重复复跑目录，共 41 个文件。README、实验记录和项目交接已同步，维护计数归零。
+
+~~~powershell
+$source = 'reports/locked_shared_first_probe_model_gates_12651_12700/verification.json'
+$primary = 'reports/locked_shared_first_probe_misses_12651_12700'
+$copy = 'reports/locked_shared_first_probe_misses_12651_12700_reproduction'
+python -B -m benchmarks.measure_locked_shared_first_probe_misses --verification $source --output-dir $copy
+python -B -m benchmarks.measure_locked_shared_first_probe_misses --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

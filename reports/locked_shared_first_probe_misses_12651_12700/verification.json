@@ -1,0 +1,13 @@
+{
+  "actual_route_results_bound": 12,
+  "byte_identical_reproduction": true,
+  "capped_openings_cold_checked": 144,
+  "minimum_winning_traces_reproduced": 2,
+  "observation_deals_used_for_fitting": false,
+  "observed_deals_reproduced": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "05b0463d7ec47bf5eb6845860ea41f0c1e2786694558dbd07fa7aeeadd3d5844",
+    "size_bytes": 59910
+  }
+}

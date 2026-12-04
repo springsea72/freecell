@@ -271,3 +271,5 @@
 /reports/full_budget_opening_transfer_12601_12650/traces/**/*.json whitespace=cr-at-eol
 /reports/full_budget_model_openings_9501_12550/*.jsonl -text
 /reports/full_budget_model_openings_9501_12550/traces/**/*.json whitespace=cr-at-eol
+/reports/locked_shared_first_probe_model_gates_12651_12700/traces/**/*.json whitespace=cr-at-eol
+/reports/locked_shared_first_probe_misses_12651_12700/traces/**/*.json whitespace=cr-at-eol
