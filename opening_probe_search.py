@@ -113,7 +113,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
                           combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None,
                           pause_at_finalists=False, continue_after_first_probe=None, continue_after_finalist_probe=None,
-                          preview_nodes=(), continue_after_preview=None):
+                          preview_nodes=(), continue_after_preview=None, select_after_first_probe=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -134,6 +134,9 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     continue_after_first_probe receives the scored probes in shortlist order,
     allocated nodes and expanded nodes. Returning false stops before promotion.
     Returning true continues with the same live queues.
+    select_after_first_probe receives those same observations and can name a
+    pending shortlist position to resume with the remaining budget. Returning
+    None keeps the ordinary promotion and finalist probes.
     With preview_nodes, bring every opening to each smaller limit before the
     ordinary first probe. At each preview, continue_after_preview receives the
     limit, scored probes in shortlist order, allocated nodes and expanded nodes.
@@ -238,6 +241,22 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     ranked = _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)
     if continue_after_first_probe is not None and not continue_after_first_probe(tuple(first), spent, expanded):
         return OpeningProbeSearch(first, second, "first_probe_stop", None, first_probe_nodes, None, spent, expanded)
+    if select_after_first_probe is not None:
+        position = select_after_first_probe(tuple(first), spent, expanded)
+        if position is not None:
+            if type(position) is not int or not any(probe.position == position for probe in ranked):
+                raise ValueError("the first-probe selection must identify a pending shortlist position")
+            queue, _ = searches[position]
+            limit = first_probe_nodes + fallback_nodes - spent
+            result = queue.resume(limit, cancel_requested=cancel_requested, on_pause=None)
+            expanded += result.expanded_nodes - first[position].result.expanded_nodes
+            phase = "cancelled" if result.reason == "cancelled" else "first_probe_continuation"
+            continuation = queue if retain_continuation and result.reason == "max_nodes_exceeded" else None
+            unpromoted = {}
+            if retain_unpromoted and result.reason == "max_nodes_exceeded":
+                unpromoted = {probe.position: searches[probe.position][0] for probe in ranked if probe.position != position}
+            return OpeningProbeSearch(first, second, phase, position, limit, result, fallback_nodes, expanded,
+                                      continuation=continuation, unpromoted_continuations=unpromoted)
     promoted = ranked[:width]
     if promote_finalists is not None:
         promoted = list(promote_finalists(tuple(ranked), width))

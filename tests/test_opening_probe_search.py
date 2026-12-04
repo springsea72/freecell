@@ -130,6 +130,27 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         self.assertEqual(ordinary, continued)
         self.assertEqual(len(self.children), start.call_count)
 
+    def test_first_probe_selection_resumes_one_original_queue_with_the_balance(self):
+        with patch("opening_probe_search.solve_with_continuation", wraps=solve_with_continuation) as start:
+            result = search_opening_probes(self.children, self._score, select_after_first_probe=lambda *_args: 0,
+                                           retain_continuation=True, retain_unpromoted=True)
+        self.assertEqual(8, start.call_count)
+        self.assertEqual(("first_probe_continuation", 0, 1110, 1250, []),
+                         (result.phase, result.chosen, result.limit, result.spent, result.second))
+        self.assertEqual(solve(self.children[0], 1110, PROBE_DEPTH, collapse_symmetries=True), result.result)
+        self.assertEqual(result.result.expanded_nodes + sum(probe.result.expanded_nodes for probe in result.first[1:]),
+                         result.expanded)
+        self.assertIsNotNone(result.continuation)
+        self.assertEqual(set(range(1, 8)), result.unpromoted_continuations.keys())
+
+    def test_first_probe_selection_can_keep_promotion_or_reject_an_invalid_position(self):
+        ordinary = search_opening_probes(self.children, self._score)
+        self.assertEqual(ordinary, search_opening_probes(self.children, self._score,
+                                                        select_after_first_probe=lambda *_args: None))
+        for position in (True, -1, 8):
+            with self.subTest(position=position), self.assertRaisesRegex(ValueError, "pending shortlist position"):
+                search_opening_probes(self.children, self._score, select_after_first_probe=lambda *_args: position)
+
     def test_two_previews_resume_the_same_first_probe_queues(self):
         snapshots = []
 

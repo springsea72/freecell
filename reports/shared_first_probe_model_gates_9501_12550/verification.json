@@ -1,0 +1,18 @@
+{
+  "byte_identical_reproduction": true,
+  "first_probes_cold_checked": 2856,
+  "held_out_model_routes_reproduced": 357,
+  "inner_blocks_reproduced": 30,
+  "live_plans_reproduced": 895,
+  "locked": "shared_frozen_value",
+  "outer_blocks_reproduced": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b8ce72af20ef5ce3c95317a9d8298b136b8d2d51d7094ae2147503eec3711bf4",
+    "size_bytes": 1793040
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "shared_continuations_cold_checked": 439,
+  "training_reservation_disjointness_verified": true,
+  "unprobed_switches_cold_checked": 118
+}

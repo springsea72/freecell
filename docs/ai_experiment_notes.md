@@ -8662,6 +8662,32 @@ python -B -m benchmarks.compare_full_budget_model_opening_gates --verification $
 python -B -m benchmarks.compare_full_budget_model_opening_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 共享首步探测后的模型分支切换
+
+沿用六段中 357 个现行模型分支。所有八个候选首步先各探测到 20 节点，合计占用 160 节点。此时可以按现行顺序晋级和终选，也可以让一个原队列直接占用剩余的 1,090 节点，使这个队列累计达到 1,110 节点。加上 3,750 节点的首阶段，两条路线共用 5,000 节点整局上限。以已验收的最小胜路额度核对 1,110 节点标签。
+
+对照 20 节点冻结价值，以及从冻结价值头初始化、按局比较胜负首步的线性读出。两个切换门槛都使用实际留出的首选与现行结果，输入为首阶段收牌进度、20 节点冻结分数及首选位置。外折整段留出，五个训练段再逐段内留出；门槛用内留出的路线胜负拟合和定阈。另实跑上轮探索后固定的冻结融合与冻结价值一致规则；一致时在任何首步探测前将 1,250 节点给共同的首选。同一批发牌上的这条对照是探索结果的实跑复核。12651–12700 保留为后续独立发牌。
+
+| 策略 | 改路 | 新增胜局 | 丢失现行胜局 |
+| --- | ---: | ---: | ---: |
+| 20 节点冻结价值与切换门槛 | 269 | 14 | 0 |
+| 20 节点成对价值与切换门槛 | 294 | 17 | 2 |
+| 探测前两个冻结首选一致 | 118 | 9 | 0 |
+
+1,110 节点覆盖 80 个现行未解局。两种 20 节点评分在 168 局选了不同首步。冻结价值在 9501–10000 这一外折的训练样本没有出现会丢失现行胜局的案例，门槛按规则全部沿用现行路线。成对价值的门槛丢失 9502 和 10405。冻结价值是唯一入围的共享探测方案，按六段留出首选拟合并锁定门槛，阈值为 `-0.48301684856414795`，包含八项进度与分数输入。 [逐局选择和预算](../reports/shared_first_probe_model_gates_9501_12550/comparison.json) [拟合分组与锁定系数](../reports/shared_first_probe_model_gates_9501_12550/readouts.json)
+
+12270 的两个 20 节点评分都把唯一可解的首步 27 排在首位，最小额度为 691 节点。两种门槛在该外折均沿用现行晋级和终选，实跑仍通过首步 27 解出。探测前的冻结融合选择 27，冻结价值选择 1，一致规则也沿用现行路线。
+
+两次实跑重现 895 条整局计划，包括 338 条现行路线、439 条共享探测后续跑和 118 条探测前切换。从导出的系数恢复六段各一个代表局，复现全部选择和门槛分数。另逐条回放了 48 条不同的归档胜路，680 项测试通过。 [独立冷跑核验](../reports/shared_first_probe_model_gates_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/full_budget_model_opening_gates_9501_12550/verification.json'
+$primary = 'reports/shared_first_probe_model_gates_9501_12550'
+$copy = 'reports/shared_first_probe_model_gates_9501_12550_reproduction'
+python -B -m benchmarks.compare_shared_first_probe_model_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_shared_first_probe_model_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
