@@ -246,3 +246,5 @@
 /reports/model_to_root_gate_fits_9501_11500/first_pause_snapshots.jsonl -text
 /reports/model_to_root_split_limits_9501_11500/traces/**/*.json whitespace=cr-at-eol
 /reports/model_to_root_progress_9501_11500/first_stage_progress.jsonl -text
+/reports/first_probe_route_choice_9501_11500/first_probe_signals.jsonl -text
+/reports/first_probe_route_choice_9501_11500/traces/**/*.json whitespace=cr-at-eol

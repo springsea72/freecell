@@ -112,7 +112,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
                           combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None,
-                          pause_at_finalists=False):
+                          pause_at_finalists=False, continue_after_first_probe=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -128,6 +128,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     and need not be used for the later finalist decision.
     With pause_at_finalists, return the ranked winner and all live finalist
     queues before spending any of the remaining continuation budget.
+    After every first probe has completed without a win or cancellation,
+    continue_after_first_probe receives the scored probes in shortlist order,
+    allocated nodes and expanded nodes. Returning false stops before promotion.
+    Returning true continues with the same live queues.
     """
     if type(advance) is not int or not 1 <= advance <= OPENING_CANDIDATE_LIMIT:
         raise ValueError("the number of finalists must fit the opening shortlist")
@@ -184,6 +188,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
             return OpeningProbeSearch(first, second, phase, position, first_probe_nodes, result, spent, expanded)
 
     ranked = _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)
+    if continue_after_first_probe is not None and not continue_after_first_probe(tuple(first), spent, expanded):
+        return OpeningProbeSearch(first, second, "first_probe_stop", None, first_probe_nodes, None, spent, expanded)
     promoted = ranked[:width]
     if promote_finalists is not None:
         promoted = list(promote_finalists(tuple(ranked), width))

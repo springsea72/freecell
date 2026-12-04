@@ -7898,6 +7898,32 @@ python -B -m benchmarks.compare_model_to_root_progress --verification $source --
 python -B -m benchmarks.compare_model_to_root_progress --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 模型首档后的分流决策点
+
+在现行首轮 3,750 节点暂停保留原队列。八个模型候选各探测 20 节点并完成首档评分后，入口允许在晋级前作决定。继续走模型时，使用同一次调用保留的八条队列进行原三晋级、终选和续搜，模型分支仍共用 1,250 节点。选择原队列时，模型调用在晋级前结束，已用的 160 节点计入整局额度，原队列续至累计 4,840 节点。该实验分别实跑两个选择，提供后续拟合所需的首档信号。 [逐局路径、预算及首档信号](../reports/first_probe_route_choice_9501_11500/comparison.json)
+
+| 9501–11500 训练段 | 实际模型分支 | 继续模型解出 | 扣除首档探测后切回原队列解出 |
+| --- | ---: | ---: | ---: |
+| 9501–10000 | 65 | 2 | 3 |
+| 10001–10500 | 48 | 1 | 1 |
+| 10501–11000 | 58 | 1 | 2 |
+| 11001–11500 | 68 | 2 | 1 |
+| 合计 | 239 | 6 | 7 |
+
+继续模型的晋级、终选、队列结果及预算和现行入口逐局一致。切回原队列保住此前 7 个独赢局的胜路。最接近 4,840 节点上限的 9790 最少需要 4,766 节点，留有 74 节点。两条路径各自的独赢发牌与原 5,000 节点双路独立试跑相同，给后续分流拟合提供 7 个可切回、6 个应继续模型的独赢标签。8951–9000 与本批训练资料隔离。
+
+独立核验重跑 239 个模型续搜和 239 个扣费后的原队列续搜，并用独立定额搜索核对 1,912 个首档探测。两份对照、信号文件、独立重建和 7 条新归档原队列胜路逐字节一致。671 项测试通过，其中新增两项分别覆盖决定停止和继续时不重新开队列。 [独立核验](../reports/first_probe_route_choice_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/model_to_root_progress_9501_11500/verification.json'
+$primary = 'reports/first_probe_route_choice_9501_11500'
+$copy = 'reports/first_probe_route_choice_9501_11500_reproduction'
+python -B -m benchmarks.verify_first_probe_route_choice --verification $source --output-dir $copy
+python -B -m benchmarks.verify_first_probe_route_choice --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付后的集中维护复跑了原队列先试的临界额度、首轮搜索进展和模型首档分流的三个核验入口。校验 39 个不同的正式归档文件引用，清理 20 份与正式归档逐字节一致的复跑副本，其中含 14 条胜路。同步 README 和项目交接，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -83,11 +83,36 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 13 if suit is Suit.SPADES else 14)]
                             for suit in Suit}
 
-        def unexpected(_first):
+        def unexpected(*_args):
             self.fail("an early win should not require a finalist")
 
-        result = search_opening_probes((child,), self._score, preferred_finalist=unexpected)
+        result = search_opening_probes((child,), self._score, preferred_finalist=unexpected,
+                                       continue_after_first_probe=unexpected)
         self.assertEqual(("first_probe_win", 0, FIRST_PROBE_NODES), (result.phase, result.chosen, result.limit))
+
+    def test_first_probe_decision_can_stop_before_promotion(self):
+        seen = []
+
+        def decide(first, spent, expanded):
+            seen.append((first, spent, expanded))
+            return False
+
+        def unexpected(_ranked, _advance):
+            self.fail("stopping after the first probes should skip promotion")
+
+        result = search_opening_probes(self.children, self._score, continue_after_first_probe=decide,
+                                       promote_finalists=unexpected)
+        self.assertEqual("first_probe_stop", result.phase)
+        self.assertEqual((None, FIRST_PROBE_NODES, None, []), (result.chosen, result.limit, result.result, result.second))
+        self.assertEqual([(tuple(result.first), 8 * FIRST_PROBE_NODES, result.expanded)], seen)
+        self.assertEqual([0.0] * 8, [probe.value for probe in result.first])
+
+    def test_first_probe_decision_reuses_the_original_queues_when_continuing(self):
+        ordinary = search_opening_probes(self.children, self._score)
+        with patch("opening_probe_search.solve_with_continuation", wraps=solve_with_continuation) as start:
+            continued = search_opening_probes(self.children, self._score, continue_after_first_probe=lambda *_args: True)
+        self.assertEqual(ordinary, continued)
+        self.assertEqual(len(self.children), start.call_count)
 
     def test_promotion_can_replace_a_queue_without_changing_the_budget(self):
         ordinary = search_opening_probes(self.children, self._score)
