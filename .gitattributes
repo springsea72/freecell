@@ -241,3 +241,4 @@
 /reports/finalist_budget_training_9501_10000/traces/**/*.json whitespace=cr-at-eol
 /reports/finalist_budget_training_10001_11500/traces/**/*.json whitespace=cr-at-eol
 /reports/finalist_backup_holdout_8951_9000/traces/**/*.json whitespace=cr-at-eol
+/reports/routed_opening_opportunities_9501_11500/traces/**/*.json whitespace=cr-at-eol

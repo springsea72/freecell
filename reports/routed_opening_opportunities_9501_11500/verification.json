@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "finalists_reproduced": 717,
+  "new_winning_traces_reproduced": 31,
+  "observation_deals_used": false,
+  "original_queues_reproduced": 239,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "eb135dd00f82a1b6b0bce335f19a3e9ea0035f85c144bc8e4fd689e34dc2354c",
+    "size_bytes": 1011782
+  },
+  "training_reservation_disjointness_verified": true,
+  "unpromoted_reproduced": 1195
+}

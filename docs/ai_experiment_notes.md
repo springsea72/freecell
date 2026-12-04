@@ -7721,6 +7721,30 @@ python -B -m benchmarks.compare_finalist_backup_holdout --verification $source -
 python -B -m benchmarks.compare_finalist_backup_holdout --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 实际模型分支的分流与晋级回查
+
+在 9501–11500 的四个训练段中，回查实际走模型分支的 239 局。原队列从现行 3,750 节点的首轮暂停续至累计 5,000。保持原八候选和三晋级记录，每个候选从自己的首步后牌面独立搜索至累计 910 节点。五个未晋级候选从复现的 20 节点暂停续搜，三条晋级队列从真实 120 节点暂停续搜。独立运行每个首步得到的是可补回范围的上限。8951–9000 的独立验收发牌未参与。 [逐局八候选、原队列与胜路](../reports/routed_opening_opportunities_9501_11500/comparison.json)
+
+| 训练发牌段 | 实际模型分支 | 现行模型胜局 | 原队列可补回 | 仅未晋级候选可解 | 晋级队列可解但终选漏掉 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9501–10000 | 65 | 2 | 3 | 5 | 1 |
+| 10001–10500 | 48 | 1 | 1 | 3 | 3 |
+| 10501–11000 | 58 | 1 | 2 | 3 | 2 |
+| 11001–11500 | 68 | 2 | 1 | 1 | 0 |
+| 合计 | 239 | 6 | 7 | 12 | 6 |
+
+现行胜局与原队列胜局没有重叠。所有模型分支改走原队列时会新增 7 局、失去原有 6 局。9790 同时属于原队列可补回和仅未晋级候选可解，其余 11 局晋级漏选的原队列均未解。三晋级和五个未晋级候选中分别有 15、24 条胜路。八候选覆盖 24 局，加上原队列后共覆盖 30 局。下一步优先检验晋级能否识别新增胜路并保住现行胜局。
+
+独立核验重放 239 条原队列、717 条晋级队列和 1,195 条未晋级队列，分别核对暂停续搜及独立定额搜索。两份对照、独立重建和新归档的 31 条胜路逐字节一致，并核对复用的 15 条晋级胜路。669 项测试通过。 [独立核验](../reports/routed_opening_opportunities_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_backup_scores_9501_11500/verification.json'
+$primary = 'reports/routed_opening_opportunities_9501_11500'
+$copy = 'reports/routed_opening_opportunities_9501_11500_reproduction'
+python -B -m benchmarks.measure_routed_opening_opportunities --verification $source --output-dir $copy
+python -B -m benchmarks.measure_routed_opening_opportunities --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
