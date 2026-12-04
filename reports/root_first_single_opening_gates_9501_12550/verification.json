@@ -1,0 +1,16 @@
+{
+  "byte_identical_reproduction": true,
+  "changed_opening_plans_reproduced": 277,
+  "held_out_deals_reproduced": 546,
+  "inner_blocks_reproduced": 30,
+  "live_plans_reproduced": 534,
+  "locked": "4100_supervised_value",
+  "outer_blocks_reproduced": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "4a84ebb07b48dfd5de0a4383591d4ff683744aa128f78ac90d55c5ea04229367",
+    "size_bytes": 1780091
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true
+}

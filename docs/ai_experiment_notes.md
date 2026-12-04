@@ -8473,6 +8473,36 @@ python -B -m benchmarks.collect_root_first_single_openings --verify --output-dir
 python -B -m benchmarks.collect_root_first_single_openings --verification $source --output-dir $copy
 ~~~
 
+### 单首步评分与改路的六段对照
+
+在 4,100、4,200、4,300 节点三个原队列检查点，比较冻结融合首选、冻结价值首选和有监督的价值评分，共九种方案。前者取现行冻结名单第一位，第二种取八个首步牌面的最高冻结估值。有监督的读出结合冻结估值、候选位置、价值排名与冻结牌面编码，以对应单首步额度内的胜负拟合。原队列在检查点已经解出时直接返回胜局。
+
+对每个外折，把另外五段轮流留出一段。用余下四段拟合价值读出并实际挑选内折首步，把选中首步的整局胜负与原队列的 5,000 节点结果配对，校准外折的改路门槛。门槛读取原队列的牌面和基础牌进度，以及选中首步的冻结估值与排名。训练时先保住全部原队列胜局，再最大化增胜，并在并列时减少改路。外折所有改路都在原队列检查点重算分数，单独实跑选中的首步和原队列基线。 [外折和内折发牌清单](../reports/root_first_single_opening_gates_9501_12550/readouts.json)
+
+| 单首步额度 | 首步评分 | 改路局数 | 新增胜局 | 丢失现行胜局 |
+| ---: | --- | ---: | --- | --- |
+| 900 | 冻结融合 | 80 | 9853、10096 | 10314 |
+| 900 | 冻结价值 | 95 | 无 | 10314 |
+| 900 | 监督价值 | 44 | 9853 | 无 |
+| 800 | 冻结融合 | 0 | 无 | 无 |
+| 800 | 冻结价值 | 17 | 无 | 无 |
+| 800 | 监督价值 | 41 | 11643 | 12471 |
+| 700 | 冻结融合 | 0 | 无 | 无 |
+| 700 | 冻结价值 | 0 | 无 | 无 |
+| 700 | 监督价值 | 17 | 无 | 10314、12471 |
+
+900 节点档的监督价值评分在 34 个潜在增胜局中选中两个可解首步，分别是 9853 和 10096。门槛在 9853 选择首步 4 并解出，10096 续搜原队列后仍未解。该门槛还把 10317、12307 交给模型，两局均未选中可解首步。两种冻结评分分别能选中 5、7 个潜在增胜局，接入各自门槛后都丢失 10314。仅 4,100 加 900 的监督价值方案保住全部 109 个现行胜局且增胜，已用六段发牌重拟合并锁定参数。锁定门槛使用六段留出时选中首步的结果进行校准。 [逐局选择、预算和胜负](../reports/root_first_single_opening_gates_9501_12550/comparison.json) [锁定读出](../reports/root_first_single_opening_gates_9501_12550/readouts.json)
+
+独立重建复验了 6 个外折、30 个内折、546 局和 534 个整局计划，其中 277 个计划切换到单首步。报告与读出逐字节一致。另从导出文件恢复四个代表局涉及的读出，逐项核对首步选择和门槛分数。678 项测试通过。 [独立复验](../reports/root_first_single_opening_gates_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/root_first_single_openings_9501_12550/verification.json'
+$primary = 'reports/root_first_single_opening_gates_9501_12550'
+$copy = 'reports/root_first_single_opening_gates_9501_12550_reproduction'
+python -B -m benchmarks.compare_root_first_single_opening_gates --verify --output-dir $primary
+python -B -m benchmarks.compare_root_first_single_opening_gates --verification $source --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
