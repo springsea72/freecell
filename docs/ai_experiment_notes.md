@@ -8399,6 +8399,31 @@ python -B -m benchmarks.compare_root_preview_gates --verification $source --outp
 python -B -m benchmarks.compare_root_preview_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 探测前的原队列分流
+
+在首阶段暂停时决定整局路线。两种入口特征分别读取原队列待展开牌面，以及在同一特征上加入八个候选首步牌面的冻结估值与编码。后者只生成牌面和评分。直接续搜仍使用 5,000 节点整局上限。选择模型后才开始八个首步的 20 节点探测，再按候选分数或分数加牌面编码选择三晋级名单。
+
+继续使用六段、546 局的完整发牌段留出。每个外折的五个训练段再各留出一次，用余下四段拟合名单评分。在内折实际选中的名单上读取已核验的整局胜负，和原队列的胜负配对训练分流。入口门槛只在外折的五段训练局上校准，先保住所有原队列胜局，再增加胜局，并在增胜相同时减少改路。外折名单评分重新用五段拟合，外折验证段始终隔离。 [内外折训练清单与读出](../reports/preprobe_root_gates_9501_12550/readouts.json)
+
+| 入口特征 | 名单特征 | 改走模型 | 新增胜局 | 丢失现行胜局 |
+| --- | --- | ---: | --- | --- |
+| 原队列 | 候选分数 | 56 | 9853、10096、10317 | 9734、9984、10872 |
+| 原队列 | 分数与牌面编码 | 42 | 无 | 9547、9734、10872 |
+| 原队列及首步牌面 | 候选分数 | 67 | 9853、10096、10317 | 10103、10799、10872 |
+| 原队列及首步牌面 | 分数与牌面编码 | 60 | 10096 | 10872 |
+
+172 个不同整局计划中，模型改路全部实跑，另实跑复核五个重点发牌上的直接续搜。四种方案均在 11025、11138、11769 直接续搜并取胜。加入首步牌面的两种方案还保住了 9734 和 9984。四种方案均把 10872 交给模型，现行原队列在该局可以取胜。26 个已知可增胜局中，首步牌面配编码只将 9853、10096、10384 交给模型，实际名单补回 10096。所有方案均未同时保住 109 胜并新增至少一局，12551–12600 继续留作锁定方案后的独立对照。 [逐局预算、路线与名单](../reports/preprobe_root_gates_9501_12550/comparison.json)
+
+两份独立运行的报告与读出逐字节一致。核验入口重新拟合六个外折和 30 个内折，复验 172 个整局计划，并检查留出段与保留发牌隔离。原 20 节点门槛的 206 个计划也通过回归复验，报告逐字节一致。用 1,000 组含同分样例另外穷举门槛，678 项测试通过。 [独立复验](../reports/preprobe_root_gates_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/root_preview_gates_9501_12550/verification.json'
+$primary = 'reports/preprobe_root_gates_9501_12550'
+$copy = 'reports/preprobe_root_gates_9501_12550_reproduction'
+python -B -m benchmarks.compare_preprobe_root_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_preprobe_root_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

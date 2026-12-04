@@ -253,7 +253,8 @@ def _bind_outcome(actual, expected, source, scratch, target):
 
 
 def _replay(case, archived, entry, fits, records, runtime, source, scratch, target, *, audit,
-            validate_entry=None, evaluate_post=None, verify_controls=False, evaluate_preview=None, preview_source=None):
+            validate_entry=None, evaluate_post=None, verify_controls=False, evaluate_preview=None, preview_source=None,
+            prepare_entry=None):
     seed = case["seed"]
     signatures = {}
     for name, record in records.items():
@@ -274,6 +275,10 @@ def _replay(case, archived, entry, fits, records, runtime, source, scratch, targ
         live_entry = root_reader._encode_snapshots([snapshot], value.model, torch)
         if snapshot != archived["root_pause"] or any(values[seed] != entry[kind][seed] for kind, values in live_entry.items()):
             raise ValueError("the first-stage live features changed before the probe decision")
+        choices = None
+        if prepare_entry is not None:
+            choices, additional = prepare_entry(seed, live_entry)
+            live_entry.update(additional)
         for name in names:
             fit = fits[name]
             if validate_entry is None:
@@ -283,7 +288,8 @@ def _replay(case, archived, entry, fits, records, runtime, source, scratch, targ
             else:
                 validate_entry(name, seed, live_entry, fit, records[name])
         if route != CONTROL:
-            choices = paired.promotion._choices(seed, runtime)
+            if choices is None:
+                choices = paired.promotion._choices(seed, runtime)
             search = _live_probe(seed, choices, runtime, {**archived, "root_stats": live_entry[root_reader.STATS][seed]},
                                  {name: fits[name] for name in names}, records, case, audit=audit, evaluate_post=evaluate_post,
                                  preview_depth=preview_depth, evaluate_preview=evaluate_preview)

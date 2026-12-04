@@ -1,0 +1,17 @@
+{
+  "byte_identical_reproduction": true,
+  "focus_deals_reproduced": 5,
+  "gain_opportunities_checked": 26,
+  "held_out_deals_reproduced": 546,
+  "independent_candidate_locked": false,
+  "inner_splits_reproduced": 30,
+  "live_plans_reproduced": 172,
+  "outer_blocks_reproduced": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "f00eca764a4845b6fcabf538f833d24c9d51c286a22ce7be2211f372f3a5fda6",
+    "size_bytes": 660592
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true
+}
