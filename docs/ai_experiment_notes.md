@@ -7417,6 +7417,30 @@ python -B -m benchmarks.compare_directional_route_gates --verification $source -
 python -B -m benchmarks.compare_directional_route_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 新增发牌的八候选首步标签
+
+从已核验的 9201–9500 双路线记录取 89 个首轮暂停。复现现行八候选、右侧空闲格代表、三晋级和终选，在每个候选首步后保存累计 20、40、120 节点的暂停牌面，并独立标注累计 910 节点的胜负。40、120 节点牌面和定额标签沿用 9001–9200 批次的字段与评分口径。20 节点牌面增加冻结评分和现行晋级读出所需的分值。 [八候选牌面和胜负](../reports/additional_finalist_training_labels_9201_9500/shortlist_labels.jsonl)
+
+对八候选均未解的发牌，用同一个 910 节点上限检查名单外对称类的代表坐标。空闲格使用右侧代表，其余同类首步选首个合法坐标。按胜步最远到达的环节区分入围、晋级和终选漏失。8951–9000 继续预留。 [阶段覆盖和逐局结果](../reports/additional_finalist_training_labels_9201_9500/comparison.json)
+
+| 训练批次 | 八候选标签 | 八候选可解发牌 | 八候选胜负对 | 三晋级可解发牌 | 三晋级胜负对 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9001–9200 | 496 | 8 | 66 | 2 | 4 |
+| 9201–9500 | 712 | 5 | 45 | 2 | 4 |
+| 两批合计 | 1,208 | 13 | 111 | 4 | 8 |
+
+新增批次的八候选共有 7 个可解坐标。9260 的 11、9298 的 30、9401 的 18 和 22 均漏在晋级。9383、9461 的可解首步进入三晋级名单并由现行终选命中。对其余 84 个八候选均未解的暂停补查 221 个名单外代表，找到 9317 的坐标 22。这四个漏局的原队列和现行模型分支均未解。现行分流会把 9260、9298 送入模型分支，把 9317、9401 送入原队列。
+
+独立核验重跑 89 个首轮暂停和 89 个现行模型分支，以独立上限核对 2,136 个候选暂停、712 个名单内胜负和 221 个名单外胜负，精确复放 8 条胜路。另从旧批次重建 3 个暂停的 24 个候选，结果和既有归档一致。669 项测试通过。 [独立核验](../reports/additional_finalist_training_labels_9201_9500/verification.json)
+
+~~~powershell
+$source = 'reports/additional_route_training_9201_9500/verification.json'
+$primary = 'reports/additional_finalist_training_labels_9201_9500'
+$copy = 'reports/additional_finalist_training_labels_9201_9500_reproduction'
+python -B -m benchmarks.build_additional_finalist_training_labels --verification $source --output-dir $copy
+python -B -m benchmarks.build_additional_finalist_training_labels --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

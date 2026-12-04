@@ -21,7 +21,7 @@ from fusion_routing import FUSION_TAIL_EXPANSIONS
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, OpeningBranchResult, tail_peak_improved
 from opening_fusion import score_pending_openings, score_pending_openings_with_readout
-from opening_probe_search import OPENING_CANDIDATE_LIMIT, PROBE_DEPTH
+from opening_probe_search import FIRST_PROBE_NODES, OPENING_CANDIDATE_LIMIT, PROBE_DEPTH
 from solver import FoundationStats, solve, solve_with_continuation
 from trace_io import move_to_dict
 
@@ -79,12 +79,12 @@ def _root(board, *, fixed):
     return first, stage, "model_branch", None
 
 
-def _candidates(seed, choices, model, readout, search, output, *, fixed):
-    value, torch, _ = model
-    pending = {str(stage): [] for stage in STAGES}
+def _candidates(seed, choices, model, readout, search, output, *, fixed, stages=STAGES):
+    value, torch, heads = model
+    pending = {str(stage): [] for stage in stages}
     rows = []
     for position, choice in enumerate(choices):
-        probes, result = snapshots._measure_pauses(choice.board, fixed=fixed, stages=STAGES, cap=CAP)
+        probes, result = snapshots._measure_pauses(choice.board, fixed=fixed, stages=stages, cap=CAP)
         outcome = _result_fields(result)
         if result.solved:
             trace = output / "traces" / f"seed_{seed:06d}" / f"index_{choice.index}_{CAP}.json"
@@ -99,8 +99,9 @@ def _candidates(seed, choices, model, readout, search, output, *, fixed):
         rows.append(row)
     for stage, entries in pending.items():
         snapshots._assign_values(rows, entries, stage, value, torch)
-        if stage == str(STAGES[0]):
-            scores = score_pending_openings_with_readout([node for _, node in entries], value, torch, readout)
+        if stage in (str(FIRST_PROBE_NODES), str(STAGES[0])):
+            weights = heads[stage] if stage == str(FIRST_PROBE_NODES) else readout
+            scores = score_pending_openings_with_readout([node for _, node in entries], value, torch, weights)
             for (index, _), score in zip(entries, scores, strict=True):
                 rows[index]["snapshots"][stage]["learned_value"] = score
     if search.chosen is not None:

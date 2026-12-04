@@ -234,3 +234,5 @@
 /reports/augmented_route_limits_8101_9500/traces/**/*.json whitespace=cr-at-eol
 /reports/short_queue_route_previews_8101_9500/preview_trials.jsonl -text
 /reports/paired_opening_route_signals_8101_9500/paired_states.jsonl -text
+/reports/additional_finalist_training_labels_9201_9500/shortlist_labels.jsonl -text
+/reports/additional_finalist_training_labels_9201_9500/traces/**/*.json whitespace=cr-at-eol
