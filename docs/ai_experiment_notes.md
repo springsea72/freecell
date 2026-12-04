@@ -8583,6 +8583,33 @@ python -B -m benchmarks.measure_locked_root_first_search_priorities --verificati
 python -B -m benchmarks.measure_locked_root_first_search_priorities --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 单首步全额与换顺序的新 50 局对照
+
+在新发牌 12601–12650 上对照四种固定方案。现行方案使用 3,750 节点首阶段及现行分流。低牌压埋优先从原牌面开始，整局使用 5,000 节点。两个单首步方案保留现行首阶段结束和原队列续搜，在现行模型分支把 1,250 节点全部给冻结融合首选或冻结价值首选。早胜和原队列结果可共用，同一候选在两个方案中被选中时共用该预算内的实跑。 [四种方案的逐局结果](../reports/full_budget_opening_transfer_12601_12650/comparison.json)
+
+模型路由上的八个标准首步另外在 910、1,250 节点下逐个实跑并验证最小胜路额度。整局结果只计所选首步的额度和实际展开。两档的候选胜路可作为比较预算与选择的依据，整批发牌与拟合保留隔离。
+
+| 固定方案 | 解出 | 相对现行方案新增 | 丢失现行胜局 | 总展开 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行方案 | 36 | 0 | 0 | 77,877 |
+| 低牌压埋优先原牌面 | 23 | 2 | 15 | 114,165 |
+| 冻结融合首选独享额度 | 36 | 0 | 0 | 79,408 |
+| 冻结价值首选独享额度 | 36 | 0 | 0 | 79,430 |
+
+现行方案在首阶段解出 35 局、原队列续搜解出 1 局，另有 8 个原队列续搜和 6 个现行模型分支未解。低牌压埋优先补回 12615、12631。两种冻结首选在六个模型分支都未解。 [逐局胜负与展开](../reports/full_budget_opening_transfer_12601_12650/comparison.json)
+
+六个模型路由的 48 个候选在 910 节点下全部未解，提升到 1,250 节点后，12606 的首步 5 和 12631 的首步 24、28 解出。最小额度分别为 1,098、1,211、1,029。12606 的首步 5 未进现行晋级名单，两种冻结方案均选首步 19。12631 的两个可解首步均已进现行名单，两种冻结方案均选首步 12。 [候选覆盖、分数和胜路](../reports/full_budget_opening_transfer_12601_12650/comparison.json)
+
+独立冷跑重现 200 个逐局方案结果、96 个候选定额结果和 62 条去重胜路。两份采集报告及冷跑报告逐字节一致，678 项测试通过。 [独立核验](../reports/full_budget_opening_transfer_12601_12650/verification.json)
+
+~~~powershell
+$source = 'reports/locked_root_first_search_priorities_12551_12600/verification.json'
+$primary = 'reports/full_budget_opening_transfer_12601_12650'
+$copy = 'reports/full_budget_opening_transfer_12601_12650_reproduction'
+python -B -m benchmarks.compare_full_budget_opening_transfer --verification $source --output-dir $copy
+python -B -m benchmarks.compare_full_budget_opening_transfer --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
