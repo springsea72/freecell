@@ -269,3 +269,5 @@
 /reports/locked_root_first_single_opening_12551_12600/traces/**/*.json whitespace=cr-at-eol
 /reports/locked_root_first_search_priorities_12551_12600/traces/**/*.json whitespace=cr-at-eol
 /reports/full_budget_opening_transfer_12601_12650/traces/**/*.json whitespace=cr-at-eol
+/reports/full_budget_model_openings_9501_12550/*.jsonl -text
+/reports/full_budget_model_openings_9501_12550/traces/**/*.json whitespace=cr-at-eol

@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "candidate_cap_results_reproduced": 5712,
+  "candidate_labels_reproduced": 2856,
+  "existing_910_results_verified": 2464,
+  "model_routes_reproduced": 357,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b24c0248b66cd5884eac8f624725aedc70fcd49432f9138d4f5739b20a987eb8",
+    "size_bytes": 28678
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true,
+  "winning_minimum_traces_reproduced": 195
+}

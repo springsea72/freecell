@@ -8610,6 +8610,29 @@ python -B -m benchmarks.compare_full_budget_opening_transfer --verification $sou
 python -B -m benchmarks.compare_full_budget_opening_transfer --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 模型分支的 1,250 节点首步训练标签
+
+沿用 9501–12000 的五个历史发牌段和 12051–12550 的新段。只取已核验的 357 个模型路由，逐局把原八个候选首步从 910 节点续到 1,250 节点。历史五段把八个候选的 910 节点结果逐条对回旧档。新段核对原晋级、原终选及其 910 节点结果，并补齐其余候选。保留现行整局胜负、分配额度、实际展开与胜路，供后续用增胜与丢胜约束评分。 [逐局标签与现行结果](../reports/full_budget_model_openings_9501_12550/cases.jsonl)
+
+每个候选保存冻结状态估值、原名单位置、冻结价值排名及走出首步后牌面的冻结编码。这些量可在搜索前计算。胜路记录最小累计生成节点上限。训练资料与已经观察的发牌段以及 `12651–12700` 独立保留段隔离。 [训练段与保留发牌](../reports/full_budget_model_openings_9501_12550/comparison.json)
+
+| 候选额度 | 可解首步 | 至少一个首步可解的牌局 |
+| ---: | ---: | ---: |
+| 910 | 70 | 41 |
+| 1,250 | 195 | 114 |
+
+1,250 节点让另外 73 局出现可解首步。六段中现行方案共解出 9 局，另外 105 局在 1,250 节点有可解候选。如果直接采用冻结融合首选，可补回 19 局并丢掉 11164、11181、11511。冻结价值首选可补回 23 局并丢掉 11164、12242、12270。两个规则均保住 6 个现行胜局。六段分别有 15、18、17、15、14、26 个潜在增胜局。同一局内一胜一负的候选共 1,105 对，任意留出两段后仍有至少 631 对。 [各段覆盖和冻结首选结果](../reports/full_budget_model_openings_9501_12550/comparison.json)
+
+独立冷跑重现了 5,712 个定额结果及 195 条最小额度胜路。2,408 个历史候选结果和 56 个新段现行终选结果均与既有 910 节点归档精确一致。汇总、逐局标签、冻结编码和 trace 逐字节一致，678 项测试通过。 [独立核验](../reports/full_budget_model_openings_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/full_budget_opening_transfer_12601_12650/verification.json'
+$primary = 'reports/full_budget_model_openings_9501_12550'
+$copy = 'reports/full_budget_model_openings_9501_12550_reproduction'
+python -B -m benchmarks.collect_full_budget_model_openings --verify --output-dir $primary
+python -B -m benchmarks.collect_full_budget_model_openings --verification $source --output-dir $copy
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
