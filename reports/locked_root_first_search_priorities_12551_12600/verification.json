@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "minimum_winning_traces_reproduced": 49,
+  "new_opening_results_reproduced": 1755,
+  "observation_deals_used_for_fitting": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "910b87238f16d410bec371ec5513a0be657622f98789206ede83b3895abb8be4",
+    "size_bytes": 935932
+  },
+  "reused_default_910_results_verified": 585,
+  "root_outcomes_reproduced": 34
+}

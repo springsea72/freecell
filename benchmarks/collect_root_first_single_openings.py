@@ -15,7 +15,7 @@ from console_io import configure_console_encoding
 from dataset_jsonl import write_json, write_jsonl
 from opening_fusion import successor_values
 from opening_probe_search import OPENING_CANDIDATE_LIMIT, PROBE_DEPTH
-from solver import solve, solve_with_continuation
+from solver import DEFAULT_SEARCH_PRIORITY, solve, solve_with_continuation
 from trace_io import move_to_dict
 
 
@@ -60,17 +60,21 @@ def _inputs(proof, target):
     return groups, ranges, signals, runtime, historical, excluded, {"verified_root_first_budget": reference, **refs}
 
 
-def _boundary(choice, minimum, *, audit):
-    below, queue = solve_with_continuation(choice.board, minimum - 1, PROBE_DEPTH, collapse_symmetries=True)
+def _winning_boundary(board, depth, minimum, *, audit, search_priority):
+    below, queue = solve_with_continuation(board, minimum - 1, depth, collapse_symmetries=True, search_priority=search_priority)
     if queue is None or below.solved or below.generated_nodes != minimum - 2 or below.reason != "max_nodes_exceeded":
         raise ValueError("the candidate did not stop just below its minimum winning limit")
     winner = queue.resume(minimum)
     if not winner.solved or winner.generated_nodes + 1 != minimum:
         raise ValueError("the minimum opening limit did not generate the recorded win")
-    if audit and (below != solve(choice.board, minimum - 1, PROBE_DEPTH, collapse_symmetries=True)
-                  or winner != solve(choice.board, minimum, PROBE_DEPTH, collapse_symmetries=True)):
+    if audit and (below != solve(board, minimum - 1, depth, collapse_symmetries=True, search_priority=search_priority)
+                  or winner != solve(board, minimum, depth, collapse_symmetries=True, search_priority=search_priority)):
         raise ValueError("a cold solve changed either side of the winning boundary")
     return winner
+
+
+def _boundary(choice, minimum, *, audit):
+    return _winning_boundary(choice.board, PROBE_DEPTH, minimum, audit=audit, search_priority=DEFAULT_SEARCH_PRIORITY)
 
 
 def _archive_label(seed, choice, label, historical, *, audit, check_loss):
@@ -95,20 +99,24 @@ def _archive_label(seed, choice, label, historical, *, audit, check_loss):
     return minimum, winner, None
 
 
-def _measure(choice, *, audit, caps=OPENING_CAPS):
-    result, queue = solve_with_continuation(choice.board, caps[0], PROBE_DEPTH, collapse_symmetries=True)
+def _measure_budgets(board, depth, caps, *, audit, search_priority):
+    result, queue = solve_with_continuation(board, caps[0], depth, collapse_symmetries=True, search_priority=search_priority)
     measurements = {}
     for cap in caps:
         if cap > caps[0] and result.reason == "max_nodes_exceeded":
             result = queue.resume(cap)
-        if audit and result != solve(choice.board, cap, PROBE_DEPTH, collapse_symmetries=True):
-            raise ValueError("a fresh opening at a fixed budget differs from its continued search")
+        if audit and result != solve(board, cap, depth, collapse_symmetries=True, search_priority=search_priority):
+            raise ValueError("a fresh search at a fixed budget differs from its continued search")
         measurements[str(cap)] = paired.collection._head(result)
     minimum = result.generated_nodes + 1 if result.solved else None
-    winner = _boundary(choice, minimum, audit=audit) if minimum is not None else None
+    winner = _winning_boundary(board, depth, minimum, audit=audit, search_priority=search_priority) if minimum is not None else None
     if winner is not None and winner != result:
-        raise ValueError("the measured opening differs from its minimum winning path")
+        raise ValueError("the measured search differs from its minimum winning path")
     return minimum, winner, measurements
+
+
+def _measure(choice, *, audit, caps=OPENING_CAPS):
+    return _measure_budgets(choice.board, PROBE_DEPTH, caps, audit=audit, search_priority=DEFAULT_SEARCH_PRIORITY)
 
 
 def _candidates(row, signal, runtime, historical, output, *, audit):

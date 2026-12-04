@@ -8555,6 +8555,34 @@ python -B -m benchmarks.measure_locked_root_first_all_openings --verification $s
 python -B -m benchmarks.measure_locked_root_first_all_openings --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 未解局的额度与搜索顺序对照
+
+沿用独立对照的 17 个未解局和全部 585 个合法首步。原牌面用低牌压埋优先顺序实跑 5,000 节点，与默认原队列的同额结果配对。每个首步实跑默认顺序 1,250 节点，以及低牌压埋优先顺序 910、1,250 节点。默认顺序 910 节点的结果来自上一交付。1,250 节点对应 3,750 节点首阶段之后的全部剩余额度。测试每个首步时将剩余额度全部给这个队列，不计其他首步的探测。 [逐局预算与胜路](../reports/locked_root_first_search_priorities_12551_12600/comparison.json)
+
+对所有找到的胜路，在最小额度和低一节点处独立验证。首步胜路保留其着法前缀、搜索顺序及最小节点上限。原牌面、同额首步和扩大额度的首步分别统计。17 局继续作为观察数据。
+
+| 搜索条件 | 有胜路的牌局 | 可解着法数 |
+| --- | --- | ---: |
+| 原牌面，低牌压埋优先，5,000 节点 | 12575、12583、12594 | — |
+| 单首步，默认顺序，910 节点 | 无 | 0 |
+| 单首步，低牌压埋优先，910 节点 | 无 | 0 |
+| 单首步，默认顺序，1,250 节点 | 12560、12562、12575、12584、12594 | 36 |
+| 单首步，低牌压埋优先，1,250 节点 | 12575 | 10 |
+
+低牌压埋优先的三条原牌面胜路分别至少需要 2,192、4,825、3,595 节点。12583 只在这次的原牌面换顺序测试中解出。1,250 节点条件下的两种顺序共找到 41 个不同首步，其中 5 个两种顺序都可解，另有 5 个只由低牌压埋优先解出，均出自 12575。12551 在所有新测条件下仍未解。 [最小额度轨迹与逐局坐标](../reports/locked_root_first_search_priorities_12551_12600/comparison.json)
+
+默认顺序在 1,250 节点找到胜路的五局中，原八首步名单分别已经包含至少一条胜路。三个现行模型未解局中，冻结融合首选和冻结价值首选都只命中 12560，选中的首步 8 最少需要 1,017 节点。12562 和 12594 都需要另选首步才可解。 [首步结果和名单身份](../reports/locked_root_first_search_priorities_12551_12600/comparison.json)
+
+两次采集和独立冷跑的报告逐字节一致。复验核对了 34 个原牌面结果、1,755 个新增首步定额结果和 49 条最小额度胜路，并关联 585 个已有的 910 节点默认顺序结果。678 项测试通过。 [独立核验](../reports/locked_root_first_search_priorities_12551_12600/verification.json)
+
+~~~powershell
+$source = 'reports/locked_root_first_all_openings_12551_12600/verification.json'
+$primary = 'reports/locked_root_first_search_priorities_12551_12600'
+$copy = 'reports/locked_root_first_search_priorities_12551_12600_reproduction'
+python -B -m benchmarks.measure_locked_root_first_search_priorities --verification $source --output-dir $copy
+python -B -m benchmarks.measure_locked_root_first_search_priorities --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
