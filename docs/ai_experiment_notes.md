@@ -7613,6 +7613,24 @@ python -B -m benchmarks.measure_corrected_finalist_budget_intervals --verificati
 python -B -m benchmarks.measure_corrected_finalist_budget_intervals --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 新增训练发牌的终选预算标签
+
+9501–10000 共 500 个发牌用于补充训练。现行分流、八候选、三晋级和 5,000 节点整局额度沿用原配置。使用上轮已归档的全量增补校正权重打分。实际模型分支保存三条队列的 40、120 节点暂停牌面、独立分值、校正分值和累计 910 节点的胜负。可解队列从实际暂停状态逐节点续搜至最小可解上限。 [训练采集及逐局标签](../reports/finalist_budget_training_9501_10000/comparison.json)
+
+335 局在首轮结束、100 局续搜原队列、65 局实际走模型分支。现行共解出 359 局。实际模型分支保存了 195 对两档读出和 5 条可解队列的临界上限。两种首选在 29 局分歧，28 局的两个首选均未解。另一局 9502 由现行首选坐标 4 解出，最小上限为 887，校正首选坐标 8 在 910 节点未解。要保住 9502，从剩余 790 节点中最多可预留 23 给校正队列。
+
+9670 的两种首选均是 16，同一晋级名单内的 12 和 29 也可解。9887 的两种首选均是 12，名单内可解的坐标 27 需要 906 节点。只在两种首选分歧时分配预算，仍无法触及 9887 的胜步。新训练批只有一个保护现行胜局的分歧样本，加入后现有训练证据为两个改选增胜样本和一个保护样本。8951–9000 继续预留。
+
+独立核验复跑 500 次首轮和 130 次完整终选，对五条胜路分别验证留存队列续搜和独立定额搜索。两份采集与独立重建逐字节一致，669 项测试通过。集中维护复跑牌面校正、双队列预算和本轮采集三个核验入口。正式归档与复跑副本逐字节比对后，清理 13 份可重建副本，其中 9 份为胜路。 [新增训练预算核验](../reports/finalist_budget_training_9501_10000/verification.json)
+
+~~~powershell
+$source = 'reports/corrected_finalist_budget_intervals_8101_9500/verification.json'
+$primary = 'reports/finalist_budget_training_9501_10000'
+$copy = 'reports/finalist_budget_training_9501_10000_reproduction'
+python -B -m benchmarks.collect_finalist_budget_training --verification $source --output-dir $copy
+python -B -m benchmarks.collect_finalist_budget_training --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
