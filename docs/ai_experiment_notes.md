@@ -7999,6 +7999,29 @@ python -B -m benchmarks.compare_finalist_probe_route_gates --compare-to "$copy/c
 
 第三个交付后集中复跑首档分流门槛、晋级后分流入口和晋级后分流门槛三个核验入口。校验 35 个不同的正式归档引用，清理 13 份与正式归档逐字节一致的复跑副本，其中含 7 条胜路。同步 README、实验记录和项目交接，维护计数归零。
 
+### 扩充晋级后分流训练标签
+
+新训练段固定为 11501–12000。先校验既有四段、冻结模型训练与验证划分、既有拟合数据和 8951–9000 的隔离，随后按现行策略扫描 500 局。355 局在首轮解出，83 局按现行规则继续原队列并解出 10 局，62 局进入模型分支并解出 1 局。现行整段共解出 366 局。 [逐局路线与预算](../reports/finalist_route_training_11501_12000/comparison.json)
+
+62 个模型分支均到达原三条晋级队列的 40 节点决策点。逐局保留 3,750 节点的原队列，分别沿用晋级队列继续现行模型，以及计入 220 个探测节点后切回原队列。两条路线的整局额度均为 5,000，切回原队列续至累计 4,780。继续模型逐局复现现行终选与搜索。 [原队列暂停、首档和晋级后信号](../reports/finalist_route_training_11501_12000/paired_route_signals.jsonl)
+
+| 成对结果 | 局数 | 发牌 |
+| --- | ---: | --- |
+| 仅模型路线解出 | 1 | 11511 |
+| 仅原队列路线解出 | 2 | 11570、11660 |
+| 两条路线都解出 | 0 |  |
+| 两条路线都未解 | 59 |  |
+
+与此前四段合并后可用的成对记录有 301 局，其中 7 局仅模型解出，9 局仅原队列解出。独立复跑 500 个首轮、83 个现行原队列续搜、124 个成对续搜、496 个首档探测结果及 186 个晋级后暂停牌面，三条胜路全部回放。两份采集和独立重建逐字节一致，674 项测试通过。 [独立复验](../reports/finalist_route_training_11501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_probe_route_gates_9501_11500/verification.json'
+$primary = 'reports/finalist_route_training_11501_12000'
+$copy = 'reports/finalist_route_training_11501_12000_reproduction'
+python -B -m benchmarks.collect_finalist_route_training --verification $source --output-dir $copy
+python -B -m benchmarks.collect_finalist_route_training --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

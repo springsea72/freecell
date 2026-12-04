@@ -1,0 +1,21 @@
+{
+  "byte_identical_reproduction": true,
+  "charged_root_routes_reproduced": 62,
+  "finalist_probe_snapshots_reproduced": 186,
+  "first_probe_results_reproduced": 496,
+  "first_stages_reproduced": 500,
+  "observation_deals_used": false,
+  "paired_model_routes_reproduced": 62,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "1fcb9a97e1fde32abf72aa30bb30f4f99c3f76bad38420855ea117219ed028bf",
+    "size_bytes": 221439
+  },
+  "routes_reproduced": {
+    "continuation": 83,
+    "first_stage": 355,
+    "model_branch": 62
+  },
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 3
+}

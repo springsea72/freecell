@@ -59,7 +59,7 @@ def _inputs(proof, target):
     return archived, cases, {row["seed"]: row for row in signal_rows}, minima, runtime, reserved, source, refs
 
 
-def _choose(choices, runtime, *, use_model):
+def _choose(choices, runtime, *, use_model, require_checkpoint=True):
     observed = []
 
     def decide(first, finalists, allocated, expanded):
@@ -71,6 +71,8 @@ def _choose(choices, runtime, *, use_model):
         return use_model
 
     result = first_probe._probe(choices, runtime, finalist_decision=decide)
+    if not observed and not require_checkpoint:
+        return result, None
     if len(observed) != 1:
         raise ValueError("every fixed-scope model branch must reach the finalist checkpoint once")
     return result, observed[0]
