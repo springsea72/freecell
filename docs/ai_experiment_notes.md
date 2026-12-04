@@ -8503,6 +8503,22 @@ python -B -m benchmarks.compare_root_first_single_opening_gates --verify --outpu
 python -B -m benchmarks.compare_root_first_single_opening_gates --verification $source --output-dir $copy
 ~~~
 
+### 锁定单首步分流的 50 局独立对照
+
+在 12551–12600 上逐局实跑现行路线和锁定路线。两侧使用相同的 3,750 节点首阶段规则，各自按最多 5,000 节点记账。首阶段结束的牌局与首阶段转入现行模型的牌局沿用现行搜索。首阶段走原队列时，锁定方案最多先续到 4,100 节点。仍未解时用锁定的价值评分和门槛，决定继续原队列还是把 900 节点交给选中的首步。对照读取六段留出后锁定的张量，拟合发牌、既有观察发牌与本批发牌保持隔离。 [锁定参数与逐局预算](../reports/locked_root_first_single_opening_12551_12600/comparison.json)
+
+两套方案均解出同样的 33 局。31 局在首阶段解出，12553 由原队列续搜解出，12569 由现行模型分支解出。九局进入 4,100 节点门槛，其中仅 12551 改走首步 32。该首步用完 900 节点仍未解，该局展开由 3,603 降到 3,414，50 局总展开由 91,048 降到 90,859。锁定方案保住了全部胜局，新增胜局为零，未通过桌面试用门槛。 [两侧胜负、评分和路线](../reports/locked_root_first_single_opening_12551_12600/comparison.json)
+
+两份整局报告和独立冷跑逐字节一致。复验覆盖两侧共 100 条整局路线、9 个门槛分数和 33 条胜路。用既有双向路由入口复核原队列和模型分支各两个代表局。另将共享后的首步特征提取入口与训练归档中的 4,368 个候选逐条对齐，恢复 9853 的留出读出并核对首步和门槛分数。678 项测试通过。 [独立核验](../reports/locked_root_first_single_opening_12551_12600/verification.json)
+
+~~~powershell
+$source = 'reports/root_first_single_opening_gates_9501_12550/verification.json'
+$primary = 'reports/locked_root_first_single_opening_12551_12600'
+$copy = 'reports/locked_root_first_single_opening_12551_12600_reproduction'
+python -B -m benchmarks.compare_locked_root_first_single_opening --verification $source --output-dir $copy
+python -B -m benchmarks.compare_locked_root_first_single_opening --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

@@ -62,8 +62,7 @@ def _inputs(proof, target):
     return rows, groups, ranges, original, signals, runtime, archives, excluded, {"verified_single_opening_labels": evidence, **refs}
 
 
-def _candidate_features(row, runtime):
-    seed = row["seed"]
+def _unprobed_features(seed, runtime):
     choices = paired.promotion._choices(seed, runtime)
     _, (value, torch, _), _ = runtime
     boards = [choice.board for choice in choices]
@@ -71,12 +70,18 @@ def _candidate_features(row, runtime):
     x = torch.tensor([state_to_features(state_dict_from_key(board.state_key())) for board in boards], dtype=torch.float32)
     with torch.inference_mode():
         encodings = value.model.state_encoder(x).tolist()
-    vectors = {}
-    for position, (choice, score, encoding, saved) in enumerate(zip(choices, scores, encodings, row["candidates"], strict=True), 1):
-        if (saved["index"], saved["move"], saved["symmetry_class"], saved["position"], saved["frozen_value"], saved["frozen_value_rank"]) != (
-                choice.index, move_to_dict(choice.move), choice.symmetry_class, position, score, choice.value_rank):
-            raise ValueError("the unprobed opening, frozen score or coordinates changed")
+    vectors, candidates = {}, []
+    for position, (choice, score, encoding) in enumerate(zip(choices, scores, encodings, strict=True), 1):
+        candidates.append({"index": choice.index, "move": move_to_dict(choice.move), "symmetry_class": choice.symmetry_class,
+                           "position": position, "frozen_value": score, "frozen_value_rank": choice.value_rank})
         vectors[seed, choice.index] = [score, float(position), float(choice.value_rank), *encoding]
+    return choices, candidates, vectors
+
+
+def _candidate_features(row, runtime):
+    choices, candidates, vectors = _unprobed_features(row["seed"], runtime)
+    if any(any(saved[key] != value for key, value in live.items()) for live, saved in zip(candidates, row["candidates"], strict=True)):
+        raise ValueError("the unprobed opening, frozen score or coordinates changed")
     return choices, vectors
 
 

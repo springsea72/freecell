@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "full_game_arms_reproduced": 100,
+  "gate_scores_reproduced": 9,
+  "locked_readouts_used_without_refitting": true,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "23cc9ad1405099d242cc1a3e5c7dac5d42c17d043890635ed434787c8ca9b24c",
+    "size_bytes": 408355
+  },
+  "switches_reproduced": 1,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 33
+}

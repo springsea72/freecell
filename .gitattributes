@@ -266,3 +266,4 @@
 /reports/root_first_budget_9501_12550/traces/**/*.json whitespace=cr-at-eol
 /reports/root_first_single_openings_9501_12550/*.jsonl -text
 /reports/root_first_single_openings_9501_12550/traces/**/*.json whitespace=cr-at-eol
+/reports/locked_root_first_single_opening_12551_12600/traces/**/*.json whitespace=cr-at-eol
