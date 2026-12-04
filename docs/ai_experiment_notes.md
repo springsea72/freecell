@@ -7839,6 +7839,41 @@ python -B -m benchmarks.compare_model_to_root_gate_fits --verification $source -
 python -B -m benchmarks.compare_model_to_root_gate_fits --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 原队列先试的双路临界额度
+
+沿用 9501–11500 中已核验的 7 个原队列独赢局和 6 个模型独赢局。原队列从累计 3,750 节点的实际暂停开始，在剩余 1,250 节点中先用固定额度 `r`。未解时再用 `1250 - r` 节点运行现行模型分支。八候选、三晋级的探测耗费 460 节点，现行入口要求至少再留一个节点做终选续搜，因此双路分配逐个检查 `r = 0–789`。维持相同晋级和终选时，模型终选的累计上限是 `910 - r`。 [逐局临界点及续搜实跑](../reports/model_to_root_split_limits_9501_11500/comparison.json)
+
+| 原队列独赢发牌 | 原队列最小累计上限 | 首轮暂停后至少追加 |
+| --- | ---: | ---: |
+| 9681 | 4,425 | 675 |
+| 9773 | 4,666 | 916 |
+| 9790 | 4,766 | 1,016 |
+| 10289 | 4,714 | 964 |
+| 10587 | 4,528 | 778 |
+| 10953 | 4,658 | 908 |
+| 11206 | 4,671 | 921 |
+
+| 模型独赢发牌 | 终选队列最小累计上限 | 最多可给原队列追加 |
+| --- | ---: | ---: |
+| 9502 | 887 | 23 |
+| 9670 | 827 | 83 |
+| 10405 | 869 | 41 |
+| 10588 | 889 | 21 |
+| 11164 | 766 | 144 |
+| 11181 | 848 | 62 |
+
+固定分配要保住现行全部 6 个模型胜局，最多可预留 21 节点。要补回任一原队列胜局，至少需要 675 个节点。兼顾两者的整局额度至少为 5,654 节点。保留完整模型探测和续搜时，只有 9681、10587 的原队列最小额度落在 `0–789`。上轮统计分流补回的 9773、9790、10289、11206 均需至少追加 916 节点。现行 5,000 节点上限内，固定分配的诊断最高胜局仍是预留 0 时的 6 局。
+
+独立核验以实际暂停续搜和独立定额搜索确认 13 个临界点，实跑 42 个原队列先试方案，逐一核对可到达临界点的相邻额度、模型预算和实际胜负。两份对照与独立重建逐字节一致，复现 7 条新归档原队列胜路并对齐 6 条已核验模型胜路。669 项测试通过。8951–9000 与本批测量保持隔离。 [独立核验](../reports/model_to_root_split_limits_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/model_to_root_gate_fits_9501_11500/verification.json'
+$primary = 'reports/model_to_root_split_limits_9501_11500'
+$copy = 'reports/model_to_root_split_limits_9501_11500_reproduction'
+python -B -m benchmarks.measure_model_to_root_split_limits --verification $source --output-dir $copy
+python -B -m benchmarks.measure_model_to_root_split_limits --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
