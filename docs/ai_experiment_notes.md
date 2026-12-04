@@ -7527,6 +7527,34 @@ python -B -m benchmarks.compare_finalist_panel_supervision --verification $sourc
 python -B -m benchmarks.compare_finalist_panel_supervision --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 候选独立估值的终选评分
+
+八个开局候选与现行三晋级名单固定。每个候选独立计算 40 节点读出和 120 节点冻结估值，按各训练折得到的尺度及权重组合成一个分值。固定同一读出后，两条候选的分值及其差值与第三条候选无关。四折分别用三晋级和八候选的 910 节点胜负拟合权重，每个发牌在同局胜负对损失中等权。 [逐局终选、分流及胜负](../reports/independent_finalist_scores_8101_9500/comparison.json)
+
+对照直接使用组合分值与带改选门槛两种方式。门槛只用本折训练发牌校准，先保住已有模型胜局，再争取新增胜局。观察前冻结配置，使用 8701–8950 的 77 个已观察暂停复核，8951–9000 继续预留。实际开局继续使用原八候选、三晋级和原终选累计 910 节点上限。 [权重和锁定记录](../reports/independent_finalist_scores_8101_9500/terminal_readouts.json)
+
+| 方案 | 350 个训练暂停的折外模型胜局 | 折外新增模型胜局 | 77 个观察暂停的模型胜局 | 观察整局胜局 |
+| --- | ---: | --- | ---: | ---: |
+| 现行联合名次 | 5 | — | 4 | 9 |
+| 三晋级标签拟合，直接改选 | 6 | 8449 | 3 | 8 |
+| 三晋级标签拟合，按门槛改选 | 5 | — | 3 | 8 |
+| 八候选标签拟合，直接改选 | 6 | 8552 | 3 | 8 |
+| 八候选标签拟合，按门槛改选 | 6 | 8552 | 3 | 8 |
+
+只有八候选门槛方案满足训练折外验收。其全量拟合使用 26 个发牌的 220 对胜负，40、120 节点权重为 0.85 和 0.15，改选门槛为 0.03443。锁定后从原三晋级名单中选出 8830 的胜步 13。8840 仍选坐标 12，8863 和 8932 分别改选到未解的 4 和 18。四个对照配置在观察中均新增 8830 并丢失 8863、8932，现行终选保留。
+
+单独复跑 8830 的两个名单时，现行联合名次在 `[21, 35, 13]` 选 21，在 `[21, 5, 13]` 选 13。锁定读出为共同候选 13 和 21 算出的分差在两个名单上均为 0.26166。独立核验复拟合四折，实跑 1,750 个训练开局和 385 个观察开局，对照与权重逐字节一致。669 项测试通过。 [核验记录](../reports/independent_finalist_scores_8101_9500/verification.json)
+
+集中维护复跑单搭档替换、整套名单胜负监督和候选独立终选三个核验入口。校验 11 个文件引用，清理 7 份逐字节一致的复跑副本，并同步 README、实验记录和项目交接。
+
+~~~powershell
+$source = 'reports/finalist_panel_supervision_8101_9500/verification.json'
+$primary = 'reports/independent_finalist_scores_8101_9500'
+$copy = 'reports/independent_finalist_scores_8101_9500_reproduction'
+python -B -m benchmarks.compare_independent_finalist_scores --verification $source --output-dir $copy
+python -B -m benchmarks.compare_independent_finalist_scores --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
