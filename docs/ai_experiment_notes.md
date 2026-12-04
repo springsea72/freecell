@@ -7631,6 +7631,29 @@ python -B -m benchmarks.collect_finalist_budget_training --verification $source 
 python -B -m benchmarks.collect_finalist_budget_training --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 终选预算标签的三段训练增补
+
+使用 9501–10000 核验记录中的同一分流、同一校正权重和同一模型文件，预先把 10001–11500 分成三个连续的 500 局训练段。仍只给实际模型分支的三条晋级队列做 40、120 节点读出和累计 910 节点胜负标注，整局上限保持 5,000 个节点。新增发牌与已有训练段、观察组和 8951–9000 的独立验证范围按发牌隔离。 [三段汇总及逐局标签](../reports/finalist_budget_training_10001_11500/comparison.json)
+
+| 发牌范围 | 实际模型分支 | 两种首选分歧 | 可解晋级队列 | 校正可补回 | 现行胜局需保护 |
+| --- | ---: | ---: | ---: | --- | --- |
+| 10001–10500 | 48 | 21 | 4 | 10424 | 无 |
+| 10501–11000 | 58 | 27 | 3 | 无 | 无 |
+| 11001–11500 | 68 | 41 | 3 | 无 | 11181 |
+| 合计 | 174 | 89 | 10 | 1 局 | 1 局 |
+
+10424 的校正首选坐标 16 需累计 780 节点，至少要在剩余 790 节点中预留 660。11181 的现行首选坐标 24 需累计 848 节点，最多可预留 62 节点。两个改变胜负的分歧在不同训练段中，直接改选的整局胜数和现行的 1,116 局持平。另有 10035、10373、10734、10971 四局，两种首选一致且都未解，同一晋级名单中另有队列能解出。合计 9501–11500 的两次锁定采集，239 个实际模型分支有 6 局现行首选未解但其他晋级队列可解，其中只有 10424 由校正直接选中。该计数使用了逐局胜负标签，仍需验证可在续搜前判断的选队规则。
+
+独立核验复跑 1,500 次首轮和 348 次完整终选，验证 10 条胜路的留存队列续搜和独立定额搜索，三份对照与对应胜路逐字节一致。另从暂停队列实跑两个临界点的相邻额度，10424 预留 659 未解、660 解出，11181 预留 62 解出、63 未解。原 9501–10000 入口仍可逐字节复现对照及五条胜路，669 项测试通过。 [三段采集核验](../reports/finalist_budget_training_10001_11500/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_budget_training_9501_10000/verification.json'
+$primary = 'reports/finalist_budget_training_10001_11500'
+$copy = 'reports/finalist_budget_training_10001_11500_reproduction'
+python -B -m benchmarks.collect_finalist_budget_training --extend-from $source --output-dir $copy
+python -B -m benchmarks.collect_finalist_budget_training --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

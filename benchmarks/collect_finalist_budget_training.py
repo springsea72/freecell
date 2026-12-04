@@ -30,6 +30,7 @@ from trace_io import move_to_dict
 peak, terminal, previous = limits.peak, correction.terminal, limits.previous
 snapshots = correction.promotion.collection.snapshots
 DEALS = list(range(9501, 10001))
+EXTENSION_BLOCKS = (range(10001, 10501), range(10501, 11001), range(11001, 11501))
 STAGES = (40, limits.PROBE)
 SETTINGS = {"routing": peak.BASELINE, "first_stage_cap": FIRST_STAGE_NODES,
             "full_game_cap": FIRST_STAGE_NODES + FALLBACK_NODES, "shortlist_width": OPENING_CANDIDATE_LIMIT,
@@ -38,7 +39,7 @@ SETTINGS = {"routing": peak.BASELINE, "first_stage_cap": FIRST_STAGE_NODES,
             "partition": "budget_training_only", "observation_usage": "none"}
 
 
-def _inputs(proof, target):
+def _inputs(proof, target, deals):
     source, budget, budget_ref = _archive(proof, target, summary_key="disjoint_training_and_reservation_verified")
     receipt = json.loads(proof.read_bytes())
     corrected_path, comparison, corrected_ref = _linked_archive(
@@ -50,10 +51,10 @@ def _inputs(proof, target):
     _, _, _, _, _, runtimes, reserved, _, _, _, routes, _, _ = data
     prior_deals = {row["seed"] for group in budget["groups"].values() for row in group}
     fit_deals = {seed for fold in lock["folds"] for seed in fold["validation_seeds"]}
-    forbidden = set(DEALS) | set(reserved)
+    forbidden = set(deals) | set(reserved)
     if (budget["settings"] != limits.SETTINGS or comparison["settings"] != correction.SETTINGS
             or len(prior_deals) != receipt["matched_deals"] or not fit_deals <= prior_deals
-            or prior_deals & forbidden or set(DEALS) & set(reserved)
+            or prior_deals & forbidden or set(deals) & set(reserved)
             or receipt["reserved_deals_used"] is not False or budget["reserved_validation_deals"] != reserved
             or comparison["reserved_validation_deals"] != reserved or lock["selected"] != correction.CONTROL):
         raise ValueError("expected the verified incumbent, the locked experimental correction, and a disjoint training batch")
@@ -187,17 +188,51 @@ def _summary(rows):
             "changed_neither_solves": [row["seed"] for row in changed if not row["won"] and not row["corrected_won"]]}
 
 
-def _run(proof, output, *, audit=False):
-    target = output / "comparison.json"
-    runtime, reserved, lock, refs = _inputs(proof, target)
-    output.mkdir(parents=True, exist_ok=audit)
+def _extension(proof, target):
+    source, report, reference = _archive(proof, target, summary_key="training_reservation_disjointness_verified")
+    receipt = json.loads(proof.read_bytes())
+    budget, _ = read_file_reference(source, report["inputs"]["verified_budget_intervals"]["verification"])
+    if (report["settings"] != SETTINGS or report["training_deals"] != DEALS
+            or [row["seed"] for row in report["cases"]] != DEALS or report["summary"] != _summary(report["cases"])
+            or receipt["first_stages_independently_reproduced"] != len(DEALS)
+            or receipt["full_live_selectors_reproduced"] != 2 * report["summary"]["terminal_panels"]
+            or receipt["reserved_deals_used"] is not False):
+        raise ValueError("expected the verified 9501–10000 budget training collection")
+    return budget, report, reference
+
+
+def _collect(deals, runtime, lock, output, *, audit):
     rows = []
-    for count, seed in enumerate(DEALS, 1):
+    for count, seed in enumerate(deals, 1):
         rows.append(_case(seed, runtime, lock, output, audit=audit))
         if count % 50 == 0:
-            print(f"collected routed terminal budgets on {count}/{len(DEALS)} deals", file=sys.stderr, flush=True)
-    return {"settings": SETTINGS, "inputs": refs, "training_deals": DEALS, "reserved_validation_deals": reserved,
-            "summary": _summary(rows), "cases": rows}
+            print(f"collected routed terminal budgets on {count}/{len(deals)} deals", file=sys.stderr, flush=True)
+    return rows
+
+
+def _run(proof, output, *, audit=False, extended=False):
+    target = output / "comparison.json"
+    if extended:
+        budget, earlier, extension_ref = _extension(proof, target)
+        deals = [seed for block in EXTENSION_BLOCKS for seed in block]
+    else:
+        budget, deals = proof, DEALS
+    runtime, reserved, lock, refs = _inputs(budget, target, deals)
+    if extended:
+        if (set(deals) & set(earlier["training_deals"]) or earlier["reserved_validation_deals"] != reserved
+                or any(earlier["inputs"][name]["sha256"] != refs[name]["sha256"]
+                       for name in ("selection", "frozen_manifest", "opening_fit_splits"))):
+            raise ValueError("extension must be deal-isolated and use the same locked scores")
+        refs["previous_training_collection"] = extension_ref
+    output.mkdir(parents=True, exist_ok=audit)
+    rows = _collect(deals, runtime, lock, output, audit=audit)
+    report = {"settings": SETTINGS, "inputs": refs, "training_deals": deals, "reserved_validation_deals": reserved,
+              "summary": _summary(rows), "cases": rows}
+    if extended:
+        by_seed = {row["seed"]: row for row in rows}
+        report["blocks"] = [{"first_seed": block[0], "last_seed": block[-1],
+                             "summary": _summary([by_seed[seed] for seed in block])} for block in EXTENSION_BLOCKS]
+    return report
 
 
 def _verify(comparison, duplicate, target):
@@ -205,10 +240,12 @@ def _verify(comparison, duplicate, target):
     if same_file_path(comparison, duplicate) or raw != duplicate.read_bytes():
         raise ValueError("expected two independent byte-identical budget training collections")
     report = json.loads(raw)
-    proof, _ = read_file_reference(comparison, report["inputs"]["verified_budget_intervals"]["verification"])
+    extended = "previous_training_collection" in report["inputs"]
+    origin = "previous_training_collection" if extended else "verified_budget_intervals"
+    proof, _ = read_file_reference(comparison, report["inputs"][origin]["verification"])
     with TemporaryDirectory(dir=comparison.parent.parent) as directory:
         output = Path(directory)
-        rebuilt = _run(proof, output, audit=True)
+        rebuilt = _run(proof, output, audit=True, extended=extended)
         write_json(output / comparison.name, rebuilt)
         traces = {path.relative_to(output) for path in (output / "traces").rglob("*.json")}
         for folder in (comparison.parent, duplicate.parent):
@@ -220,11 +257,14 @@ def _verify(comparison, duplicate, target):
             if same_file_path(primary, copy) or primary.read_bytes() != copy.read_bytes() or primary.read_bytes() != (output / name).read_bytes():
                 raise ValueError(f"the fixed re-search differs for {name}")
     summary = report["summary"]
-    return {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
-            "training_reservation_disjointness_verified": True, "reserved_deals_used": False,
-            "first_stages_independently_reproduced": len(report["cases"]), "routes_reproduced": summary["routes"],
-            "full_live_selectors_reproduced": 2 * summary["terminal_panels"],
-            "fixed_and_resumed_minima_reproduced": summary["winning_minima"], "winning_traces_reproduced": len(traces)}
+    receipt = {"report": _reference(comparison, raw, target), "byte_identical_reproduction": True,
+               "training_reservation_disjointness_verified": True, "reserved_deals_used": False,
+               "first_stages_independently_reproduced": len(report["cases"]), "routes_reproduced": summary["routes"],
+               "full_live_selectors_reproduced": 2 * summary["terminal_panels"],
+               "fixed_and_resumed_minima_reproduced": summary["winning_minima"], "winning_traces_reproduced": len(traces)}
+    if extended:
+        receipt["training_blocks_reproduced"] = [[block["first_seed"], block["last_seed"]] for block in report["blocks"]]
+    return receipt
 
 
 def main(argv=None):
@@ -232,14 +272,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--verification", type=Path)
+    mode.add_argument("--extend-from", type=Path, help="verified 9501–10000 collection to extend to 11500")
     mode.add_argument("--compare-to", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     comparison = args.output_dir.resolve() / "comparison.json"
     try:
-        if args.verification is not None:
+        if args.compare_to is None:
             target = comparison
-            data = _run(args.verification.resolve(), comparison.parent)
+            source = args.verification if args.verification is not None else args.extend_from
+            data = _run(source.resolve(), comparison.parent, extended=args.extend_from is not None)
         else:
             target = comparison.with_name("verification.json")
             if any(same_file_path(target, path) for path in (comparison, args.compare_to)):
