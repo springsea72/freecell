@@ -130,6 +130,49 @@ class OpeningProbeContinuationTests(unittest.TestCase):
         self.assertEqual(ordinary, continued)
         self.assertEqual(len(self.children), start.call_count)
 
+    def test_two_previews_resume_the_same_first_probe_queues(self):
+        snapshots = []
+
+        def decide(limit, probes, allocated, expanded):
+            snapshots.append((limit, probes, allocated, expanded))
+            return True
+
+        ordinary = search_opening_probes(self.children, self._score)
+        with patch("opening_probe_search.solve_with_continuation", wraps=solve_with_continuation) as start:
+            staged = search_opening_probes(self.children, self._score, preview_nodes=(5, 10), continue_after_preview=decide)
+        self.assertEqual(ordinary, staged)
+        self.assertEqual(len(self.children), start.call_count)
+        self.assertEqual([(5, 40), (10, 80)], [(limit, allocated) for limit, _, allocated, _ in snapshots])
+        for limit, probes, _, expanded in snapshots:
+            self.assertEqual(sum(probe.result.expanded_nodes for probe in probes), expanded)
+            for probe in probes:
+                self.assertEqual(solve(self.children[probe.position], limit, PROBE_DEPTH, collapse_symmetries=True), probe.result)
+
+    def test_declined_preview_charges_only_its_cumulative_budget(self):
+        for stop, spent in ((5, 40), (10, 80)):
+            with self.subTest(stop=stop):
+                reached = []
+
+                def decide(limit, _probes, _allocated, _expanded):
+                    reached.append(limit)
+                    return limit != stop
+
+                result = search_opening_probes(self.children, self._score, preview_nodes=(5, 10), continue_after_preview=decide)
+                self.assertEqual([5] if stop == 5 else [5, 10], reached)
+                self.assertEqual(("preview_probe_stop", stop, spent, [], None),
+                                 (result.phase, result.limit, result.spent, result.second, result.chosen))
+
+    def test_promotion_is_skipped_when_a_preview_wins(self):
+        child = FreeCellGame(deal=[[Card(Suit.SPADES, 13)], [], [], [], [], [], [], []])
+        child.home_cells = {suit: [Card(suit, rank) for rank in range(1, 13 if suit is Suit.SPADES else 14)] for suit in Suit}
+
+        def unexpected(*_args):
+            self.fail("a won preview should not need another decision")
+
+        result = search_opening_probes((child,), self._score, preview_nodes=(5, 10), continue_after_preview=unexpected,
+                                       promote_finalists=unexpected)
+        self.assertEqual(("first_probe_win", 0, 5, 5), (result.phase, result.chosen, result.limit, result.spent))
+
     def test_finalist_probe_decision_can_stop_at_the_shared_checkpoint(self):
         observed = []
 

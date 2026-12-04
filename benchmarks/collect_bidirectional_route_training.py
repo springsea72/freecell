@@ -93,6 +93,10 @@ def _root_arms(seed, board, first, queue, observed, output, *, audit):
         if allocated != expected:
             raise ValueError("the 40-node checkpoint did not charge its actual promotions")
         charges["after_40"] = allocated, expanded
+    return _resume_root_arms(seed, board, first, queue, charges, output, audit=audit)
+
+
+def _resume_root_arms(seed, board, first, queue, charges, output, *, audit):
     current, previous_cap, rows = first, FIRST_STAGE_NODES, {}
     for method, (allocated, expanded) in sorted(charges.items(), key=lambda row: -row[1][0]):
         cap = TOTAL - allocated

@@ -1,0 +1,17 @@
+{
+  "byte_identical_reproduction": true,
+  "continued_20_node_models_reproduced": 546,
+  "deals_reproduced": 546,
+  "focus_deals_reproduced": 3,
+  "gain_opportunities_recounted": 26,
+  "paid_root_winning_traces_reproduced": 208,
+  "preview_returns_reproduced": 1092,
+  "preview_states_independently_checked": 8736,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "e34cead5789dbb7f9b69cb95f610313bdc1ce52df8c9b59515c6a5b16de67d71",
+    "size_bytes": 904762
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true
+}

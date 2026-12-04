@@ -55,12 +55,13 @@ def _inputs(proof, target):
         "verified_root_progress": reference, "verified_split_limits": budget_ref, "verified_route_outcomes": outcome_ref}
 
 
-def _probe(choices, runtime, decision=None, *, finalist_decision=None, pause_at_finalists=False):
+def _probe(choices, runtime, decision=None, *, finalist_decision=None, pause_at_finalists=False,
+           preview_nodes=(), preview_decision=None):
     _, (value, torch, _), readout = runtime
     search = collection.previous.ranks._search(runtime[1], readout, {}, second_probe_nodes=backup.limits.PROBE)
     return search((choice.board for choice in choices), lambda _stage, nodes: score_pending_openings(nodes, value, torch),
                   continue_after_first_probe=decision, continue_after_finalist_probe=finalist_decision,
-                  pause_at_finalists=pause_at_finalists)
+                  pause_at_finalists=pause_at_finalists, preview_nodes=preview_nodes, continue_after_preview=preview_decision)
 
 
 def _choose(choices, runtime, *, use_model):

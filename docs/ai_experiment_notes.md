@@ -8352,6 +8352,30 @@ python -B -m benchmarks.compare_root_probe_protection --verification $source --o
 python -B -m benchmarks.compare_root_probe_protection --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 原队列的 5 与 10 节点预探测
+
+沿用六段的 546 局原队列路由。首阶段保留原队列，八个首步的独立队列依次到达 5、10 和 20 节点。分别在 5、10 节点停止首步搜索，扣除累计 40、80 节点后回原队列，两条路线的整局上限均为 5,000 节点。继续到 20 节点的方案使用同一批首步队列，只补齐到累计 160 节点，随后沿用现行晋级和终选。保存浅层的待展开牌面、实际展开、冻结分数和现有 20 节点读出在该牌面上的分数。 [逐局预算与胜负](../reports/root_probe_previews_9501_12550/comparison.json) [浅层探测信号](../reports/root_probe_previews_9501_12550/preview_signals.jsonl)
+
+| 各首步的探测上限 | 累计探测配额 | 回程原队列上限 | 保住现行胜局 | 较 20 节点多保住 |
+| --- | ---: | ---: | ---: | ---: |
+| 5 节点 | 40 | 4,960 | 106 | 10 |
+| 10 节点 | 80 | 4,920 | 102 | 6 |
+| 20 节点 | 160 | 4,840 | 96 | 0 |
+
+11769、9734、9984 在两档回程都可解。即使每个首步只探测 5 节点，9567、11025、12317 仍会丢失原队列胜路，三局的已有模型名单全部未解。26 个已知可增胜发牌在两档直接回程仍未解，需要由模型分支兑现增胜。复用两档预探测队列继续到 20 节点，逐局复现八个首步的牌面和分数、普通晋级名单、整局配额和终选结果，共复现 11 个普通模型胜局。 [逐局回程与继续结果](../reports/root_probe_previews_9501_12550/comparison.json)
+
+独立重建核对 546 个继续模型的计划、1,092 个付费原队列回程、8,736 个独立浅层开局结果和牌面及 208 条付费回程胜路。两次实跑与独立复验的报告、浅层信号和胜路逐字节一致。678 项测试全部通过。 [独立复验](../reports/root_probe_previews_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/root_probe_protection_9501_12550/verification.json'
+$primary = 'reports/root_probe_previews_9501_12550'
+$copy = 'reports/root_probe_previews_9501_12550_reproduction'
+python -B -m benchmarks.collect_root_probe_previews --verification $source --output-dir $copy
+python -B -m benchmarks.collect_root_probe_previews --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付后集中复跑原队列试探门槛、两道保护和浅层预探测的核验入口。校验 239 个不同的正式归档引用，清理三个与正式归档逐字节一致的复跑目录，共 214 个文件。README、实验记录和项目交接已同步，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

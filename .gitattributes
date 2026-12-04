@@ -260,3 +260,5 @@
 /reports/bidirectional_route_training_12051_12550/traces/**/*.json whitespace=cr-at-eol
 /reports/historical_root_training_9501_12000/route_signals.jsonl -text
 /reports/historical_root_training_9501_12000/traces/**/*.json whitespace=cr-at-eol
+/reports/root_probe_previews_9501_12550/preview_signals.jsonl -text
+/reports/root_probe_previews_9501_12550/traces/**/*.json whitespace=cr-at-eol

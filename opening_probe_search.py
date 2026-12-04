@@ -112,7 +112,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
                           retain_continuation=False, retain_unpromoted=False, preferred_finalist=None, finalist_scorer=None,
                           fallback_nodes=FALLBACK_NODES, promote_finalists=None, finalist_score_at=None,
                           combine_finalist_scores=None, intermediate_advance=None, intermediate_scorer=None,
-                          pause_at_finalists=False, continue_after_first_probe=None, continue_after_finalist_probe=None):
+                          pause_at_finalists=False, continue_after_first_probe=None, continue_after_finalist_probe=None,
+                          preview_nodes=(), continue_after_preview=None):
     """Probe and resume one finalist.
 
     A finalist scorer receives only pending second probes, with their original
@@ -133,6 +134,10 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     continue_after_first_probe receives the scored probes in shortlist order,
     allocated nodes and expanded nodes. Returning false stops before promotion.
     Returning true continues with the same live queues.
+    With preview_nodes, bring every opening to each smaller limit before the
+    ordinary first probe. At each preview, continue_after_preview receives the
+    limit, scored probes in shortlist order, allocated nodes and expanded nodes.
+    Returning false stops there; continuing spends only the additional budget.
     With a finalist scoring limit, continue_after_finalist_probe receives both
     the first and earlier finalist probes, allocated nodes and expanded nodes.
     Returning false stops before the later finalist probes. Continuing uses
@@ -142,6 +147,12 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         raise ValueError("the number of finalists must fit the opening shortlist")
     if type(first_probe_nodes) is not int or first_probe_nodes < 1:
         raise ValueError("the first probe needs a positive integer node limit")
+    preview_nodes = tuple(preview_nodes)
+    if (any(type(limit) is not int or not 0 < limit < first_probe_nodes for limit in preview_nodes)
+            or any(left >= right for left, right in zip(preview_nodes, preview_nodes[1:]))):
+        raise ValueError("preview limits must increase strictly below the first probe")
+    if continue_after_preview is not None and not preview_nodes:
+        raise ValueError("a preview decision requires a preview limit")
     if type(fallback_nodes) is not int or fallback_nodes < 1:
         raise ValueError("the fallback budget must be a positive integer")
     if (type(second_probe_nodes) is not int or second_probe_nodes <= first_probe_nodes
@@ -172,14 +183,16 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     earlier_finalists = {}
     spent = expanded = 0
     pause_scorers = {} if pause_scorers is None else pause_scorers
-    first_frontier_limit = 1 if pause_scorers.get(first_probe_nodes) is None else None
+    initial_limit = preview_nodes[0] if preview_nodes else first_probe_nodes
+    first_frontier_limit = 1 if pause_scorers.get(initial_limit) is None else None
     second_frontier_limit = 1 if pause_scorers.get(second_probe_nodes) is None else None
+    opening_stats = []
 
     for position, board in enumerate(islice(boards, OPENING_CANDIDATE_LIMIT)):
         pauses = []
         stats = FoundationStats()
         result, queue = solve_with_continuation(
-            board, first_probe_nodes, PROBE_DEPTH, collapse_symmetries=True,
+            board, initial_limit, PROBE_DEPTH, collapse_symmetries=True,
             foundation_stats=stats, on_pause=pauses.append, cancel_requested=cancel_requested,
             pause_frontier_limit=first_frontier_limit,
         )
@@ -188,11 +201,39 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
         node, source = paused_opening_node(result, pauses)
         first.append(OpeningProbe(position, result, node, source, (stats.peak_cards, stats.first_peak_expansion)))
         searches.append((queue, pauses))
-        spent += first_probe_nodes
+        if preview_nodes:
+            opening_stats.append(stats)
+        spent += initial_limit
         expanded += result.expanded_nodes
         if result.solved or result.reason == "cancelled":
             phase = "first_probe_win" if result.solved else "cancelled"
-            return OpeningProbeSearch(first, second, phase, position, first_probe_nodes, result, spent, expanded)
+            return OpeningProbeSearch(first, second, phase, position, initial_limit, result, spent, expanded)
+
+    for current_limit, next_limit in zip(preview_nodes, (*preview_nodes[1:], first_probe_nodes)):
+        if continue_after_preview is not None:
+            _rank_pending(first, current_limit, score_nodes, searches, pause_scorers)
+            if not continue_after_preview(current_limit, tuple(first), spent, expanded):
+                return OpeningProbeSearch(first, second, "preview_probe_stop", None, current_limit, None, spent, expanded)
+        advanced = []
+        frontier_limit = 1 if pause_scorers.get(next_limit) is None else None
+        for prior, stats in zip(first, opening_stats, strict=True):
+            position = prior.position
+            queue, pauses = searches[position]
+            result = prior.result
+            if queue is not None:
+                pauses.clear()
+                result = queue.resume(next_limit, cancel_requested=cancel_requested, on_pause=pauses.append,
+                                      pause_frontier_limit=frontier_limit)
+                if result.reason != "max_nodes_exceeded":
+                    searches[position] = None, pauses
+            node, source = paused_opening_node(result, pauses)
+            advanced.append(OpeningProbe(position, result, node, source, (stats.peak_cards, stats.first_peak_expansion)))
+            spent += next_limit - current_limit
+            expanded += result.expanded_nodes - prior.result.expanded_nodes
+            if result.solved or result.reason == "cancelled":
+                phase = "first_probe_win" if result.solved else "cancelled"
+                return OpeningProbeSearch(advanced, second, phase, position, next_limit, result, spent, expanded)
+        first = advanced
 
     ranked = _rank_pending(first, first_probe_nodes, score_nodes, searches, pause_scorers)
     if continue_after_first_probe is not None and not continue_after_first_probe(tuple(first), spent, expanded):
