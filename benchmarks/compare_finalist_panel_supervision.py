@@ -60,6 +60,13 @@ def _trial_record(result, outcomes):
             "covered": [index for index in sorted(result["finalists"]) if outcomes[index]["solved"]]}
 
 
+def _change_features(slot, challenger, outgoing, kept, leader, first, vectors):
+    delta = [a - b for comparison in (outgoing, kept, leader) for a, b in zip(first[challenger], first[comparison], strict=True)]
+    scalar = [float(slot == 2), *first[challenger], *first[outgoing], *first[kept], *first[leader], *delta]
+    encoded = [*scalar, *(vectors[challenger] - vectors[outgoing]).tolist(), *(vectors[challenger] - vectors[kept]).tolist()]
+    return scalar, encoded
+
+
 def _deal(seed, route, roster, candidates, first, vectors, outcomes, run):
     baseline = _trial_record(run(roster), outcomes)
     selected_route, _ = peak._decision(route, peak.BASELINE)
@@ -71,10 +78,9 @@ def _deal(seed, route, roster, candidates, first, vectors, outcomes, run):
         harms = ((baseline["outcome"]["solved"] and not result["outcome"]["solved"])
                  or (bool(baseline["covered"]) and not result["covered"]))
         category = GAIN if gains else LOSS if harms else NEUTRAL
-        delta = [a - b for comparison in (outgoing, kept, roster[0]) for a, b in zip(first[challenger], first[comparison], strict=True)]
-        scalar = [float(slot == 2), *first[challenger], *first[outgoing], *first[kept], *first[roster[0]], *delta]
+        scalar, encoded = _change_features(slot, challenger, outgoing, kept, roster[0], first, vectors)
         features[SCALAR].append(scalar)
-        features[ENCODED].append([*scalar, *(vectors[challenger] - vectors[outgoing]).tolist(), *(vectors[challenger] - vectors[kept]).tolist()])
+        features[ENCODED].append(encoded)
         trials.append({"slot": slot, "challenger": challenger, "class": category, **result})
     return {"seed": seed, "route": selected_route, "continued_root_solved": route["root"]["solved"],
             "control": baseline, "trials": trials}, features

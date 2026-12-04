@@ -7793,6 +7793,28 @@ python -B -m benchmarks.measure_routed_partner_replacements --verification $sour
 python -B -m benchmarks.measure_routed_partner_replacements --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 用整局胜负训练单搭档替换门槛
+
+用 9501–11500 实跑的 2,390 个替换方案拟合评分。标签分为新增整局胜局、损失现行整局胜局和整局胜负相同三类。输入一组使用 20 节点时的冻结分数、现行搭档分数及分差，另一组添加替入首步与替出及保留搭档的冻结编码差。每次完整留出一个发牌段，只用另外三段做特征标准化、拟合和校准。用增胜分减损失分选出每局一个替换，门槛在训练段保住已有胜局的前提下优先新增胜局，再选触发次数较少的方案。 [折外实跑及校准参数](../reports/routed_partner_gate_fits_9501_11500/comparison.json)
+
+| 方案 | 改换搭档 | 有可解首步晋级 | 整局解出 | 新增胜局 | 损失胜局 |
+| --- | ---: | ---: | ---: | --- | --- |
+| 现行 | 0 | 12 | 6 | 无 | 无 |
+| 仅用 20 节点分差直接改选 | 239 | 14 | 3 | 10424、10734 | 9502、9670、10405、11164、11181 |
+| 加入冻结编码差直接改选 | 239 | 10 | 3 | 10424 | 9670、10405、11164、11181 |
+| 20 节点分差加门槛 | 111 | 14 | 4 | 10424 | 9670、11164、11181 |
+| 冻结编码差加门槛 | 55 | 14 | 6 | 无 | 无 |
+
+冻结编码差门槛在四个留出段都保住了现行胜局。两种门槛方案的晋级覆盖均为 14 局，均未通过保住全部现行胜局并新增一局的整局门槛。独立核验复拟合四折并重跑 239 局的 642 个不同名单，核对实际终选、累计 910 节点续搜及胜路。对照报告与拟合参数在两次生成和独立重建中逐字节一致。669 项测试通过。8951–9000 与本轮拟合隔离。 [独立核验](../reports/routed_partner_gate_fits_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/routed_partner_replacements_9501_11500/verification.json'
+$primary = 'reports/routed_partner_gate_fits_9501_11500'
+$copy = 'reports/routed_partner_gate_fits_9501_11500_reproduction'
+python -B -m benchmarks.compare_routed_partner_gate_fits --verification $source --output-dir $copy
+python -B -m benchmarks.compare_routed_partner_gate_fits --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
