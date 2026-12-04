@@ -8519,6 +8519,26 @@ python -B -m benchmarks.compare_locked_root_first_single_opening --verification 
 python -B -m benchmarks.compare_locked_root_first_single_opening --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 独立单首步分流的 17 个未解局
+
+从 12551–12600 的独立对照中取两侧均未解的 17 局，其中原队列路由 8 局，现行模型路由 9 局。逐局重放两侧的原结果，再实跑 5,000 节点原队列和八个原候选首步在 700、800、900、910 节点下的结果。910 节点是现行模型完整支付首探测和晋级费用后的终选队列上限。 [逐局诊断与预算](../reports/locked_root_first_misses_12551_12600/comparison.json)
+
+现行晋级仍由冻结领头加两个搭档组成。替换一个搭档后，若完整名单至少包含一个能在终选上限内解出的候选，则全程实跑相应模型路线。可由定额结果判负的名单仍保留记录，独立复验每局至少实跑一种可判负的替换。对原队列路由保留锁定门槛分数、提议首步及 900 节点内的可解首步，用来区分改路判断与首步选择。整批 50 局继续作为观察资料。
+
+17 个原队列和 136 个首步实跑后均未解，四档共有 544 个首步定额结果。常规晋级也未解，170 个单搭档替换名单在 910 节点上限内均无可解候选。12551 的锁定门槛分数约为 2.988，高于 2.544 的门槛。它选中的首步 32 与其余七个首步在 900、910 节点下都未解。另七个直接续搜的门槛局也没有 900 节点内的可解候选。 [预算、晋级名单与门槛分数](../reports/locked_root_first_misses_12551_12600/comparison.json)
+
+独立冷跑重现了 17 个原队列和全部 544 个定额结果，并逐局实跑一个按额度判负的替换名单。两次采集和冷跑报告逐字节一致，678 项测试全部通过。 [独立复验](../reports/locked_root_first_misses_12551_12600/verification.json)
+
+按生成合法着法后牌面的去对称键盘点，17 局的 585 个合法首步分属 177 个对称类。其中 41 个类从未进入现行八首步名单，分布在 15 局，12551 有四个。下一轮将覆盖全部未试过的 449 个实际着法，分别查明遗漏对称类与同类其他坐标在对应预算内是否有胜路。
+
+~~~powershell
+$source = 'reports/locked_root_first_single_opening_12551_12600/verification.json'
+$primary = 'reports/locked_root_first_misses_12551_12600'
+$copy = 'reports/locked_root_first_misses_12551_12600_reproduction'
+python -B -m benchmarks.measure_locked_root_first_misses --verification $source --output-dir $copy
+python -B -m benchmarks.measure_locked_root_first_misses --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

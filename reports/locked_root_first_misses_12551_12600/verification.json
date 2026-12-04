@@ -1,0 +1,17 @@
+{
+  "bounded_replacement_panels_verified": 170,
+  "bounded_replacement_witnesses_reproduced": 17,
+  "byte_identical_reproduction": true,
+  "candidate_budget_results_reproduced": 544,
+  "candidate_queues_reproduced": 136,
+  "diagnostic_deals_used_for_fitting": false,
+  "minimum_opening_limits_reproduced": 0,
+  "original_queues_reproduced": 17,
+  "replacement_panels_reproduced": 0,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "8bb9702c260edd97d74d17403b27fd5e898e39fc86d89c048f81bfa10face8e0",
+    "size_bytes": 241958
+  },
+  "winning_traces_reproduced": 0
+}
