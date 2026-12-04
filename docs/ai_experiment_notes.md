@@ -8273,6 +8273,33 @@ python -B -m benchmarks.collect_bidirectional_route_training --verification $sou
 python -B -m benchmarks.collect_bidirectional_route_training --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 历史原队列路由补采
+
+从 9501–12000 五段的三个验收归档取出所有现行原队列路由，逐局核对首阶段、5,000 节点整局额度、展开数和胜负。沿用新发牌段的双向路由采集格式，保存原队列直接续搜与计费续搜、现行模型终选、20 和 40 节点决策信号。对每局八个互异首步独立搜索到 910 节点，记录胜负与胜路。 [逐局结果](../reports/historical_root_training_9501_12000/comparison.json) [决策点信号](../reports/historical_root_training_9501_12000/route_signals.jsonl)
+
+完整三晋级名单的固定探测开销决定了 910 节点续搜上限。对于名单中三个候选在该额度内均未解的替换，三个定额结果足以判定替换未解。名单存在定额可解首步时，实跑现行联合终选以判断是否选中胜步。提前结束的探测按实际开销核对。独立重建复算定额与续搜结果，并在每个使用定额判定的牌局中实跑一个替换名单作交叉核对。
+
+| 补采或对照项 | 结果 |
+| --- | --- |
+| 历史原队列基线 | 五段共 456 局，复现全部 91 个现行胜局 |
+| 普通模型终选 | 解出 10 局，补回 9 局，全量改路丢掉 90 个现行胜局 |
+| 探测后切回原队列 | 20 节点探测后保住 80 个现行胜局，40 节点探测后保住 78 个 |
+| 固定首步额度 | 3,648 条标签，其中 50 个首步可解 |
+| 单搭档替换 | 4,560 个名单，实跑 188 个，用定额结果判定 4,372 个未解 |
+| 替换相对原队列 | 93 个方案在 24 个未解局增胜，其中 15 局普通模型终选未解。902 个方案丢胜，涉及全部 91 个现行胜局 |
+
+独立重建核对 456 个首阶段和原队列结果、912 次计费续搜、3,648 个定额首步、188 个替换实跑、448 个定额判定的实跑见证和 299 条胜路。三份报告、决策点信号和胜路逐字节一致，675 项测试通过。 [独立复验](../reports/historical_root_training_9501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/bidirectional_route_training_12051_12550/verification.json'
+$primary = 'reports/historical_root_training_9501_12000'
+$copy = 'reports/historical_root_training_9501_12000_reproduction'
+python -B -m benchmarks.collect_historical_root_training --verification $source --output-dir $copy
+python -B -m benchmarks.collect_historical_root_training --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付的集中维护复跑了未解局诊断、双向路由采集和历史原队列补采三个核验入口，校验 391 个不同的正式归档引用，清理三个与正式归档逐字节一致的复跑目录，共 380 个文件。README、实验记录和项目交接已同步，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

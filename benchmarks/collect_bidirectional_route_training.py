@@ -20,8 +20,9 @@ from dataset_jsonl import write_json, write_jsonl
 from game_model import FreeCellGame
 from initial_branch_search import FALLBACK_NODES, FIRST_STAGE_NODES, INITIAL_DEPTH, tail_peak_improved
 from opening_fusion import score_pending_openings, score_pending_openings_with_readout
-from opening_probe_search import OPENING_CANDIDATE_LIMIT, PROBE_DEPTH, score_opening_promotion
+from opening_probe_search import OPENING_CANDIDATE_LIMIT, PROBE_DEPTH, paused_opening_node, score_opening_promotion
 from solver import FoundationStats, solve, solve_with_continuation
+from trace_io import move_to_dict
 
 
 holdout, fixed = diagnosis.holdout, diagnosis.fixed
@@ -168,8 +169,44 @@ def _model_arm(seed, search, choices, first, output, checked, *, audit):
             "allocated": FIRST_STAGE_NODES + spent, "expanded": total, "outcome": outcome}
 
 
-def _model_arms(seed, choices, first, ordinary, staged, observed, runtime, output, *, audit):
-    checked = {}
+def _opening_limits(seed, choices, ordinary, output, *, audit):
+    labels, checked = [], {}
+    for position, choice in enumerate(choices):
+        result = solve(choice.board, CAP, PROBE_DEPTH, collapse_symmetries=True)
+        if audit:
+            pauses = []
+            opening, queue = solve_with_continuation(choice.board, first_probe.FIRST_PROBE_NODES, PROBE_DEPTH,
+                                                      collapse_symmetries=True, on_pause=pauses.append, pause_frontier_limit=1)
+            if position < len(ordinary.first):
+                probe = ordinary.first[position]
+                if opening != probe.result or paused_opening_node(opening, pauses) != (probe.pending, probe.source):
+                    raise ValueError("a standalone candidate changed its recorded 20-node probe")
+            resumed = queue.resume(CAP, on_pause=None) if queue is not None else opening
+            if resumed != result:
+                raise ValueError("fixed and resumed candidate caps produced different outcomes")
+        outcome = collection._head(result)
+        trace = None
+        if result.solved:
+            trace = _arm(seed, result, output, f"opening_{choice.index}_{CAP}.json", CAP, PROBE_DEPTH, opening=choice.move)["trace"]
+            outcome["trace"] = trace
+        checked[(choice.index, CAP)] = result, trace
+        labels.append({"index": choice.index, "position": position + 1, "move": move_to_dict(choice.move),
+                       "symmetry_class": choice.symmetry_class, "terminal_cap": CAP, "outcome": outcome})
+    return labels, checked
+
+
+def _replacement_arm(seed, choices, first, ordinary, runtime, output, checked, requested, *, audit):
+    search = promotion._trial_search(choices, runtime, promotion.CONTROL, {}, finalists=requested)
+    if search.first != ordinary.first:
+        raise ValueError("a partner replacement changed the 20-node probes")
+    trial = _model_arm(seed, search, choices, first, output, checked, audit=audit)
+    if trial["finalists"] != requested[:len(trial["finalists"])]:
+        raise ValueError("a replacement changed the requested finalist order")
+    return trial
+
+
+def _model_arms(seed, choices, first, ordinary, staged, observed, runtime, output, *, audit, candidate_limits=None):
+    checked = {} if candidate_limits is None else candidate_limits
     model = _model_arm(seed, ordinary, choices, first, output, checked, audit=audit)
     after_40 = _model_arm(seed, staged, choices, first, output, checked, audit=audit) if "finalists" in observed else None
     if (after_40 is not None and model["phase"] == after_40["phase"] == "continuation" and model != after_40):
@@ -188,22 +225,29 @@ def _model_arms(seed, choices, first, ordinary, staged, observed, runtime, outpu
     if len(roster) != checkpoint.FINALIST_COUNT:
         return model, after_40, roster, []
     eligible = {choices[probe.position].index for probe in ranked}
+    # With a full panel, each nominated queue runs to at most CAP. An earlier win
+    # would also solve at CAP, and exhaustion does not refund a probe's allocation.
+    bounded = candidate_limits is not None and model["phase"] == "continuation" and model["terminal_cap"] == CAP
+    audited_bound = False
     replacements = []
     for slot, incoming, requested in _panels(roster, [choice.index for choice in choices]):
         if incoming not in eligible:
             continue
-        search = promotion._trial_search(choices, runtime, promotion.CONTROL, {}, finalists=requested)
-        if search.first != ordinary.first:
-            raise ValueError("a partner replacement changed the 20-node probes")
-        trial = _model_arm(seed, search, choices, first, output, checked, audit=audit)
-        if trial["finalists"] != requested[:len(trial["finalists"])]:
-            raise ValueError("a replacement changed the requested finalist order")
+        if bounded and all(not candidate_limits[index, CAP][0].solved for index in requested):
+            if audit and not audited_bound:
+                replay = _replacement_arm(seed, choices, first, ordinary, runtime, output, checked, requested, audit=audit)
+                if replay["outcome"]["solved"] or replay["terminal_cap"] not in (None, CAP):
+                    raise ValueError("a live replacement contradicted the common candidate cap")
+                audited_bound = True
+            trial = {"bounded_by_candidate_cap": True, "terminal_cap": CAP, "outcome": {"solved": False}}
+        else:
+            trial = _replacement_arm(seed, choices, first, ordinary, runtime, output, checked, requested, audit=audit)
         replacements.append({"slot": slot + 1, "incoming": incoming, "outgoing": roster[slot],
                              "requested_finalists": requested, **trial})
     return model, after_40, roster, replacements
 
 
-def _case(seed, runtime, output, *, audit):
+def _case(seed, runtime, output, *, audit, label_openings=False):
     board, stats, pauses = FreeCellGame(seed=seed), FoundationStats(), []
     first, queue = solve_with_continuation(board, FIRST_STAGE_NODES, INITIAL_DEPTH, collapse_symmetries=True, foundation_stats=stats,
                                            on_pause=pauses.append, pause_frontier_limit=root_features.COUNT)
@@ -232,7 +276,11 @@ def _case(seed, runtime, output, *, audit):
                "first_probe": first_probe._signals(seed, choices, observed["first"], runtime, audit=audit) if "first" in observed else None,
                "finalist_probe": checkpoint._signals(seed, choices, observed["finalists"], runtime, audit=audit) if "finalists" in observed else None,
                "terminal_probes": _terminal_signals(seed, ordinary, choices, runtime, audit=audit)}
-    model, after_40, roster, replacements = _model_arms(seed, choices, first, ordinary, staged, observed, runtime, output, audit=audit)
+    labels, limits = _opening_limits(seed, choices, ordinary, output, audit=audit) if label_openings else (None, None)
+    model, after_40, roster, replacements = _model_arms(seed, choices, first, ordinary, staged, observed, runtime, output,
+                                                       audit=audit, candidate_limits=limits)
+    if labels is not None:
+        data["opening_limits"] = labels
     won = root["direct"]["outcome"]["solved"] if route == ROOT else model["outcome"]["solved"]
     return {**data, "route": route, "won": won, "root": root, "model": model, "model_after_40": after_40,
             "nominated_finalists": roster, "replacements": replacements}, signals

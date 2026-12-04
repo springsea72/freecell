@@ -1,0 +1,17 @@
+{
+  "bounded_replacement_witnesses_reproduced": 448,
+  "bounded_replacements_verified": 4372,
+  "byte_identical_reproduction": true,
+  "candidate_caps_reproduced": 3648,
+  "charged_root_returns_reproduced": 912,
+  "historical_root_deals_reproduced": 456,
+  "measured_replacements_reproduced": 188,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "b626609e28c27d98e2e81a4b8b841790139055402e23a53ffa8f7cdc96481ecb",
+    "size_bytes": 5213392
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 299
+}

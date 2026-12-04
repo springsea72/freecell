@@ -1,0 +1,678 @@
+{
+  "version": 1,
+  "seed": 11397,
+  "max_nodes": 4840,
+  "max_depth": 200,
+  "solved": true,
+  "reason": "won",
+  "moves": [
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 0,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 7,
+      "to_idx": 1,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 7,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 7,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 1,
+      "to_idx": 6,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 7,
+      "to_idx": 1,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 3,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 1,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 1,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 7,
+      "to_idx": 1,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 7,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 2,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 4,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 4,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 4,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 4,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 4,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 4,
+      "to_idx": 6,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 4,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 2,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 5,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 6,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 4,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 5,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 4,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 4,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 2,
+      "to_idx": 7,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 3,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 7,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 3,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 0,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 0,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 3,
+      "to_idx": 0,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 1,
+      "to_idx": 0,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 5,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 5,
+      "to_idx": 1,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 2,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 0,
+      "to_idx": 1,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 5,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 2,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 2,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 2,
+      "to_idx": 0,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 2,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 2,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 2,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_COL",
+      "from_idx": 2,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 3,
+      "to_idx": 2,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 3,
+      "to_idx": 2,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 3,
+      "to_idx": 4,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 5,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 6,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 1,
+      "to_idx": 3,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_FREE",
+      "from_idx": 1,
+      "to_idx": 3,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 6,
+      "to_idx": 0,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 6,
+      "to_idx": 1,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 6,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 6,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 5,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 7,
+      "to_idx": 1,
+      "count": 2
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_COL",
+      "from_idx": 6,
+      "to_idx": 5,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 6,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 4,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 6,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 7,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 4,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 4,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 2,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 4,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_HOME",
+      "from_idx": 3,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 4,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_HOME",
+      "from_idx": 1,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 5,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "FREE_TO_HOME",
+      "from_idx": 2,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 2,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 0,
+      "to_idx": null,
+      "count": 1
+    },
+    {
+      "move_type": "COL_TO_HOME",
+      "from_idx": 2,
+      "to_idx": null,
+      "count": 1
+    }
+  ],
+  "stats": {
+    "explored_nodes": 3013,
+    "generated_nodes": 4443,
+    "max_frontier": 1295,
+    "path_length": 110
+  },
+  "collapse_symmetries": true,
+  "search_start_step": 0
+}
