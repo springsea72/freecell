@@ -7972,6 +7972,33 @@ python -B -m benchmarks.verify_finalist_probe_route_choice --verification $sourc
 python -B -m benchmarks.verify_finalist_probe_route_choice --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 晋级后的分流门槛
+
+沿用 9501–11500 的四段留出和 239 个实际模型分支。20 节点分差组复现上一轮的评分及决策。40 节点分差组加入三个晋级候选的冻结评分与现行 40 节点读出各自的前两名分差。进展组继续加入同一批候选从 20 到 40 节点的平均冻结评分变化，以及新增展开数占追加额度的平均比例。每折只用另外三段的独赢标签拟合评分并选择门槛，8951–9000 保持隔离。 [逐局对照](../reports/finalist_probe_route_gates_9501_11500/comparison.json)
+
+| 发牌段 | 实际模型分支 | 现行 | 20 节点分差 | 加 40 节点分差 | 再加搜索进展 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9501–10000 | 65 | 2 | 4 | 2 | 2 |
+| 10001–10500 | 48 | 1 | 0 | 0 | 1 |
+| 10501–11000 | 58 | 1 | 2 | 2 | 2 |
+| 11001–11500 | 68 | 2 | 3 | 3 | 2 |
+| 合计 | 239 | 6 | 9 | 7 | 7 |
+
+20 节点分差切回 97 局，新增 9773、9790、10953、11206，失去 10405。加 40 节点分差切回 89 局，新增 9773、10953、11206。加入搜索进展后切回 113 局，新增 9773、10289、10953。两组 40 节点方案均失去 9670 和 10405，未通过保住全部现行胜局并至少新增一局的验收，继续采用现行分流。10405 的实时模型路线可解，按 4,780 节点切回原队列未解。
+
+各组均在真实的 40 节点暂停位置复算评分并实跑，每局仍分配 5,000 节点。共核对 391 个不同路线计划，包含 239 个模型续搜、152 个原队列续搜。独立复拟四折并以独立定额搜索核对全部路线，报告与参数逐字节一致。674 项测试通过。 [独立复验](../reports/finalist_probe_route_gates_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_probe_route_choice_9501_11500/verification.json'
+$control = 'reports/first_probe_route_gates_9501_11500/verification.json'
+$primary = 'reports/finalist_probe_route_gates_9501_11500'
+$copy = 'reports/finalist_probe_route_gates_9501_11500_reproduction'
+python -B -m benchmarks.compare_finalist_probe_route_gates --verification $source --first-probe-gates $control --output-dir $copy
+python -B -m benchmarks.compare_finalist_probe_route_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付后集中复跑首档分流门槛、晋级后分流入口和晋级后分流门槛三个核验入口。校验 35 个不同的正式归档引用，清理 13 份与正式归档逐字节一致的复跑副本，其中含 7 条胜路。同步 README、实验记录和项目交接，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

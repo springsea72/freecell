@@ -8,6 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from artifact_integrity import read_file_reference, same_file_path
+from benchmarks import verify_finalist_probe_route_choice as finalist_probe
 from benchmarks import verify_first_probe_route_choice as first_probe
 from benchmarks.calibrate_opening_fusion_route import _archive, _linked_archive
 from benchmarks.verify_initial_single_branch_comparison import _reference
@@ -75,18 +76,28 @@ def _inputs(proof, target):
     return cases, report["cases"], source, snapshots, prior, signals, runtime, reserved, references
 
 
-def _features(root, signal, model, torch):
-    openings = signal["openings"]
-    if (root["seed"] != signal["seed"] or signal["allocated"] != first_probe.FIRST_PROBE_ALLOCATION
-            or [row["position"] for row in openings] != list(range(1, OPENING_CANDIDATE_LIMIT + 1))):
-        raise ValueError("route signals did not come from the fixed first-probe decision")
-    stats = [root["peak_age"] / FIRST_STAGE_NODES, (root["peak_cards"] or 0) / 52]
+def _score_gaps(openings):
     gaps = []
     for field in ("frozen_score", "current_score"):
         ranked = sorted((row[field] for row in openings if row[field] is not None), reverse=True)
         if len(ranked) < 2 or not all(map(isfinite, ranked)):
             raise ValueError("too few valid opening scores for the top-two gap")
         gaps.append(ranked[0] - ranked[1])
+    return gaps
+
+
+def _first_probe_gaps(root, signal):
+    openings = signal["openings"]
+    if (root["seed"] != signal["seed"] or signal["allocated"] != first_probe.FIRST_PROBE_ALLOCATION
+            or [row["position"] for row in openings] != list(range(1, OPENING_CANDIDATE_LIMIT + 1))):
+        raise ValueError("route signals did not come from the fixed first-probe decision")
+    stats = [root["peak_age"] / FIRST_STAGE_NODES, (root["peak_cards"] or 0) / 52]
+    return stats, _score_gaps(openings)
+
+
+def _features(root, signal, model, torch):
+    stats, gaps = _first_probe_gaps(root, signal)
+    openings = signal["openings"]
     pending = [state_to_features(row["snapshot"]["state"]) for row in openings if row["snapshot"] is not None]
     with torch.inference_mode():
         encodings = model.state_encoder(torch.tensor(pending, dtype=torch.float32)).mean(dim=0).tolist()
@@ -115,7 +126,8 @@ def _fit(rows, features, torch, *, methods=FEATURES):
     return fits, calibration
 
 
-def _replay(row, expected, root_snapshot, signal, fits, scores, routes, runtime, source, target, *, audit):
+def _replay(row, expected, root_snapshot, signal, fits, scores, routes, runtime, source, target, *, audit,
+            finalist_signal=None, finalist_features=None):
     seed = row["seed"]
     _, (value, torch, _), _ = runtime
     choices = collection.correction.promotion._choices(seed, runtime)
@@ -126,11 +138,7 @@ def _replay(row, expected, root_snapshot, signal, fits, scores, routes, runtime,
         if actual_root != root_snapshot:
             raise ValueError(f"live root pause changed on {seed}")
 
-        def decide(probes, allocated, expanded):
-            observed = first_probe._signals(seed, choices, (probes, allocated, expanded), runtime, audit=False)
-            if observed != signal:
-                raise ValueError(f"live opening probes changed on {seed}")
-            live_features = _features(actual_root, observed, value.model, torch)
+        def choose(live_features):
             live_scores = {name: _score(head, row, live_features[name], torch) for name, (head, _) in fits.items()}
             if live_scores != scores:
                 raise ValueError(f"route scores could not be regenerated at the decision on {seed}")
@@ -140,17 +148,41 @@ def _replay(row, expected, root_snapshot, signal, fits, scores, routes, runtime,
                 raise ValueError(f"live scores changed the held-out choice on {seed}")
             return route == peak.MODEL
 
-        result = first_probe._probe(choices, runtime, decide)
+        def first_signals(probes, allocated, expanded):
+            observed = first_probe._signals(seed, choices, (probes, allocated, expanded), runtime, audit=False)
+            if observed != signal:
+                raise ValueError(f"live opening probes changed on {seed}")
+            return observed
+
+        if finalist_signal is None:
+            def decide(probes, allocated, expanded):
+                observed = first_signals(probes, allocated, expanded)
+                return choose(_features(actual_root, observed, value.model, torch))
+
+            result = first_probe._probe(choices, runtime, decide)
+            stop_phase, charged_signal = "first_probe_stop", signal
+        else:
+            def decide_finalists(probes, finalists, allocated, expanded):
+                observed = first_signals(probes, first_probe.FIRST_PROBE_ALLOCATION,
+                                         sum(probe.result.expanded_nodes for probe in probes))
+                sample = finalist_probe._signals(seed, choices, (probes, finalists, allocated, expanded), runtime)
+                if sample != finalist_signal:
+                    raise ValueError(f"live finalist probes changed on {seed}")
+                return choose(finalist_features(actual_root, observed, sample))
+
+            result = first_probe._probe(choices, runtime, finalist_decision=decide_finalists)
+            stop_phase, charged_signal = "finalist_probe_stop", finalist_signal
+
         if route == peak.CONTINUE:
             recorded = expected["switch_to_root"]
-            if result.phase != "first_probe_stop" or result.second or result.result is not None:
+            if result.phase != stop_phase or result.second or result.result is not None:
                 raise ValueError(f"switching queues ran additional model work on {seed}")
             cap = limits.TOTAL - result.spent
             actual = root_queue.resume(cap, on_pause=None)
             board, depth, opening = FreeCellGame(seed=seed), INITIAL_DEPTH, None
             allocation, expanded = cap + result.spent, actual.expanded_nodes + result.expanded
-            if cap != recorded["root_cap"] or result.expanded != signal["expanded"]:
-                raise ValueError(f"the switched root charged the wrong first-probe budget on {seed}")
+            if cap != recorded["root_cap"] or (result.spent, result.expanded) != (charged_signal["allocated"], charged_signal["expanded"]):
+                raise ValueError(f"the switched root charged the wrong probe budget on {seed}")
         else:
             recorded = expected["continue_model"]
             chosen = choices[result.chosen]
