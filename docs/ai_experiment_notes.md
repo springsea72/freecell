@@ -8424,6 +8424,31 @@ python -B -m benchmarks.compare_preprobe_root_gates --verification $source --out
 python -B -m benchmarks.compare_preprobe_root_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 原队列优先的两档预算
+
+在同一批 546 局中，把首阶段保留的原队列续到 4,500 与 4,700 节点。原队列已经解出时就结束。未解时逐个用剩下的 500 或 300 节点实跑原八个候选首步，测量只走一个首步时的上界。模型名单方案先给八个首步各 20 节点，再沿用冻结领头与两个搭档，分别在 40、120 或 40、60 节点进行联合评分。支付其他队列的探测费用后，完整名单的终选队列累计上限分别是 160 与 80 节点。
+
+每个未解局实跑现行名单。单搭档替换在名单中至少一个候选可在相应终选上限内解出时全程实跑。其余替换由定额结果判定。每局的首个替换若由定额判负，核验时另行实跑检查。报告分别计数原队列提前解出的现行胜局、剩余额度可以挽回的现行胜局，以及当前未解局中的预算内胜路。 [发牌段、整局预算与结果](../reports/root_first_budget_9501_12550/comparison.json)
+
+| 原队列上限 | 原队列已解 | 尚未解出的现行胜局 | 单首步实跑 | 现行名单实跑 | 任何模型新增胜局 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,500 | 80 | 29 | 3,728 次，500 节点 | 466 | 0 |
+| 4,700 | 93 | 16 | 3,624 次，300 节点 | 453 | 0 |
+
+10872 在两档均由原队列解出，9984 到 4,700 节点时解出。11025、11138 和 11769 在两档均无预算内胜路。此前能改路补回的 9853、10096、10317，在已验证候选中至少需要 838、848、799 个累计节点，两档的剩余额度均不足。两档共实跑 7,352 个单首步额度和 7,352 个名单终选额度，9,190 个替换名单由对应终选额度判负。没有训练或锁定这两档的分流模型。 [逐局结果](../reports/root_first_budget_9501_12550/cases.jsonl) [历史候选胜路](../reports/historical_root_training_9501_12000/comparison.json)
+
+独立冷跑复验了 1,092 次原队列检查点、14,704 个候选定额结果、919 个现行名单和 93 条胜路。9,190 个替换名单的定额推断全部核对，其中 919 个另行实跑。报告、逐局结果、牌面快照及 trace 全部逐字节一致，678 项测试通过。 [独立复验](../reports/root_first_budget_9501_12550/verification.json)
+
+用既有胜路的累计生成数反查更早的原队列上限。4,100、4,200、4,300 节点预计分别提前保住 36、47、64 个现行胜局。按已核验的首步胜路，剩余的 900、800、700 节点分别至少允许在 33、13、4 个现行未解局找到单首步路径。该计数用于确定下一轮采集额度，采集完成后再按发牌段验证实际选中的首步。 [历史原队列补采](../reports/historical_root_training_9501_12000/comparison.json) [新段双向路由标签](../reports/bidirectional_route_training_12051_12550/comparison.json)
+
+~~~powershell
+$source = 'reports/preprobe_root_gates_9501_12550/verification.json'
+$primary = 'reports/root_first_budget_9501_12550'
+$copy = 'reports/root_first_budget_9501_12550_reproduction'
+python -B -m benchmarks.measure_root_first_budget --verification $source --output-dir $copy
+python -B -m benchmarks.measure_root_first_budget --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

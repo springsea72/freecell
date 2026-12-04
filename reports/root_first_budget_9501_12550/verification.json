@@ -1,0 +1,17 @@
+{
+  "bounded_replacement_panels_verified": 9190,
+  "byte_identical_reproduction": true,
+  "candidate_outcomes_reproduced": 14704,
+  "deals_reproduced": 546,
+  "ordinary_panels_reproduced": 919,
+  "replacement_panels_reproduced": 0,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "28bb8b80779b587ae01b78dc251321c671836a2b5e53ca70bf8444b1ddd9ce5c",
+    "size_bytes": 30513
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "root_checkpoints_reproduced": 1092,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_reproduced": 93
+}
