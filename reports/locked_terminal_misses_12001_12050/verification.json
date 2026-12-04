@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "candidate_queues_reproduced": 104,
+  "charged_root_returns_reproduced": 3,
+  "diagnostic_deals_used_for_fitting": false,
+  "original_queues_reproduced": 13,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "15f6d327173820b874c5b7af7fdad1f4cb436313afd25f959772e004431d4b69",
+    "size_bytes": 117810
+  },
+  "winning_panels_reproduced": 3,
+  "winning_traces_reproduced": 5
+}

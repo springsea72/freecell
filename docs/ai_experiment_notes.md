@@ -8228,6 +8228,27 @@ python -B -m benchmarks.compare_locked_terminal_readout --compare-to "$copy/comp
 
 第三个交付后集中复跑两档终选牌面采集、固定三晋级名单评分和 50 局独立对照的核验入口，校验 107 个不同的正式归档引用。清理与正式归档逐字节一致的 3 个复跑目录，共 42 个文件。同步 README、实验记录和项目交接，维护计数归零。
 
+### 独立对照未解局诊断
+
+从 12001–12050 的核验归档取出全部 13 个现行未解局。为每局复算 5,000 节点原队列上限、现行八候选和三晋级名单，并在同一深度及对称归并设置下分别实跑八个候选到 910 节点。七个模型分支复现上一轮两套方案的首步和终选结果，六个原队列分支均复现未解结果。共得到 104 个首步标签和 2 个可解首步，另外 1 局原队列可解。其余 11 局的原队列与八候选均在测试额度内未解。 [逐局诊断](../reports/locked_terminal_misses_12001_12050/comparison.json)
+
+| 发牌 | 现行路由 | 5,000 节点内实跑的可解路径 |
+| --- | --- | --- |
+| 12003 | 模型分支 | 原队列的最低节点额度为 4,619。先做八个 20 节点探测，或再将三晋级候选探测到 40 节点，返回原队列后分别以 4,840 和 4,780 的上限解出。探测继续至 120 节点，总共预留给探测的额度为 460，原队列仅剩 4,540，复算未解。 |
+| 12025 | 原队列 | 模型的现行名单为 `[16, 27, 12]`，联合评分选 27 未解，若选择已晋级的 12 则可解。首步 31 也可解但原名单未晋级。保留领跑首步 16，将 27 换成 31 后，现行联合评分选中 12，整局展开 3,585 节点并解出。将 12 换成 31 时，联合评分仍选 27，整局未解。 |
+
+替换名单和指定终选都使用真实探测与续搜，整局上限各自为 5,000 节点；预算包括已经执行的其他候选探测。诊断使用了已知胜负来选择要复算的计划，结果只用于定位路由和终选机会。下一批拟合及独立验收继续使用新发牌。 [独立复验](../reports/locked_terminal_misses_12001_12050/verification.json)
+
+独立重建核对 13 个原队列、104 个首步、3 个计费后返回原队列的计划、3 个含可解首步的晋级名单和 5 条胜路。两次实跑与独立重建的报告和胜路逐字节一致。
+
+~~~powershell
+$source = 'reports/locked_terminal_readout_12001_12050/verification.json'
+$primary = 'reports/locked_terminal_misses_12001_12050'
+$copy = 'reports/locked_terminal_misses_12001_12050_reproduction'
+python -B -m benchmarks.measure_locked_terminal_misses --verification $source --output-dir $copy
+python -B -m benchmarks.measure_locked_terminal_misses --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

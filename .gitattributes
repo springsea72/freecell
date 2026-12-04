@@ -255,3 +255,4 @@
 /reports/extended_opening_opportunities_11501_12000/traces/**/*.json whitespace=cr-at-eol
 /reports/terminal_candidate_snapshots_9501_12000/terminal_candidates.jsonl -text
 /reports/locked_terminal_readout_12001_12050/traces/**/*.json whitespace=cr-at-eol
+/reports/locked_terminal_misses_12001_12050/traces/**/*.json whitespace=cr-at-eol
