@@ -243,3 +243,4 @@
 /reports/finalist_backup_holdout_8951_9000/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_opening_opportunities_9501_11500/traces/**/*.json whitespace=cr-at-eol
 /reports/routed_promotion_readouts_9501_11500/promotion_pauses.jsonl -text
+/reports/model_to_root_gate_fits_9501_11500/first_pause_snapshots.jsonl -text

@@ -7815,6 +7815,30 @@ python -B -m benchmarks.compare_routed_partner_gate_fits --verification $source 
 python -B -m benchmarks.compare_routed_partner_gate_fits --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 模型分支切回原队列的留段对照
+
+在 9501–11500 的 239 个已核验模型分支复现 3,750 节点的原队列暂停。对比两组特征，一组只用最高基础牌数量和峰值距暂停的展开步数，另一组再加入最多四个待展开牌面的冻结编码均值。用 7 个原队列独赢局和 6 个模型独赢局训练平衡逻辑回归。每次完整留出一段发牌，另外三段用于拟合和门槛校准。门槛只允许模型分支切回原队列，训练时先保住现行胜局，再增加胜局并尽量少切换。留出段触发后真实续搜原队列至累计 5,000 节点。 [逐局分流、拟合及实际续搜](../reports/model_to_root_gate_fits_9501_11500/comparison.json)
+
+| 方案 | 切回原队列 | 整局解出 | 新增胜局 | 损失胜局 |
+| --- | ---: | ---: | --- | --- |
+| 现行分流 | 0 | 6 | 无 | 无 |
+| 仅用搜索统计 | 137 | 9 | 9773、9790、10289、11206 | 10405 |
+| 搜索统计加待展开牌面 | 134 | 5 | 10289、11206 | 10405、10588、11181 |
+
+两种门槛均在训练段保住了现行胜局，但在 10001–10500 留出段都把 10405 切回了原队列。该局只有现行模型分支在同一预算内解出。两种门槛均未通过留出段的无损增胜验收，现行分流继续使用。
+
+独立核验复现 239 个首轮暂停、四折拟合和 165 个不同的实际切回，并逐局核对固定上限与从真实暂停恢复的续搜。对照、暂停牌面和拟合参数三份产物在两次生成与独立重建中逐字节一致。669 项测试通过。8951–9000 与本批训练按发牌隔离。 [独立核验](../reports/model_to_root_gate_fits_9501_11500/verification.json)
+
+集中维护复跑单搭档整局标签、单搭档替换门槛和切回原队列三个核验入口。校验 28 个不同的正式归档文件引用，清理与正式归档逐字节一致的 6 份复跑副本。
+
+~~~powershell
+$source = 'reports/routed_opening_opportunities_9501_11500/verification.json'
+$primary = 'reports/model_to_root_gate_fits_9501_11500'
+$copy = 'reports/model_to_root_gate_fits_9501_11500_reproduction'
+python -B -m benchmarks.compare_model_to_root_gate_fits --verification $source --output-dir $copy
+python -B -m benchmarks.compare_model_to_root_gate_fits --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
