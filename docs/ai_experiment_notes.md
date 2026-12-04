@@ -8127,6 +8127,33 @@ python -B -m benchmarks.measure_extended_partner_replacements --verification $so
 python -B -m benchmarks.measure_extended_partner_replacements --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 扩充后的单搭档替换门槛
+
+从五段的 3,010 种实跑替换学习整局增胜、丢胜和持平。逐段留出，只用其余段拟合 20 节点分差与冻结编码评分并选择门槛。原四段拟合参数、门槛、逐局实跑以及 642 个不同名单全部复现。两种新拟合都在真实晋级名单上执行，维持冻结首选、单搭档替换、现行终选和 5,000 节点整局额度。8951–9000 与拟合及评分隔离。 [逐局结果与折外决策](../reports/extended_partner_gate_fits_9501_12000/comparison.json)
+
+| 五段留出方案 | 改选局数 | 晋级覆盖 | 解出整局 | 新增胜局 | 丢失现行胜局 |
+| --- | ---: | ---: | ---: | --- | --- |
+| 现行搭档 | 0 | 13 | 7 |  |  |
+| 分差直接改选 | 301 | 14 | 6 | 10424、10734、11112 | 9502、10405、11164、11181 |
+| 冻结编码直接改选 | 301 | 12 | 6 | 10424、11744 | 10405、11164、11181 |
+| 分差门槛 | 179 | 14 | 5 | 10424、11112 | 9502、10405、11164、11181 |
+| 冻结编码门槛 | 121 | 12 | 7 | 10424 | 11181 |
+
+两种门槛均保住新段唯一的现行模型胜局 11511。11538 的首选替换均引入 18，整局未解。冻结编码组在 11744 提议以 36 替换 27，直接改选解出。门槛组保持现行名单，终选 23 未解。两种门槛均未通过保住全部现行胜局并至少新增一局的启用条件，继续使用现行晋级和终选。
+
+独立复拟原四折和扩充五折，合并相同发牌和名单后，用独立定额搜索核对 1,004 个实跑计划的终选和胜路。报告与拟合参数逐字节一致，674 项测试通过。 [独立复验](../reports/extended_partner_gate_fits_9501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/extended_partner_replacements_11501_12000/verification.json'
+$control = 'reports/routed_partner_gate_fits_9501_11500/verification.json'
+$primary = 'reports/extended_partner_gate_fits_9501_12000'
+$copy = 'reports/extended_partner_gate_fits_9501_12000_reproduction'
+python -B -m benchmarks.compare_extended_partner_gate_fits --verification $source --original-verification $control --output-dir $copy
+python -B -m benchmarks.compare_extended_partner_gate_fits --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付后集中复跑扩充晋级评分、新段单搭档整局标签和扩充单搭档替换门槛三个核验入口。校验 35 个不同的正式归档引用，清理 5 份与正式归档逐字节一致的复跑副本。同步 README、实验记录和项目交接，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

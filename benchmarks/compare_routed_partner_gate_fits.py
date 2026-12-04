@@ -86,7 +86,7 @@ def _train(seeds, deals, vectors, torch):
     return fits, gates, calibrated
 
 
-def _live(seed, deal, records, runtime, fits, gates, features, target, *, audit):
+def _live(seed, deal, records, runtime, fits, gates, features, target, *, audit, replay_cache=None):
     torch = runtime[1][1]
     plan = supervision._plan(fits, features, deal, torch)
     scheduled = {CONTROL: deal["control"]}
@@ -97,7 +97,9 @@ def _live(seed, deal, records, runtime, fits, gates, features, target, *, audit)
     choices = promotion._choices(seed, runtime)
     outcomes = {row["index"]: row["outcomes"][str(limits.CAP)] for row in records}
     lead = deal["control"]["finalists"][0]
-    replayed, live = {}, {}
+    replayed = {} if replay_cache is None else replay_cache
+    previous_count = len(replayed)
+    live = {}
     for name in METHODS:
         previous = scheduled[name]
         panel = tuple(previous.get("requested_roster", previous["finalists"]))
@@ -111,7 +113,7 @@ def _live(seed, deal, records, runtime, fits, gates, features, target, *, audit)
             raise ValueError(f"a held-out panel outcome changed on {seed}/{name}")
         live[name] = {**actual, "replacement": None if "slot" not in previous else {key: previous[key] for key in ("slot", "incoming", "outgoing", "retained_partner")}}
     return {"seed": seed, "route": deal["route"],
-            "proposal_scores": {name: score for name, (score, _) in plan.items()}, "methods": live}, len(replayed)
+            "proposal_scores": {name: score for name, (score, _) in plan.items()}, "methods": live}, len(replayed) - previous_count
 
 
 def _summary(rows):
