@@ -1,0 +1,16 @@
+{
+  "byte_identical_reproduction": true,
+  "held_out_model_routes_reproduced": 357,
+  "inner_blocks_reproduced": 30,
+  "live_plans_reproduced": 1087,
+  "locked": null,
+  "outer_blocks_reproduced": 6,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "66af1eab07f3be8c8ba9c967932403a4d8cf4efd769c9ebb79b9a6f6d7262a38",
+    "size_bytes": 1278445
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "switched_openings_reproduced": 730,
+  "training_reservation_disjointness_verified": true
+}

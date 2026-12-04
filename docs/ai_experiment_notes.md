@@ -8633,6 +8633,35 @@ python -B -m benchmarks.collect_full_budget_model_openings --verify --output-dir
 python -B -m benchmarks.collect_full_budget_model_openings --verification $source --output-dir $copy
 ~~~
 
+### 模型分支全额首步评分的六段对照
+
+在六段、357 个现行模型路由上比较冻结融合、冻结价值和成对训练的价值评分。成对训练从冻结价值读出初始化，只用同一局中一胜一负的候选更新线性读出，训练标签为 1,250 节点内是否解出。切换门槛分别比较原队列进度与冻结首步分数，以及加入原队列待展开牌面编码的输入。进入模型分支后先完成上述决定。允许切换时把剩余的 1,250 节点全给选中的首步，否则使用三级探测。 [模型与门槛的内外折参数](../reports/full_budget_model_opening_gates_9501_12550/readouts.json)
+
+每个外折的训练段再轮流留出一个内折。门槛只使用内折选中的首步和现行整局结果，按发牌计算互斥胜负，训练门槛先满足保住现行胜局，再尽量增胜。完整实跑所有改路，并复核全部现行胜局。12651–12700 留给锁定后的独立对照。 [逐局评分与预算](../reports/full_budget_model_opening_gates_9501_12550/comparison.json)
+
+| 门槛输入 | 首步评分 | 改路 | 现行未解局中新增 | 丢失现行胜局 |
+| --- | --- | ---: | ---: | ---: |
+| 搜索进度及冻结分数 | 冻结融合 | 293 | 16 | 3 |
+| 搜索进度及冻结分数 | 冻结价值 | 314 | 20 | 1 |
+| 搜索进度及冻结分数 | 成对价值 | 239 | 7 | 3 |
+| 再加待展开牌面编码 | 冻结融合 | 316 | 14 | 3 |
+| 再加待展开牌面编码 | 冻结价值 | 319 | 19 | 1 |
+| 再加待展开牌面编码 | 成对价值 | 271 | 9 | 4 |
+
+成对价值评分在 235 局选中了与冻结价值不同的首步。每局都走它的首选时，可独立补回 17 局，损失 4 个现行胜局。两套冻结价值门槛都只丢失 12270：该局只有首步 27 在额度内可解，最少需要 691 节点，两套门槛都放行了首步 1。六套方案均未同时保住 9 个胜局并增胜。 [逐局选择与胜负](../reports/full_budget_model_opening_gates_9501_12550/comparison.json)
+
+按已验收的最小节点上限反查，若先付八个首步各 20 节点，再把剩余额度给选中的队列，其累计上限是 1,110 节点。该上限覆盖 80 个现行未解局。12270 的可解首步 27 在 20 节点时同时为冻结价值及现行读出的首选。当前结果中的两个探测前冻结首选在 118 局一致，包含 9 个新增胜局且无丢胜。这条一致规则用作下一轮预定对照。 [最小胜路额度](../reports/full_budget_model_openings_9501_12550/cases.jsonl) [20 节点信号](../reports/bidirectional_route_training_12051_12550/route_signals.jsonl)
+
+独立冷跑重现了 6 个外折、30 个内折和 1,087 条整局计划。其中 730 条为定额单首步计划，其余为重跑的现行模型路线。两次采集与独立重建的报告和读出逐字节一致。从导出参数恢复 4 个代表局的 24 个决定，得到了完全一致的首步选择和门槛分数。678 项测试通过。 [独立核验](../reports/full_budget_model_opening_gates_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/full_budget_model_openings_9501_12550/verification.json'
+$primary = 'reports/full_budget_model_opening_gates_9501_12550'
+$copy = 'reports/full_budget_model_opening_gates_9501_12550_reproduction'
+python -B -m benchmarks.compare_full_budget_model_opening_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_full_budget_model_opening_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
