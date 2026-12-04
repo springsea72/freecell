@@ -1,0 +1,15 @@
+{
+  "byte_identical_reproduction": true,
+  "candidate_limits_reproduced": 2408,
+  "independent_pauses_reproduced": 4816,
+  "model_branches_reproduced": 301,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "5c4235fb273039f9d3ed82734ce384b22505cc15c5494b2318019cca25679259",
+    "size_bytes": 18389
+  },
+  "reused_candidate_pauses_verified": 1806,
+  "training_reservation_disjointness_verified": true,
+  "winning_traces_verified": 45
+}

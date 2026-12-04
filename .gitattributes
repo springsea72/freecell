@@ -253,3 +253,4 @@
 /reports/finalist_route_training_11501_12000/paired_route_signals.jsonl -text
 /reports/finalist_route_training_11501_12000/traces/**/*.json whitespace=cr-at-eol
 /reports/extended_opening_opportunities_11501_12000/traces/**/*.json whitespace=cr-at-eol
+/reports/terminal_candidate_snapshots_9501_12000/terminal_candidates.jsonl -text

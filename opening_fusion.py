@@ -107,28 +107,36 @@ def state_dict_from_key(key):
 
 
 def score_pending_openings(nodes, value, torch):
-    if not nodes:
+    return score_opening_states([state_dict_from_key(node.state_key) for node in nodes or ()], value, torch)
+
+
+def score_opening_states(states, value, torch):
+    if not states:
         return []
-    features = [state_to_features(state_dict_from_key(node.state_key)) + [0.0] * MOVE_FEATURE_SIZE for node in nodes]
+    features = [state_to_features(state) + [0.0] * MOVE_FEATURE_SIZE for state in states]
     batch = torch.tensor(features, dtype=torch.float32, device=value.device)
     with torch.inference_mode():
         scores = state_value_scores_from_output(value.model(batch))
         if scores is None:
             raise ValueError("the frozen checkpoint did not return state values")
         values = scores.cpu().tolist()
-    if len(values) != len(nodes) or not all(map(isfinite, values)):
+    if len(values) != len(states) or not all(map(isfinite, values)):
         raise ValueError("the frozen checkpoint did not score every pending state")
     return values
 
 
 def score_pending_openings_with_readout(nodes, value, torch, readout):
-    if not nodes:
+    return score_opening_states_with_readout([state_dict_from_key(node.state_key) for node in nodes or ()], value, torch, readout)
+
+
+def score_opening_states_with_readout(states, value, torch, readout):
+    if not states:
         return []
-    features = [state_to_features(state_dict_from_key(node.state_key)) for node in nodes]
+    features = [state_to_features(state) for state in states]
     batch = torch.tensor(features, dtype=torch.float32, device=value.device)
     with torch.inference_mode():
         encoded = value.model.state_encoder(batch)
         scores = torch.nn.functional.linear(encoded, *readout).flatten().cpu().tolist()
-    if len(scores) != len(nodes) or not all(map(isfinite, scores)):
+    if len(scores) != len(states) or not all(map(isfinite, scores)):
         raise ValueError("the opening readout did not score every pending state")
     return scores

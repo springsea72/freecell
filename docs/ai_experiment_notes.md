@@ -8154,6 +8154,31 @@ python -B -m benchmarks.compare_extended_partner_gate_fits --compare-to "$copy/c
 
 第三个交付后集中复跑扩充晋级评分、新段单搭档整局标签和扩充单搭档替换门槛三个核验入口。校验 35 个不同的正式归档引用，清理 5 份与正式归档逐字节一致的复跑副本。同步 README、实验记录和项目交接，维护计数归零。
 
+### 两档终选训练牌面
+
+在 9501–12000 的五个发牌段中，绑定 301 局的八个入围动作，共 2,408 个候选。对齐同一首步的坐标、走法和对称类，复用 903 个已晋级候选的两档归档，从同一队列连续测得其余 1,505 个候选的两档暂停。逐候选记录 40 和 120 节点的牌面、冻结评分、两档之间的展开和生成数，并关联已验收的 910 节点胜负与胜路。40 节点同时保存供现行终选使用的读出。8951–9000 与训练隔离。 [候选暂停与标签数据](../reports/terminal_candidate_snapshots_9501_12000/terminal_candidates.jsonl)
+
+共有 29 局至少有一个 910 节点可解候选，实际晋级名单覆盖其中 13 局，现行终选解出 7 局。全部 301 个现行终选都从归档的两档牌面复算出相同选择。下列六局已有可解候选晋级，实际终选为另一首步。
+
+| 发牌 | 现行终选 | 已晋级的可解首步 |
+| --- | ---: | ---: |
+| 9887 | 12 | 27 |
+| 10035 | 18 | 32 |
+| 10373 | 20 | 24 |
+| 10424 | 33 | 16 |
+| 10734 | 12 | 21 |
+| 10971 | 16 | 12 |
+
+独立复验从各首步分别定额搜索 40、120、910 节点，对比连续续搜及已复用的归档。核对 4,816 个暂停牌面、2,408 个定额结果和 45 条胜路。两份采集及独立重建逐字节一致，674 项测试通过。 [独立复验](../reports/terminal_candidate_snapshots_9501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/extended_partner_gate_fits_9501_12000/verification.json'
+$primary = 'reports/terminal_candidate_snapshots_9501_12000'
+$copy = 'reports/terminal_candidate_snapshots_9501_12000_reproduction'
+python -B -m benchmarks.collect_terminal_candidate_snapshots --verification $source --output-dir $copy
+python -B -m benchmarks.collect_terminal_candidate_snapshots --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
