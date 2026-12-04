@@ -181,7 +181,7 @@ def _decision(case, score, proposal, fit):
             "post_score": value, "panel_index": index, "finalists": case["panels"][index]}
 
 
-def _live_probe(seed, choices, runtime, observed, models, records, case, *, audit):
+def _live_probe(seed, choices, runtime, observed, models, records, case, *, audit, evaluate_post=None):
     _, (value, torch, heads), readout = runtime
     chosen = None
 
@@ -201,8 +201,11 @@ def _live_probe(seed, choices, runtime, observed, models, records, case, *, audi
             raise ValueError("the actual shortlist changed the legal partner replacements")
         for name, fit in models.items():
             record = records[name]
-            value_20, index = _score_post(fit[1], vectors[METHODS[name][1]], torch)
-            choice = _decision(case, record["entry_score"], (value_20, index), fit)
+            if evaluate_post is None:
+                value_20, index = _score_post(fit[1], vectors[METHODS[name][1]], torch)
+                choice = _decision(case, record["entry_score"], (value_20, index), fit)
+            else:
+                choice = evaluate_post(name, case, fit, record, live, vectors)
             if choice != record:
                 raise ValueError("live decision-point scores changed the recorded route or finalist choice")
             chosen = choice.get("finalists")
@@ -240,11 +243,12 @@ def _bind_outcome(actual, expected, source, scratch, target):
     return actual
 
 
-def _replay(case, archived, entry, fits, records, runtime, source, scratch, target, *, audit):
+def _replay(case, archived, entry, fits, records, runtime, source, scratch, target, *, audit,
+            validate_entry=None, evaluate_post=None, verify_controls=False):
     seed = case["seed"]
     signatures = {}
     for name, record in records.items():
-        if record["route"] != CONTROL:
+        if record["route"] != CONTROL or verify_controls:
             signatures.setdefault((record["route"], record.get("panel_index")), []).append(name)
     if not signatures:
         return []
@@ -263,26 +267,34 @@ def _replay(case, archived, entry, fits, records, runtime, source, scratch, targ
             raise ValueError("the first-stage live features changed before the probe decision")
         for name in names:
             fit = fits[name]
-            score = _score_entry(fit[0], seed, live_entry[METHODS[name][0]][seed], torch)
-            if score != records[name]["entry_score"] or fit[2] is None or score < fit[2]:
-                raise ValueError("the live root score no longer authorizes a probe")
-        choices = paired.promotion._choices(seed, runtime)
-        search = _live_probe(seed, choices, runtime, {**archived, "root_stats": live_entry[root_reader.STATS][seed]},
-                             {name: fits[name] for name in names}, records, case, audit=audit)
-        if route == RETURN:
-            if search.phase != "first_probe_stop" or search.spent != paired.first_probe.FIRST_PROBE_ALLOCATION:
-                raise ValueError("the root return did not pay exactly for its eight probes")
-            cap = paired.TOTAL - search.spent
+            if validate_entry is None:
+                score = _score_entry(fit[0], seed, live_entry[METHODS[name][0]][seed], torch)
+                if score != records[name]["entry_score"] or fit[2] is None or score < fit[2]:
+                    raise ValueError("the live root score no longer authorizes a probe")
+            else:
+                validate_entry(name, seed, live_entry, fit, records[name])
+        if route != CONTROL:
+            choices = paired.promotion._choices(seed, runtime)
+            search = _live_probe(seed, choices, runtime, {**archived, "root_stats": live_entry[root_reader.STATS][seed]},
+                                 {name: fits[name] for name in names}, records, case, audit=audit, evaluate_post=evaluate_post)
+        if route in (CONTROL, RETURN):
+            spent = expanded_probes = 0
+            arm = "direct"
+            if route == RETURN:
+                if search.phase != "first_probe_stop" or search.spent != paired.first_probe.FIRST_PROBE_ALLOCATION:
+                    raise ValueError("the root return did not pay exactly for its eight probes")
+                spent, expanded_probes, arm = search.spent, search.expanded, "after_20"
+            cap = paired.TOTAL - spent
             terminal = queue.resume(cap, on_pause=None)
-            expanded = terminal.expanded_nodes + search.expanded
-            if not expanded <= cap + search.spent == paired.TOTAL or audit and terminal != solve(board, cap, INITIAL_DEPTH, collapse_symmetries=True):
+            expanded = terminal.expanded_nodes + expanded_probes
+            if not expanded <= cap + spent == paired.TOTAL or audit and terminal != solve(board, cap, INITIAL_DEPTH, collapse_symmetries=True):
                 raise ValueError("the paid root continuation changed its budget or result")
             outcome = paired.collection._head(terminal)
             if terminal.solved:
-                outcome["trace"] = paired._arm(seed, terminal, scratch, "root_after_20.json", cap, INITIAL_DEPTH)["trace"]
-            actual = {"root_cap": cap, "probe_allocated": search.spent, "probe_expanded": search.expanded,
+                outcome["trace"] = paired._arm(seed, terminal, scratch, f"root_{arm}.json", cap, INITIAL_DEPTH)["trace"]
+            actual = {"root_cap": cap, "probe_allocated": spent, "probe_expanded": expanded_probes,
                       "allocated": paired.TOTAL, "expanded": expanded, "outcome": outcome}
-            expected = case["row"]["root"]["after_20"]
+            expected = case["row"]["root"][arm]
         else:
             actual = paired._model_arm(seed, search, choices, first, scratch, {}, audit=audit)
             expected = case["row"]["model"] if index == 0 else case["row"]["replacements"][index-1]
@@ -295,9 +307,9 @@ def _replay(case, archived, entry, fits, records, runtime, source, scratch, targ
     return results
 
 
-def _summarize(rows):
+def _summarize(rows, methods=METHODS):
     summary = {}
-    for name in METHODS:
+    for name in methods:
         entry = {"added": [], "lost": [], "probed": 0, "paid_returns": 0, "ordinary_model": 0, "replacements": 0}
         for row in rows:
             record = row["methods"][name]

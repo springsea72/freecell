@@ -1,0 +1,16 @@
+{
+  "byte_identical_reproduction": true,
+  "focus_deals_reproduced": 3,
+  "folds_reproduced": 6,
+  "gain_opportunities_recounted": 26,
+  "held_out_deals_reproduced": 546,
+  "independent_candidate_locked": false,
+  "live_plans_reproduced": 142,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "5746a146dcfe5475dba03f9eb37eb55e1146bebc752eb66cf747e89106e9b494",
+    "size_bytes": 1359481
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true
+}

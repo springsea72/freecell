@@ -8325,6 +8325,33 @@ python -B -m benchmarks.compare_root_probe_gates --verification $source --output
 python -B -m benchmarks.compare_root_probe_gates --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 原队列试探的两道保护
+
+沿用 546 局、109 个现行胜局和相同六折。两种对照分别使用首阶段进展统计、进展统计与待展开牌面编码，并沿用已核验的 20 节点名单评分。第一道保护在试探前使用冻结队列编码，学习支付 160 节点后会丢失现行胜局的情形。第二道保护读取八个 20 节点牌面的冻结编码及分数范围，通过已实测的整局结果判断是否有模型名单优于付费原队列。单测每道保护，也测试两道同时启用。每折只在另外五段上拟合和选择保护门槛。 [六折与实时决策](../reports/root_probe_protection_9501_12550/comparison.json)
+
+| 原试探信号 | 保护位置 | 试探局数 | 新增胜局 | 丢失现行胜局 |
+| --- | --- | ---: | --- | --- |
+| 进展统计 | 探测前 | 30 | 0 | 0 |
+| 进展统计 | 探测后 | 57 | 9853 | 11769 |
+| 进展统计 | 两道 | 30 | 0 | 0 |
+| 进展统计与队列编码 | 探测前 | 55 | 10096 | 9984 |
+| 进展统计与队列编码 | 探测后 | 85 | 9853、10096 | 9734、9984 |
+| 进展统计与队列编码 | 两道 | 55 | 10096 | 9984 |
+
+9734 在队列编码对照加探测前保护时回到直接续搜并获胜。11769 在进展统计对照加探测前保护时也获胜。9984 在队列编码对照的三种保护下仍选未解的模型名单，历史实跑表明付费回原队列可解。26 个已知可增胜发牌中，带队列编码的两道联合保护在 23 局选择直接续搜，在 1 局付费回原队列，在 1 局选错名单，补回 10096。六种方案均未同时满足增胜和保护全部现行胜局。 [逐局保护与门槛](../reports/root_probe_protection_9501_12550/comparison.json)
+
+补做原队列定额搜索以选择下一轮的探测上限。在原本因支付 160 节点而丢失的 13 个现行胜局中，给八个首步各预留 5 节点时，原队列配额 4,960，可解 10 局；各预留 10 节点时，配额 4,920，可解 6 局。11769 在两档均可解。下一轮还需实跑首步预探测与续搜，验证这些配额能在同一整局队列上兑现。 [历史计费标签](../reports/historical_root_training_9501_12000/comparison.json)
+
+独立重建六折两道保护的拟合、门槛和 142 个实跑计划，逐字节复现结果和参数。上一轮四种对照共 206 个改动计划也复跑一致。门槛选择在 1,200 组独立穷举检查中一致，675 项测试全部通过。 [独立复验](../reports/root_probe_protection_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/root_probe_gates_9501_12550/verification.json'
+$primary = 'reports/root_probe_protection_9501_12550'
+$copy = 'reports/root_probe_protection_9501_12550_reproduction'
+python -B -m benchmarks.compare_root_probe_protection --verification $source --output-dir $copy
+python -B -m benchmarks.compare_root_probe_protection --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
