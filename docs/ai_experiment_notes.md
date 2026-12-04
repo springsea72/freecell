@@ -8731,6 +8731,30 @@ python -B -m benchmarks.measure_locked_shared_first_probe_misses --verification 
 python -B -m benchmarks.measure_locked_shared_first_probe_misses --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 六个共享首步改路未解局的全部合法首步
+
+对同六局的每个合法首步实跑 910、1,110 和 1,250 节点，统一使用默认搜索顺序。按精确着法区分原八首步、名单内对称类的其他着法，以及名单外对称类。原候选的定额结果与最小胜路逐个对回上一轮。每个合法着法都单独探测 20 节点，记录冻结价值的全量坐标排名，以及每个对称类按其最高分排序的名次。探测前的动作、价值和融合排名以对称类为单位。各候选的定额结果和排名用于诊断覆盖与评分，六局继续留在观察集。
+
+214 个合法首步分属 70 个对称类。除 48 个原候选外，新增定额测量的 166 个着法包括 117 个名单内对称类的其他坐标，以及分属 22 个名单外对称类的 49 个着法。
+
+| 发牌 | 910 节点内可解首步 | 1,110 节点新增可解首步 | 最小所需节点 |
+| --- | --- | --- | ---: |
+| 12688 | 名单外首步 6 | — | 785 |
+| 12691 | 同类变体 11、21、25、33 | 原候选 32 | 820 |
+| 12695 | — | 原候选 29、同类变体 26、27、28 | 1,024 |
+
+1,250 节点的结果与 1,110 节点一致。12666、12692、12699 在三档中均无可解首步。12688 的唯一可解类在探测前的价值与融合排名均为第 13，在全量 20 节点排序按该类最高分排第 9。12691 在四个不同的入围对称类中，只有最左空闲格的坐标能在 910 节点解出。其中首步 25 在全量 20 节点坐标与类排名均为第一。12695 的可解着法都属于现行终选的同一个对称类，四个空闲格版本分别需要 1,024、1,040、1,034、1,048 节点。 [逐步排名和胜路](../reports/locked_shared_first_probe_all_openings_12651_12700/comparison.json)
+
+冷跑核对全部 642 个定额结果，其中 498 个来自新增坐标，并重放 10 条最小胜路。原有两条胜路通过归档引用复用，新增八条胜路。报告与全部新增胜路在两次采集和独立冷跑中逐字节一致，680 项测试通过。 [独立核验](../reports/locked_shared_first_probe_all_openings_12651_12700/verification.json)
+
+~~~powershell
+$source = 'reports/locked_shared_first_probe_misses_12651_12700/verification.json'
+$primary = 'reports/locked_shared_first_probe_all_openings_12651_12700'
+$copy = 'reports/locked_shared_first_probe_all_openings_12651_12700_reproduction'
+python -B -m benchmarks.measure_locked_shared_first_probe_all_openings --verification $source --output-dir $copy
+python -B -m benchmarks.measure_locked_shared_first_probe_all_openings --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
