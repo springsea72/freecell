@@ -1,0 +1,14 @@
+{
+  "byte_identical_reproduction": true,
+  "folds_reproduced": 6,
+  "held_out_deals_reproduced": 546,
+  "independent_candidate_locked": false,
+  "live_changed_plans_reproduced": 206,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "d6b8a4d09e76d45a7e734ea1ac3c596d14d2e7461d146d6b5578ce39792b70c7",
+    "size_bytes": 631221
+  },
+  "reserved_or_observed_deals_used_for_training": false,
+  "training_reservation_disjointness_verified": true
+}

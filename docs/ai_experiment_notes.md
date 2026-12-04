@@ -8300,6 +8300,31 @@ python -B -m benchmarks.collect_historical_root_training --compare-to "$copy/com
 
 第三个交付的集中维护复跑了未解局诊断、双向路由采集和历史原队列补采三个核验入口，校验 391 个不同的正式归档引用，清理三个与正式归档逐字节一致的复跑目录，共 380 个文件。README、实验记录和项目交接已同步，维护计数归零。
 
+### 原队列试探门槛六折对照
+
+固定历史五段及新段 12051–12550 中的 546 局现行原队列路由，直接续搜共有 109 个胜局。每轮整段留出，以另外五段拟合和联合校准两道门槛。首阶段用基础进展统计，或再加上四个待展开牌面的冻结编码，判断是否值得做八个 20 节点探测。试探之后，用候选的冻结分差和现行读出，或再加上牌面编码，比较保留原晋级名单、换一个搭档与付费回原队列。每个不同的改动方案从初始牌面实跑，回原队列需要扣除 160 节点探测预算。 [六折结果与实跑记录](../reports/root_probe_gates_9501_12550/comparison.json)
+
+| 首阶段信号 | 20 节点信号 | 试探局数 | 新增胜局 | 丢失现行胜局 |
+| --- | --- | ---: | --- | --- |
+| 进展统计 | 候选分数 | 57 | 9853 | 11769 |
+| 进展统计 | 候选牌面编码与分数 | 55 | 0 | 11769 |
+| 进展统计与待展开牌面编码 | 候选分数 | 85 | 9853、10096 | 9734、9984 |
+| 进展统计与待展开牌面编码 | 候选牌面编码与分数 | 95 | 10317 | 9734、9984 |
+
+9734 和 9984 付费回原队列仍能解出，已实测的模型名单均未解，两种带队列编码的方案却都选了替换。11769 的付费原队列与所有模型名单均未解，两个仅用首阶段进展统计的方案在支付探测开销后失去原队列胜路。四种方案均未达到保留 109 个现行胜局且至少新增 1 局的入围线。12551–12600 继续留作预锁定方案的独立对照。 [已核验的历史逐局标签](../reports/historical_root_training_9501_12000/comparison.json) [六折读出与门槛](../reports/root_probe_gates_9501_12550/readouts.json)
+
+在全部 26 个已有可解模型方案的未解局中，新增两局的方案有 21 局在首阶段选择直接续搜，进入试探后有 1 局回到了未解的原队列，另有 2 局选中的名单未解。首阶段试探门槛和探测后的计划选择都影响了增胜。 [六折决策](../reports/root_probe_gates_9501_12550/comparison.json)
+
+独立重建六折训练集合、读出、两阶段门槛和 206 个改变的计划。两次实跑与独立复验的报告和参数逐字节一致。另用 800 个带同分的样例穷举核对门槛选择，675 项测试通过。 [独立复验](../reports/root_probe_gates_9501_12550/verification.json)
+
+~~~powershell
+$source = 'reports/historical_root_training_9501_12000/verification.json'
+$primary = 'reports/root_probe_gates_9501_12550'
+$copy = 'reports/root_probe_gates_9501_12550_reproduction'
+python -B -m benchmarks.compare_root_probe_gates --verification $source --output-dir $copy
+python -B -m benchmarks.compare_root_probe_gates --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
