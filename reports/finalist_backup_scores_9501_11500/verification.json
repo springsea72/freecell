@@ -1,0 +1,18 @@
+{
+  "byte_identical_reproduction": true,
+  "held_out_blocks_reproduced": 4,
+  "live_schedules_by_block": {
+    "10001": 58,
+    "10501": 64,
+    "11001": 78,
+    "9501": 79
+  },
+  "model_panels_reproduced": 239,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "349f937593c350f2d0c6889aac73414af2985bcaffd02f88da11a35d436f5002",
+    "size_bytes": 444921
+  },
+  "reserved_deals_used": false,
+  "training_reservation_disjointness_verified": true
+}

@@ -77,8 +77,8 @@ def _head(result):
             "generated_nodes": result.generated_nodes}
 
 
-def _probe_records(choice, attempt, *, audit):
-    observed, full = snapshots._measure_pauses(choice.board, fixed=audit, stages=STAGES, cap=limits.CAP)
+def _probe_records(choice, attempt, *, audit, cap=limits.CAP):
+    observed, full = snapshots._measure_pauses(choice.board, fixed=audit, stages=STAGES, cap=cap)
     late, _, late_result = observed[-1]
     if late_result != attempt.result or late != attempt.pending:
         raise ValueError(f"the 120-node readout changed for opening {choice.index}")
@@ -98,11 +98,21 @@ def _minimum(seed, choice, probe, queue, full, output, *, audit):
     return {**minimum, "winning_trace": saved["trace"]}
 
 
+def _readout(record, runtime, anchor, coefficients):
+    _, (value, torch, _), _ = runtime
+    first, last = (record["snapshots"][str(stage)]["state"] for stage in STAGES)
+    independent = terminal._independent_scores(record, runtime)
+    base = terminal._scores(anchor, {record["index"]: independent})[record["index"]]
+    delta = correction._residual(coefficients, [correction._delta(first, last, value.model, torch)], torch)[0]
+    return {"independent_scores": list(independent), "anchor_score": base,
+            "encoded_correction": delta, "corrected_score": base + delta}
+
+
 def _panel(row, paused, choices, runtime, lock, output, *, audit):
     if (paused.spent != previous.PROBE_COST or len(paused.second) != SETTINGS["finalists"] or paused.expanded > paused.spent):
         raise ValueError(f"the fresh 120-node panel changed the shared budget on {row['seed']}")
     seed = row["seed"]
-    _, (value, torch, _), _ = runtime
+    _, (_, torch, _), _ = runtime
     weight = lock["corrections"][correction.AUGMENTED]
     coefficients = torch.tensor([weight], dtype=torch.float32)
     records, outcomes, scores, minima = [], {}, {}, {}
@@ -114,13 +124,9 @@ def _panel(row, paused, choices, runtime, lock, output, *, audit):
         record = {"index": index, "probe_order": probe.position + 1, "move": move_to_dict(choice.move),
                   "symmetry_class": choice.symmetry_class, "snapshots": readings, "outcome": _head(full)}
         if probe.pending is not None:
-            first, last = (readings[str(stage)]["state"] for stage in STAGES)
-            independent = terminal._independent_scores(record, runtime)
-            base = terminal._scores(lock["anchor"], {index: independent})[index]
-            delta = correction._residual(coefficients, [correction._delta(first, last, value.model, torch)], torch)[0]
-            scores[index] = base + delta
-            record.update(independent_scores=list(independent), baseline_joint_score=probe.value,
-                          anchor_score=base, encoded_correction=delta, corrected_score=scores[index])
+            readout = _readout(record, runtime, lock["anchor"], coefficients)
+            scores[index] = readout["corrected_score"]
+            record.update(readout, baseline_joint_score=probe.value)
         if full.solved:
             minima[str(index)] = _minimum(seed, choice, probe, paused.finalist_continuations[probe.position], full, output, audit=audit)
         records.append(record)

@@ -7654,6 +7654,32 @@ python -B -m benchmarks.collect_finalist_budget_training --extend-from $source -
 python -B -m benchmarks.collect_finalist_budget_training --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 固定三晋级的备选队列评分
+
+对齐 9501–11500 的四个 500 局训练段，保持现行分流、八候选、三晋级、40 和 120 节点评分以及 5,000 节点整局上限。对照原校正首选，再分别用现行联合名次、40 节点独立读出、120 节点冻结值和校正分值，从现行首选以外的两条队列中选出备选。分数相同按八候选的原始顺序决定。 [逐局备选、临界节点与四折结果](../reports/finalist_backup_scores_9501_11500/comparison.json)
+
+| 评分 | 可在充分续搜时补回的发牌 | 部分预留额度下会失去现行胜局的发牌数 |
+| --- | --- | ---: |
+| 原校正首选 | 10424 | 2 |
+| 联合评分次名 | 9887、10373、10424、10734 | 6 |
+| 40 节点独立读出 | 9887、10373、10424、10734 | 6 |
+| 120 节点冻结估值 | 9887、10035、10424、10734 | 6 |
+| 校正分值选备选 | 9887、10373、10424、10734 | 6 |
+
+固定晋级名单的可补回局共 6 局。四种备选评分合计命中 5 局。120 节点冻结估值独自命中 10035，其他三种命中 10373。10971 的胜步 12 需预留 654 个节点，五个方案均未选到。
+
+每次完整留出一个 500 局发牌段，只在其余三段扫查 0–790 个预留节点。先保住训练段的全部现行胜局，再按新增胜局最多、预留额度最小选定方案。五种评分在四折均锁定 0 节点，留出合计保有现行 1,475 局。能补回的备选至少需要预留 660 节点。四种备选评分在 10588 预留 22 节点时便会失去现行胜局，该局的备选在累计 910 节点内仍未解。
+
+独立核验重建 239 个实际终选面板的三条队列读出，实跑 279 个去重后的留出或临界续搜计划，并核查已保存的 15 条胜路引用。两份对照与独立重建逐字节一致，669 项测试通过。8951–9000 继续预留。 [独立核验](../reports/finalist_backup_scores_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/finalist_budget_training_10001_11500/verification.json'
+$primary = 'reports/finalist_backup_scores_9501_11500'
+$copy = 'reports/finalist_backup_scores_9501_11500_reproduction'
+python -B -m benchmarks.compare_finalist_backup_scores --verification $source --output-dir $copy
+python -B -m benchmarks.compare_finalist_backup_scores --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
