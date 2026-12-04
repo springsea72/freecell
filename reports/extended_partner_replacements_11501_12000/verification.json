@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "historical_replacement_labels_compared": 2390,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "412dfad95c79f773877bc413513db0630292dfe29fae80bed8f1ca076124bd80",
+    "size_bytes": 595669
+  },
+  "reproduced_incumbent_runs": 62,
+  "reproduced_replacement_runs": 620,
+  "training_reservation_disjointness_verified": true
+}

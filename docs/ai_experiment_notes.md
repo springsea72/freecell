@@ -8101,6 +8101,32 @@ python -B -m benchmarks.compare_expanded_promotion_readouts --verification $sour
 python -B -m benchmarks.compare_expanded_promotion_readouts --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 新段单搭档替换的整局标签
+
+11501–12000 的 62 个模型分支逐局复现现行名单。保留冻结首选和另一个现行搭档，分别把第二、第三位换成五个未晋级候选。620 种替换全部走现行 40 与 120 节点联合终选，终选队列仍续至 910，整局额度保持 5,000 节点。每次核对终选结果和定额胜路。 [替换名单、终选与胜负](../reports/extended_partner_replacements_11501_12000/comparison.json)
+
+| 新段原晋级漏选局 | 新增晋级覆盖的替换数 | 整局可解的替换 |
+| --- | ---: | --- |
+| 11538 | 2 | 第 2 位由 9 换成 13，终选 13 |
+| 11593 | 4 | 0 |
+| 11744 | 2 | 第 2 位由 23 换成 36，或第 3 位由 27 换成 36，均终选 36 |
+| 11792 | 2 | 0 |
+
+11511 的现行名单为 30、35、17，终选胜步 30。两种丢胜替换都把第 2 位 35 换掉，分别换成 26 和 5。胜步 30 保留在名单中，两种名单均终选 17，整局未解。
+
+合并旧段后，301 个模型分支共有 3,010 种已实跑的替换，其中 19 种可为六个发牌新增胜局，25 种会丢掉现行胜局。25 种丢胜中有 9 种仍保留原终选胜步。新段两种丢胜均属这种情况。8951–9000 与所有训练标签隔离。
+
+独立复验重跑了 62 个现行名单、620 种替换，并用定额搜索核对各实际终选，共复用三条定额胜路，报告逐字节一致。674 项测试通过。 [独立复验](../reports/extended_partner_replacements_11501_12000/verification.json)
+
+~~~powershell
+$source = 'reports/expanded_promotion_readouts_9501_12000/verification.json'
+$history = 'reports/routed_partner_replacements_9501_11500/verification.json'
+$primary = 'reports/extended_partner_replacements_11501_12000'
+$copy = 'reports/extended_partner_replacements_11501_12000_reproduction'
+python -B -m benchmarks.measure_extended_partner_replacements --verification $source --historical-verification $history --output-dir $copy
+python -B -m benchmarks.measure_extended_partner_replacements --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。
