@@ -127,7 +127,8 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     An explicit intermediate_scorer ranks all surviving nominations together
     and need not be used for the later finalist decision.
     With pause_at_finalists, return the ranked winner and all live finalist
-    queues before spending any of the remaining continuation budget.
+    queues before spending any of the remaining continuation budget. Include
+    the earlier scoring samples even when each finalist was probed in order.
     After every first probe has completed without a win or cancellation,
     continue_after_first_probe receives the scored probes in shortlist order,
     allocated nodes and expanded nodes. Returning false stops before promotion.
@@ -278,7 +279,7 @@ def search_opening_probes(boards, score_nodes, *, pause_scorers=None, first_prob
     best = next((attempt for attempt in finalists if attempt.position == preferred), finalists[0])
     if pause_at_finalists:
         return OpeningProbeSearch(first, second, "finalist_pause", best.position, second_probe_nodes, best.result,
-                                  spent, expanded, intermediate=intermediate,
+                                  spent, expanded, intermediate=intermediate or list(earlier_finalists.values()),
                                   finalist_continuations={attempt.position: searches[attempt.position][0] for attempt in finalists})
     queue, pauses = searches[best.position]
     limit = second_probe_nodes + fallback_nodes - spent

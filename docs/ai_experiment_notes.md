@@ -8205,6 +8205,29 @@ python -B -m benchmarks.compare_fixed_panel_terminal_readouts --verification $so
 python -B -m benchmarks.compare_fixed_panel_terminal_readouts --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 锁定终选评分的 50 局独立对照
+
+用五段留出对照预先锁定的八候选评分，在 12001–12050 运行两套整局搜索。先核对新段与五个训练发牌段、冻结模型训练及校准划分、已归档实验发牌和 8951–9000 保留段的隔离。两套方案各自从初始牌面运行，整局上限为 5,000 节点。保持现行路由、首步探测和三晋级规则。锁定方案只在 40 和 120 节点的首选一致时改用该首步，候选参数直接从锁定归档载入。 [对照与输入引用](../reports/locked_terminal_readout_12001_12050/comparison.json)
+
+| 终选规则 | 解出 | 新增 | 丢失 | 展开节点 |
+| --- | ---: | ---: | ---: | ---: |
+| 现行联合评分 | 37 | 0 | 0 | 64,239 |
+| 八候选两档一致 | 37 | 0 | 0 | 64,353 |
+
+初段解出 37 局，原队列续搜的 6 局和进入模型终选的 7 局均未解。两档首选一致的两局均发生改选。12036 由首步 12 改为 34，多展开 113 节点。12039 由首步 22 改为 9，多展开 1 节点。两套方案逐局胜负相同，锁定候选未达到独立增胜条件。 [逐局记录](../reports/locked_terminal_readout_12001_12050/comparison.json)
+
+常规终选暂停返回已采集的 40 节点样本，使对照可在既有探测顺序内计算两档得分。回归测试核对原晋级顺序、选择及续搜结果，675 项测试通过。独立重建复算 100 次整局搜索、14 次终选决策和 37 条胜路。两次实跑与独立重建的报告及胜路逐字节一致。 [独立复验](../reports/locked_terminal_readout_12001_12050/verification.json)
+
+~~~powershell
+$source = 'reports/fixed_panel_terminal_readouts_9501_12000/verification.json'
+$primary = 'reports/locked_terminal_readout_12001_12050'
+$copy = 'reports/locked_terminal_readout_12001_12050_reproduction'
+python -B -m benchmarks.compare_locked_terminal_readout --verification $source --output-dir $copy
+python -B -m benchmarks.compare_locked_terminal_readout --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
+第三个交付后集中复跑两档终选牌面采集、固定三晋级名单评分和 50 局独立对照的核验入口，校验 107 个不同的正式归档引用。清理与正式归档逐字节一致的 3 个复跑目录，共 42 个文件。同步 README、实验记录和项目交接，维护计数归零。
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

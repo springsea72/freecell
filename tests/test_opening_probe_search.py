@@ -69,6 +69,21 @@ class OpeningProbeContinuationTests(unittest.TestCase):
             resumed = paused.finalist_continuations[position].resume(cap, on_pause=None)
             self.assertEqual(solve(self.children[position], cap, PROBE_DEPTH, collapse_symmetries=True), resumed)
 
+    def test_finalist_pause_exposes_earlier_scores_from_the_ordinary_probe_order(self):
+        options = {
+            "advance": 3, "second_probe_nodes": 120, "finalist_score_at": 40,
+            "finalist_scorer": lambda probes: [float(probe.position) for probe in probes],
+            "combine_finalist_scores": score_joint_opening_finalists,
+        }
+        ordinary = search_opening_probes(self.children, self._score, **options)
+        paused = search_opening_probes(self.children, self._score, pause_at_finalists=True, **options)
+        self.assertEqual("finalist_pause", paused.phase)
+        self.assertEqual([probe.position for probe in paused.second], [probe.position for probe in paused.intermediate])
+        self.assertEqual((ordinary.first, ordinary.second, ordinary.chosen), (paused.first, paused.second, paused.chosen))
+        for probe in paused.intermediate:
+            self.assertEqual(solve(self.children[probe.position], 40, PROBE_DEPTH, collapse_symmetries=True), probe.result)
+        self.assertEqual(ordinary.result, paused.finalist_continuations[paused.chosen].resume(ordinary.limit))
+
     def test_prefers_only_a_live_finalist_without_changing_probes_or_budget(self):
         ordinary = search_opening_probes(self.children, self._score)
         fallback = search_opening_probes(self.children, self._score, preferred_finalist=lambda _first: 2)
