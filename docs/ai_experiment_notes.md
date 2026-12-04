@@ -7769,6 +7769,30 @@ python -B -m benchmarks.compare_routed_promotion_readouts --verification $source
 python -B -m benchmarks.compare_routed_promotion_readouts --compare-to "$copy/comparison.json" --output-dir $primary
 ~~~
 
+### 单搭档替换的整局胜负标签
+
+在 9501–11500 四个训练段的 239 个实际模型分支中保留冻结首名。分别在第二、第三个晋级位用五个未晋级候选替换现行搭档，每个发牌实跑 10 套名单。每套名单都从相同的八候选 20 节点探测开始，使用实际 40 与 120 节点联合终选，选好首步后将暂停队列续搜至累计 910 节点。整局预算为 5,000 节点。每个方案都和该发牌的现行三晋级名单比较，生成整局胜负、晋级覆盖和原胜步是否仍在名单内的标签。8951–9000 与本批采集按发牌隔离。 [逐局名单与替换标签](../reports/routed_partner_replacements_9501_11500/comparison.json)
+
+| 训练发牌段 | 替换方案数 | 新增胜局的方案数 | 损失现行胜局的方案数 | 损失原胜局且原胜步仍晋级 |
+| --- | ---: | ---: | ---: | ---: |
+| 9501–10000 | 650 | 0 | 8 | 2 |
+| 10001–10500 | 480 | 7 | 5 | 0 |
+| 10501–11000 | 580 | 7 | 2 | 2 |
+| 11001–11500 | 680 | 2 | 8 | 3 |
+| 合计 | 2,390 | 16 | 23 | 7 |
+
+16 个可增胜方案集中在 10424、10734、10971、11112 四局。其中 14 个方案的现行名单已经包含可解首步。11112 原名单的三条首步均未解，坐标 31 替掉任一个搭档都能晋级并解出。28 个方案补上了晋级覆盖，其中只有这两个 11112 的方案最终解出。23 个损失方案涉及现行的全部 6 个模型胜局，其中 13 个仍有可解首步晋级，7 个仍包含原终选胜步。11164 的三个替换仍保留原胜步 18，终选分别改选了 31、6、1。
+
+独立核验重跑 239 个现行名单和 2,390 个替换名单，逐局以独立定额搜索核对最终暂停队列，并复用 12 条已核验的胜路。两份对照和独立重建逐字节一致，669 项测试通过。增胜与损失计数来自枚举标签，后续需按发牌隔离验证实际选名单规则。 [独立核验](../reports/routed_partner_replacements_9501_11500/verification.json)
+
+~~~powershell
+$source = 'reports/routed_promotion_readouts_9501_11500/verification.json'
+$primary = 'reports/routed_partner_replacements_9501_11500'
+$copy = 'reports/routed_partner_replacements_9501_11500_reproduction'
+python -B -m benchmarks.measure_routed_partner_replacements --verification $source --output-dir $copy
+python -B -m benchmarks.measure_routed_partner_replacements --compare-to "$copy/comparison.json" --output-dir $primary
+~~~
+
 ### 三批发牌的 CPU 计时
 
 沿用三批 seed 3501–3650 和第三批前固定的四种主方案。每个方案都从新建的初始牌面独立计算。计时包括发牌、求解、失败时的后继评分和单支续搜。单列 PyTorch 初始化和 checkpoint 加载，排除暖机试跑、归档核验及输出。以 PyTorch 单线程在本机 CPU 连续执行四轮，每轮中从四个运行位置轮换起点，每个发牌的方法在四轮中各占每个位置一次。

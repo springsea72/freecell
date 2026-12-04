@@ -76,8 +76,8 @@ def _capture(source, archived, measured, choices, runtime, target, *, audit):
     return records, eligible, lead
 
 
-def _live(seed, choices, runtime, method, weights, outcomes, lead, records, target, *, audit):
-    result = promotion._trial_search(choices, runtime, method, weights)
+def _live(seed, choices, runtime, method, weights, outcomes, lead, records, target, *, audit, finalists=None):
+    result = promotion._trial_search(choices, runtime, method, weights, finalists=finalists)
     finalists = [choices[probe.position].index for probe in result.second]
     if (len(result.first) != len(records)
             or any(choices[probe.position].index != row["index"] or _result_fields(probe.result) != row["probes"][STAGE]

@@ -1,0 +1,13 @@
+{
+  "byte_identical_reproduction": true,
+  "observation_deals_used": false,
+  "report": {
+    "path": "comparison.json",
+    "sha256": "6c47b5bf17f1ea2b04435eaec2d81d3b52b28c835b21f05496d37512a15a9cec",
+    "size_bytes": 2620540
+  },
+  "reproduced_blocks": 4,
+  "reproduced_incumbent_runs": 239,
+  "reproduced_replacement_runs": 2390,
+  "training_reservation_disjointness_verified": true
+}
